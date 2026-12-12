@@ -139,8 +139,8 @@ if (pages.some(([name]) => name === 'inicio')) {
   const { context, page } = await open('', { width: 1440 })
   const bg = () => page.evaluate(() => getComputedStyle(document.querySelector('.themes')).backgroundColor)
   const before = await bg()
-  // Aurora is the resting theme; the arrow moves to the next one, Papel.
-  await page.focus('#tema-aurora')
+  // Geada is the resting light theme; the arrow moves to the next one, Papel.
+  await page.focus('#tema-geada')
   await page.keyboard.press('ArrowRight')
   await page.waitForTimeout(500)
   const after = await bg()

@@ -9,9 +9,7 @@
  *                ALLOW_PENDING=1 is set for a preview. `npm run check:pending` lists them.
  *
  * tint
- *   The page's colour, one of the app's themes (src/data/tints.ts): its tile on the home, the
- *   plates under its pictures and its row on the index all take it. Neighbours in the home grid
- *   never share one.
+ *   The field behind the screenshots, on the feature page and in the index.
  *
  * Every claim on a page must be supported by docs/site/fatos.md (the fact sheet).
  *

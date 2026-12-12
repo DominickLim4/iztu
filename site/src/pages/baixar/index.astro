@@ -29,7 +29,7 @@ const compare: { topic: string; web: string; desktop: string }[] = [
   {
     topic: 'Levar para outro computador',
     web: '“Fazer cópia de segurança” gera um .zip; “Restaurar uma cópia…” abre no outro.',
-    desktop: 'A pasta pode ficar no Google Drive. Quem sincroniza é o Drive, não o study-dom.',
+    desktop: 'A pasta pode ficar no Google Drive. O Drive cuida da sincronização.',
   },
   {
     topic: 'Versões novas',
@@ -41,13 +41,13 @@ const compare: { topic: string; web: string; desktop: string }[] = [
 
 <Base
   title="Baixar"
-  description="O study-dom para Windows: o mesmo app da versão web, com os seus estudos numa pasta do computador. Grátis, sem conta, com atualização automática."
+  description="Baixe o Iztu para Windows ou macOS. Guarde seus estudos em uma pasta do computador. Grátis e sem conta."
   path="baixar/"
   current="baixar"
 >
   <section class="d-hero wrap grid" aria-labelledby="baixar-titulo">
     <h1 id="baixar-titulo" class="d-hero__title">
-      O <span class="nowrap">study-dom</span> no seu computador
+      O <span class="nowrap">Iztu</span> no seu computador
     </h1>
     <div class="d-hero__text" data-reveal>
       <p class="t-lead">
@@ -59,11 +59,11 @@ const compare: { topic: string; web: string; desktop: string }[] = [
           {MACOS_AVAILABLE ? 'Baixar a versão mais recente' : 'Baixar para Windows'}
         </a>
         <p class="t-small t-muted">
-          Abre a versão mais recente no GitHub. O instalador está em “Assets”.
+          No GitHub, abra “Assets”. Os instaladores e o app ainda se chamam study-dom.
         </p>
       </div>
       <p class="d-hero__alt">
-        Prefere não instalar? <a class="text-link" href={APP_URL}>Testar o app no navegador</a>
+        Prefere não instalar? <a class="text-link" href={APP_URL}>Abrir o Iztu no navegador</a>
       </p>
     </div>
     <Plate class="d-hero__picture" tint="cha" bleed="right">
@@ -72,7 +72,7 @@ const compare: { topic: string; web: string; desktop: string }[] = [
         dark="inicio--dark.png"
         priority
         sizes="(min-width: 64rem) 56vw, 96vw"
-        caption="O Início do study-dom. No computador, o app é o mesmo da versão web."
+        caption="O Início do Iztu. No computador, o app é o mesmo da versão web."
       />
     </Plate>
   </section>
@@ -138,12 +138,12 @@ const compare: { topic: string; web: string; desktop: string }[] = [
           <>
             <p class="system__status t-lead">Ainda não há instalador para Mac publicado.</p>
             <p class="system__note">
-              No Mac, use o study-dom no navegador: Safari, Chrome, Edge ou Firefox atuais, sem
+              No Mac, use o Iztu no navegador: Safari, Chrome, Edge ou Firefox atuais, sem
               instalar nada.
             </p>
             <p>
               <a class="text-link" href={APP_URL}>
-                Testar o app no navegador
+                Abrir o Iztu no navegador
               </a>
             </p>
           </>

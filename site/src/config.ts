@@ -11,9 +11,7 @@ export const BASE = import.meta.env.BASE_URL.endsWith('/')
   : `${import.meta.env.BASE_URL}/`
 
 /**
- * Where "Testar o app" goes. Production: the app at /study-dom/app/. For a preview (the app still
- * lives at /study-dom/ until the site is published), set PUBLIC_APP_URL, e.g.
- * PUBLIC_APP_URL=https://dominicklim4.github.io/study-dom/ npm run build
+ * Where "Abrir o Iztu" goes. Production: the app at /study-dom/app/. For a preview, set PUBLIC_APP_URL.
  */
 export const APP_URL: string = import.meta.env.PUBLIC_APP_URL || '/study-dom/app/'
 

@@ -2,7 +2,7 @@
  * The app's 14 ready-made themes, with the values of its own tokens (src/ui/tokens.css and the
  * names and descriptions in src/ui/strings.ts of the app, copied on 2026-12-08; Ardósia, new in
  * v0.29.0, copied on 2026-12-09). The site uses them in the themes section of the home page, which
- * repaints itself in the chosen theme, and in the site's colour fields (tints.ts). If the app
+ * repaints itself in the chosen theme. If the app
  * changes a theme, copy the new values here.
  */
 export interface Theme {

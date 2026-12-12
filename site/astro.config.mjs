@@ -1,4 +1,5 @@
 // @ts-check
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'astro/config'
 
 /**
@@ -21,6 +22,14 @@ export default defineConfig({
     assets: '_astro',
     // Small stylesheets go inline: one request less on the first screen.
     inlineStylesheets: 'auto',
+  },
+  // The site's local assets live in two sibling folders. Do not expose the app or the vault.
+  vite: {
+    server: {
+      fs: {
+        allow: ['./', '../brand/'].map((path) => fileURLToPath(new URL(path, import.meta.url))),
+      },
+    },
   },
   devToolbar: { enabled: false },
   prefetch: false,

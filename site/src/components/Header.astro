@@ -1,173 +1,112 @@
 ---
-/**
- * The header: the wordmark, three plain links and the one action. No bar, no border, no
- * background of its own; it sits on the page ground at the page's margins. On a phone the links
- * fold into a sheet opened by "Menu" (the native popover: no script).
- */
 import { APP_URL, href } from '@/config'
 import type { Section } from '@/layouts/Base.astro'
-import icon from '@/assets/brand/icon.png'
-import { Image } from 'astro:assets'
+import Signature from './Signature.astro'
 
 interface Props {
   current: Section
 }
 
 const { current } = Astro.props
-const links: { section: Exclude<Section, null>; label: string; path: string }[] = [
-  { section: 'funcionalidades', label: 'Funcionalidades', path: 'funcionalidades/' },
-  { section: 'precos', label: 'Preços', path: 'precos/' },
-  { section: 'baixar', label: 'Baixar', path: 'baixar/' },
+const links = [
+  { section: 'funcionalidades', label: 'Recursos' },
+  { section: 'precos', label: 'Preços' },
+  { section: 'baixar', label: 'Baixar' },
 ]
-const homePath = href()
-const isHome = Astro.url.pathname === homePath
+const home = href()
+const isHome = Astro.url.pathname === home
 ---
 
 <header class="site-header wrap">
-  <a class="wordmark" href={homePath} aria-current={isHome ? 'page' : undefined}>
-    <Image src={icon} alt="" width={28} height={28} densities={[1, 2]} loading="eager" />
-    <span>study-dom</span>
+  <a class="wordmark" href={home} aria-label="Iztu, início" aria-current={isHome ? 'page' : undefined}>
+    <Signature />
   </a>
-
   <nav class="site-nav" aria-label="Principal">
-    <ul>
-      {
-        links.map((link) => (
-          <li>
-            <a
-              href={href(link.path)}
-              aria-current={current === link.section ? 'page' : undefined}
-            >
-              {link.label}
-            </a>
-          </li>
-        ))
-      }
-    </ul>
+    {links.map(({ section, label }) => (
+      <a href={href(section + '/')} aria-current={current === section ? 'page' : undefined}>
+        {label}
+        {section === 'baixar' && (
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <path d="M12 2v14m-6-6 6 6 6-6M4 16v5h16v-5" />
+          </svg>
+        )}
+      </a>
+    ))}
   </nav>
-
-  <div class="site-actions">
-    <a class="button button--small" href={APP_URL}>Testar o app</a>
-    <button class="menu-toggle" type="button" popovertarget="menu-folha">
-      Menu
-    </button>
-  </div>
-
-  <div id="menu-folha" class="menu-sheet wrap" popover role="dialog" aria-label="Menu">
-    <div class="menu-sheet__top">
-      <span class="wordmark" aria-hidden="true">
-        <Image src={icon} alt="" width={28} height={28} densities={[1, 2]} />
-        <span>study-dom</span>
-      </span>
-      <button class="menu-toggle" type="button" popovertarget="menu-folha" popovertargetaction="hide">
-        Fechar
-      </button>
+  <button type="button" id="abrir-menu" aria-label="Abrir menu" aria-haspopup="dialog" aria-controls="menu">
+    <svg width="30" height="24" viewBox="0 0 30 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+      <path d="M2 8h26M2 16h26" />
+    </svg>
+  </button>
+  <dialog id="menu" aria-label="Menu principal" class="wrap">
+    <div class="menu-head">
+      <a class="wordmark" href={home} aria-label="Iztu, início"><Signature /></a>
+      <form method="dialog">
+        <button type="submit" aria-label="Fechar menu">
+          <svg width="28" height="28" viewBox="0 0 28 28" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <path d="M4 4l20 20M4 24 24 4" />
+          </svg>
+        </button>
+      </form>
     </div>
-    <nav aria-label="Principal no telefone">
-      <ul>
-        <li><a href={homePath} aria-current={isHome ? 'page' : undefined}>Início</a></li>
-        {
-          links.map((link) => (
-            <li>
-              <a
-                href={href(link.path)}
-                aria-current={current === link.section ? 'page' : undefined}
-              >
-                {link.label}
-              </a>
-            </li>
-          ))
-        }
-      </ul>
+    <nav aria-label="Seções">
+      {links.map(({ section, label }) => (
+        <a href={href(section + '/')} aria-current={current === section ? 'page' : undefined}>
+          {label}<span aria-hidden="true">↗</span>
+        </a>
+      ))}
     </nav>
-    <a class="button" href={APP_URL}>Testar o app</a>
-    <p class="t-small t-muted">Abre no navegador. Nada para instalar, sem conta.</p>
-  </div>
+    <a class="button" href={APP_URL}>Abrir o Iztu</a>
+  </dialog>
 </header>
 
+<script>
+  const menu = document.querySelector<HTMLDialogElement>('#menu')!
+  const trigger = document.querySelector<HTMLButtonElement>('#abrir-menu')!
+  trigger.addEventListener('click', () => menu.showModal())
+  matchMedia('(min-width: 43.76rem)').addEventListener('change', (e) => {
+    if (e.matches) menu.close()
+  })
+</script>
+
 <style>
-  .site-header {
+  .site-header, .menu-head {
     display: flex;
     align-items: center;
-    gap: var(--gutter);
+    justify-content: space-between;
     min-height: var(--header-height);
-    padding-block: 0.75rem;
-    position: relative;
-    z-index: 5;
+    line-height: 1;
   }
-
-  .wordmark {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    margin-right: auto;
-    font-size: 1.25rem;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    text-decoration: none;
-    white-space: nowrap;
-  }
-
-  .wordmark img {
-    width: 28px;
-    height: 28px;
-    border-radius: 7px;
-  }
-
-  .site-nav ul {
+  .wordmark { width: clamp(6.75rem, 9.45vw, 10.25rem); }
+  .site-nav {
     display: flex;
-    gap: clamp(1rem, 2.4vw, 2.25rem);
-    list-style: none;
+    align-items: center;
+    gap: 3.1vw;
+    font-weight: 550;
+    letter-spacing: -.02em;
+    font-size: clamp(1.0625rem, 1.34vw, 1.4375rem);
   }
-
-  .site-nav a {
-    display: inline-block;
-    padding-block: 0.6rem;
-    font-size: var(--step-small);
-    font-weight: 500;
+  nav a {
+    display: flex;
+    align-items: center;
+    gap: .45em;
+    min-height: 2.75rem;
     text-decoration-color: transparent;
   }
-
-  .site-nav a[aria-current='page'] {
-    text-decoration-color: currentColor;
-    text-decoration-thickness: 2px;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .site-nav a:hover {
-      text-decoration-color: currentColor;
-    }
-  }
-
-  .site-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-left: clamp(0.5rem, 2vw, 1.5rem);
-  }
-
-  .menu-toggle {
-    display: none;
-    min-height: 2.75rem;
-    min-width: 2.75rem;
-    padding: 0.5rem 0.9rem;
+  nav a[aria-current='page'], nav a:hover { text-decoration-color: currentColor; }
+  button {
+    display: grid;
+    place-items: center;
+    background: none;
     border: 0;
-    border-radius: var(--radius-control);
-    background: var(--field);
-    font-size: var(--step-small);
-    font-weight: 500;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    margin-right: -.42rem;
     cursor: pointer;
-    transition: background-color var(--t-hover) ease;
   }
-
-  @media (hover: hover) and (pointer: fine) {
-    .menu-toggle:hover {
-      background: var(--field-2);
-    }
-  }
-
-  /* The sheet: the whole screen, the links at a size a thumb can't miss. */
-  .menu-sheet {
+  #abrir-menu { display: none; }
+  dialog {
     position: fixed;
     inset: 0;
     width: 100%;
@@ -176,93 +115,23 @@ const isHome = Astro.url.pathname === homePath
     max-height: none;
     margin: 0;
     border: 0;
-    padding-block: 0.75rem 2rem;
-    background: var(--bg);
+    padding-block: 0 2rem;
+    background: var(--primary);
     color: var(--ink);
-    overflow-y: auto;
   }
-
-  .menu-sheet:popover-open {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-  }
-
-  .menu-sheet__top {
-    display: flex;
-    align-items: center;
+  :global(html:has(dialog[open])) { overflow: hidden; }
+  dialog nav { margin-block: 7svh; }
+  dialog nav a {
+    font-size: clamp(2rem, 9vw, 3.75rem);
+    font-weight: 600;
+    letter-spacing: -.045em;
+    padding-block: .55em;
     justify-content: space-between;
-    min-height: calc(var(--header-height) - 1.5rem);
   }
-
-  .menu-sheet .menu-toggle {
-    display: inline-flex;
-    align-items: center;
-  }
-
-  .menu-sheet ul {
-    list-style: none;
-    display: grid;
-    gap: 0.25rem;
-  }
-
-  .menu-sheet nav a {
-    display: block;
-    padding-block: 0.4rem;
-    font-size: var(--step-head);
-    line-height: 1.1;
-    letter-spacing: -0.03em;
-    font-weight: 500;
-    text-decoration: none;
-  }
-
-  .menu-sheet nav a[aria-current='page'] {
-    text-decoration: underline;
-    text-decoration-thickness: 0.06em;
-  }
-
-  .menu-sheet .button {
-    align-self: flex-start;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .menu-sheet:popover-open {
-      animation: sheet-in var(--t-ui) var(--ease-out);
-    }
-  }
-
-  @keyframes sheet-in {
-    from {
-      opacity: 0;
-      transform: translateY(-12px);
-    }
-  }
-
-  @media (max-width: 47.99rem) {
-    .site-nav {
-      display: none;
-    }
-
-    .menu-toggle {
-      display: inline-flex;
-      align-items: center;
-    }
-
-    .site-actions {
-      margin-left: 0;
-    }
-  }
-
-  /* On the narrowest phones the icon stands for the name (still read as "study-dom"), so the
-     action and the menu keep their full size. */
-  @media (max-width: 23.5rem) {
-    .site-header .wordmark span {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
+  @media (max-width: 43.75rem) {
+    .wordmark { width: 6.15rem; }
+    :global(.js) .site-nav { display: none; }
+    :global(.js) #abrir-menu { display: grid; }
+    :global(html:not(.js)) .site-header { flex-wrap: wrap; padding-block: 1rem; }
   }
 </style>

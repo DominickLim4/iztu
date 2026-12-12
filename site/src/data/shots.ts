@@ -102,16 +102,3 @@ export function shot(file: string): Shot {
 export function allShots(): Shot[] {
   return manifest.map((entry) => shot(entry.file))
 }
-
-/**
- * Pictures with a fixed job across the site. Change a role here and every place that uses it
- * follows.
- */
-const ROLES = {
-  /** The sharing card for every page (cropped to 1200×630 from the top). */
-  og: 'inicio--light.png',
-} as const
-
-export function shotForRole(role: keyof typeof ROLES): Shot {
-  return shot(ROLES[role])
-}

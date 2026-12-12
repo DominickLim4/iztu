@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Iztu · Guia visual da Dobra</title>
+    <link rel="icon" href="icons/favicon.svg" />
+    <link rel="stylesheet" href="tokens.css" />
+    <style>
+      @font-face {
+        font-family: 'Albert Sans';
+        font-weight: 100 900;
+        font-display: swap;
+        src: url('fonts/albert-sans.woff2');
+      }
+      @font-face {
+        font-family: Lora;
+        font-weight: 400 700;
+        font-display: swap;
+        src: url('fonts/lora.woff2');
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font: 450 var(--step-body)/1.45 var(--font);
+        color: var(--black);
+        background: var(--paper);
+        margin: 0;
+      }
+      main {
+        --space: clamp(1.5rem, 5.5vw, 7rem);
+      }
+      header,
+      section,
+      footer {
+        padding: var(--space);
+      }
+      header {
+        background: var(--sky);
+      }
+      .meta,
+      .logos,
+      .examples,
+      footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.5rem;
+      }
+      .meta {
+        font-weight: 620;
+        letter-spacing: -0.03em;
+      }
+      h1,
+      h2,
+      p,
+      figure,
+      blockquote {
+        margin: 0;
+      }
+      p {
+        max-width: 43ch;
+      }
+      .lockup {
+        display: block;
+        width: min(69%, 56rem);
+        margin: 7vw auto;
+      }
+      h1,
+      h2 {
+        font-size: var(--step-head);
+        line-height: 1.01;
+        letter-spacing: -0.05em;
+        font-weight: 620;
+      }
+      h1 {
+        font-size: var(--step-lead);
+        letter-spacing: -0.025em;
+      }
+      h2 {
+        margin-bottom: 0.75em;
+      }
+      .examples > div {
+        flex: 1;
+      }
+      .examples > p {
+        max-width: 38ch;
+      }
+      .logos {
+        margin-top: 4vw;
+      }
+      figure {
+        flex: 1 1 0;
+      }
+      figure div {
+        min-height: clamp(8rem, 17vw, 20rem);
+        display: grid;
+        place-items: center;
+        background: var(--sand);
+      }
+      figure div img {
+        width: 61%;
+      }
+      figure:first-child div img {
+        width: 29%;
+      }
+      figure:last-child div {
+        background: var(--black);
+      }
+      figcaption {
+        margin-top: 0.65rem;
+      }
+      a {
+        color: inherit;
+        text-underline-offset: 0.2em;
+      }
+      a:focus-visible {
+        outline: 3px solid currentColor;
+        outline-offset: 4px;
+      }
+      .small {
+        margin: 2rem 0;
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        flex-wrap: wrap;
+      }
+      .small img {
+        display: block;
+      }
+      .palette {
+        background: var(--black);
+        color: var(--paper);
+      }
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        margin: 2rem 0;
+      }
+      .swatches p {
+        background: var(--tone);
+        color: var(--black);
+        padding: 1.25em;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 7vw;
+        font-weight: 610;
+      }
+      .swatches p:nth-child(n + 5) {
+        color: var(--paper);
+      }
+      .palette a {
+        color: var(--sky);
+      }
+      .type {
+        display: grid;
+        gap: var(--space);
+        align-items: start;
+        grid-template-columns: 1fr 1fr;
+      }
+      .type h2 {
+        font-size: var(--step-lead);
+        letter-spacing: -0.035em;
+      }
+      blockquote {
+        font-size: 5.3vw;
+        letter-spacing: -0.055em;
+        line-height: 1.02;
+        font-weight: 620;
+        margin-block: 2.5vw;
+      }
+      .type div:last-child blockquote,
+      .type div:last-child h2 {
+        font-family: var(--font-study);
+        font-weight: 500;
+      }
+      .voice {
+        background: var(--sand);
+      }
+      .voice p + p {
+        margin-top: 1rem;
+      }
+      footer {
+        background: var(--gold);
+        flex-wrap: wrap;
+      }
+      footer img {
+        width: 8rem;
+      }
+      @media (max-width: 58rem) {
+        .swatches {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        .examples {
+          display: grid;
+        }
+        .examples > p {
+          max-width: 50ch;
+        }
+      }
+      @media (max-width: 38rem) {
+        .meta {
+          gap: 1rem;
+          font-size: 0.9375rem;
+        }
+        .lockup {
+          margin: 17vw auto;
+          width: 90%;
+        }
+        .logos {
+          display: grid;
+          margin-top: 2rem;
+        }
+        figure div {
+          min-height: 45vw;
+        }
+        .swatches {
+          grid-template-columns: 1fr 1fr;
+        }
+        .swatches p {
+          font-size: 0.9375rem;
+          padding: 1rem;
+        }
+        .type {
+          grid-template-columns: 1fr;
+          gap: 3rem;
+        }
+        blockquote {
+          font-size: 10vw;
+          margin-block: 1.5rem;
+        }
+      }
+      @media print {
+        body {
+          print-color-adjust: exact;
+        }
+        figure,
+        section {
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="meta">
+          <h1>Guia visual</h1>
+          <span>Dobra · 2026</span>
+        </div>
+        <img class="lockup" src="logos/iztu-claro.svg" alt="Iztu" />
+        <div class="examples">
+          <h2>Suas notas<br />viram revisão.</h2>
+          <p>
+            A diagonal do Z liga os dois lados de um cartão. De um lado, algo que você acaba de
+            anotar. Do outro, uma pergunta para responder depois.
+          </p>
+        </div>
+      </header>
+      <section>
+        <div class="examples">
+          <h2>Uma tira,<br />duas dobras.</h2>
+          <p>
+            Deixe ao menos metade da altura do I livre em volta da assinatura. Mantenha os cortes
+            abertos e a marca na horizontal. Os desenhos abaixo levam aos arquivos SVG.
+          </p>
+        </div>
+        <div class="logos">
+          <figure>
+            <div><img src="logos/simbolo-claro.svg" alt="Z dobrado" /></div>
+            <figcaption><a href="logos/simbolo-claro.svg">Símbolo</a></figcaption>
+          </figure>
+          <figure>
+            <div><img src="logos/logotipo-claro.svg" alt="Iztu" /></div>
+            <figcaption><a href="logos/logotipo-claro.svg">Logotipo</a></figcaption>
+          </figure>
+          <figure>
+            <div><img src="logos/iztu-escuro.svg" alt="Iztu em papel sobre preto" /></div>
+            <figcaption><a href="logos/iztu-escuro.svg">Assinatura</a></figcaption>
+          </figure>
+        </div>
+        <div class="small">
+          <img width="16" height="16" src="icons/favicon-16.png" alt="Ícone a 16 pixels" />
+          <img width="32" height="32" src="icons/favicon-32.png" alt="Ícone a 32 pixels" />
+          <img width="88" height="88" src="icons/app.svg" alt="Ícone de aplicativo" />
+          <p>
+            De 16 a 23 px, use o <a href="icons/favicon.svg">favicon</a> com cortes mais abertos.
+            Para a tela inicial, use o <a href="icons/app-1024.png">ícone quadrado</a>.
+          </p>
+        </div>
+      </section>
+      <section class="palette">
+        <h2>Do céu ao papel.</h2>
+        <div class="swatches">
+          <p style="--tone: var(--sky)">Céu<span>#CBE4F2</span></p>
+          <p style="--tone: var(--sand)">Areia<span>#F1E3B5</span></p>
+          <p style="--tone: var(--paper)">Papel<span>#FDFAF1</span></p>
+          <p style="--tone: var(--gold)">Amarelo<span>#FFC013</span></p>
+          <p style="--tone: var(--berry)">Magenta<span>#A31F82</span></p>
+          <p style="--tone: var(--black)">Tinta<span>#0A0A0A</span></p>
+        </div>
+        <div class="examples">
+          <p>
+            O amarelo marca o ponto de interesse. O magenta identifica uma lacuna ou o foco do
+            teclado. Acompanhe cada estado com palavras.
+          </p>
+          <p>
+            À noite, o céu passa a azul profundo e o texto ganha a cor do papel. Consulte os
+            <a href="tokens.css">tokens dos dois temas</a>.
+          </p>
+        </div>
+      </section>
+      <section class="type">
+        <div>
+          <h2>Albert Sans</h2>
+          <blockquote>O que ficou<br />para hoje?</blockquote>
+          <p>
+            Títulos em 620, com entrelinha próxima de 1. No corpo, use peso 435, de 17 a 19 px, com
+            entrelinha de 1,55.
+          </p>
+        </div>
+        <div>
+          <h2>Lora</h2>
+          <blockquote>Quais nós<br />são folhas?</blockquote>
+          <p>
+            A voz da matéria aparece em notas e perguntas. Use peso 500 e entrelinha de 1,1 a 1,33.
+          </p>
+        </div>
+      </section>
+      <section class="voice examples">
+        <div>
+          <h2>Uma voz<br />que dá espaço.</h2>
+        </div>
+        <div>
+          <p>
+            Fale com quem está estudando. Mostre a próxima ação, explique o resultado e deixe a
+            pessoa tentar de novo.
+          </p>
+          <p>
+            “Selecione o trecho que quer lembrar e escolha ‘Virar cartão’. Na revisão, a frase volta
+            com uma lacuna para você completar de memória.”
+          </p>
+        </div>
+      </section>
+      <footer>
+        <img src="logos/iztu-claro.svg" alt="Iztu" /><a href="README.md">Arquivos e licenças</a>
+      </footer>
+    </main>
+  </body>
+</html>

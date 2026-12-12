@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Site de apresentação do study-dom (estático, sem rastreadores).",
+  "description": "Site do Iztu, estático e sem rastreadores.",
   "engines": {
     "node": ">=22.23.4"
   },
@@ -16,13 +16,13 @@
     "check:html": "html-validate \"dist/**/*.html\"",
     "check:contrast": "node tools/check-contrast.mjs",
     "check:weight": "node tools/check-weight.mjs",
-    "check": "npm run check:links && npm run check:html && npm run check:contrast && npm run check:weight",
+    "check": "npm run check:links && npm run check:html && npm run check:tokens && npm run check:contrast && npm run check:weight && npm run check:dobra",
     "serve": "node tools/serve.mjs",
-    "review": "node tools/review.mjs"
+    "review": "node tools/review.mjs",
+    "check:dobra": "node tools/check-dobra.mjs",
+    "check:tokens": "node tools/check-tokens.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/jetbrains-mono": "5.3.0",
-    "@fontsource-variable/jost": "5.3.0",
     "astro": "7.4.14",
     "sharp": "0.35.6"
   },

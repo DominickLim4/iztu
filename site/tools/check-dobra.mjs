@@ -1,0 +1,46 @@
+/** Test the study card and the mobile navigation on the actual GitHub Pages build. */
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright-core'
+import { serve } from './serve.mjs'
+
+const { server, url, origin } = await serve()
+const browser = await chromium.launch({ channel: 'chrome' })
+try {
+  for (const width of [390, 1440]) {
+    const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: 'reduce' })
+    const external = new Set()
+    page.on('request', (request) => {
+      const target = new URL(request.url())
+      if (target.protocol.startsWith('http') && target.origin !== origin) external.add(target.origin)
+    })
+    await page.goto(url)
+    const card = page.getByRole('button', { name: 'Mostrar resposta' })
+    assert.equal(await card.count(), 1, 'A pergunta precisa de um botão para mostrar a resposta')
+    await card.focus()
+    await page.keyboard.press('Space')
+    const back = page.getByRole('button', { name: 'Voltar à pergunta' })
+    assert.equal(await back.getAttribute('aria-expanded'), 'true')
+    assert.ok(await page.getByText(/1, 6 e 14/).first().isVisible())
+    assert.ok(await back.evaluate((button) => document.activeElement === button))
+    await page.keyboard.press('Enter')
+    assert.equal(await card.getAttribute('aria-expanded'), 'false')
+    assert.ok(!(await page.getByText(/1, 6 e 14/).first().isVisible()))
+    if (width === 390) {
+      const menu = page.getByRole('button', { name: 'Abrir menu' })
+      await menu.focus()
+      await page.keyboard.press('Enter')
+      const dialog = page.getByRole('dialog')
+      assert.ok(await dialog.isVisible())
+      assert.ok(await dialog.evaluate((el) => el.contains(document.activeElement)))
+      await page.keyboard.press('Escape')
+      assert.ok(!(await dialog.isVisible()))
+      assert.ok(await menu.evaluate((el) => document.activeElement === el))
+    }
+    assert.deepEqual([...external], [], 'A apresentação deve funcionar sem requisições externas')
+    await page.close()
+    console.log('Cartão, foco e recursos locais conferidos em ' + width + ' px.')
+  }
+} finally {
+  await browser.close()
+  server.close()
+}

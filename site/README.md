@@ -1,9 +1,6 @@
-# Site do study-dom
+# Site do Iztu
 
-O site público do study-dom: Início, Funcionalidades (uma página por área), Preços, Baixar e a
-página 404. É um site estático feito com Astro, sem JavaScript de terceiros, sem fontes ou
-arquivos de fora e sem rastreadores. Este pacote é independente do app: tem o próprio
-`package.json` e roda tudo de dentro desta pasta.
+Apresentação pública do Iztu em Astro. Inclui Início, Recursos, Preços, Baixar e a página de erro. O site é estático, sem rastreadores ou serviços externos em tempo de execução. Use os comandos abaixo dentro de `site/` e mantenha a pasta irmã [brand](../brand/README.md) junto ao projeto. O build importa os tokens de cor, a assinatura vetorial e as fontes dessa pasta.
 
 ## Comandos
 
@@ -13,7 +10,7 @@ npm run dev            # servidor de desenvolvimento (http://localhost:4321/stud
 npm run build          # build estático em dist/
 npm run serve          # serve dist/ como o GitHub Pages (base, 404), porta 4321
 npm run check:pending  # lista as páginas de funcionalidade que ainda não estão prontas
-npm run check          # links, HTML, contraste e peso, sobre o dist/ já construído
+npm run check          # links, HTML, tokens, contraste, peso e interações, sobre o dist/ já construído
 npm run review         # capturas em 3 larguras, teclado, movimento reduzido, erros do console
 ```
 
@@ -27,9 +24,11 @@ navegador é baixado).
   no atributo style) e `no-redundant-role` (a tabela de Baixar repete os papéis porque no
   telefone ela vira blocos, e o Safari perde a semântica de tabela sem eles).
 - `check:contrast`: cada par de texto e fundo realmente desenhado, em todas as páginas, nos
-  esquemas claro e escuro e nos seis temas da seção de temas do Início. Exige AA.
+  esquemas claro e escuro e nos sete temas da seção de temas do Início. Exige AA.
 - `check:weight`: o que o Início baixa antes de rolar, em 1440 px e em 390 px. Orçamento de
-  900 KB; hoje fica perto de 315 KB em 1440 px e 220 KB em 390 px.
+  900 KB.
+- `check:tokens` calcula os contrastes da paleta inteira, inclusive cores de estado.
+- `check:dobra` verifica o cartão, o menu do celular, o retorno de foco e as origens dos recursos.
 - `review`: grava capturas em `.review/` (fora do git) e falha se houver erro no console, foco
   sem indicador ou fora da tela, controle que não responde às setas ou algo escondido com
   movimento reduzido.
@@ -39,7 +38,7 @@ navegador é baixado).
 | Variável | Padrão | Para quê |
 | --- | --- | --- |
 | `SITE_BASE` | `/study-dom/` | Caminho onde o site é publicado. `SITE_BASE=/` para servir na raiz. |
-| `PUBLIC_APP_URL` | `/study-dom/app/` | Para onde vai "Testar o app". Só para pré-visualizar o site apontando para outro endereço do app. |
+| `PUBLIC_APP_URL` | `/study-dom/app/` | Para onde vai “Abrir o Iztu”. Só para pré-visualizar o site apontando para outro endereço do app. |
 | `ALLOW_PENDING` | (vazio) | `1` deixa o build passar com páginas de funcionalidade pendentes, para pré-visualizar. Sem ela, o build de produção falha enquanto houver página pendente. |
 | `ALLOW_MISSING_SHOTS` | (vazio) | `1` troca uma captura que falta pelo ícone do app em vez de falhar o build. Só para pré-visualizar. |
 
@@ -57,14 +56,14 @@ navegador é baixado).
 
 ## Publicação
 
-O site é estático: `npm ci && npm run build` gera `dist/`. O build falha se alguma página de
+`npm ci && npm run build` gera `dist/`. O build falha se alguma página de
 funcionalidade ainda estiver pendente. Na publicação, `npm run assemble:pages` (na raiz do
 repositório, depois de `npm run build` lá) monta `pages-dist/`: este `dist/` na raiz
 (`/study-dom/`), o app em `app/` (`/study-dom/app/`) e, na raiz, as peças que levam ao app quem
 usava o endereço antigo (um script no `<head>` de `index.html` e `404.html`, o `sw.js` que aposenta
 o worker antigo e o manifesto antigo). Não há service worker do site; o do app fica no app.
 
-O lint da raiz não olha esta pasta (ela tem os próprios checks, acima).
+Os testes do site são independentes dos testes do aplicativo. A imagem de compartilhamento está em `public/iztu-1200.png`. As referências técnicas a study-dom preservam os endereços e nomes atuais do aplicativo, incluindo os instaladores e o servidor MCP.
 
 `MACOS_AVAILABLE` em `src/config.ts` está ligado: o instalador de Mac está nas versões desde a
 v0.26.0.

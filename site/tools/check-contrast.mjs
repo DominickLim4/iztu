@@ -1,6 +1,6 @@
 /**
  * Contrast of every text/background pair that is actually rendered, in a real browser: each page
- * in the light and the dark scheme, and the home's themes section in each of its six themes.
+ * in the light and the dark scheme, and the home's themes section in each of its seven themes.
  * For every visible text node it takes the text colour and the first opaque background behind it
  * (walking up the tree), and checks WCAG 2.2 AA: 4.5:1, or 3:1 for large text (24px, or 18.66px
  * bold). Text over a picture is reported separately (none is expected).
@@ -12,7 +12,7 @@ import { serve } from './serve.mjs'
 import { features } from '../src/data/features.mjs'
 
 const pages = ['', 'funcionalidades/', ...features.map((f) => `funcionalidades/${f.slug}/`), 'precos/', 'baixar/', 'nao-existe/']
-const themes = ['light', 'aurora', 'geada', 'dark', 'madrugada', 'cerrado']
+const themes = ['light', 'aurora', 'geada', 'dark', 'ardosia', 'madrugada', 'cerrado']
 
 const { server, url: root } = await serve(0)
 const browser = await chromium.launch({ channel: 'chrome', headless: true })

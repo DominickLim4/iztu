@@ -1,0 +1,73 @@
+/* Iztu · Dobra. Core swatches stay fixed on the printed face of the card. */
+:root {
+  --sky: #cbe4f2;
+  --sand: #f1e3b5;
+  --paper: #fdfaf1;
+  --black: #0a0a0a;
+  --gold: #ffc013;
+  --berry: #a31f82;
+
+  --font: 'Albert Sans', Arial, sans-serif;
+  --font-study: 'Lora', Georgia, serif;
+  --font-code: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --step-small: clamp(0.875rem, 0.84rem + 0.15vw, 0.9375rem);
+  --step-body: clamp(1.0625rem, 1.01rem + 0.22vw, 1.1875rem);
+  --step-lead: clamp(1.3125rem, 1.15rem + 0.65vw, 1.75rem);
+  --step-head: clamp(2.25rem, 1.2rem + 3vw, 4.2rem);
+  --step-display: clamp(3.25rem, 0.9rem + 8.4vw, 9.5rem);
+  --step-hero: min(7.27vw, 8.75rem);
+  --measure: 62ch;
+  --measure-narrow: 34ch;
+
+  color-scheme: light;
+  --bg: #fffefa;
+  --field: var(--paper);
+  --field-2: #f2efe5;
+  --primary: var(--sky);
+  --secondary: var(--sand);
+  --ink: var(--black);
+  --muted: #414952;
+  --accent: var(--ink);
+  --accent-hover: #313745;
+  --accent-pressed: #45203c;
+  --on-accent: var(--bg);
+  --focus: var(--berry);
+  --selection: var(--gold);
+  --success: #155730;
+  --warning: #773e00;
+  --error: #9e1933;
+  --info: #154d7b;
+  --close-bg: var(--black);
+  --close-ink: var(--paper);
+  --close-muted: #c6c4bc;
+  --close-focus: var(--sky);
+  --close-accent: var(--gold);
+  --close-accent-hover: var(--sand);
+  --close-accent-pressed: var(--paper);
+  --close-on-accent: var(--black);
+  --code-keyword: var(--focus);
+  --code-string: var(--success);
+  --code-key: var(--info);
+  --code-number: var(--warning);
+  --code-comment: var(--muted);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #10151c;
+    --field: #1c232c;
+    --field-2: #29313b;
+    --primary: #163448;
+    --secondary: #38311f;
+    --ink: var(--paper);
+    --muted: #ccd4df;
+    --accent-hover: var(--sky);
+    --accent-pressed: var(--sand);
+    --focus: #ff9cde;
+    --success: #8fe3b3;
+    --warning: var(--gold);
+    --error: #ffa4a5;
+    --info: #95d4ff;
+  }
+}

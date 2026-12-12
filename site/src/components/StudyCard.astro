@@ -1,0 +1,172 @@
+---
+/** Tree from the sample course, Estruturas de Dados Essenciais, lesson 04. */
+const nodes = [
+  { value: 8, x: 215, y: 43 },
+  { value: 3, x: 111, y: 128 },
+  { value: 10, x: 316, y: 128 },
+  { value: 1, x: 40, y: 216, leaf: true },
+  { value: 6, x: 179, y: 216, leaf: true },
+  { value: 14, x: 388, y: 216, leaf: true },
+]
+---
+
+<div class="art">
+  <div class="fan">
+    <div class="paper ink"></div>
+    <div class="paper yellow"></div>
+    <div class="paper front">
+      <div class="face">
+        <div class="topic">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <path d="M3 4h7l2 3h9v13H3Z" />
+          </svg>
+          Estruturas de dados
+        </div>
+        <p class="quiz" id="pergunta">Quais nós são folhas?</p>
+        <svg class="tree" role="img" viewBox="0 0 430 260" aria-label="Árvore binária. A raiz 8 tem filhos 3 e 10. De 3 saem 1 e 6. De 10 sai 14.">
+          <path d="M215 43 111 128 40 216M111 128 179 216M215 43 316 128 388 216" stroke="currentColor" stroke-width="4" stroke-linejoin="round" fill="none" />
+          {nodes.map(({ value, x, y, leaf }) => (
+            <g transform={`translate(${x} ${y})`}>
+              <circle class:list={{ leaf, root: value === 8 }} r="35" stroke="currentColor" stroke-width="3" />
+              <text y="12" font-size="35" font-weight="550" text-anchor="middle">{value}</text>
+            </g>
+          ))}
+        </svg>
+        <div class="explanation" aria-live="polite">
+          <p id="resposta" hidden>1, 6 e 14. São os nós sem filhos.</p>
+        </div>
+        <button class="answer" type="button" aria-controls="resposta" aria-expanded="false" aria-describedby="pergunta">
+          <span>Mostrar resposta</span>
+          <svg viewBox="0 0 26 26" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M4 14c0-11 18-12 18 0 0 6-6 10-11 8M4 7v8l7-2" />
+          </svg>
+        </button>
+        <noscript>São folhas os nós 1, 6 e 14.</noscript>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>('.answer')!
+  const answer = document.querySelector<HTMLElement>('#resposta')!
+  button.addEventListener('click', () => {
+    answer.hidden = !answer.hidden
+    button.setAttribute('aria-expanded', String(!answer.hidden))
+    button.querySelector('span')!.textContent = answer.hidden ? 'Mostrar resposta' : 'Voltar à pergunta'
+  })
+</script>
+
+<style>
+  .art { display: grid; place-items: center; grid-template-columns: 100%; }
+  .fan {
+    position: relative;
+    width: min(35.5vw, max(59svh, 28vw), 42.5rem);
+    aspect-ratio: 1 / 1.088;
+    container-type: inline-size;
+    transform: translate(2.4%,-1.8%);
+    color: var(--black);
+    --focus: var(--berry);
+  }
+  .paper {
+    position: absolute;
+    inset: 0;
+    border-radius: 2.9cqw;
+    transform-origin: center 76%;
+    overflow: hidden;
+  }
+  .ink { background: var(--black); transform: rotate(-12deg) translate(-2%,2%); }
+  .yellow { background: var(--gold); transform: rotate(-2.5deg) translate(-1.2%); }
+  .front { transform: rotate(7deg); }
+  .face {
+    height: 100%;
+    background: var(--paper);
+    clip-path: polygon(0 0,84% 0,100% 14.7%,100% 100%,0 100%);
+    position: relative;
+    padding: 7.6cqw;
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    line-height: 1;
+    font-size: 4cqw;
+  }
+  .face::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 0;
+    background: var(--black);
+    width: 16cqw;
+    height: 16cqw;
+    border-bottom-left-radius: 2.9cqw;
+    clip-path: polygon(0 0,100% 100%,0 100%);
+    pointer-events: none;
+  }
+  .topic, .answer { display: flex; align-items: center; }
+  .topic { font-size: max(.8125rem, 3.6cqw); font-weight: 570; letter-spacing: -.022em; gap: 1.3cqw; }
+  .topic svg { width: 4.5cqw; height: 4.5cqw; }
+  .quiz {
+    font: 500 8.2cqw/1.1 var(--font-study);
+    letter-spacing: -.04em;
+    margin-top: 7.8cqw;
+  }
+  .tree {
+    width: 79cqw;
+    min-height: 0;
+    margin: auto;
+    font-family: var(--font-study);
+    fill: currentColor;
+  }
+  circle { fill: var(--paper); }
+  .root, .face:has([aria-expanded='true']) .leaf { fill: var(--gold); }
+  .face:has([aria-expanded='true']) .root { fill: var(--paper); }
+  .explanation {
+    align-self: center;
+    font-size: max(.8rem, 4.2cqw);
+    line-height: 1.2;
+    letter-spacing: -.025em;
+    text-align: center;
+    font-weight: 550;
+  }
+  .explanation p { margin-bottom: 4cqw; }
+  .answer {
+    border: none;
+    background: none;
+    padding: 0;
+    gap: 1.9cqw;
+    font-size: max(.875rem, 3.7cqw);
+    letter-spacing: -.03em;
+    font-weight: 620;
+    margin: 0 auto .5cqw;
+    cursor: pointer;
+  }
+  .answer::before { content: ''; position: absolute; inset: 0; }
+  .answer svg { width: 4.7cqw; height: 4.7cqw; }
+  :global(html:not(.js)) .answer { display: none; }
+  @media (min-width: 43.76rem) and (max-width: 62rem) and (orientation: landscape) {
+    .fan { width: 35.5vw; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* Open the stack once. The question stays readable throughout. */
+    .ink { animation: spread 560ms var(--ease-out) backwards; }
+    .yellow { animation: spread 420ms 40ms var(--ease-out) backwards; }
+    @keyframes spread {
+      from { transform: rotate(7deg); }
+    }
+    .front, .answer svg, circle { transition: transform 320ms var(--ease-out), fill 200ms ease; }
+    .front:has([aria-expanded='true']) { transform: rotate(2deg); }
+    .answer[aria-expanded='true'] svg { transform: rotate(-150deg); }
+    @media (hover: hover) {
+      .answer:hover span { text-decoration: underline; text-underline-offset: .25em; }
+    }
+  }
+  @media (max-aspect-ratio: 1/1), (max-width: 43.75rem) {
+    .fan { width: min(65vw, max(33svh, 17rem), 34rem); transform: translate(4%,0); }
+    .topic, .answer { font-size: max(.875rem, 4.2cqw); }
+  }
+  @media (max-width: 43.75rem) {
+    .fan { width: min(71vw, max(36svh, 15rem)); }
+    .topic, .answer { font-size: max(.8125rem, 4.8cqw); }
+    .quiz { font-size: 8.1cqw; }
+  }
+</style>

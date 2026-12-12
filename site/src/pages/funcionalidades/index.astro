@@ -34,14 +34,14 @@ const pictures: Record<
 
 <Base
   title="Funcionalidades"
-  description="Notas, problemas com testes, questões, cursos, revisão espaçada, flashcards, roadmaps, foco, temas e o cuidado com os seus dados: tudo o que o study-dom faz, uma página para cada."
+  description="Notas, problemas com testes, questões, cursos, revisão espaçada, flashcards, roadmaps, foco, temas e o cuidado com os seus dados: tudo o que o Iztu faz, uma página para cada."
   path="funcionalidades/"
   current="funcionalidades"
 >
   <section class="index-hero wrap grid" aria-labelledby="index-titulo">
-    <h1 id="index-titulo" class="t-head">Tudo o que o <span class="nowrap">study-dom</span> faz</h1>
+    <h1 id="index-titulo" class="t-head">Recursos do Iztu</h1>
     <p class="index-hero__side t-lead">
-      Doze páginas, uma para cada parte do app. Tudo está no plano grátis e roda no seu aparelho.
+      Da primeira anotação à revisão do dia, explore o que você pode fazer no seu aparelho.
     </p>
   </section>
 
@@ -57,7 +57,7 @@ const pictures: Record<
             <div class="index__summary">
               <p>{f.summary}</p>
               <a class="index__open text-link" href={href(`funcionalidades/${f.slug}/`)}>
-                Ver a página<span class="sr-only">: {f.name}</span>
+                Explorar<span class="sr-only">: {f.name}</span>
               </a>
             </div>
             {picture && (
@@ -90,7 +90,7 @@ const pictures: Record<
   .index-hero h1 {
     grid-column: 1 / -1;
     font-size: min(var(--step-display), 8.4vw);
-    font-weight: 500;
+    font-weight: 620;
     letter-spacing: -0.045em;
     line-height: 0.95;
     max-width: 13ch;
@@ -110,7 +110,7 @@ const pictures: Record<
 
   /* Room for the large name's glyphs above its tight line box. */
   .index__row {
-    padding-block: 0.75rem;
+    padding-block: .75rem;
     row-gap: 1.25rem;
     align-items: start;
   }
