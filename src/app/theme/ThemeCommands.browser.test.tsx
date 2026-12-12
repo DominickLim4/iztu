@@ -84,7 +84,7 @@ describe('created themes from the vault', () => {
 
     // A sync that deletes the file and writes it again.
     await fs.remove(SETTINGS_PATH)
-    await expect.poll(shown, { timeout: 5000 }).toBe('light')
+    await expect.poll(shown, { timeout: 5000 }).toBe('dobra')
     // The light theme is shown for now; the device's choice is not changed.
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(await local.get(THEME_KEY)).toEqual(CHOSEN)
@@ -99,9 +99,9 @@ describe('created themes from the vault', () => {
     await expect.poll(shown, { timeout: 5000 }).toBe(KEY)
 
     await fs.write(SETTINGS_PATH, JSON.stringify({ themes: { items: [] } }))
-    await expect.poll(shown, { timeout: 5000 }).toBe('light')
+    await expect.poll(shown, { timeout: 5000 }).toBe('dobra')
     await expect
       .poll(() => local.get(THEME_KEY), { timeout: 5000 })
-      .toEqual({ choice: 'light', light: 'light', dark: 'dark' })
+      .toEqual({ choice: 'dobra', light: 'dobra', dark: 'dark' })
   })
 })

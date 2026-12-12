@@ -260,7 +260,7 @@ describe('a module’s route', () => {
     await mount()
     location.hash = '#/sonda'
     await expect.element(heading()).toBeVisible()
-    await expect.element(page.getByText('Tema embutido: light')).toBeVisible()
+    await expect.element(page.getByText('Tema embutido: dobra')).toBeVisible()
 
     await userEvent.click(page.getByRole('button', { name: 'Ler Markdown' }))
     await expect.element(page.getByText('Markdown lido: heading, paragraph')).toBeVisible()
