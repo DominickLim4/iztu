@@ -376,7 +376,9 @@ describe('created themes', () => {
     // Not on this page (removed, or another vault): the light theme.
     expect(resolveTheme(setting, false)).toBe('dobra')
     expect(resolveTheme(pair('system', MATCHA, 'cerrado'), false)).toBe('dobra')
-    expect(resolveTheme(pair('system', 'aurora', customThemeKey('gone')), true)).toBe('dobra-noturna')
+    expect(resolveTheme(pair('system', 'aurora', customThemeKey('gone')), true)).toBe(
+      'dobra-noturna',
+    )
   })
 
   it('makes a created theme the half of the pair of its own scheme', () => {
