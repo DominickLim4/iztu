@@ -88,6 +88,24 @@ const files: Record<string, string> = {
     '---\ntype: post\ntitle: Um ano de algoritmos\ndate: 2026-11-20\ndraft: false\nlabels: ["grafos"]\n---\nO que aprendi estudando grafos durante um ano inteiro, um pouco por dia.\n',
 }
 
+/**
+ * One log line: 100 minutes of focus on another device, ended 5 minutes ago. Both times come from
+ * one reading of the clock: the log keeps a session only when its focused time fits between its
+ * start and its end, and two readings a millisecond apart would end it a millisecond after `at`.
+ */
+function focusLine(id: string): string {
+  const now = Date.now()
+  return `${JSON.stringify({
+    v: 1,
+    id,
+    at: new Date(now - 5 * MIN).toISOString(),
+    device: OTHER,
+    type: 'focus',
+    startedAt: new Date(now - 105 * MIN).toISOString(),
+    durationMs: 100 * MIN,
+  })}\n`
+}
+
 async function createVault(app: AppFixture, withFiles = files): Promise<Page> {
   const { page } = app
   await app.open()
@@ -532,15 +550,7 @@ test.describe('Leitura e visão', () => {
     await writeVaultFile(
       page,
       `.studydom/log/${OTHER}/${new Date().toISOString().slice(0, 7)}.jsonl`,
-      `${JSON.stringify({
-        v: 1,
-        id: '01JC00000000000000000000F9',
-        at: new Date(Date.now() - 5 * MIN).toISOString(),
-        device: OTHER,
-        type: 'focus',
-        startedAt: new Date(Date.now() - 105 * MIN).toISOString(),
-        durationMs: 100 * MIN,
-      })}\n`,
+      focusLine('01JC00000000000000000000F9'),
     )
     await page.reload()
     await expect(page.locator('.app-announcement-line')).toContainText('Nível 2!', {
@@ -571,15 +581,7 @@ test.describe('Leitura e visão', () => {
     await writeVaultFile(
       page,
       `.studydom/log/${OTHER}/${new Date().toISOString().slice(0, 7)}.jsonl`,
-      `${JSON.stringify({
-        v: 1,
-        id: '01JC00000000000000000000F8',
-        at: new Date(Date.now() - 5 * MIN).toISOString(),
-        device: OTHER,
-        type: 'focus',
-        startedAt: new Date(Date.now() - 105 * MIN).toISOString(),
-        durationMs: 100 * MIN,
-      })}\n`,
+      focusLine('01JC00000000000000000000F8'),
     )
     await page.reload()
     await expect(chip).toHaveAttribute('data-level', '2', { timeout: 15_000 })
