@@ -110,7 +110,7 @@ describe('Configurações without modules that add rows', () => {
       'Detalhes técnicos',
       'Uso offline',
     ],
-    sobre: ['Versão', 'Privacidade'],
+    sobre: ['Versão', 'Privacidade', 'Diagnóstico do aparelho'],
   }
 
   it('shows each section’s rows as before', async () => {
