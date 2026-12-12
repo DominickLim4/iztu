@@ -5,9 +5,9 @@ import { useProbeCount } from './probe-provider'
 
 // The probe's screen, loaded on demand as a module's screen is: it shows its place and uses each
 // port a module's screen has (its pane and the one beside, the room beside it, where a place is
-// shown, a course and a section of it, a note at a line, the status line, the offline notice, the device, the notes'
-// Markdown reader and the built-in theme), and the count its provider holds. On an item it draws
-// the pane's header.
+// shown, a course and a section of it, a note at a line, a note in the notes' editor, the status
+// line, the offline notice, the device, the notes' Markdown reader and the built-in theme), and the
+// count its provider holds. On an item it draws the pane's header.
 
 /** The probe's key on the device: a module keeps its own keys ('<id>-…'). */
 const DEVICE_KEY = 'sonda-nota'
@@ -20,6 +20,9 @@ const TASKS_NOTE = 'sonda/Tarefas.md'
 
 /** The course the probe goes to, whole or at a section of its outline. */
 const COURSE = 'courses/Python'
+
+/** The lesson's note the probe asks for, as any note and in the notes' editor. */
+const LESSON_NOTE = 'courses/Python/01-a.md'
 
 /** Where a place is, as the screen says it. */
 function where(pane: string | null, own: string): string {
@@ -127,6 +130,22 @@ export function ProbeScreen({ location, headingRef, paneChrome }: ScreenProps<Pr
         }}
       >
         Abrir a nota na linha 1
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          pane.go({ name: 'note', path: LESSON_NOTE })
+        }}
+      >
+        Abrir a aula
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          pane.go({ name: 'note', path: LESSON_NOTE, edit: true })
+        }}
+      >
+        Abrir a aula no editor
       </button>
       <button
         type="button"

@@ -46,6 +46,8 @@ import { useNotesHost, type LoadedNotes } from './notes-host'
 import { usePaneActions } from './panes/pane-actions'
 import { useBesidePrefs, useCompanion, usePaneScope, usePanes } from './panes/panes-host'
 import { routeForFile, routeHref, routeOfPlace, type Route } from './router'
+import { forgetNoteEdit, noteEditRequested, requestNoteEdit } from './note-edit'
+import { useTypedNotes } from './typed-notes-host'
 import { OfflineHint, useOfflineControls } from './offline/OfflineContext'
 import { useAppUpdateControls } from './updates/AppUpdateContext'
 import { useAnnounce } from './shell/Announcer'
@@ -468,7 +470,7 @@ function useLessonRedirect(
   route: Extract<Route, { name: 'notes' | 'note' | 'trash' | 'file' }>,
   loaded: LoadedNotes | null,
 ): Route | 'wait' | null {
-  const { catalog, lessonRoute, editRequested, forgetEdit } = useCoursesHost()
+  const catalog = useTypedNotes()
   const version = useSyncExternalStore(
     (listener) => catalog.subscribe(listener),
     () => catalog.version(),
@@ -487,15 +489,18 @@ function useLessonRedirect(
     }
   }, [known, path, underCourses])
   const editing =
-    path !== null && (editRequested(path) || loaded?.runtime.workspace.groupOf(path) !== null)
+    path !== null && (noteEditRequested(path) || loaded?.runtime.workspace.groupOf(path) !== null)
   // A requested edit is over once the note has its tab (closing it goes back to reading).
   const hasTab = path !== null && loaded !== null && loaded.runtime.workspace.groupOf(path) !== null
   useEffect(() => {
-    if (path !== null && hasTab) forgetEdit(path)
-  }, [forgetEdit, hasTab, path])
+    if (path !== null && hasTab) forgetNoteEdit(path)
+  }, [hasTab, path])
   if (path === null || editing) return null
   if (loaded === null || (underCourses && !known)) return underCourses ? 'wait' : null
-  return lessonRoute(path)
+  const found = catalog.lessonAt(path)
+  return found === null
+    ? null
+    : routeOfPlace({ name: 'lesson', course: found.course.dir, lesson: found.lesson.target })
 }
 
 type DrawingsLoading =
@@ -829,7 +834,7 @@ function CourseRoute({
   headingRef: Ref<HTMLHeadingElement>
   apple: boolean
 }) {
-  const { generate, services, readerPrefs, pretest, routeFor, requestEdit } = useCoursesHost()
+  const { generate, services, readerPrefs, pretest, routeFor } = useCoursesHost()
   const notes = useNotesHost()
   const announce = useAnnounce()
   const { state, retry } = useCoursesLoaded()
@@ -1009,7 +1014,7 @@ function CourseRoute({
         generate(dir, target)
       }}
       onOpenInNotes={(path, beside) => {
-        requestEdit(path)
+        requestNoteEdit(path)
         open({ name: 'note', path }, beside)
       }}
       announce={announceCourse}

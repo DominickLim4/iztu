@@ -10,7 +10,7 @@ import { useLogVersion } from './events-host'
 import { useFilesHost } from './files-host'
 import { useFocusController } from './focus-host'
 import { loadReviewModule } from './review-host'
-import { moduleNotePath, navigate, routeOfPlace, useRoute, type Route } from './router'
+import { appPlaceOf, moduleNotePath, navigate, routeOfPlace, useRoute, type Route } from './router'
 import { useAnnounce } from './shell/Announcer'
 import { strings } from './strings'
 
@@ -87,7 +87,7 @@ export function stepRoute(step: StudyStep): Route | null {
     case 'problem':
       return routeOfPlace({ name: 'item', path: `${step.dir}/problem.md` })
     case 'lesson':
-      return { name: 'course', dir: step.dir, lesson: step.target }
+      return routeOfPlace({ name: 'lesson', course: step.dir, lesson: step.target })
     case 'empty':
       return null
   }
@@ -103,12 +103,14 @@ export function showsStep(route: Route, step: StudyStep): boolean {
       const shown = moduleNotePath(route)
       return shown !== null && pathKey(shown) === pathKey(`${step.dir}/problem.md`)
     }
-    case 'lesson':
+    case 'lesson': {
+      const shown = appPlaceOf(route)
       return (
-        route.name === 'course' &&
-        pathKey(route.dir) === pathKey(step.dir) &&
-        route.lesson === step.target
+        shown?.name === 'lesson' &&
+        pathKey(shown.course) === pathKey(step.dir) &&
+        shown.lesson === step.target
       )
+    }
     case 'empty':
       return false
   }

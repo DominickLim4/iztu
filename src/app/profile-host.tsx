@@ -213,7 +213,7 @@ export function historyRoute(item: HistoryItem): Route | null {
       return routeOfPlace({ name: 'item', path })
     case 'course': {
       const dir = path.endsWith('.md') ? path.slice(0, path.lastIndexOf('/')) : path
-      return { name: 'course', dir }
+      return routeOfPlace({ name: 'course', course: dir })
     }
     case 'deck':
       return { name: 'deck', dir: path }

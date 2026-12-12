@@ -32,7 +32,7 @@ import { useEventsHost } from './events-host'
 import { usePaneActions } from './panes/pane-actions'
 import { companionOf, companionShown } from './panes/layout'
 import { usePaneLayout, usePanes } from './panes/panes-host'
-import { navigate, routeForFile, routeHref, type Route } from './router'
+import { navigate, routeForFile, routeHref, routeOfPlace, type Route } from './router'
 import { useAnnounce } from './shell/Announcer'
 import { strings } from './strings'
 import { createReaderPrefs, type ReaderPrefsStore } from './course-reader-prefs'
@@ -40,7 +40,8 @@ import { createPretestStore } from './lesson-pretest'
 import type { PretestControls } from '@/features/courses/reader/pretest'
 import { settingsStrings } from '@/features/settings'
 import { Switch } from '@/ui/Switch'
-import { createCourseCatalog, type CourseCatalog } from './typed-notes'
+import { requestNoteEdit } from './note-edit'
+import { useTypedNotes } from './typed-notes-host'
 import { ACTIVITY_LANGUAGES } from './note-slots'
 
 // Courses for the whole app. The feature (screens, activities, import flows) loads on first use:
@@ -71,8 +72,7 @@ interface CoursesHost {
   ensure: () => Promise<CoursesModule>
   loaded: CoursesModule | null
   services: CoursesServices
-  catalog: CourseCatalog
-  /** Handed to the notes runtime: activity blocks, the lesson bar, typed titles. */
+  /** Handed to the notes runtime: activity blocks and the lesson bar. */
   slots: { blocks: FencedBlockRenderers; accessories: NoteAccessories }
   openNew: () => void
   openImport: () => void
@@ -94,15 +94,6 @@ interface CoursesHost {
    * A lesson the catalog does not know yet opens as a note (and redirects once it is known).
    */
   routeFor: (path: VaultPath) => Route
-  /** The course screen at the lesson note at `path`; null when it is not a lesson of an outline. */
-  lessonRoute: (path: VaultPath) => Extract<Route, { name: 'course' }> | null
-  /**
-   * "Editar aula": the lesson's note is about to open in the notes editor, which must not send it
-   * back to the course screen. Kept until the note has its tab.
-   */
-  requestEdit: (path: VaultPath) => void
-  editRequested: (path: VaultPath) => boolean
-  forgetEdit: (path: VaultPath) => void
 }
 
 const CoursesHostContext = createContext<CoursesHost | null>(null)
@@ -147,43 +138,24 @@ export function CoursesHostProvider({
     return promise
   }, [])
 
-  const catalog = useMemo(() => createCourseCatalog(session), [session])
-  useEffect(() => catalog.start(), [catalog])
+  const catalog = useTypedNotes()
   const readerPrefs = useMemo(() => createReaderPrefs(local), [local])
   const pretest = useMemo(() => createPretestStore(local, vaultId), [local, vaultId])
-  const [edits] = useState(() => new Set<string>())
-  const requestEdit = useCallback(
-    (path: VaultPath) => {
-      edits.add(pathKey(path))
-    },
-    [edits],
-  )
-  const editRequested = useCallback((path: VaultPath) => edits.has(pathKey(path)), [edits])
-  const forgetEdit = useCallback(
-    (path: VaultPath) => {
-      edits.delete(pathKey(path))
-    },
-    [edits],
-  )
-  const lessonRoute = useCallback(
-    (path: VaultPath): Extract<Route, { name: 'course' }> | null => {
+  const routeFor = useCallback(
+    (path: VaultPath): Route => {
       const found = catalog.lessonAt(path)
       return found === null
-        ? null
-        : { name: 'course', dir: found.course.dir, lesson: found.lesson.target }
+        ? routeForFile(path)
+        : routeOfPlace({ name: 'lesson', course: found.course.dir, lesson: found.lesson.target })
     },
     [catalog],
-  )
-  const routeFor = useCallback(
-    (path: VaultPath): Route => lessonRoute(path) ?? routeForFile(path),
-    [lessonRoute],
   )
 
   // The services stay the same object for the open vault (the notes keep the components made
   // with them); what they call is the latest.
-  const latest = useRef({ events, announce, session, routeFor, requestEdit })
+  const latest = useRef({ events, announce, session, routeFor })
   useLayoutEffect(() => {
-    latest.current = { events, announce, session, routeFor, requestEdit }
+    latest.current = { events, announce, session, routeFor }
   })
   const lessonMarks = useMemo<LessonMarksRegistry>(() => {
     const byPath = new Map<string, LessonMarksCommands>()
@@ -232,7 +204,7 @@ export function CoursesHostProvider({
         else navigate(route)
       },
       editLesson: (path, beside = false) => {
-        latest.current.requestEdit(path)
+        requestNoteEdit(path)
         const route: Route = { name: 'note', path }
         if (beside && bridgeRef.current !== null) void bridgeRef.current.openBeside(route)
         else navigate(route)
@@ -327,7 +299,6 @@ export function CoursesHostProvider({
       ensure,
       loaded,
       services,
-      catalog,
       slots,
       openNew,
       openImport,
@@ -337,24 +308,15 @@ export function CoursesHostProvider({
       readerPrefs,
       pretest,
       routeFor,
-      lessonRoute,
-      requestEdit,
-      editRequested,
-      forgetEdit,
     }),
     [
-      catalog,
-      editRequested,
       ensure,
-      forgetEdit,
       generate,
-      lessonRoute,
       loaded,
       openImport,
       openNew,
       pretest,
       readerPrefs,
-      requestEdit,
       routeFor,
       services,
       slots,
@@ -435,7 +397,8 @@ export function useCoursesHost(): CoursesHost {
 
 /** The courses commands of the palette, and the pane actions the courses use; in the shell. */
 export function useCoursesCommands(): void {
-  const { openNew, openImport, catalog, services, bridgeRef, readerPrefs } = useCoursesHost()
+  const { openNew, openImport, services, bridgeRef, readerPrefs } = useCoursesHost()
+  const catalog = useTypedNotes()
   const { flushPending } = useSession()
   const panes = usePanes()
   const actions = usePaneActions()

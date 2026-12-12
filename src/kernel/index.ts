@@ -77,6 +77,7 @@ export {
   go,
   installNavigation,
   placeHref,
+  type CoursePlace,
   type Navigation,
   type Place,
 } from './places'

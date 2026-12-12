@@ -19,7 +19,9 @@ import { ProbeAccessory, ProbeFencedBlock } from './probe-slots'
 // the module contract, so a test can install it and see the shell read each one. Its places: the
 // list ('#/sonda') and an item ('#/sonda/item/<nome>'), each with a tab after '?' ('?aba=detalhe').
 // An item is shown by one pane at a time, titles its pane, draws its pane's header and is about the
-// note of its name in sonda/.
+// note of its name in sonda/. Asked to (`coursePlaces`), it also shows the places of a course: the
+// course in sonda/<nome> is the item <nome>, and that course's lesson 'detalhe' is the item's tab
+// of that name.
 
 export const PROBE_ID = 'sonda'
 
@@ -38,6 +40,10 @@ function itemName(path: readonly string[]): string | null {
   return name !== '' && name === name.trim() && name.length <= MAX_ITEM_LENGTH ? name : null
 }
 
+/** The folder of the course an item stands for, and the one lesson an item has. */
+const COURSE_DIR = /^sonda\/([^/]+)$/iu
+const LESSON = 'detalhe'
+
 type ProbeLoad = ModuleRoute<ProbeLocation>['load']
 type ProbeMenuLoad = NonNullable<ModuleDefinition<ProbeLocation>['menu']>
 
@@ -52,11 +58,29 @@ const loadSettingRow = () =>
 const loadHomeBlock = () =>
   import('./probe-home').then((module) => ({ Block: module.ProbeHomeBlock }))
 
+/** The places of a course as the probe shows them: a course is an item, its lesson the item's tab. */
+const coursePlaces: Pick<ModuleRoute<ProbeLocation>['location'], 'ofPlace' | 'placeOf'> = {
+  ofPlace: (place) => {
+    const item = COURSE_DIR.exec(place.course)?.[1]
+    if (item === undefined) return null
+    if (place.name === 'course') return { item, tab: 'resumo' }
+    return place.lesson === LESSON ? { item, tab: 'detalhe' } : null
+  },
+  placeOf: (location) => {
+    if (location.item === null) return null
+    const course = `sonda/${location.item}`
+    return location.tab === 'detalhe'
+      ? { name: 'lesson', course, lesson: LESSON }
+      : { name: 'course', course }
+  },
+}
+
 /**
  * The probe; `load` replaces how its screen arrives (a test that makes the first try fail), and
  * `menu` how its menu in the menu bar arrives, `count` its number in the navigation and `dayTasks`
  * the day's tasks it gives the shell (neither without). Each probe has its own provider and count, and the
- * notes it types (`notes`, for a test to say which).
+ * notes it types (`notes`, for a test to say which). With `coursePlaces`, its items show the places
+ * of a course; `noteOfItem: false` leaves an item about no note (no `pathOf`).
  */
 export function createProbeModule(
   options: {
@@ -65,6 +89,8 @@ export function createProbeModule(
     notes?: ProbeNotes
     count?: ModuleCount
     dayTasks?: DayTasks
+    coursePlaces?: boolean
+    noteOfItem?: boolean
   } = {},
 ): AnyModule {
   const notes = options.notes ?? createProbeNotes()
@@ -91,7 +117,13 @@ export function createProbeModule(
         recentKey: (location) => (location.item === null ? null : `sonda:${location.item}`),
         startsTour: (location) => location.item === null,
         // An item is about the note of its name, right inside sonda/ (the inverse of ofPath).
-        pathOf: (location) => (location.item === null ? null : `sonda/${location.item}.md`),
+        ...(options.noteOfItem === false
+          ? {}
+          : {
+              pathOf: (location: ProbeLocation) =>
+                location.item === null ? null : `sonda/${location.item}.md`,
+            }),
+        ...(options.coursePlaces === true ? coursePlaces : {}),
         // A pane on an item is titled by it; on the list, by the module's label.
         title: (location) => (location.item === null ? null : `Sonda ${location.item}`),
         // An item is shown by one pane at a time.

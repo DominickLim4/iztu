@@ -1,4 +1,4 @@
-import { parseHash, routeHref, type Route } from '@/app/router'
+import { appPlaceOf, parseHash, routeHref, type Route } from '@/app/router'
 
 // The panes of the sheet, as plain data: which exist, in which order, which one has the focus,
 // which one is maximized and how the person sized the dividers. No DOM and no React: the shell
@@ -406,6 +406,11 @@ export function isNotesArea(route: Route): boolean {
   )
 }
 
+/** Whether the route is a course's screen: it shows a course or one of its lessons. */
+function showsCourse(route: Route): boolean {
+  return appPlaceOf(route) !== null
+}
+
 /** A course and the notes beside it: exactly two panes, a course and one of the notes area. */
 export interface Companion {
   course: Pane
@@ -417,10 +422,10 @@ export interface Companion {
 export function companionOf(layout: PaneLayout): Companion | null {
   const [first, second] = layout.panes
   if (layout.panes.length !== 2 || first === undefined || second === undefined) return null
-  if (first.route.name === 'course' && isNotesArea(second.route)) {
+  if (showsCourse(first.route) && isNotesArea(second.route)) {
     return { course: first, notes: second, notesSide: 'right' }
   }
-  if (second.route.name === 'course' && isNotesArea(first.route)) {
+  if (showsCourse(second.route) && isNotesArea(first.route)) {
     return { course: second, notes: first, notesSide: 'left' }
   }
   return null
@@ -442,7 +447,12 @@ export function openCompanion(
   route: Route,
 ): PaneLayout {
   const course = paneById(layout, courseId)
-  if (layout.panes.length !== 1 || course?.route.name !== 'course' || !isNotesArea(route)) {
+  if (
+    layout.panes.length !== 1 ||
+    course === undefined ||
+    !showsCourse(course.route) ||
+    !isNotesArea(route)
+  ) {
     return layout
   }
   const id = nextId(layout)

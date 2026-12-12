@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { SETTINGS_SECTIONS, type SettingsSection } from '@/features/settings/sections'
-import { getModules, moduleSlug, type Navigation, type Place } from '@/kernel'
+import { getModules, moduleSlug, type CoursePlace, type Navigation, type Place } from '@/kernel'
 import type { VaultPath } from '@/platform/types'
 import { formatCourseCategory, normalizePath, parseCourseCategory } from '@/vault'
 import { showPlace } from './note-line'
@@ -336,14 +336,35 @@ export function routeOfPlace(place: Place): Route {
     case 'module':
       return moduleRouteOf(place.module, place.path ?? [], place.query ?? '') ?? { name: 'home' }
     case 'lesson':
-      return { name: 'course', dir: place.course, lesson: place.lesson }
     case 'course':
-      return place.module === undefined
-        ? { name: 'course', dir: place.course }
-        : { name: 'course', dir: place.course, module: place.module }
+      return coursePlaceRoute(place)
     case 'item':
       return itemRoute(place.path)
   }
+}
+
+/** The module that keeps the top folder of `path`, if one does. */
+function ownerOf(path: VaultPath) {
+  const slash = path.indexOf('/')
+  return slash === -1 ? undefined : getModules().byFolder(path.slice(0, slash))
+}
+
+/**
+ * The route that shows a lesson or a course: the location the module keeping the course's folder
+ * gives the place, when that module shows it; otherwise the course's screen of Cursos.
+ */
+function coursePlaceRoute(place: CoursePlace): Route {
+  const owner = ownerOf(place.course)
+  const location = owner?.route?.location
+  const shown = location?.ofPlace?.(place) ?? null
+  if (owner !== undefined && location !== undefined && shown !== null) {
+    const { path, query } = location.format(shown)
+    return { name: 'module', module: owner.id, path: [...path], query }
+  }
+  if (place.name === 'lesson') return { name: 'course', dir: place.course, lesson: place.lesson }
+  return place.module === undefined
+    ? { name: 'course', dir: place.course }
+    : { name: 'course', dir: place.course, module: place.module }
 }
 
 /**
@@ -351,8 +372,7 @@ export function routeOfPlace(place: Place): Route {
  * when that module shows it; otherwise the file, as its kind is shown.
  */
 function itemRoute(path: VaultPath): Route {
-  const slash = path.indexOf('/')
-  const owner = slash === -1 ? undefined : getModules().byFolder(path.slice(0, slash))
+  const owner = ownerOf(path)
   const location = owner?.route?.location
   const shown = location?.ofPath?.(path) ?? null
   if (owner === undefined || location === undefined || shown === null) return routeForFile(path)
@@ -405,7 +425,39 @@ export function moduleNotePath(route: Route): VaultPath | null {
   return read?.spec.location.pathOf?.(read.location) ?? null
 }
 
-/** The place a route shows; null for the app's screens that are not places. */
+/**
+ * The lesson or the course a route shows, whoever draws the screen: the course's screen of Cursos,
+ * or a module's place that says so (its `placeOf`). Null for any other route. The app's rules
+ * about a course's screen read this, never the route's name.
+ */
+export function appPlaceOf(route: Route): CoursePlace | null {
+  if (route.name === 'course') {
+    if (route.lesson !== undefined) {
+      return { name: 'lesson', course: route.dir, lesson: route.lesson }
+    }
+    return route.module === undefined
+      ? { name: 'course', course: route.dir }
+      : { name: 'course', course: route.dir, module: route.module }
+  }
+  const read = moduleRead(route)
+  return read?.spec.location.placeOf?.(read.location) ?? null
+}
+
+/**
+ * Where the pane of a course's screen goes when the course is no longer there: the first screen
+ * of the area that shows it (the list of courses; a module's default place). Null for a route
+ * that shows no course.
+ */
+export function courseAreaRoute(route: Route): Route | null {
+  if (route.name === 'course') return { name: 'courses' }
+  if (route.name !== 'module' || appPlaceOf(route) === null) return null
+  return moduleRouteOf(route.module, [], '')
+}
+
+/**
+ * The place a route shows, for whoever asks what a pane shows; null for the app's screens that are
+ * not places. A module's screen is the module's own place here, whatever it is about.
+ */
 export function placeOfRoute(route: Route): Place | null {
   switch (route.name) {
     case 'home':

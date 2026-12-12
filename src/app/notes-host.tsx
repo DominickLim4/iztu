@@ -21,6 +21,7 @@ import { useDrawingsHost } from './drawings-host'
 import { usePanes } from './panes/panes-host'
 import { installNoteLineFocus } from './note-line'
 import { navigate, useRoute } from './router'
+import { useTypedNotes } from './typed-notes-host'
 import { useAnnounce } from './shell/Announcer'
 import { useNoteFacesState } from './NoteFacesContext'
 import { effectiveNoteFaces } from './note-faces'
@@ -71,7 +72,8 @@ export function NotesHostProvider({ local, children }: { local: LocalStore; chil
   const vault = useOpenVault()
   const announce = useAnnounce()
   const { previews: drawingPreviews, create: createDrawing } = useDrawingsHost()
-  const { slots, catalog } = useCoursesHost()
+  const { slots } = useCoursesHost()
+  const catalog = useTypedNotes()
   const events = useEventsHost()
   const modules = useModules()
   // Read when "Guardar" runs, so a new events host never makes a new runtime.

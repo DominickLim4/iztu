@@ -42,7 +42,7 @@ export function CourseFileBar({ path, placement }: NoteAccessoryProps) {
   return (
     <AreaBar
       label={strings.areaBars.course}
-      route={{ name: 'course', dir: dirOf(path) }}
+      route={routeOfPlace({ name: 'course', course: dirOf(path) })}
       action={strings.areaBars.openCourse}
     />
   )

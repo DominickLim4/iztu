@@ -3,6 +3,7 @@ import type { VaultFS, VaultPath } from '@/platform/types'
 import type { VaultIndex } from '@/vault'
 import type { MenuBarEntry, MenuBarItem } from '@/ui/menu-bar-entries'
 import type { Command } from './commands'
+import type { CoursePlace } from './places'
 import type { SlotContribution } from './slots'
 
 // The module contract: what a module declares, in a light `module.ts` of its own, so the shell can
@@ -40,6 +41,18 @@ export interface ModuleLocation<L> {
    * absent) when it is about none. The focus timer and the comparison of places read it.
    */
   pathOf?(location: L): VaultPath | null
+  /**
+   * The module's location for a lesson or a course whose folder is in one of its `folders`; null
+   * (or absent) when it shows none, and the app shows the place as it does a course of its own.
+   */
+  ofPlace?(place: CoursePlace): L | null
+  /**
+   * The lesson or the course this location shows, the inverse of `ofPlace`; null (or absent) when
+   * it shows none. The app treats a screen that shows one as a course's screen, whoever draws it:
+   * the notes open beside it, its pane goes to the module's first screen when the course's folder
+   * is deleted, the focus timer and Estudar agora know the lesson on it.
+   */
+  placeOf?(location: L): CoursePlace | null
   /**
    * The title of a pane at this location (its header, the label of its region, the pane
    * switcher); the module's label when absent or null.

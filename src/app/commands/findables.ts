@@ -1,5 +1,5 @@
 import { getModules } from '@/kernel'
-import { routeOfPlace, type Route } from '@/app/router'
+import { appPlaceOf, routeOfPlace, type Route } from '@/app/router'
 import type { VaultPath } from '@/platform/types'
 import { pathKey, type CatalogEntry } from '@/vault'
 
@@ -35,9 +35,9 @@ export function routeOf(item: Findable): Route {
       // Its workspace: what Problemas shows of the problem's statement.
       return routeOfPlace({ name: 'item', path: `${item.dir}/problem.md` })
     case 'course':
-      return { name: 'course', dir: item.dir }
+      return routeOfPlace({ name: 'course', course: item.dir })
     case 'lesson':
-      return { name: 'course', dir: item.dir, lesson: item.target }
+      return routeOfPlace({ name: 'lesson', course: item.dir, lesson: item.target })
     case 'deck':
       return { name: 'deck', dir: item.dir }
     case 'roadmap':
@@ -62,21 +62,26 @@ export function recentKeyOfRoute(route: Route): string | null {
   switch (route.name) {
     case 'note':
       return `note:${pathKey(route.path)}`
-    case 'course':
-      return route.lesson === undefined
-        ? `course:${pathKey(route.dir)}`
-        : `lesson:${pathKey(route.dir)}#${pathKey(route.lesson)}`
     case 'deck':
       return `deck:${pathKey(route.dir)}`
     case 'module': {
       // The key is the module's own, whole (it keeps the keys a device stored before it moved).
       const location = getModules().byId(route.module)?.route?.location
-      if (location?.recentKey === undefined) return null
+      if (location?.recentKey === undefined) return coursePlaceKey(route)
       return location.recentKey(location.parse(route.path, route.query))
     }
     default:
-      return null
+      return coursePlaceKey(route)
   }
+}
+
+/** The recent key of the course or the lesson a route shows; null when it shows neither. */
+function coursePlaceKey(route: Route): string | null {
+  const place = appPlaceOf(route)
+  if (place === null) return null
+  return place.name === 'course'
+    ? `course:${pathKey(place.course)}`
+    : `lesson:${pathKey(place.course)}#${pathKey(place.lesson)}`
 }
 
 /** The list with `key` first, once, cut to RECENT_LIMIT; the same list when it already leads. */

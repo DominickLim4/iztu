@@ -174,7 +174,7 @@ function notesEntries(context: MenuContext, data: MenuData): MenuBarEntry[] {
 }
 
 function courseItem(context: MenuContext, course: CourseSummary): Item {
-  const route: Route = { name: 'course', dir: course.dir }
+  const route = routeOfPlace({ name: 'course', course: course.dir })
   const item = withMeta(
     placeItem(context, `course:${course.dir}`, course.title, route),
     course.total === 0 ? undefined : text.progress(course.done, course.total),
@@ -191,11 +191,12 @@ function courseItem(context: MenuContext, course: CourseSummary): Item {
         entries.push(
           course.next.path === null
             ? withMeta(quiet(`${course.dir}-next`, course.next.title), text.lessonPending)
-            : placeItem(context, `${course.dir}-next`, course.next.title, {
-                name: 'course',
-                dir: course.dir,
-                lesson: course.next.target,
-              }),
+            : placeItem(
+                context,
+                `${course.dir}-next`,
+                course.next.title,
+                routeOfPlace({ name: 'lesson', course: course.dir, lesson: course.next.target }),
+              ),
         )
       }
       entries.push(separator(`${course.dir}-sep`), heading(`${course.dir}-lessons`, text.lessons))
@@ -205,11 +206,12 @@ function courseItem(context: MenuContext, course: CourseSummary): Item {
           entries.push(withMeta(quiet(id, lesson.title), text.lessonPending))
           return
         }
-        const item = placeItem(context, id, lesson.title, {
-          name: 'course',
-          dir: course.dir,
-          lesson: lesson.target,
-        })
+        const item = placeItem(
+          context,
+          id,
+          lesson.title,
+          routeOfPlace({ name: 'lesson', course: course.dir, lesson: lesson.target }),
+        )
         entries.push(lesson.done ? withMeta(item, text.lessonDone) : item)
       })
       if (course.lessonCount > course.lessons.length) {

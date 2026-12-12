@@ -9,9 +9,11 @@ export type Place =
   | { name: 'home' }
   /**
    * A note of the vault, in the notes area; with `line`, the caret on the task written at that
-   * line of its body (0 for the first), when the notes can put it there.
+   * line of its body (0 for the first), when the notes can put it there. With `edit`, in the
+   * notes' editor even when an area shows the note its own way (a lesson, read on its course's
+   * screen): asked for without it, such a note is shown that way.
    */
-  | { name: 'note'; path: VaultPath; line?: number }
+  | { name: 'note'; path: VaultPath; line?: number; edit?: true }
   /** Any file of the vault, shown the way the app shows its kind (a drawing in Excalidraw). */
   | { name: 'file'; path: VaultPath }
   /**
@@ -32,6 +34,13 @@ export type Place =
    * `file`, which always opens a note in the notes (to edit it).
    */
   | { name: 'item'; path: VaultPath }
+
+/**
+ * The places of a course: one of its lessons, or the course itself. The module that keeps the
+ * course's folder says where they are and which of its screens show one (its `route.location`'s
+ * `ofPlace` and `placeOf`).
+ */
+export type CoursePlace = Extract<Place, { name: 'lesson' | 'course' }>
 
 export interface Navigation {
   /** The address of the place, for a link. */

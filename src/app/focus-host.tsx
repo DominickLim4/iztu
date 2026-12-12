@@ -13,9 +13,9 @@ import type { LocalStore, VaultPath } from '@/platform/types'
 import { useOpenVault, useSession } from '@/session'
 import { pathKey, type FocusSubject, type VaultIndex } from '@/vault'
 import { registerCommands } from '@/kernel'
-import { useCoursesHost } from './courses-host'
-import { moduleNotePath, type Route } from './router'
+import { appPlaceOf, moduleNotePath, type Route } from './router'
 import type { CourseCatalog } from './typed-notes'
+import { useTypedNotes } from './typed-notes-host'
 import { useEventsHost } from './events-host'
 import { usePanes } from './panes/panes-host'
 import { useAnnounce } from './shell/Announcer'
@@ -84,19 +84,20 @@ export async function topicOfRoute(
   }
   const shown = moduleNotePath(route)
   if (shown !== null) return noteTopic(shown, true)
+  const place = appPlaceOf(route)
+  if (place !== null) {
+    // A lesson on its course's screen is the lesson studied; the presentation, the course.
+    const lesson = place.name === 'lesson' ? catalog.lessonIn(place.course, place.lesson) : null
+    if (lesson?.lesson.path != null) {
+      return make('lesson', lesson.lesson.path, lesson.lesson.id)
+    }
+    const courses = (await index?.courses().catch(() => [])) ?? []
+    const found = courses.find((course) => pathKey(course.dir) === pathKey(place.course))
+    return make('course', found?.path ?? `${place.course}/course.md`, found?.id)
+  }
   switch (route.name) {
     case 'note':
       return noteTopic(route.path, false)
-    case 'course': {
-      // A lesson on its course's screen is the lesson studied; the presentation, the course.
-      const lesson = route.lesson === undefined ? null : catalog.lessonIn(route.dir, route.lesson)
-      if (lesson?.lesson.path != null) {
-        return make('lesson', lesson.lesson.path, lesson.lesson.id)
-      }
-      const courses = (await index?.courses().catch(() => [])) ?? []
-      const found = courses.find((course) => pathKey(course.dir) === pathKey(route.dir))
-      return make('course', found?.path ?? `${route.dir}/course.md`, found?.id)
-    }
     case 'drawing':
       return make('drawing', route.path)
     default:
@@ -108,7 +109,7 @@ export function FocusHostProvider({ local, children }: { local: LocalStore; chil
   const vault = useOpenVault()
   const session = useSession()
   const events = useEventsHost()
-  const { catalog } = useCoursesHost()
+  const catalog = useTypedNotes()
   const panes = usePanes()
   const announce = useAnnounce()
   const vaultId = vault.info.vaultId

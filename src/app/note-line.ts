@@ -1,5 +1,6 @@
 import type { Place } from '@/kernel'
 import type { VaultPath } from '@/platform/types'
+import { requestNoteEdit } from './note-edit'
 
 // A note asked for at a line (`{ name: 'note', path, line }`, a task opened from a list): the
 // notes put the caret on that line the next time the note shows, so they are asked first, and the
@@ -23,8 +24,12 @@ export function installNoteLineFocus(focus: NoteLineFocus): () => void {
   }
 }
 
-/** Shows `place` with `show`: a note at a line after the notes were asked for the caret there. */
+/**
+ * Shows `place` with `show`: a note at a line after the notes were asked for the caret there; a
+ * note asked for in the editor (`edit`) with that already known (see note-edit.ts).
+ */
 export function showPlace(place: Place, show: () => void): void {
+  if (place.name === 'note' && place.edit === true) requestNoteEdit(place.path)
   const focus = installed.at(-1)
   if (place.name !== 'note' || place.line === undefined || focus === undefined) {
     show()
