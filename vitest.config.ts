@@ -135,8 +135,9 @@ export default mergeConfig(
           test: {
             name: 'browser',
             include: [browserTests],
-            // The app's modules, installed as src/main.tsx installs them.
-            setupFiles: ['src/app/testing/start-modules.ts'],
+            // The app's modules, installed as src/main.tsx installs them; and, in WebKit, a test
+            // waits out the page's history limit when it is nearly spent (history-budget.ts).
+            setupFiles: ['src/app/testing/history-budget.ts', 'src/app/testing/start-modules.ts'],
             // WebKit refuses the origin private file system in ephemeral contexts (like a private
             // window), so it runs in a persistent profile. A persistent profile serves one page at a
             // time, hence a single worker per browser.
