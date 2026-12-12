@@ -28,6 +28,8 @@ export interface SettingsScreenProps {
   music?: { player: ReactNode; accounts?: ReactNode; library: ReactNode }
   /** The screen's h1, so the shell can move focus to it after navigating. */
   headingRef?: Ref<HTMLHeadingElement>
+  /** Sobre: Diagnóstico do aparelho, which the app loads apart with its measures. */
+  diagnostics?: ReactNode
   /** Dados: the address of Saúde dos dados (the vault's housekeeping screen). */
   healthHref?: string
   /**
@@ -50,6 +52,7 @@ export function SettingsScreen({
   accessibility,
   headingRef,
   healthHref,
+  diagnostics,
   extraRows = NO_EXTRA_ROWS,
 }: SettingsScreenProps) {
   const extra: OrderedRow[] = extraRows
@@ -167,7 +170,13 @@ export function SettingsScreen({
       )
       break
     case 'sobre':
-      whole = <AboutSection offline={offline} appUpdates={appUpdates} />
+      whole = (
+        <AboutSection
+          offline={offline}
+          appUpdates={appUpdates}
+          {...(diagnostics === undefined ? {} : { diagnostics })}
+        />
+      )
       break
   }
 

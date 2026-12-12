@@ -290,3 +290,56 @@ export interface Platform {
     estimate(): Promise<{ usage: number; quota: number } | null>
   }
 }
+
+/**
+ * The measures of Configurações › Sobre › "Diagnóstico do aparelho", in the order they run: what
+ * this browser offers the app (storage, cryptography, installation), for the plans that only a
+ * real device answers. Nothing leaves the device and nothing touches the vault.
+ */
+export const DIAGNOSTIC_IDS = [
+  'env',
+  'storage.persisted',
+  'storage.persist',
+  'storage.estimate',
+  'opfs',
+  'idb',
+  'crypto.primitives',
+  'crypto.key-kept',
+  'pbkdf2',
+  'sw',
+] as const
+
+export type DiagnosticId = (typeof DIAGNOSTIC_IDS)[number]
+
+/** One fact a measure found: a number (bytes, milliseconds), a yes or no, a text, or unknown. */
+export type DiagnosticValue = string | number | boolean | null
+
+/** The facts of a measure, by name, in the order it found them. */
+export type DiagnosticFacts = Readonly<Record<string, DiagnosticValue>>
+
+/**
+ * What one measure found. `ok: false` carries the error, described (name and message), and the
+ * facts found before it. `ms`: how long the measure took, deadline included.
+ */
+export type DiagnosticResult =
+  | {
+      readonly id: DiagnosticId
+      readonly ok: true
+      readonly value: DiagnosticFacts
+      readonly ms: number
+    }
+  | {
+      readonly id: DiagnosticId
+      readonly ok: false
+      readonly error: string
+      readonly value: DiagnosticFacts
+      readonly ms: number
+    }
+
+/** The device's measures. Nothing here ever rejects: every failure comes back described. */
+export interface DeviceDiagnostics {
+  /** Runs one measure, within its own deadline. */
+  run(id: DiagnosticId): Promise<DiagnosticResult>
+  /** Removes what the measures keep on the device: the test key's database and the test folder. */
+  clear(): Promise<{ ok: true } | { ok: false; error: string }>
+}

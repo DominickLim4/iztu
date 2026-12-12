@@ -1,0 +1,205 @@
+/*
+ * Diagnóstico do aparelho, inside Sobre's panel: the actions, one status line, then a ledger of
+ * the measures (name, what it found in words, how long it took) and, last, what stays in this
+ * browser with the action that removes it. A work surface: nothing animates in.
+ */
+.settings-panel > .diag {
+  align-self: stretch;
+}
+
+.diag {
+  container: diag / inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap);
+  min-width: 0;
+}
+
+.diag > * {
+  max-width: 100%;
+}
+
+.diag-status {
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+.diag > .diag-results-group,
+.diag > .ui-notice,
+.diag > .diag-report,
+.diag > .diag-kept {
+  align-self: stretch;
+}
+
+/* ---- the ledger ------------------------------------------------------------------------------ */
+
+.diag-results {
+  display: flex;
+  flex-direction: column;
+}
+
+.diag-row {
+  display: grid;
+  grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.diag-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.diag-row:last-child {
+  padding-bottom: 0;
+}
+
+.diag-label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 500;
+}
+
+/* The mark sits on the label's first line; the words say the state, the mark only echoes it. */
+.diag-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  align-self: center;
+  color: var(--muted);
+}
+
+.diag-mark svg {
+  width: 16px;
+  height: 16px;
+}
+
+.diag-row[data-state='ok'] .diag-mark {
+  color: var(--positive);
+}
+
+.diag-row[data-state='failed'] .diag-mark,
+.diag-row[data-state='failed'] .diag-line {
+  color: var(--negative);
+}
+
+.diag-value {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.diag-line {
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+.diag-pending {
+  color: var(--muted);
+}
+
+/* The browser's own words: an error, a user agent. Long and unbroken, so it may wrap anywhere. */
+.diag-detail {
+  margin-top: 2px;
+  color: var(--muted);
+  font-family: var(--font-code);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  overflow-wrap: anywhere;
+}
+
+.diag-ms {
+  color: var(--muted);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* ---- the text to copy by hand, when the browser refuses ------------------------------------- */
+
+.diag-report {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.diag-report label {
+  font-weight: 500;
+}
+
+.diag-report-text {
+  width: 100%;
+  min-height: 12rem;
+  padding: 10px 12px;
+  border: 1px solid var(--control);
+  border-radius: 10px;
+  background: var(--sheet);
+  color: var(--text);
+  font-family: var(--font-code);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  resize: vertical;
+}
+
+/* ---- what stays in this browser -------------------------------------------------------------- */
+
+.diag-kept {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding-top: var(--gap);
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.diag-kept p {
+  max-width: 68ch;
+  text-wrap: pretty;
+}
+
+.diag-kept-title {
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* ---- narrow: the name over what it found, the time beside the name -------------------------- */
+
+@container diag (max-width: 560px) {
+  .diag-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .diag-label {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .diag-ms {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .diag-value {
+    grid-column: 1 / -1;
+    padding-left: 24px;
+  }
+}
+
+/* ---- a finger: targets of 44px, and a field the phone does not zoom into --------------------- */
+
+@media (pointer: coarse) {
+  .diag .ui-button,
+  .diag .ui-button[data-size='sm'] {
+    min-height: var(--touch-target);
+  }
+  .diag-report-text {
+    font-size: max(16px, var(--fs-small));
+  }
+}

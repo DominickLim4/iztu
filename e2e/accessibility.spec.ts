@@ -716,6 +716,17 @@ const screens: {
     },
   },
   {
+    name: 'Configurações › Sobre, com o diagnóstico do aparelho medido',
+    open: async (page) => {
+      await go(page, '#/configuracoes/sobre')
+      const row = page.getByRole('region', { name: 'Diagnóstico do aparelho' })
+      await row.getByRole('button', { name: /^Medir/ }).click()
+      await expect(row.getByRole('status').filter({ hasText: /^Medido em/ })).toBeVisible({
+        timeout: 90_000,
+      })
+    },
+  },
+  {
     // Last: the mode changes the layout, and turning it off puts the layout back.
     name: 'o modo Atenção ligado, numa nota, com o passo e o seletor de passos',
     open: async (page) => {

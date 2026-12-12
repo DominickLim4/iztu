@@ -59,7 +59,7 @@ export default mergeConfig(
           'src/app/shell/menubar/menus.ts',
           'src/features/home/greeting.ts',
           'src/features/tasks/{views,day-clock,writes,format}.ts',
-          'src/features/settings/format.ts',
+          'src/features/settings/{format,diagnostics-report,diagnostics-view}.ts',
           'src/features/notes/buffer/*.ts',
           'src/features/drawings/buffer/*.ts',
           'src/features/drawings/runtime.ts',

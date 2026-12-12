@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { AppUpdateStatus, type AppUpdateControls } from './AppUpdateStatus'
 import { UpdateStatus, type OfflineControls } from './OfflineRows'
 import { SettingRow } from './SettingRow'
@@ -8,10 +9,13 @@ const text = settingsStrings.about
 export function AboutSection({
   offline,
   appUpdates = null,
+  diagnostics,
 }: {
   offline: OfflineControls
   /** The installed app's updates (on the computer); null where the service worker updates it. */
   appUpdates?: AppUpdateControls | null
+  /** Diagnóstico do aparelho, loaded apart by the app; without it the row is left out. */
+  diagnostics?: ReactNode
 }) {
   return (
     <>
@@ -30,6 +34,11 @@ export function AboutSection({
           ))}
         </ul>
       </SettingRow>
+      {diagnostics === undefined ? null : (
+        <SettingRow title={text.diagnosticsTitle} text={text.diagnosticsText}>
+          {diagnostics}
+        </SettingRow>
+      )}
     </>
   )
 }

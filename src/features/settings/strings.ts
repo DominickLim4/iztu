@@ -329,6 +329,11 @@ export const settingsStrings = {
       'Sem contas, sem servidor e sem telemetria: o app não envia nada sobre o seu uso.',
       'Fontes e ícones vêm junto com o app; nenhuma página externa é carregada, a não ser o player de música, se você o ligar em Música.',
     ],
+    diagnosticsTitle: 'Diagnóstico do aparelho',
+    diagnosticsText:
+      'Mede o que este aparelho oferece ao app: armazenamento, criptografia e instalação. Nada sai do aparelho, e seus estudos não são tocados.',
+    diagnosticsLoadFailed:
+      'O diagnóstico não carregou. Confira a conexão e abra esta página de novo.',
   },
 } as const
 

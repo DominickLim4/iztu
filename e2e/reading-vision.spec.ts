@@ -490,6 +490,17 @@ test.describe('Leitura e visão', () => {
         hash: '#/configuracoes/acessibilidade',
         ready: () => expect(page.getByRole('button', { name: 'Maior' })).toBeVisible(),
       },
+      {
+        name: 'Configurações › Sobre, diagnóstico medido',
+        hash: '#/configuracoes/sobre',
+        ready: async () => {
+          const row = page.getByRole('region', { name: 'Diagnóstico do aparelho' })
+          await row.getByRole('button', { name: /^Medir/ }).click()
+          await expect(row.getByRole('status').filter({ hasText: /^Medido em/ })).toBeVisible({
+            timeout: 90_000,
+          })
+        },
+      },
     ]
 
     const found: string[] = []
