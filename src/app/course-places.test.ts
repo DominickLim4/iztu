@@ -49,17 +49,17 @@ describe('a module that shows the places of a course', () => {
     )
   })
 
-  it('leaves to Cursos a place it shows none for, and the places of any other folder', () => {
-    // A lesson the probe does not have: its `ofPlace` answers null.
-    expect(appNavigation.href({ name: 'lesson', course: 'sonda/Grafos', lesson: 'outra' })).toBe(
-      '#/courses/Grafos/outra',
-    )
+  it('leaves to Cursos its own folder, and a place no module shows to its file', () => {
     expect(appNavigation.href({ name: 'course', course: 'courses/Python' })).toBe(
       '#/courses/Python',
     )
-    // A folder kept by a module that shows no course (Problemas keeps problems/).
+    // A lesson the probe does not have: its `ofPlace` answers null, and the lesson is its note.
+    expect(appNavigation.href({ name: 'lesson', course: 'sonda/Grafos', lesson: 'outra' })).toBe(
+      '#/notes/sonda/Grafos/outra.md',
+    )
+    // A folder kept by a module that shows no course (Problemas keeps problems/): the course.md.
     expect(appNavigation.href({ name: 'course', course: 'problems/two-sum' })).toBe(
-      '#/courses/two-sum',
+      '#/notes/problems/two-sum/course.md',
     )
   })
 

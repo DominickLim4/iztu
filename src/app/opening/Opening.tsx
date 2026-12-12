@@ -33,7 +33,6 @@ const text = strings.opening
 /** The app's own areas the opening offers, at 10, 20, … so a module's balloon can go between. */
 const APP_OPENING: readonly { area: keyof typeof text.areas & AppAreaId; order: number }[] = [
   { area: 'notes', order: 10 },
-  { area: 'courses', order: 20 },
   { area: 'decks', order: 40 },
 ]
 

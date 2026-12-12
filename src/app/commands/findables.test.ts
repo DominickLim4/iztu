@@ -60,8 +60,18 @@ describe('routeOf', () => {
       path: ['two-sum'],
       query: '',
     })
-    expect(routeOf(course)).toEqual({ name: 'course', dir: 'courses/grafos' })
-    expect(routeOf(lesson)).toEqual({ name: 'course', dir: 'courses/grafos', lesson: '01-Intro' })
+    expect(routeOf(course)).toEqual({
+      name: 'module',
+      module: 'courses',
+      path: ['grafos'],
+      query: '',
+    })
+    expect(routeOf(lesson)).toEqual({
+      name: 'module',
+      module: 'courses',
+      path: ['grafos', '01-Intro'],
+      query: '',
+    })
     expect(routeOf(deck)).toEqual({ name: 'deck', dir: 'flashcards/Python' })
     expect(routeOf(roadmap)).toEqual({
       name: 'module',
@@ -125,12 +135,10 @@ describe('recent keys', () => {
   })
 
   it('keeps one key for a place shown in another mode, module or case', () => {
-    expect(
-      recentKeyOfRoute({ name: 'course', dir: 'Courses/Grafos', lesson: '01-intro', write: true }),
-    ).toBe(recentKeyOf(lesson))
-    expect(recentKeyOfRoute({ name: 'course', dir: 'courses/grafos', module: 'Base' })).toBe(
-      recentKeyOf(course),
+    expect(recentKeyOfRoute(parseHash('#/courses/Grafos/01-intro?escrever'))).toBe(
+      recentKeyOf(lesson),
     )
+    expect(recentKeyOfRoute(parseHash('#/courses/grafos?modulo=Base'))).toBe(recentKeyOf(course))
   })
 
   it('has no key for screens that are not one thing', () => {

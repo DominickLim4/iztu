@@ -1,11 +1,4 @@
-import {
-  CalendarDays,
-  FilePlus2,
-  FileUp,
-  GalleryVerticalEnd,
-  GraduationCap,
-  PenTool,
-} from 'lucide-react'
+import { CalendarDays, FilePlus2, GalleryVerticalEnd, PenTool } from 'lucide-react'
 import { getModules, type CreateEntry, type ModuleIcon } from '@/kernel'
 import { strings } from '@/app/strings'
 import { areaIcon } from './nav-model'
@@ -54,21 +47,12 @@ const APP_ITEMS: readonly Omit<Placed, 'app'>[] = [
   },
   {
     section: 1,
-    order: 40,
-    command: 'courses.new',
-    label: text.course,
-    icon: GraduationCap,
-    thing: text.things.course,
-  },
-  {
-    section: 1,
     order: 60,
     command: 'decks.new',
     label: text.deck,
     icon: GalleryVerticalEnd,
     thing: text.things.deck,
   },
-  { section: 1, order: 70, command: 'courses.import', label: text.importPackage, icon: FileUp },
 ]
 
 const SECTIONS = [0, 1, 2] as const

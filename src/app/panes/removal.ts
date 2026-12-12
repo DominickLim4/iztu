@@ -13,8 +13,8 @@ function within(path: VaultPath, dir: VaultPath): boolean {
 /**
  * What a pane shows instead once `removed` (a file or folder) went to the trash from this page: a
  * file shown without a tab goes back to the notes, a course's screen (its presentation or a lesson,
- * read or written) whose folder went to the first screen of its area (the list of courses). Notes
- * are not here: their tabs close with them.
+ * read or written) whose folder went to the first screen of its module (Cursos' list). Notes are
+ * not here: their tabs close with them.
  */
 export function fallbackAfterRemoval(route: Route, removed: VaultPath): Route | null {
   if ((route.name === 'file' || route.name === 'drawing') && within(route.path, removed)) {

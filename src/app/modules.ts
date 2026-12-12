@@ -1,4 +1,5 @@
 import { blogModule } from '@/features/blog'
+import { coursesModule } from '@/features/courses/module'
 import { HOME_BLOCKS } from '@/features/home/blocks'
 import { problemsModule } from '@/features/problems'
 import { questionsModule } from '@/features/questions'
@@ -22,8 +23,10 @@ export const APP_MODULES: readonly AnyModule[] = [
   readingsModule,
   blogModule,
   problemsModule,
-  // Last: its commands come right after Problemas', the nearest to where they were before it moved.
+  // Its commands come right after Problemas', the nearest to where they were before it moved.
   tasksModule,
+  // Last: its commands come after Tarefas', where the module block ends.
+  coursesModule,
 ]
 
 /**

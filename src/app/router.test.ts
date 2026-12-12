@@ -43,6 +43,14 @@ const tracks = (path: readonly string[] = []): Route => ({
   query: '',
 })
 
+/** Cursos' route (a module): the list, of a category by the query, or a course by its folder. */
+const courses = (path: readonly string[] = [], query = ''): Route => ({
+  name: 'module',
+  module: 'courses',
+  path,
+  query,
+})
+
 describe('hash routes', () => {
   // The app as it starts: its modules installed (Leituras is one).
   let stop: () => void = () => undefined
@@ -154,13 +162,15 @@ describe('hash routes', () => {
       questions(),
       questions(['tema', 'questions', 'Informática', 'Redes & IP (2).md']),
       questions(['tema', 'courses', 'Go', 'm1', 'aula.md']),
-      { name: 'courses' },
-      { name: 'courses', category: 'Backend/Python' },
-      { name: 'courses', category: 'Ciência de dados' },
-      { name: 'courses', category: '' },
-      { name: 'course', dir: 'courses/Grafos em Python' },
-      { name: 'course', dir: 'courses/Grafos em Python', lesson: '01-introdução' },
-      { name: 'course', dir: 'courses/py', lesson: 'aulas/02 laços' },
+      courses(),
+      courses([], 'categoria=Backend%2FPython'),
+      courses([], 'categoria=Ci%C3%AAncia+de+dados'),
+      courses([], 'sem-categoria'),
+      courses(['Grafos em Python']),
+      courses(['Grafos em Python', '01-introdução']),
+      courses(['py', 'aulas/02 laços']),
+      courses(['py', '01-intro'], 'escrever'),
+      courses(['Py 3'], 'modulo=Fun%C3%A7%C3%B5es+%26+mais'),
       { name: 'review', start: false },
       tracks(),
       tracks(['Grafos do zero.md']),
@@ -258,94 +268,27 @@ describe('hash routes', () => {
     expect(parseHash('#/questions/tema/questions/../x.md')).toEqual(questions())
   })
 
-  it('reads course routes, falling back to the list', () => {
-    expect(parseHash('#/courses')).toEqual({ name: 'courses' })
-    expect(parseHash('#/courses/')).toEqual({ name: 'courses' })
-    expect(parseHash('#/courses/grafos')).toEqual({ name: 'course', dir: 'courses/grafos' })
-    expect(parseHash('#/courses/a%2Fb')).toEqual({ name: 'courses' })
-    expect(parseHash('#/courses/..')).toEqual({ name: 'courses' })
-    expect(routeHref({ name: 'course', dir: 'courses/Heaps 2' })).toBe('#/courses/Heaps%202')
-  })
-
-  it('reads a lesson on its course’s screen, its slashes and spaces encoded', () => {
-    expect(routeHref({ name: 'course', dir: 'courses/py', lesson: 'aulas/02 laços' })).toBe(
+  it('hands the addresses below #/courses to Cursos, which reads them as it always did', () => {
+    // Every detail of the reading is Cursos' own (src/features/courses/places.test.ts).
+    expect(parseHash('#/courses')).toEqual(courses())
+    expect(parseHash('#/courses/')).toEqual(courses())
+    expect(parseHash('#/courses/grafos')).toEqual(courses(['grafos']))
+    expect(parseHash('#/courses/py/01-intro/')).toEqual(courses(['py', '01-intro']))
+    expect(parseHash('#/courses/py/01-intro?escrever')).toEqual(
+      courses(['py', '01-intro'], 'escrever'),
+    )
+    expect(parseHash('#/courses?categoria=%20Backend%20/%20Python%20')).toEqual(
+      courses([], 'categoria=Backend%2FPython'),
+    )
+    expect(routeHref(courses(['Heaps 2']))).toBe('#/courses/Heaps%202')
+    expect(routeHref(courses(['py', 'aulas/02 laços']))).toBe(
       '#/courses/py/aulas%2F02%20la%C3%A7os',
     )
-    expect(parseHash('#/courses/py/01-intro')).toEqual({
-      name: 'course',
-      dir: 'courses/py',
-      lesson: '01-intro',
-    })
-    expect(parseHash('#/courses/py/01-intro/')).toEqual({
-      name: 'course',
-      dir: 'courses/py',
-      lesson: '01-intro',
-    })
-    // Undecodable, blank or huge: the course's presentation.
-    expect(parseHash('#/courses/py/%E0%A4%A')).toEqual({ name: 'course', dir: 'courses/py' })
-    expect(parseHash('#/courses/py/%20')).toEqual({ name: 'course', dir: 'courses/py' })
-    expect(parseHash(`#/courses/py/${'a'.repeat(301)}`)).toEqual({
-      name: 'course',
-      dir: 'courses/py',
-    })
-    expect(parseHash('#/courses/../x')).toEqual({ name: 'courses' })
-  })
-
-  it('reads a course opened at a module, and drops an empty or huge one', () => {
-    const route = { name: 'course', dir: 'courses/Py 3', module: 'Funções & mais' } as const
-    expect(routeHref(route)).toBe('#/courses/Py%203?modulo=Fun%C3%A7%C3%B5es+%26+mais')
-    expect(parseHash(routeHref(route))).toEqual(route)
-    expect(parseHash('#/courses/py/?modulo=%20Base%20')).toEqual({
-      name: 'course',
-      dir: 'courses/py',
-      module: 'Base',
-    })
-    expect(parseHash('#/courses/py?modulo=')).toEqual({ name: 'course', dir: 'courses/py' })
-    expect(parseHash('#/courses/py?outro=1')).toEqual({ name: 'course', dir: 'courses/py' })
-    expect(parseHash(`#/courses/py?modulo=${'a'.repeat(301)}`)).toEqual({
-      name: 'course',
-      dir: 'courses/py',
-    })
-  })
-
-  it('keeps the course screen’s write mode in the address, and reads old addresses as reading', () => {
-    const lesson = { name: 'course', dir: 'courses/py', lesson: '01-intro', write: true } as const
-    expect(routeHref(lesson)).toBe('#/courses/py/01-intro?escrever')
-    expect(parseHash(routeHref(lesson))).toEqual(lesson)
-    const overview = { name: 'course', dir: 'courses/Py 3', write: true } as const
-    expect(parseHash(routeHref(overview))).toEqual(overview)
-    const atModule = { name: 'course', dir: 'courses/py', module: 'Base', write: true } as const
-    expect(parseHash(routeHref(atModule))).toEqual(atModule)
-    // Reading is the default: no flag in the address, none in the route.
-    expect(parseHash('#/courses/py/01-intro')).toEqual({
-      name: 'course',
-      dir: 'courses/py',
-      lesson: '01-intro',
-    })
-    expect(routeHref({ name: 'course', dir: 'courses/py', write: false })).toBe('#/courses/py')
-    expect(parseHash('#/courses/py?escrever=0&modulo=Base')).toEqual({
-      name: 'course',
-      dir: 'courses/py',
-      module: 'Base',
-      write: true,
-    })
-  })
-
-  it('reads a course category, and the courses without one', () => {
-    expect(routeHref({ name: 'courses', category: 'Backend/Python' })).toBe(
-      '#/courses?categoria=Backend%2FPython',
-    )
-    expect(parseHash('#/courses?categoria=Backend/Python')).toEqual({
-      name: 'courses',
-      category: 'Backend/Python',
-    })
-    expect(parseHash('#/courses?categoria=%20Backend%20/%20Python%20')).toEqual({
-      name: 'courses',
-      category: 'Backend/Python',
-    })
-    expect(parseHash('#/courses?sem-categoria')).toEqual({ name: 'courses', category: '' })
+    // A path that cannot be decoded is no path: the list.
+    expect(parseHash('#/courses/py/%E0%A4%A')).toEqual(courses())
+    expect(parseHash('#/courses?sem-categoria')).toEqual(courses([], 'sem-categoria'))
     for (const wrong of ['?categoria=', '?categoria=a//b', '?outra=1', '?categoria=%E0%A4']) {
-      expect(parseHash(`#/courses${wrong}`), wrong).toEqual({ name: 'courses' })
+      expect(parseHash(`#/courses${wrong}`), wrong).toEqual(courses())
     }
   })
 
@@ -663,51 +606,62 @@ describe('places', () => {
     expect(placeOfRoute({ name: 'settings', section: 'dados' })).toBeNull()
   })
 
-  it('shows a lesson in its course, and gives the lesson of a course route that has one', () => {
+  it('shows a lesson and a course as their files while no module keeps courses/', () => {
+    // Here only the probe is installed: no module shows a course.
     const lesson: Place = {
       name: 'lesson',
       course: 'courses/Grafos em Python',
       lesson: '01 introdução',
     }
-    const route: Route = {
-      name: 'course',
-      dir: 'courses/Grafos em Python',
-      lesson: '01 introdução',
-    }
-    expect(routeOfPlace(lesson)).toEqual(route)
-    expect(placeOfRoute(route)).toEqual(lesson)
-    // Both ways, and through the address.
-    expect(placeOfRoute(routeOfPlace(lesson))).toEqual(lesson)
-    expect(placeOfRoute(parseHash(appNavigation.href(lesson)))).toEqual(lesson)
-    expect(appNavigation.href(lesson)).toBe(
-      '#/courses/Grafos%20em%20Python/01%20introdu%C3%A7%C3%A3o',
-    )
-    // A course without a lesson is not a place.
-    expect(placeOfRoute({ name: 'course', dir: 'courses/Grafos em Python' })).toBeNull()
+    expect(routeOfPlace(lesson)).toEqual({
+      name: 'note',
+      path: 'courses/Grafos em Python/01 introdução.md',
+    })
+    expect(routeOfPlace({ name: 'course', course: 'courses/Grafos em Python' })).toEqual({
+      name: 'note',
+      path: 'courses/Grafos em Python/course.md',
+    })
+    expect(
+      routeOfPlace({ name: 'course', course: 'courses/Grafos em Python', module: 'Base' }),
+    ).toEqual({ name: 'note', path: 'courses/Grafos em Python/course.md' })
   })
 
-  it('shows a course on its screen, at a section of its outline when one is named', () => {
-    const course: Place = { name: 'course', course: 'courses/Grafos em Python' }
-    const section: Place = {
-      name: 'course',
-      course: 'courses/Grafos em Python',
-      module: 'Funções & laços',
+  it('shows a lesson in its course and a course at a section, on Cursos’ screen', () => {
+    undo()
+    const stop = startModules()
+    try {
+      const lesson: Place = {
+        name: 'lesson',
+        course: 'courses/Grafos em Python',
+        lesson: '01 introdução',
+      }
+      const section: Place = {
+        name: 'course',
+        course: 'courses/Grafos em Python',
+        module: 'Funções & laços',
+      }
+      expect(routeOfPlace(lesson)).toEqual(courses(['Grafos em Python', '01 introdução']))
+      expect(appNavigation.href(lesson)).toBe(
+        '#/courses/Grafos%20em%20Python/01%20introdu%C3%A7%C3%A3o',
+      )
+      expect(appNavigation.href({ name: 'course', course: 'courses/Grafos em Python' })).toBe(
+        '#/courses/Grafos%20em%20Python',
+      )
+      expect(appNavigation.href(section)).toBe(
+        '#/courses/Grafos%20em%20Python?modulo=Fun%C3%A7%C3%B5es+%26+la%C3%A7os',
+      )
+      // The address reads back as the same screen; the focused pane shows Cursos' own place.
+      expect(parseHash(appNavigation.href(section))).toEqual(routeOfPlace(section))
+      expect(placeOfRoute(routeOfPlace(lesson))).toEqual({
+        name: 'module',
+        module: 'courses',
+        path: ['Grafos em Python', '01 introdução'],
+        query: '',
+      })
+    } finally {
+      stop()
+      undo = installModules([probeModule], RESERVED_NAMES)
     }
-    expect(routeOfPlace(course)).toEqual({ name: 'course', dir: 'courses/Grafos em Python' })
-    expect(routeOfPlace(section)).toEqual({
-      name: 'course',
-      dir: 'courses/Grafos em Python',
-      module: 'Funções & laços',
-    })
-    expect(appNavigation.href(course)).toBe('#/courses/Grafos%20em%20Python')
-    expect(appNavigation.href(section)).toBe(
-      '#/courses/Grafos%20em%20Python?modulo=Fun%C3%A7%C3%B5es+%26+la%C3%A7os',
-    )
-    // The address reads back as the same screen.
-    expect(parseHash(appNavigation.href(section))).toEqual(routeOfPlace(section))
-    // A course without a lesson is still not a place the focused pane is said to show.
-    expect(placeOfRoute(routeOfPlace(course))).toBeNull()
-    expect(placeOfRoute(routeOfPlace(section))).toBeNull()
   })
 
   it('gives each place the address of the route that shows it', () => {

@@ -3,6 +3,9 @@ import {
   COURSES_FOLDER,
   COURSES_ID,
   coursesListPlace,
+  coursesOfPlace,
+  coursesPlace,
+  coursesPlaceOf,
   coursesRecentKey,
   coursesScreen,
   coursesStartsTour,
@@ -229,5 +232,62 @@ describe('the guides of Cursos', () => {
     ]) {
       expect(coursesStartsTour(read(address)), address).toBe(true)
     }
+  })
+})
+
+describe('the lessons and courses the app sends to Cursos', () => {
+  it('shows a lesson in its course, and a course at a section of its outline', () => {
+    expect(coursesOfPlace({ name: 'lesson', course: 'courses/py', lesson: '01-a' })).toEqual({
+      screen: 'course',
+      dir: 'courses/py',
+      lesson: '01-a',
+    })
+    expect(coursesOfPlace({ name: 'course', course: 'courses/py' })).toEqual({
+      screen: 'course',
+      dir: 'courses/py',
+    })
+    expect(coursesOfPlace({ name: 'course', course: 'courses/py', module: 'Base' })).toEqual({
+      screen: 'course',
+      dir: 'courses/py',
+      module: 'Base',
+    })
+  })
+
+  it('shows none whose folder is not one course of courses/', () => {
+    for (const course of ['courses', 'courses/py/aulas', 'outros/py', 'py', '']) {
+      expect(coursesOfPlace({ name: 'course', course }), course).toBeNull()
+      expect(coursesOfPlace({ name: 'lesson', course, lesson: '01' }), course).toBeNull()
+    }
+  })
+
+  it('says which lesson or course a screen shows, and the list shows none', () => {
+    const places = [
+      { name: 'lesson', course: 'courses/py', lesson: '01-a' },
+      { name: 'course', course: 'courses/py' },
+      { name: 'course', course: 'courses/py', module: 'Base' },
+    ] as const
+    for (const place of places) {
+      const location = coursesOfPlace(place)
+      expect(location).not.toBeNull()
+      if (location !== null) expect(coursesPlaceOf(location)).toEqual(place)
+    }
+    // The mode is the screen's, not the place's.
+    expect(
+      coursesPlaceOf({ screen: 'course', dir: 'courses/py', lesson: '01-a', write: true }),
+    ).toEqual({ name: 'lesson', course: 'courses/py', lesson: '01-a' })
+    expect(coursesPlaceOf({ screen: 'list' })).toBeNull()
+    expect(coursesPlaceOf({ screen: 'list', category: 'Backend' })).toBeNull()
+  })
+
+  it('is the module’s place at the address of a location', () => {
+    expect(
+      coursesPlace({ screen: 'course', dir: 'courses/py', lesson: '01', write: true }),
+    ).toEqual({ name: 'module', module: COURSES_ID, path: ['py', '01'], query: 'escrever' })
+    expect(coursesPlace({ screen: 'list', category: '' })).toEqual({
+      name: 'module',
+      module: COURSES_ID,
+      path: [],
+      query: 'sem-categoria',
+    })
   })
 })

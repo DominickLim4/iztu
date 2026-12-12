@@ -12,10 +12,9 @@ import {
 import type { NotesRuntime, TypedNotes } from '@/features/notes'
 import type { LocalStore, VaultPath } from '@/platform/types'
 import { useOpenVault, useSession } from '@/session'
-import { CourseFileBar, ProblemFileBar } from './area-bars'
+import { ProblemFileBar } from './area-bars'
 import { appNoteSlots, withModuleSlots, withModuleTypedNotes } from './note-slots'
 import { registerCommands, useModules } from '@/kernel'
-import { useCoursesHost } from './courses-host'
 import { useEventsHost } from './events-host'
 import { useDrawingsHost } from './drawings-host'
 import { usePanes } from './panes/panes-host'
@@ -72,7 +71,6 @@ export function NotesHostProvider({ local, children }: { local: LocalStore; chil
   const vault = useOpenVault()
   const announce = useAnnounce()
   const { previews: drawingPreviews, create: createDrawing } = useDrawingsHost()
-  const { slots } = useCoursesHost()
   const catalog = useTypedNotes()
   const events = useEventsHost()
   const modules = useModules()
@@ -107,14 +105,7 @@ export function NotesHostProvider({ local, children }: { local: LocalStore; chil
         embeds: drawingPreviews,
         createDrawing: () => createDrawing(),
         // The app's pieces, then the installed modules' (installed before the first render).
-        ...withModuleSlots(
-          appNoteSlots({
-            courses: slots,
-            course: CourseFileBar,
-            problem: ProblemFileBar,
-          }),
-          modules,
-        ),
+        ...withModuleSlots(appNoteSlots({ problem: ProblemFileBar }), modules),
         types,
         defaultFaces,
         flushPending: (path) => session.flushPending(path),
@@ -157,7 +148,6 @@ export function NotesHostProvider({ local, children }: { local: LocalStore; chil
     local,
     modules,
     session,
-    slots,
     types,
     vault,
   ])

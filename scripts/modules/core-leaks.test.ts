@@ -201,6 +201,71 @@ const EXCEPTIONS: readonly LeakException[] = [
     until: 'B2',
     why: 'the count of tasks in Início’s greeting, read from the index',
   },
+  // Cursos: the index's courses, which the core still reads for the palette's catalog, the focus
+  // timer, Estudar agora, Revisão's loose quizzes and the sample vault (B2).
+  {
+    file: 'src/app/workers/index-protocol.ts',
+    token: 'courses',
+    count: 3,
+    until: 'B2',
+    why: 'the index’s method for the courses',
+  },
+  {
+    file: 'src/app/workers/index-host.ts',
+    token: 'courses',
+    count: 3,
+    until: 'B2',
+    why: 'the index’s method for the courses',
+  },
+  {
+    file: 'src/app/workers/index-client.ts',
+    token: 'courses',
+    count: 2,
+    until: 'B2',
+    why: 'the index’s method for the courses',
+  },
+  {
+    file: 'src/app/typed-notes.ts',
+    token: 'courses',
+    count: 1,
+    until: 'B2',
+    why: 'the lessons and courses of the catalog, read from the index (the palette, the focus timer)',
+  },
+  {
+    file: 'src/app/focus-host.tsx',
+    token: 'courses',
+    count: 1,
+    until: 'B2',
+    why: 'the focus timer names the course studied, read from the index',
+  },
+  {
+    file: 'src/app/study-host.tsx',
+    token: 'courses',
+    count: 3,
+    until: 'B2',
+    why: 'Estudar agora reads the courses from the index for its plan and its next lesson',
+  },
+  {
+    file: 'src/app/routes.tsx',
+    token: 'courses',
+    count: 1,
+    until: 'B2',
+    why: 'Revisão’s loose quizzes, picked from the courses in the index',
+  },
+  {
+    file: 'src/app/samples/history.ts',
+    token: 'courses',
+    count: 2,
+    until: 'B2',
+    why: 'the sample history’s lessons done of the sample courses',
+  },
+  {
+    file: 'src/app/samples/seed.ts',
+    token: 'courses',
+    count: 1,
+    until: 'B2',
+    why: 'the sample courses handed to the sample history',
+  },
 ]
 
 const guarded: GuardedModule[] = APP_MODULES.map((definition) => ({
@@ -230,6 +295,7 @@ describe('the core of the app and the modules of the registry', () => {
     expect(guarded.map((module) => module.id)).toContain('problems')
     expect(guarded.map((module) => module.id)).toContain('tracks')
     expect(guarded.map((module) => module.id)).toContain('tasks')
+    expect(guarded.map((module) => module.id)).toContain('courses')
     const leaks = findCoreLeaks(ts.sys.getCurrentDirectory(), guarded)
     expect(checkLeaks(leaks, EXCEPTIONS)).toEqual({ unlisted: [], leftover: [] })
   })

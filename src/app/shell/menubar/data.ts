@@ -2,13 +2,7 @@ import { useEffect, useState } from 'react'
 import { buildTree, isHiddenIn, viewTree } from '@/features/notes/files'
 import type { VaultFS, VaultPath } from '@/platform/types'
 import { useOpenVault, useVaultIndex } from '@/session'
-import {
-  pathKey,
-  trackIndexChanges,
-  type DeckCategory,
-  type IndexedCourse,
-  type VaultIndex,
-} from '@/vault'
+import { pathKey, trackIndexChanges, type DeckCategory, type VaultIndex } from '@/vault'
 
 // What the menu bar's menus list, read from the index in the background (never when a menu opens)
 // and kept small: each area's facts, cut to what a menu can show. Read once when the bar appears,
@@ -34,19 +28,6 @@ export interface NotesSummary {
   total: number
 }
 
-export interface CourseSummary {
-  dir: VaultPath
-  title: string
-  category?: string[]
-  done: number
-  total: number
-  /** `target` is the lesson's outline target, its place on the course screen. */
-  next: { title: string; target: string; path: VaultPath | null } | null
-  /** The first MENU_CAP lessons; `path` null for one not written yet. */
-  lessons: { title: string; target: string; path: VaultPath | null; done: boolean }[]
-  lessonCount: number
-}
-
 export interface DeckFolderSummary {
   name: string
   /** 'flashcards' or 'flashcards/<folders>'. */
@@ -58,21 +39,19 @@ export interface DeckFolderSummary {
 
 export interface MenuData {
   notes: NotesSummary | null
-  courses: CourseSummary[] | null
   decks: DeckFolderSummary | null
   review: number | null
 }
 
 export const NO_MENU_DATA: MenuData = {
   notes: null,
-  courses: null,
   decks: null,
   review: null,
 }
 
 export type MenuArea = Exclude<keyof MenuData, never>
 
-const AREAS: readonly MenuArea[] = ['review', 'notes', 'courses', 'decks']
+const AREAS: readonly MenuArea[] = ['review', 'notes', 'decks']
 
 // ---- summaries (pure) --------------------------------------------------------------------------
 
@@ -96,32 +75,6 @@ export function notesSummary(
     .slice(0, RECENT_NOTES)
     .map(({ path, title }) => ({ path, title }))
   return { folders, recent, total: own.length }
-}
-
-export function courseSummary(course: IndexedCourse): CourseSummary {
-  const nextLesson =
-    course.next === null
-      ? null
-      : (course.lessons.find((lesson) => lesson.target === course.next?.target) ?? null)
-  const summary: CourseSummary = {
-    dir: course.dir,
-    title: course.title,
-    done: course.done,
-    total: course.total,
-    next:
-      nextLesson === null
-        ? null
-        : { title: nextLesson.title, target: nextLesson.target, path: nextLesson.path },
-    lessons: course.lessons.slice(0, MENU_CAP).map((lesson) => ({
-      title: lesson.title,
-      target: lesson.target,
-      path: lesson.path,
-      done: lesson.done,
-    })),
-    lessonCount: course.lessons.length,
-  }
-  if (course.category !== undefined) summary.category = [...course.category]
-  return summary
 }
 
 export function decksSummary(
@@ -151,7 +104,6 @@ const readers: Record<MenuArea, Read> = {
     const [tree, notes] = await Promise.all([index.tree(), index.noteList()])
     return { notes: notesSummary(tree, notes) }
   },
-  courses: async (index) => ({ courses: (await index.courses()).map(courseSummary) }),
   decks: async (index) => {
     const library = await index.decks(new Date().toISOString(), TIME_ZONE)
     return { decks: decksSummary(library.root, library.decks) }
@@ -168,15 +120,14 @@ export function areasTouched(paths: readonly VaultPath[]): Set<MenuArea> {
   const areas = new Set<MenuArea>(['review'])
   for (const path of paths) {
     const top = pathKey(path.split('/')[0] ?? '')
-    if (top === 'courses') areas.add('courses')
-    else if (top === 'flashcards') areas.add('decks')
+    if (top === 'flashcards') areas.add('decks')
     if (!isHiddenIn('notes', path)) areas.add('notes')
   }
   return areas
 }
 
 /** Areas the event log feeds: progress, due cards, attempts. */
-const LOG_AREAS: readonly MenuArea[] = ['courses', 'decks', 'review']
+const LOG_AREAS: readonly MenuArea[] = ['decks', 'review']
 
 /**
  * The menus' data while the bar is shown: read in the background when it appears and again after

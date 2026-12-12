@@ -97,6 +97,21 @@ export interface ModuleHost {
   trash: (dir: VaultPath, label: string) => Promise<TrashOutcome>
   /** The notes' reader and writer, drawn by a module's screen; their code comes on demand. */
   notes: NoteViews
+  /** ⌘ instead of Ctrl in the shortcuts a module shows (the app's keys, on an Apple device). */
+  apple: boolean
+  /**
+   * The panes open now, each as its screen has it (`usePane`), whatever they show: for a
+   * provider's commands that act on a pane from the palette ("Notas ao lado" of a course's pane).
+   */
+  panes: OpenPanes
+}
+
+/** The panes open now (hidden ones too), as each lends itself to its screen. */
+export interface OpenPanes {
+  /** Every pane open now, in no particular order; a new list when one changes. */
+  list: () => readonly ModulePane[]
+  /** Calls back when a pane opens, closes or lends something new (a new pane object). */
+  subscribe: (listener: () => void) => () => void
 }
 
 /** How moving a folder to the trash ended; nothing moved unless `ok`. */

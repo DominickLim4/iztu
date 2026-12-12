@@ -26,10 +26,15 @@ const ROUTES: Route[] = [
   { name: 'module', module: 'problems-teste', path: [], query: '' },
   { name: 'module', module: 'problems-teste', path: [], query: 'topico=grafos&dificuldade=easy' },
   { name: 'module', module: 'problems-teste', path: ['two-sum'], query: '' },
-  { name: 'courses' },
-  { name: 'courses', category: '' },
-  { name: 'courses', category: 'Backend/Python' },
-  { name: 'course', dir: 'courses/rust', lesson: 'Aula 1', module: 'Básico', write: true },
+  { name: 'module', module: 'courses-teste', path: [], query: '' },
+  { name: 'module', module: 'courses-teste', path: [], query: 'sem-categoria' },
+  { name: 'module', module: 'courses-teste', path: [], query: 'categoria=Backend%2FPython' },
+  {
+    name: 'module',
+    module: 'courses-teste',
+    path: ['rust', 'Aula 1'],
+    query: 'modulo=B%C3%A1sico&escrever',
+  },
   { name: 'module', module: 'tracks-teste', path: [], query: '' },
   { name: 'module', module: 'tracks-teste', path: ['Sub', 'Árvores & grafos.md'], query: '' },
   { name: 'review', start: false },
@@ -141,9 +146,29 @@ const tasksStandIn = defineModule<{ path: readonly string[]; query: string }>({
     texts: { loading: '', loadFailed: '' },
   },
 })
+const coursesStandIn = defineModule<{ path: readonly string[]; query: string }>({
+  id: 'courses-teste',
+  label: 'Cursos',
+  route: {
+    location: {
+      slug: 'courses',
+      parse: (path, query) => ({ path, query }),
+      format: (location) => location,
+    },
+    load: () => Promise.reject(new Error('not loaded here')),
+    texts: { loading: '', loadFailed: '' },
+  },
+})
 let stop: () => void = () => undefined
 beforeAll(() => {
-  stop = installModules([standIn, blogStandIn, problemsStandIn, tracksStandIn, tasksStandIn])
+  stop = installModules([
+    standIn,
+    blogStandIn,
+    problemsStandIn,
+    tracksStandIn,
+    tasksStandIn,
+    coursesStandIn,
+  ])
 })
 afterAll(() => {
   stop()

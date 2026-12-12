@@ -4,7 +4,7 @@ import { settingsStrings } from '@/features/settings/strings'
 import type { VaultPath } from '@/platform/types'
 import type { MenuBarContextItem, MenuBarEntry, MenuBarItem, MenuBarMenu } from '@/ui/MenuBar'
 import { heading, quiet, separator, withMeta } from '@/ui/menu-bar-entries'
-import { categoryTree, formatCourseCategory, shownNoteTitle, type CategoryNode } from '@/vault'
+import { shownNoteTitle } from '@/vault'
 import { getModules, type ModuleMenu } from '@/kernel'
 import { routeHref, routeOfPlace, type Route } from '@/app/router'
 import {
@@ -22,16 +22,13 @@ import {
 import { strings } from '@/app/strings'
 import type { NavCounts } from '@/app/shell/NavList'
 import { menubarStrings } from './strings'
-import { MENU_CAP, type CourseSummary, type DeckFolderSummary, type MenuData } from './data'
+import { MENU_CAP, type DeckFolderSummary, type MenuData } from './data'
 
 // The menus of the menu bar, from the data read in the background (see data.ts). Every level is a
-// place: a top item goes to its area, an item with a submenu to its own page (a category, a
-// course, a folder), and each item inside to what it names.
+// place: a top item goes to its area, an item with a submenu to its own page (a folder, a pack's
+// category), and each item inside to what it names.
 
 const text = menubarStrings
-
-/** With this many courses or fewer, Cursos lists them directly instead of by category. */
-export const FEW_COURSES = 6
 
 export interface MenuContext {
   /** The route on screen (the pane in focus). */
@@ -173,121 +170,6 @@ function notesEntries(context: MenuContext, data: MenuData): MenuBarEntry[] {
   return entries.length === 0 ? [quiet('notes-none', text.noNotes)] : entries
 }
 
-function courseItem(context: MenuContext, course: CourseSummary): Item {
-  const route = routeOfPlace({ name: 'course', course: course.dir })
-  const item = withMeta(
-    placeItem(context, `course:${course.dir}`, course.title, route),
-    course.total === 0 ? undefined : text.progress(course.done, course.total),
-    text.progressSpoken(course.title, course.done, course.total),
-  )
-  return {
-    ...item,
-    children: () => {
-      if (course.lessonCount === 0) return [quiet(`${course.dir}-none`, text.noLessons)]
-      const entries: MenuBarEntry[] = []
-      if (course.next === null) entries.push(quiet(`${course.dir}-done`, text.allDone))
-      else {
-        entries.push(heading(`${course.dir}-next-h`, text.nextLesson))
-        entries.push(
-          course.next.path === null
-            ? withMeta(quiet(`${course.dir}-next`, course.next.title), text.lessonPending)
-            : placeItem(
-                context,
-                `${course.dir}-next`,
-                course.next.title,
-                routeOfPlace({ name: 'lesson', course: course.dir, lesson: course.next.target }),
-              ),
-        )
-      }
-      entries.push(separator(`${course.dir}-sep`), heading(`${course.dir}-lessons`, text.lessons))
-      course.lessons.forEach((lesson, index) => {
-        const id = `${course.dir}-lesson-${String(index)}`
-        if (lesson.path === null) {
-          entries.push(withMeta(quiet(id, lesson.title), text.lessonPending))
-          return
-        }
-        const item = placeItem(
-          context,
-          id,
-          lesson.title,
-          routeOfPlace({ name: 'lesson', course: course.dir, lesson: lesson.target }),
-        )
-        entries.push(lesson.done ? withMeta(item, text.lessonDone) : item)
-      })
-      if (course.lessonCount > course.lessons.length) {
-        entries.push(
-          separator(`${course.dir}-sep-all`),
-          placeItem(context, `${course.dir}-all`, text.openCourse, route),
-        )
-      }
-      return entries
-    },
-  }
-}
-
-function categoryItem(context: MenuContext, node: CategoryNode<CourseSummary>): Item {
-  const category = formatCourseCategory(node.names)
-  const label = node.names.at(-1) ?? ''
-  const route: Route = { name: 'courses', category }
-  return withMeta(
-    {
-      ...placeItem(context, `category:${node.key}`, label, route),
-      children: () =>
-        capped(
-          context,
-          `category:${node.key}`,
-          [
-            ...node.children.map((child) => categoryItem(context, child)),
-            ...(node.children.length > 0 && node.items.length > 0
-              ? [separator(`category:${node.key}-sep`)]
-              : []),
-            ...node.items.map((course) => courseItem(context, course)),
-          ],
-          route,
-        ),
-    },
-    node.total.toLocaleString('pt-BR'),
-    text.countSpoken(label, node.total),
-  )
-}
-
-function coursesEntries(context: MenuContext, data: MenuData): MenuBarEntry[] {
-  const courses = data.courses
-  if (courses === null) return [quiet('courses-loading', text.loading)]
-  if (courses.length === 0) return [quiet('courses-none', text.noCourses)]
-  const all: Route = { name: 'courses' }
-  const { root, uncategorized } = categoryTree(courses, (course) => course.category)
-  if (courses.length <= FEW_COURSES || root.children.length === 0) {
-    return capped(
-      context,
-      'courses',
-      courses.map((course) => courseItem(context, course)),
-      all,
-    )
-  }
-  const entries: MenuBarEntry[] = root.children.map((node) => categoryItem(context, node))
-  if (uncategorized.length > 0) {
-    const route: Route = { name: 'courses', category: '' }
-    entries.push(
-      withMeta(
-        {
-          ...placeItem(context, 'category:none', text.noCategory, route),
-          children: () =>
-            capped(
-              context,
-              'category:none',
-              uncategorized.map((course) => courseItem(context, course)),
-              route,
-            ),
-        },
-        uncategorized.length.toLocaleString('pt-BR'),
-        text.countSpoken(text.noCategory, uncategorized.length),
-      ),
-    )
-  }
-  return capped(context, 'courses', entries, all)
-}
-
 function deckFolderEntries(context: MenuContext, folder: DeckFolderSummary): MenuBarEntry[] {
   const route: Route = { name: 'decks', category: folder.path }
   const folders = folder.children
@@ -349,7 +231,6 @@ const ENTRIES: Readonly<Record<AreaId, (context: MenuContext, data: MenuData) =>
     home: homeEntries,
     review: reviewEntries,
     notes: notesEntries,
-    courses: coursesEntries,
     decks: decksEntries,
     settings: settingsEntries,
   }

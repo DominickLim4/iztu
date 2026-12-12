@@ -12,6 +12,7 @@ import { startModules } from './modules'
 import { createSidebarState } from './shell/sidebar-state'
 import { applyThemeToDocument } from './theme/ThemeContext'
 import { DEFAULT_THEME_SETTING, createThemeController } from './theme/theme'
+import { coursesModule } from '@/features/courses/module'
 import { createProbeModule } from './testing/probe-module'
 
 // A module's route in the real app: the probe ("sonda") installed as a module would be, its screen
@@ -34,8 +35,11 @@ afterEach(() => {
   document.body.replaceChildren()
 })
 
-async function mount(probe: AnyModule = createProbeModule()): Promise<Platform> {
-  stop = startModules([probe])
+async function mount(
+  probe: AnyModule = createProbeModule(),
+  more: readonly AnyModule[] = [],
+): Promise<Platform> {
+  stop = startModules([probe, ...more])
   const platform = createMemoryPlatform()
   await platform.local.set(GUIDES_KEY, 'off')
   const opened = createSession(platform, {
@@ -207,7 +211,8 @@ describe('a module’s route', () => {
   })
 
   it('goes to a course, and to a section of its outline beside it, by place', async () => {
-    await mount()
+    // Cursos shows the courses in courses/ (without it, a course is its course.md).
+    await mount(createProbeModule(), [coursesModule])
     location.hash = '#/sonda'
     await expect.element(heading()).toBeVisible()
 

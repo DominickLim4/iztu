@@ -1,12 +1,4 @@
-import {
-  GalleryVerticalEnd,
-  GraduationCap,
-  House,
-  NotebookPen,
-  Puzzle,
-  Repeat,
-  Settings,
-} from 'lucide-react'
+import { GalleryVerticalEnd, House, NotebookPen, Puzzle, Repeat, Settings } from 'lucide-react'
 import {
   NAV_GROUP_IDS,
   getModules,
@@ -38,7 +30,7 @@ import { strings } from '@/app/strings'
 export type AreaId = string
 
 /** The areas of the app itself, which are not modules. */
-export type AppAreaId = 'home' | 'review' | 'notes' | 'courses' | 'decks'
+export type AppAreaId = 'home' | 'review' | 'notes' | 'decks'
 
 export interface NavGroup {
   id: NavGroupId
@@ -106,15 +98,6 @@ const APP_AREAS: readonly AppArea[] = [
       'files.new-folder',
       'files.view',
     ],
-  },
-  {
-    id: 'courses',
-    group: 'library',
-    order: 20,
-    label: strings.nav.courses,
-    icon: GraduationCap,
-    route: { name: 'courses' },
-    commands: ['nav.courses', 'courses.new', 'courses.import'],
   },
   {
     id: 'decks',
@@ -219,16 +202,13 @@ export function areaRoute(id: AreaId): Route {
 export type RouteArea = AreaId
 
 /** The top folders of the vault the app's own areas keep, and whose they are. */
-const APP_FOLDERS: ReadonlyMap<string, AppAreaId> = new Map([
-  ['courses', 'courses'],
-  ['flashcards', 'decks'],
-])
+const APP_FOLDERS: ReadonlyMap<string, AppAreaId> = new Map([['flashcards', 'decks']])
 
 /** The top folders of the vault no module may declare (see src/app/modules.ts). */
 export const CORE_FOLDERS: readonly string[] = [...APP_FOLDERS.keys()]
 
 /**
- * The area a route belongs to: a course to Cursos, a pack to Flashcards; a note, a file or a
+ * The area a route belongs to: a pack to Flashcards; a note, a file or a
  * drawing to Notas, unless it lives in a folder a module or an area of the app keeps, which it
  * then belongs to (a lesson knows its course); a module's place to the module.
  */
@@ -236,9 +216,6 @@ export function areaOf(route: Route): RouteArea {
   switch (route.name) {
     case 'module':
       return route.module
-    case 'course':
-    case 'courses':
-      return 'courses'
     case 'deck':
       return 'decks'
     case 'note':

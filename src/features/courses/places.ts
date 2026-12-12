@@ -1,4 +1,4 @@
-import type { Place } from '@/kernel'
+import type { CoursePlace, Place } from '@/kernel'
 import type { VaultPath } from '@/platform/types'
 import { formatCourseCategory, normalizePath, parseCourseCategory, pathKey } from '@/vault'
 
@@ -115,8 +115,46 @@ export const coursesStartsTour: (location: CoursesLocation) => boolean = () => t
 
 /** The list of courses, of a category when given ('' for the courses without one). */
 export function coursesListPlace(category?: string): Place {
-  const location: CoursesLocation =
-    category === undefined ? { screen: 'list' } : { screen: 'list', category }
+  return coursesPlace(category === undefined ? { screen: 'list' } : { screen: 'list', category })
+}
+
+/** The module's place at `location`'s address. */
+export function coursesPlace(location: CoursesLocation): Place {
   const { path, query } = formatCourses(location)
   return { name: 'module', module: COURSES_ID, path, query }
+}
+
+/** `dir` as one folder of courses/ (its top folder named in any case); null for anything else. */
+function ownCourse(dir: VaultPath): VaultPath | null {
+  try {
+    const normal = normalizePath(dir)
+    const parts = normal.split('/')
+    return parts.length === 2 && parts[0]?.toLowerCase() === COURSES_FOLDER ? normal : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The course's screen for a lesson (in its course) or a course (at a section of its outline, when
+ * given); null for a folder that is not one course of courses/.
+ */
+export function coursesOfPlace(place: CoursePlace): CoursesLocation | null {
+  const dir = ownCourse(place.course)
+  if (dir === null) return null
+  if (place.name === 'lesson') return { screen: 'course', dir, lesson: place.lesson }
+  return place.module === undefined
+    ? { screen: 'course', dir }
+    : { screen: 'course', dir, module: place.module }
+}
+
+/** The lesson or the course a screen shows (whatever its mode); the list shows none. */
+export function coursesPlaceOf(location: CoursesLocation): CoursePlace | null {
+  if (location.screen === 'list') return null
+  if (location.lesson !== undefined) {
+    return { name: 'lesson', course: location.dir, lesson: location.lesson }
+  }
+  return location.module === undefined
+    ? { name: 'course', course: location.dir }
+    : { name: 'course', course: location.dir, module: location.module }
 }

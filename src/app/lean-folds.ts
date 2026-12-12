@@ -1,35 +1,10 @@
 import { leanFoldSlot, type LeanFold, type ModuleRegistry } from '@/kernel'
 
 // The side lists Tela enxuta folds (the kernel's `leanFoldSlot`): the app's own, then what the
-// modules put in the slot. Until Cursos is a module, the course's topics are the app's own, under
-// the key `topics`, fed by the courses host while it is mounted.
-
-/** What the course screen keeps on the device about its topics, as the fold reads it. */
-interface TopicsSource {
-  getSnapshot(): { collapsed: boolean } | null
-  setCollapsed(collapsed: boolean): Promise<void>
-}
-
-let topics: TopicsSource | null = null
-
-/** The course's topics: unknown (null) while no courses host feeds them. */
-const courseTopics: LeanFold = {
-  folded: () => topics?.getSnapshot()?.collapsed ?? null,
-  fold: (folded) => {
-    void topics?.setCollapsed(folded)
-  },
-}
-
-/** Feeds the course's topics from `source` until the returned function is called. */
-export function provideCourseTopics(source: TopicsSource): () => void {
-  topics = source
-  return () => {
-    if (topics === source) topics = null
-  }
-}
+// modules put in the slot (a course's topics are Cursos', under the key `topics`).
 
 /** The side lists the app folds itself, by key; no module may take these keys. */
-const APP_LEAN_FOLDS: Readonly<Record<string, LeanFold>> = { topics: courseTopics }
+const APP_LEAN_FOLDS: Readonly<Record<string, LeanFold>> = {}
 
 /**
  * The keys the app keeps in the slot: its own lists, and `sidebar`, which the memory of Tela enxuta

@@ -18,9 +18,10 @@ describe('the guides of the areas', () => {
   })
 
   it('cover every area of the navigation, Configurações and Perfil', () => {
-    // The app's own guides are its own areas' (and the course screen's); a module's is its own.
-    expect([...TOUR_IDS].sort()).toEqual([...CORE_AREAS, 'course'].sort())
-    expect(isTourId('courses')).toBe(true)
+    // The app's own guides are its own areas'; a module's (and its screens') are its own.
+    expect([...TOUR_IDS].sort()).toEqual([...CORE_AREAS].sort())
+    expect(isTourId('courses')).toBe(false)
+    expect(isTourId('course')).toBe(false)
     expect(isTourId('readings')).toBe(false)
     expect(isTourId('tracks')).toBe(false)
     expect(isTourId('music')).toBe(false)
@@ -299,8 +300,8 @@ describe('the guides of the areas', () => {
   })
 
   it('belong to the area of what is shown, and start only on the area’s own screen', () => {
-    expect(tourIdFor({ name: 'course', dir: 'courses/python' })).toBe('course')
-    expect(tourIdFor({ name: 'course', dir: 'courses/python', lesson: '01' })).toBe('course')
+    expect(tourIdFor(parseHash('#/courses/python'))).toBe('course')
+    expect(tourIdFor(parseHash('#/courses/python/01'))).toBe('course')
     expect(tourIdFor({ name: 'note', path: 'courses/python/01.md' })).toBe('courses')
     expect(tourIdFor({ name: 'note', path: 'notes/a.md' })).toBe('notes')
     expect(startingArea(parseHash('#/tracks'))).toBe('tracks')
@@ -331,8 +332,10 @@ describe('the guides of the areas', () => {
     expect(startingArea({ name: 'note', path: 'courses/python/01.md' })).toBeNull()
     expect(startingArea({ name: 'review', start: false })).toBe('review')
     expect(startingArea({ name: 'review', start: true })).toBeNull()
-    expect(startingArea({ name: 'course', dir: 'courses/python' })).toBe('course')
+    expect(startingArea(parseHash('#/courses/python'))).toBe('course')
+    expect(startingArea(parseHash('#/courses'))).toBe('courses')
     expect(tourOf('course').area).toBe('Curso')
+    expect(tourOf('courses').area).toBe('Cursos')
     expect(startingArea({ name: 'trash' })).toBeNull()
   })
 })
@@ -385,15 +388,18 @@ describe('the guide of a module’s screen (`tours`)', () => {
   })
 
   it('takes its id from the namespace of the app’s areas and guides', () => {
-    expect(() =>
-      startModules([
-        ...APP_MODULES,
-        defineModule({
-          id: 'telas',
-          label: 'Telas',
-          tours: [{ id: 'course', area: 'X', steps: [], at: () => true }],
-        }),
-      ]),
-    ).toThrow('the guide "course" is an area of the app')
+    const declaring = (id: string) =>
+      defineModule({
+        id: 'telas',
+        label: 'Telas',
+        tours: [{ id, area: 'X', steps: [], at: () => true }],
+      })
+    expect(() => startModules([...APP_MODULES, declaring('review')])).toThrow(
+      'the guide "review" is an area of the app',
+    )
+    // The course screen's guide is Cursos'.
+    expect(() => startModules([...APP_MODULES, declaring('course')])).toThrow(
+      'the guide "course" is taken by "courses"',
+    )
   })
 })

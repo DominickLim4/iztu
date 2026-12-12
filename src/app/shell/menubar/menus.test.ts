@@ -3,20 +3,13 @@ import { getModules, loadModuleMenu, type ModuleMenu } from '@/kernel'
 import { APP_MODULES, startModules } from '@/app/modules'
 import { probeModule, type ProbeLocation } from '@/app/testing/probe-module'
 import type { MenuBarEntry, MenuBarItem, MenuBarMenu } from '@/ui/MenuBar'
-import type { IndexedCourse, IndexedProblem } from '@/vault'
+import type { IndexedProblem } from '@/vault'
 import { parseHash, routeHref, type Route } from '@/app/router'
-import {
-  MENU_CAP,
-  NO_MENU_DATA,
-  areasTouched,
-  courseSummary,
-  notesSummary,
-  type CourseSummary,
-  type MenuData,
-} from './data'
+import { MENU_CAP, NO_MENU_DATA, areasTouched, notesSummary, type MenuData } from './data'
 import { defaultNavLayout, hideArea, navLayoutOf } from '@/app/shell/nav-model'
+import { FEW_COURSES, type CourseSummary } from '@/features/courses/menu'
 import { problemsSummary } from '@/features/problems/menu'
-import { FEW_COURSES, buildMenus, type MenuContext } from './menus'
+import { buildMenus, type MenuContext } from './menus'
 
 // The app as it starts: its modules installed (Leituras is one, and an area of the bar).
 let stopModules: () => void = () => undefined
@@ -100,7 +93,7 @@ const data = (patch: Partial<MenuData>): MenuData => ({ ...NO_MENU_DATA, ...patc
 
 describe('menu bar: the top items', () => {
   it('lists the destinations in the groups’ order, then Configurações at the end', () => {
-    const { ctx, went } = context({ name: 'course', dir: 'courses/x' })
+    const { ctx, went } = context(parseHash('#/courses/x'))
     const menus = buildMenus(NO_MENU_DATA, ctx)
     expect(menus.map((entry) => entry.label)).toEqual([
       'Início',
@@ -129,7 +122,7 @@ describe('menu bar: the top items', () => {
     expect(menu(menus, 'review').meta).toBeUndefined()
     menu(menus, 'courses').onActivate()
     menu(menus, 'decks').onActivate()
-    expect(went).toEqual([{ name: 'courses' }, { name: 'decks', category: 'flashcards' }])
+    expect(went).toEqual([parseHash('#/courses'), { name: 'decks', category: 'flashcards' }])
   })
 
   it('follows the layout the person chose: its order and groups, hidden areas left out', () => {
@@ -204,14 +197,23 @@ describe('menu bar: the top items', () => {
     expect(labels).toEqual(['Início', 'Perfil'])
   })
 
-  it('says it is reading while an area has not been read yet', () => {
+  it('says it is reading while an area has not been read yet', async () => {
     const { ctx } = context()
     const menus = buildMenus(NO_MENU_DATA, ctx)
-    for (const id of ['notes', 'courses', 'decks']) {
+    for (const id of ['notes', 'decks']) {
       expect(
         items(menu(menus, id).entries()).map((entry) => [entry.label, entry.disabled]),
       ).toEqual([['Lendo…', true]])
     }
+    // Cursos, a module: one item to its list until its menu's code arrives, then "Lendo…" until
+    // the courses are read.
+    expect(
+      items(menu(menus, 'courses').entries()).map((entry) => [entry.label, entry.disabled]),
+    ).toEqual([['Cursos', undefined]])
+    const arrived = buildMenus(NO_MENU_DATA, { ...ctx, moduleMenus: await moduleMenus('courses') })
+    expect(
+      items(menu(arrived, 'courses').entries()).map((entry) => [entry.label, entry.disabled]),
+    ).toEqual([['Lendo…', true]])
   })
 })
 
@@ -493,7 +495,7 @@ describe('menu bar: a module’s area', () => {
         return []
       },
     }
-    for (const route of [{ name: 'courses' } as Route, sondaAt(['item', 'B'], 'aba=detalhe')]) {
+    for (const route of [parseHash('#/courses'), sondaAt(['item', 'B'], 'aba=detalhe')]) {
       const { ctx } = context(route)
       menu(
         buildMenus(NO_MENU_DATA, { ...ctx, moduleMenus: new Map([['sonda', watching]]) }),
@@ -576,39 +578,32 @@ describe('menu bar: Notas', () => {
 })
 
 describe('menu bar: Cursos', () => {
-  it('lists a few courses directly, each with its next lesson and lessons', () => {
+  // Cursos' own menu (its tests are the module's): what the bar does with it, through the bar.
+  const withCourses = async (ctx: MenuContext, courses: CourseSummary[]) =>
+    menu(
+      buildMenus(NO_MENU_DATA, {
+        ...ctx,
+        moduleMenus: await moduleMenus('courses'),
+        moduleMenuData: new Map([['courses', courses]]),
+      }),
+      'courses',
+    ).entries()
+
+  it('lists a few courses directly, each with its next lesson and lessons', async () => {
     const { ctx, went } = context()
     const courses = [course('courses/a', 'A', ['Backend']), course('courses/b', 'B', undefined, 1)]
-    const entries = menu(buildMenus(data({ courses }), ctx), 'courses').entries()
+    const entries = await withCourses(ctx, courses)
     expect(items(entries).map((entry) => [entry.label, entry.meta])).toEqual([
       ['A', '0/2'],
       ['B', '1/2'],
     ])
     const lessons = item(entries, 'B').children?.() ?? []
-    expect(lessons.map((entry) => (entry.kind === 'separator' ? '—' : entry.label))).toEqual([
-      'Próxima aula',
-      'Aula 1',
-      '—',
-      'Aulas',
-      'Aula 1',
-      'Aula 2',
-    ])
-    expect(
-      items(lessons).map((entry) => [entry.label, entry.meta ?? '', entry.disabled ?? false]),
-    ).toEqual([
-      ['Aula 1', '', false],
-      ['Aula 1', 'concluída', false],
-      ['Aula 2', 'a gerar', true],
-    ])
     item(entries, 'B').onActivate?.()
     items(lessons)[0]?.onActivate?.()
-    expect(went).toEqual([
-      { name: 'course', dir: 'courses/b' },
-      { name: 'course', dir: 'courses/b', lesson: '01' },
-    ])
+    expect(went).toEqual([parseHash('#/courses/b'), parseHash('#/courses/b/01')])
   })
 
-  it('with more courses, goes category → courses → lessons, every level a place', () => {
+  it('with more courses, goes category → courses → lessons, every level a place', async () => {
     const { ctx, went } = context()
     const courses = [
       course('courses/py', 'Python web', ['Backend', 'Python']),
@@ -620,99 +615,35 @@ describe('menu bar: Cursos', () => {
       course('courses/alg', 'Álgebra'),
     ]
     expect(courses.length).toBeGreaterThan(FEW_COURSES)
-    const entries = menu(buildMenus(data({ courses }), ctx), 'courses').entries()
-    expect(items(entries).map((entry) => [entry.label, entry.meta])).toEqual([
-      ['Backend', '4'],
-      ['Frontend', '2'],
-      ['Sem categoria', '1'],
-    ])
+    const entries = await withCourses(ctx, courses)
     const backend = item(entries, 'Backend')
-    const inBackend = backend.children?.() ?? []
-    expect(inBackend.map((entry) => (entry.kind === 'separator' ? '—' : entry.label))).toEqual([
-      'Go',
-      'Python',
-      '—',
-      'SQL',
-    ])
-    const python = item(inBackend, 'Python')
+    const python = item(backend.children?.() ?? [], 'Python')
     const inPython = python.children?.() ?? []
-    expect(items(inPython).map((entry) => entry.label)).toEqual(['Python web', 'FastAPI'])
     const lessons = item(inPython, 'FastAPI').children?.() ?? []
     backend.onActivate?.()
     python.onActivate?.()
     item(inPython, 'FastAPI').onActivate?.()
     items(lessons)[0]?.onActivate?.()
     item(entries, 'Sem categoria').onActivate?.()
-    expect(went).toEqual([
-      { name: 'courses', category: 'Backend' },
-      { name: 'courses', category: 'Backend/Python' },
-      { name: 'course', dir: 'courses/api' },
-      { name: 'course', dir: 'courses/api', lesson: '01' },
-      { name: 'courses', category: '' },
+    expect(went.map(routeHref)).toEqual([
+      '#/courses?categoria=Backend',
+      '#/courses?categoria=Backend%2FPython',
+      '#/courses/api',
+      '#/courses/api/01',
+      '#/courses?sem-categoria',
     ])
   })
 
-  it('cuts a long list and ends it with "Ver todos"', () => {
-    const { ctx, went } = context()
+  it('cuts a long list and ends it with "Ver todos", and marks the course on screen', async () => {
+    const { ctx, went } = context(parseHash('#/courses/c3'))
     const courses = Array.from({ length: 30 }, (_, index) =>
       course(`courses/c${String(index)}`, `Curso ${String(index)}`),
     )
-    const entries = menu(buildMenus(data({ courses }), ctx), 'courses').entries()
+    const entries = await withCourses(ctx, courses)
     expect(items(entries)).toHaveLength(MENU_CAP + 1)
-    const all = item(entries, 'Ver todos (30)…')
-    all.onActivate?.()
-    expect(went).toEqual([{ name: 'courses' }])
-  })
-
-  it('reads a course of the index: progress, next lesson, its category', () => {
-    const indexed = {
-      path: 'courses/x/course.md',
-      dir: 'courses/x',
-      title: 'X',
-      category: ['Backend'],
-      modules: [],
-      lessons: [
-        {
-          target: '01',
-          path: 'courses/x/01.md',
-          title: 'Um',
-          module: -1,
-          done: true,
-          activities: [],
-          brokenActivities: 0,
-          issues: [],
-        },
-        {
-          target: '02',
-          path: null,
-          title: 'Dois',
-          module: -1,
-          done: false,
-          activities: [],
-          brokenActivities: 0,
-          issues: [],
-        },
-      ],
-      done: 1,
-      total: 2,
-      next: { target: '02', path: null },
-      size: 1,
-      mtime: 1,
-      issues: [],
-    } satisfies IndexedCourse
-    expect(courseSummary(indexed)).toEqual({
-      dir: 'courses/x',
-      title: 'X',
-      category: ['Backend'],
-      done: 1,
-      total: 2,
-      next: { title: 'Dois', target: '02', path: null },
-      lessons: [
-        { title: 'Um', target: '01', path: 'courses/x/01.md', done: true },
-        { title: 'Dois', target: '02', path: null, done: false },
-      ],
-      lessonCount: 2,
-    })
+    expect(item(entries, 'Curso 3').current).toBe(true)
+    item(entries, 'Ver todos (30)…').onActivate?.()
+    expect(went).toEqual([parseHash('#/courses')])
   })
 })
 
@@ -1013,22 +944,22 @@ describe('menu bar: Problemas, Flashcards, Roadmaps, Configurações', () => {
 
 describe('menu bar: reading', () => {
   it('reads again only the areas a change touches', () => {
-    expect([...areasTouched(['courses/x/course.md'])].sort()).toEqual(['courses', 'review'])
     expect([...areasTouched(['notes/a.md', 'flashcards/p/deck.md'])].sort()).toEqual([
       'decks',
       'notes',
       'review',
     ])
-    expect(areasTouched(['']).size).toBe(4)
-    expect(areasTouched([]).size).toBe(4)
-    // The blog's, Problemas' and Roadmaps' folders, and Tarefas' tasks written anywhere, are their
-    // modules' menus' to read (see module-menus.ts).
+    expect(areasTouched(['']).size).toBe(3)
+    expect(areasTouched([]).size).toBe(3)
+    // The blog's, Cursos', Problemas' and Roadmaps' folders, and Tarefas' tasks written anywhere,
+    // are their modules' menus' to read (see module-menus.ts).
+    expect([...areasTouched(['courses/x/course.md'])].sort()).toEqual(['review'])
     expect([...areasTouched(['blog/Post.md'])].sort()).toEqual(['review'])
     expect([...areasTouched(['problems/x/problem.md'])].sort()).toEqual(['review'])
     expect([...areasTouched(['tracks/T.md'])].sort()).toEqual(['review'])
   })
 
-  it('builds and opens every menu of a large vault in a few milliseconds', () => {
+  it('builds and opens every menu of a large vault in a few milliseconds', async () => {
     const many = 2000
     const tree = Array.from({ length: many }, (_, index) => ({
       path: `notes/area ${String(index % 40)}/sub ${String(index % 7)}/Nota ${String(index)}.md`,
@@ -1047,8 +978,13 @@ describe('menu bar: reading', () => {
       ]),
     )
     const { ctx } = context()
+    const arrived = await moduleMenus('courses')
     const started = performance.now()
-    const menus = buildMenus(data({ notes, courses }), ctx)
+    const menus = buildMenus(data({ notes }), {
+      ...ctx,
+      moduleMenus: arrived,
+      moduleMenuData: new Map([['courses', courses]]),
+    })
     // Opening every menu and every submenu, as far as they go.
     const open = (entries: readonly MenuBarEntry[]): number =>
       items(entries).reduce((sum, entry) => sum + 1 + open(entry.children?.() ?? []), 0)

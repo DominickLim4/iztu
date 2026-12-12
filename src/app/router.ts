@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { SETTINGS_SECTIONS, type SettingsSection } from '@/features/settings/sections'
 import { getModules, moduleSlug, type CoursePlace, type Navigation, type Place } from '@/kernel'
 import type { VaultPath } from '@/platform/types'
-import { formatCourseCategory, normalizePath, parseCourseCategory } from '@/vault'
+import { normalizePath } from '@/vault'
 import { showPlace } from './note-line'
 
 // Hash routes: the same static build works under any subpath (GitHub Pages) and in a desktop shell.
@@ -21,20 +21,6 @@ export type Route =
   | { name: 'file'; path: VaultPath }
   /** A drawing of the vault (`.excalidraw`), in Excalidraw. */
   | { name: 'drawing'; path: VaultPath }
-  /** Tarefas; without a view, the one used last on this device. */
-  /**
-   * Cursos: the list of courses; with `category` ('Backend/Python'), the courses of that category
-   * and below it; '' for the courses without one.
-   */
-  | { name: 'courses'; category?: string }
-  /**
-   * The course screen: the topics at the side and, in the middle, the course's presentation or,
-   * with `lesson`, one of its lessons (the outline's link target, its file name without '.md').
-   * `dir` is 'courses/<folder>'. With `module`, the presentation is shown at that module of its
-   * outline (a '## ' heading of course.md). With `write`, the screen is in its write mode (the
-   * lesson in the editor, the topics as the course's structure); reading is the default.
-   */
-  | { name: 'course'; dir: VaultPath; module?: string; lesson?: string; write?: boolean }
   /** Revisão; `start` begins a session at once (the "Começar revisão" command). */
   | { name: 'review'; start: boolean }
   /** Estudar agora: the guided session (reviews, a problem, the next lesson) and its summary. */
@@ -59,8 +45,6 @@ const RECENT_QUERY = '?recentes'
 const TRASH_QUERY = '?lixeira'
 const FILES_PATH = '/arquivos'
 const DRAWINGS_PATH = '/desenhos'
-const COURSES_PATH = '/courses'
-const COURSES_DIR = 'courses'
 const REVIEW_PATH = '/review'
 const STUDY_PATH = '/estudar'
 const HEALTH_PATH = '/saude'
@@ -70,12 +54,6 @@ const DECKS_DIR = 'flashcards'
 const CATEGORY_SEGMENT = '/c/'
 const PACK_SEGMENT = '/p/'
 const START_QUERY = '?comecar'
-const CATEGORY_PARAM = 'categoria'
-const NO_CATEGORY_PARAM = 'sem-categoria'
-const MODULE_PARAM = 'modulo'
-const WRITE_PARAM = 'escrever'
-const MAX_MODULE_LENGTH = 300
-const MAX_LESSON_LENGTH = 300
 
 /** The first segments of the app's own routes: no module may take one (see src/app/modules.ts). */
 export const CORE_SLUGS: readonly string[] = [
@@ -83,23 +61,12 @@ export const CORE_SLUGS: readonly string[] = [
   NOTES_PATH,
   FILES_PATH,
   DRAWINGS_PATH,
-  COURSES_PATH,
   REVIEW_PATH,
   STUDY_PATH,
   HEALTH_PATH,
   PROFILE_PATH,
   DECKS_PATH,
 ].map((path) => path.slice(1))
-
-/** Cursos from the query after '/courses' ('?categoria=Backend%2FPython' or '?sem-categoria'). */
-function coursesRoute(query: string): Route {
-  const params = new URLSearchParams(query)
-  if (params.has(NO_CATEGORY_PARAM)) return { name: 'courses', category: '' }
-  const names = parseCourseCategory(params.get(CATEGORY_PARAM) ?? '')
-  return names === null
-    ? { name: 'courses' }
-    : { name: 'courses', category: formatCourseCategory(names) }
-}
 
 function isSection(value: string): value is SettingsSection {
   return (SETTINGS_SECTIONS as readonly string[]).includes(value)
@@ -138,18 +105,6 @@ export function routeForFile(path: VaultPath): Route {
   if (/\.md$/i.test(path)) return { name: 'note', path }
   if (DRAWING.test(path)) return { name: 'drawing', path }
   return { name: 'file', path }
-}
-
-/** '<root>/<folder>' from one encoded segment; null unless it is one valid folder name. */
-function folderIn(root: string, encoded: string): VaultPath | null {
-  const name = decode(encoded)
-  if (name === null || name === '' || name.includes('/')) return null
-  try {
-    const dir = normalizePath(`${root}/${name}`)
-    return dir.split('/').length === 2 ? dir : null
-  } catch {
-    return null
-  }
 }
 
 /** 'flashcards/<folders>' from encoded segments, at least `min` folders deep; null if invalid. */
@@ -226,27 +181,6 @@ export function parseHash(hash: string): Route {
   if (raw === REVIEW_PATH + START_QUERY) return { name: 'review', start: true }
   if (raw === STUDY_PATH || raw === `${STUDY_PATH}/`) return { name: 'study' }
   if (raw === HEALTH_PATH || raw === `${HEALTH_PATH}/`) return { name: 'health' }
-  if (raw === COURSES_PATH || raw === `${COURSES_PATH}/`) return { name: 'courses' }
-  if (raw.startsWith(`${COURSES_PATH}?`)) return coursesRoute(raw.slice(COURSES_PATH.length + 1))
-  if (raw.startsWith(`${COURSES_PATH}/`)) {
-    const rest = raw.slice(COURSES_PATH.length + 1)
-    const query = rest.indexOf('?')
-    const place = (query === -1 ? rest : rest.slice(0, query)).replace(/\/+$/, '')
-    // '<folder>' or '<folder>/<lesson>': the lesson is one encoded segment (its own slashes, if
-    // any, are encoded).
-    const slash = place.indexOf('/')
-    const folder = slash === -1 ? place : place.slice(0, slash)
-    const dir = folderIn(COURSES_DIR, folder)
-    if (dir === null) return { name: 'courses' }
-    const route: Route = { name: 'course', dir }
-    const lesson = slash === -1 ? '' : (decode(place.slice(slash + 1))?.trim() ?? '')
-    if (lesson !== '' && lesson.length <= MAX_LESSON_LENGTH) route.lesson = lesson
-    const params = new URLSearchParams(query === -1 ? '' : rest.slice(query + 1))
-    const module = params.get(MODULE_PARAM) ?? ''
-    if (module.trim() !== '' && module.length <= MAX_MODULE_LENGTH) route.module = module.trim()
-    if (params.has(WRITE_PARAM)) route.write = true
-    return route
-  }
   if (raw === NOTES_PATH || raw === `${NOTES_PATH}/`) return { name: 'notes', resume: true }
   if (raw.startsWith(`${NOTES_PATH}/`)) {
     const path = notePath(raw.slice(NOTES_PATH.length + 1))
@@ -294,22 +228,6 @@ export function routeHref(route: Route): string {
       return `#${DECKS_PATH}${PACK_SEGMENT}${encodePath(route.dir.split('/').slice(1).join('/'))}`
     case 'profile':
       return `#${PROFILE_PATH}`
-    case 'courses':
-      if (route.category === undefined) return `#${COURSES_PATH}`
-      if (route.category === '') return `#${COURSES_PATH}?${NO_CATEGORY_PARAM}`
-      return `#${COURSES_PATH}?${new URLSearchParams({ [CATEGORY_PARAM]: route.category }).toString()}`
-    case 'course': {
-      const folder = `#${COURSES_PATH}/${encodeURIComponent(route.dir.slice(route.dir.indexOf('/') + 1))}`
-      const base =
-        route.lesson === undefined ? folder : `${folder}/${encodeURIComponent(route.lesson)}`
-      const params = new URLSearchParams()
-      if (route.module !== undefined) params.set(MODULE_PARAM, route.module)
-      // A flag without a value: '?escrever', or '?modulo=…&escrever'.
-      const query = [params.toString(), route.write === true ? WRITE_PARAM : '']
-        .filter((part) => part !== '')
-        .join('&')
-      return query === '' ? base : `${base}?${query}`
-    }
     case 'module': {
       // A module no longer installed has no address: its route is Início's.
       const definition = getModules().byId(route.module)
@@ -351,7 +269,8 @@ function ownerOf(path: VaultPath) {
 
 /**
  * The route that shows a lesson or a course: the location the module keeping the course's folder
- * gives the place, when that module shows it; otherwise the course's screen of Cursos.
+ * gives the place, when that module shows it; otherwise the file (the lesson's note, the course's
+ * course.md), as its kind is shown.
  */
 function coursePlaceRoute(place: CoursePlace): Route {
   const owner = ownerOf(place.course)
@@ -361,10 +280,8 @@ function coursePlaceRoute(place: CoursePlace): Route {
     const { path, query } = location.format(shown)
     return { name: 'module', module: owner.id, path: [...path], query }
   }
-  if (place.name === 'lesson') return { name: 'course', dir: place.course, lesson: place.lesson }
-  return place.module === undefined
-    ? { name: 'course', dir: place.course }
-    : { name: 'course', dir: place.course, module: place.module }
+  const file = place.name === 'lesson' ? `${place.lesson}.md` : 'course.md'
+  return routeForFile(`${place.course}/${file}`)
 }
 
 /**
@@ -426,30 +343,20 @@ export function moduleNotePath(route: Route): VaultPath | null {
 }
 
 /**
- * The lesson or the course a route shows, whoever draws the screen: the course's screen of Cursos,
- * or a module's place that says so (its `placeOf`). Null for any other route. The app's rules
- * about a course's screen read this, never the route's name.
+ * The lesson or the course a route shows, whoever draws the screen: a module's place that says so
+ * (its `placeOf`). Null for any other route. The app's rules about a course's screen read this,
+ * never the route's name.
  */
 export function appPlaceOf(route: Route): CoursePlace | null {
-  if (route.name === 'course') {
-    if (route.lesson !== undefined) {
-      return { name: 'lesson', course: route.dir, lesson: route.lesson }
-    }
-    return route.module === undefined
-      ? { name: 'course', course: route.dir }
-      : { name: 'course', course: route.dir, module: route.module }
-  }
   const read = moduleRead(route)
   return read?.spec.location.placeOf?.(read.location) ?? null
 }
 
 /**
  * Where the pane of a course's screen goes when the course is no longer there: the first screen
- * of the area that shows it (the list of courses; a module's default place). Null for a route
- * that shows no course.
+ * of the module that shows it (its default place). Null for a route that shows no course.
  */
 export function courseAreaRoute(route: Route): Route | null {
-  if (route.name === 'course') return { name: 'courses' }
   if (route.name !== 'module' || appPlaceOf(route) === null) return null
   return moduleRouteOf(route.module, [], '')
 }
@@ -469,10 +376,6 @@ export function placeOfRoute(route: Route): Place | null {
       return { name: 'file', path: route.path }
     case 'module':
       return { name: 'module', module: route.module, path: route.path, query: route.query }
-    case 'course':
-      return route.lesson === undefined
-        ? null
-        : { name: 'lesson', course: route.dir, lesson: route.lesson }
     default:
       return null
   }

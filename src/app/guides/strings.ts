@@ -45,9 +45,6 @@ export const guidesStrings = {
       ? 'O botão Novo cria o que você precisa, de qualquer tela.'
       : `O botão Novo cria ${things.join(', ')} e mais, de qualquer tela.`,
 
-  /** The course screen's guide, named as the place it explains. */
-  courseArea: 'Curso',
-
   tours: {
     home: [
       {
@@ -113,42 +110,6 @@ export const guidesStrings = {
       {
         title: 'Um diário de estudo',
         text: 'No menu ⋯ fica a Nota de hoje: uma página por dia para anotar o que estudou.',
-      },
-    ],
-    courses: [
-      {
-        title: 'Seus cursos',
-        text: 'Um curso junta aulas em ordem, com exemplos e exercícios. Cada curso mostra quantas aulas você já fez e qual é a próxima; Continuar leva direto a ela.',
-      },
-      {
-        title: 'Montar um curso',
-        text: 'Novo curso monta um curso passo a passo: diga o assunto e o nível, e o app prepara um pedido para você colar numa IA. Cole a resposta de volta e o curso fica pronto.',
-      },
-      {
-        title: 'Já tem um curso pronto?',
-        text: 'No menu ⋯, Importar curso traz um curso que alguém preparou.',
-      },
-      {
-        title: 'Estudar um curso',
-        text: 'Ao abrir um curso, as aulas ficam à esquerda e o texto no centro. Leia, faça os exercícios e clique em Concluir aula no fim: o avanço sobe sozinho.',
-      },
-    ],
-    course: [
-      {
-        title: 'As aulas do curso',
-        text: 'À esquerda ficam as aulas, em módulos que abrem e fecham. A aula aberta tem uma barra ao lado; as concluídas, um visto. O filtro acha uma aula pelo nome.',
-      },
-      {
-        title: 'Mais espaço para ler',
-        text: 'Este botão recolhe as aulas para o texto ocupar a tela, e as traz de volta. Numa tela estreita, elas abrem por cima do texto.',
-      },
-      {
-        title: 'Ler, escrever e a largura',
-        text: 'No menu ⋯, Escrever abre a aula no editor, como um post de blog, e Voltar a ler mostra como fica. Ali também fica a largura: Confortável mantém as linhas curtas; Ampla abre espaço para código, tabelas e imagens.',
-      },
-      {
-        title: 'De uma aula para a outra',
-        text: 'No fim de cada aula, Concluir aula marca o avanço; Anterior e Próxima levam às aulas vizinhas.',
       },
     ],
     decks: [

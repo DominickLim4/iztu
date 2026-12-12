@@ -15,20 +15,11 @@ import { EntryMenu, NameField, notesViewFolderName, parentPath } from '@/feature
 import { SettingsScreen } from '@/features/settings'
 import type { VaultPath } from '@/platform/types'
 import { useIndexData, useOpenVault, useSession, useToday, useVaultIndex } from '@/session'
-import type { LessonImages, LessonWriterSlots } from '@/features/courses/reader/CourseReader'
 import { taskFacts, type IndexedTask, type ReviewInput, type VaultIndex } from '@/vault'
 import type { LooseItem } from '@/features/review'
 import { Button, Spinner } from '@/ui'
-import {
-  getCommands,
-  isAvailable,
-  useModuleHost,
-  useModules,
-  usePane,
-  type ReaderAnnotations,
-} from '@/kernel'
+import { fencedBlockSlot, getCommands, isAvailable, useModules } from '@/kernel'
 import { findByShortcut } from './commands/shortcuts'
-import { PretestSettingSlot, useCoursesHost } from './courses-host'
 import { DeckRoute, DecksRoute } from './decks-routes'
 import { ProfileRoute } from './profile-host'
 import { useDrawingsHost, type LoadedDrawings } from './drawings-host'
@@ -52,7 +43,7 @@ import { useNotesHost, type LoadedNotes } from './notes-host'
 import { usePaneActions } from './panes/pane-actions'
 import { usePaneScope, usePanes } from './panes/panes-host'
 import { routeForFile, routeHref, routeOfPlace, type Route } from './router'
-import { forgetNoteEdit, noteEditRequested, requestNoteEdit } from './note-edit'
+import { forgetNoteEdit, noteEditRequested } from './note-edit'
 import { useTypedNotes } from './typed-notes-host'
 import { OfflineHint, useOfflineControls } from './offline/OfflineContext'
 import { useAppUpdateControls } from './updates/AppUpdateContext'
@@ -125,23 +116,6 @@ export function RouteView({ route, headingRef, apple, paneChrome }: RouteViewPro
           paneChrome={paneChrome}
         />
       )
-    case 'courses':
-      return (
-        <CoursesRoute
-          {...(route.category === undefined ? {} : { category: route.category })}
-          headingRef={headingRef}
-        />
-      )
-    case 'course':
-      return (
-        <CourseRoute
-          dir={route.dir}
-          lesson={route.lesson}
-          module={route.module}
-          write={route.write === true}
-          headingRef={headingRef}
-        />
-      )
     case 'review':
       return <ReviewRoute start={route.start} headingRef={headingRef} />
     case 'study':
@@ -186,7 +160,6 @@ export function RouteView({ route, headingRef, apple, paneChrome }: RouteViewPro
             reading: <ReadingSettingsSlot />,
             guides: <GuidesSettingsSlot />,
           }}
-          study={{ pretest: <PretestSettingSlot /> }}
           extraRows={moduleSettingsRows}
           appearance={{
             setting,
@@ -682,318 +655,6 @@ function DrawingRoute({
   )
 }
 
-type CoursesLoading =
-  | { status: 'loading' }
-  | { status: 'ready'; module: NonNullable<ReturnType<typeof useCoursesHost>['loaded']> }
-  | { status: 'error' }
-
-/** The courses feature, loaded on first use, with a loading state and a retry. */
-function useCoursesLoaded(): { state: CoursesLoading; retry: () => void } {
-  const { ensure, loaded } = useCoursesHost()
-  const [failed, setFailed] = useState(false)
-  const [attempt, setAttempt] = useState(0)
-  useEffect(() => {
-    let current = true
-    ensure().catch(() => {
-      if (current) setFailed(true)
-    })
-    return () => {
-      current = false
-    }
-  }, [ensure, attempt])
-  const state: CoursesLoading =
-    loaded !== null
-      ? { status: 'ready', module: loaded }
-      : failed
-        ? { status: 'error' }
-        : { status: 'loading' }
-  const retry = useCallback(() => {
-    setFailed(false)
-    setAttempt((value) => value + 1)
-  }, [])
-  return { state, retry }
-}
-
-function CoursesLoadingView({
-  title,
-  status,
-  retry,
-  headingRef,
-}: {
-  title: string
-  status: 'loading' | 'error'
-  retry: () => void
-  headingRef: Ref<HTMLHeadingElement>
-}) {
-  return (
-    <div className="notes-loading" aria-busy={status === 'loading'}>
-      <div className="notes-loading-body">
-        <h1 ref={headingRef} tabIndex={-1}>
-          {title}
-        </h1>
-        {status === 'loading' ? (
-          <p className="notes-loading-status" role="status">
-            <Spinner size={14} label={null} />
-            {strings.courses.loading}
-          </p>
-        ) : (
-          <div className="notes-loading-status" role="alert">
-            <p>{strings.courses.loadFailed}</p>
-            <OfflineHint onOnline={retry} />
-            <Button size="sm" onClick={retry}>
-              {strings.notes.retry}
-            </Button>
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
-/** Opens a lesson (a note) or a course here, or beside this pane. */
-function useCourseNavigation() {
-  const pane = usePaneScope()
-  const panes = usePaneActions()
-  return useMemo(
-    () => ({
-      open: (route: Route, beside: boolean) => {
-        if (beside) void panes.openBeside(route)
-        else pane.navigate(route)
-      },
-    }),
-    [pane, panes],
-  )
-}
-
-/** Cursos: the list, with "Novo curso" and "Importar curso…" from the app's dialogs. */
-function CoursesRoute({
-  category,
-  headingRef,
-}: {
-  category?: string
-  headingRef: Ref<HTMLHeadingElement>
-}) {
-  const { openNew, openImport, generate, routeFor, services } = useCoursesHost()
-  const { state, retry } = useCoursesLoaded()
-  const { open } = useCourseNavigation()
-  const pane = usePaneScope()
-  if (state.status !== 'ready') {
-    return (
-      <CoursesLoadingView
-        title={strings.nav.courses}
-        status={state.status}
-        retry={retry}
-        headingRef={headingRef}
-      />
-    )
-  }
-  const { CoursesScreen } = state.module
-  return (
-    <CoursesScreen
-      headingRef={headingRef}
-      courseHref={(dir) => routeHref({ name: 'course', dir })}
-      noteHref={noteHref}
-      onOpenCourse={(dir, beside) => {
-        open({ name: 'course', dir }, beside)
-      }}
-      onWriteCourse={(dir) => {
-        pane.navigate({ name: 'course', dir, write: true })
-      }}
-      onOpenLesson={(path, beside) => {
-        open(routeFor(path), beside)
-      }}
-      onGenerate={generate}
-      onNew={openNew}
-      onImport={openImport}
-      onTrash={services.askTrashCourse}
-      announce={services.announce}
-      local={services.local}
-      vaultId={services.vaultId}
-      {...(category === undefined ? {} : { category })}
-      coursesHref={routeHref({ name: 'courses' })}
-      categoryHref={(next) => routeHref({ name: 'courses', category: next })}
-      onOpenCategory={(next) => {
-        pane.navigate(next === null ? { name: 'courses' } : { name: 'courses', category: next })
-      }}
-    />
-  )
-}
-
-/**
- * The course screen: topics beside a lesson to read, or the course's presentation. The lesson's
- * text is drawn by the notes' reader (the notes feature loads with it), not editable.
- */
-function CourseRoute({
-  dir,
-  lesson,
-  module,
-  write,
-  headingRef,
-}: {
-  dir: VaultPath
-  lesson: string | undefined
-  module: string | undefined
-  /** The screen's write mode (the lesson in the editor). */
-  write: boolean
-  headingRef: Ref<HTMLHeadingElement>
-}) {
-  const { generate, services, readerPrefs, pretest, routeFor } = useCoursesHost()
-  const { ensure } = useNotesHost()
-  const { notes } = useModuleHost()
-  const announce = useAnnounce()
-  const { state, retry } = useCoursesLoaded()
-  const { open } = useCourseNavigation()
-  const pane = usePaneScope()
-  // "Notas ao lado", as the pane lends it to a screen that shows a course.
-  const shownIn = usePane()
-  const besideNotes = shownIn.notes
-  // The notes' code comes with the courses', not after: the lesson's text is drawn by their reader.
-  const wantsText = lesson !== undefined || write
-  useEffect(() => {
-    if (wantsText) ensure().catch(() => undefined)
-  }, [ensure, wantsText])
-
-  const announceCourse = useCallback(
-    (message: string, tone: 'positive' | 'negative' = 'positive') => {
-      announce(message, tone)
-    },
-    [announce],
-  )
-  const openFromText = useCallback(
-    (path: VaultPath, options?: { beside?: boolean }) => {
-      open(routeFor(path), options?.beside === true)
-    },
-    [open, routeFor],
-  )
-  const lessonTexts = useMemo(
-    () => ({
-      loading: strings.courses.lessonLoading,
-      loadFailed: strings.courses.lessonLoadFailed,
-    }),
-    [],
-  )
-  const { Reader, Writer } = notes
-  const renderLesson = useCallback(
-    (
-      path: VaultPath,
-      label: string,
-      images?: LessonImages,
-      annotations?: ReaderAnnotations,
-    ): ReactNode => (
-      <Reader
-        path={path}
-        label={label}
-        open={openFromText}
-        texts={lessonTexts}
-        {...(images === undefined ? {} : { images })}
-        {...(annotations === undefined ? {} : { annotations })}
-      />
-    ),
-    [Reader, lessonTexts, openFromText],
-  )
-  // A course image's link text in its lesson: relative to the lesson ('./assets/x.png').
-  const imageRefs = useMemo(() => new Map<VaultPath, string>(), [])
-  const renderWriter = useCallback(
-    (path: VaultPath, slots: LessonWriterSlots): ReactNode => (
-      <Writer
-        path={path}
-        title={slots.title}
-        open={openFromText}
-        texts={lessonTexts}
-        head={slots.head}
-        tools={slots.tools}
-        attachments={{
-          store: async (file, from) => {
-            const stored = await slots.storeImage(file, from)
-            if (stored.kind === 'refused') return { refused: stored.message }
-            imageRefs.set(stored.path, stored.ref)
-            return { path: stored.path }
-          },
-          linkText: (target, from) => {
-            const known = imageRefs.get(target)
-            if (known !== undefined) return known
-            const folder = from.slice(0, from.lastIndexOf('/') + 1)
-            return target.startsWith(folder) ? `./${target.slice(folder.length)}` : target
-          },
-          images: slots.images,
-        }}
-      />
-    ),
-    [Writer, imageRefs, lessonTexts, openFromText],
-  )
-  const courseRoute = (target: string | null, writing: boolean): Route => {
-    const route: Route =
-      target === null ? { name: 'course', dir } : { name: 'course', dir, lesson: target }
-    if (writing) route.write = true
-    return route
-  }
-
-  if (state.status !== 'ready') {
-    return (
-      <CoursesLoadingView
-        title={dir.slice(dir.indexOf('/') + 1)}
-        status={state.status}
-        retry={retry}
-        headingRef={headingRef}
-      />
-    )
-  }
-  const { CourseReader } = state.module
-  return (
-    <CourseReader
-      dir={dir}
-      {...(lesson === undefined ? {} : { lesson })}
-      {...(module === undefined ? {} : { module })}
-      headingRef={headingRef}
-      services={services}
-      prefs={readerPrefs}
-      pretest={pretest}
-      renderLesson={renderLesson}
-      write={write}
-      renderWriter={renderWriter}
-      onMode={(next) => {
-        pane.navigate(courseRoute(lesson ?? null, next))
-      }}
-      coursesHref={routeHref({ name: 'courses' })}
-      categoryHref={(category) => routeHref({ name: 'courses', category })}
-      placeHref={(target) => routeHref(courseRoute(target, write))}
-      onNavigate={(target, beside) => {
-        open(courseRoute(target, write), beside)
-      }}
-      onBack={() => {
-        pane.navigate({ name: 'courses' })
-      }}
-      onOpenCategory={(category) => {
-        pane.navigate({ name: 'courses', category })
-      }}
-      onGenerate={(target) => {
-        generate(dir, target)
-      }}
-      onOpenInNotes={(path, beside) => {
-        requestNoteEdit(path)
-        open({ name: 'note', path }, beside)
-      }}
-      announce={announceCourse}
-      topicsSide={besideNotes?.shown === true && besideNotes.side === 'left' ? 'end' : 'start'}
-      {...(besideNotes === null
-        ? {}
-        : {
-            notesBeside: {
-              // Pressed while they are beside it; behind a maximized pane they are shown again.
-              open: besideNotes.shown,
-              phone: !shownIn.room,
-              onToggle: () => {
-                if (besideNotes.shown) besideNotes.close()
-                else besideNotes.open()
-              },
-              onSwap: besideNotes.swap,
-              topics: { open: besideNotes.list, onChange: besideNotes.setList },
-            },
-          })}
-    />
-  )
-}
-
 /** The loose quizzes of mixed sessions, by key: a session outlives its screen while the page lives. */
 const looseQuizzes = new Map<string, LooseQuiz>()
 
@@ -1013,8 +674,10 @@ function ReviewRoute({
   const pane = usePaneScope()
   const panes = usePaneActions()
   const announce = useAnnounce()
-  // Links between notes in a card open as the activities' do (beside, as the card's source).
-  const { services: courses, slots: courseSlots, ensure: ensureCourses } = useCoursesHost()
+  const session = useSession()
+  const catalog = useTypedNotes()
+  // A quiz of a lesson is drawn by the module that draws the 'quiz' block in a note (Cursos).
+  const Quiz = useModules().slot(fencedBlockSlot).get('quiz')?.value
   const { local } = useFilesHost()
   const mix = useReviewMix(local)
   const index = useVaultIndex()
@@ -1022,20 +685,23 @@ function ReviewRoute({
     () => ({
       load: async (): Promise<LooseItem[]> => {
         if (index === null || module === null) return []
-        // The quiz is drawn by the courses' activity block: load it with the quizzes.
-        const [courseList] = await Promise.all([index.courses(), ensureCourses()])
+        const courseList = await index.courses()
         const found = await loadLooseQuizzes(vault.fs, module.pickLooseQuizzes(courseList))
         for (const quiz of found) looseQuizzes.set(quiz.key, quiz)
         return found.map(({ key, lesson, course }) => ({ key, lesson, course }))
       },
       render: (item: LooseItem) => {
         const quiz = looseQuizzes.get(item.key)
-        const Quiz = courseSlots.blocks['quiz']
         if (quiz === undefined || Quiz === undefined) return null
-        return <Quiz language="quiz" source={quiz.source} path={quiz.path} topLevel earlier={[]} />
+        // Its code may still be on its way: the rest of the session stays on screen meanwhile.
+        return (
+          <Suspense fallback={null}>
+            <Quiz language="quiz" source={quiz.source} path={quiz.path} topLevel earlier={[]} />
+          </Suspense>
+        )
       },
     }),
-    [courseSlots, ensureCourses, index, module, vault.fs],
+    [Quiz, index, module, vault.fs],
   )
 
   useEffect(() => {
@@ -1119,7 +785,31 @@ function ReviewRoute({
         void panes.openBeside(routeOfPlace({ name: 'item', path: `${dir}/problem.md` }))
       }}
       openLink={(target, from) => {
-        courses.openLink(target, from, true)
+        // Beside, as the card's source: a lesson on its course's screen, any other note as it is.
+        const missing = () => {
+          announce(strings.review.linkMissing(target), 'negative')
+        }
+        const index = session.index()
+        if (index === null) {
+          missing()
+          return
+        }
+        index.resolveLink(target, from).then((path) => {
+          if (path === null) {
+            missing()
+            return
+          }
+          const found = catalog.lessonAt(path)
+          void panes.openBeside(
+            found === null
+              ? routeForFile(path)
+              : routeOfPlace({
+                  name: 'lesson',
+                  course: found.course.dir,
+                  lesson: found.lesson.target,
+                }),
+          )
+        }, missing)
       }}
       announce={announceReview}
       {...(mix === undefined ? {} : { mix })}

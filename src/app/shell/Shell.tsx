@@ -21,7 +21,6 @@ import { useGlobalShortcuts } from '@/app/commands/useShortcuts'
 import { useFileCommands, usePaletteVault } from '@/app/files-host'
 import { useNotesCommands } from '@/app/notes-host'
 import { useDrawingCommands } from '@/app/drawings-host'
-import { useCoursesCommands } from '@/app/courses-host'
 import { useReviewCommands } from '@/app/review-host'
 import { FocusSlot } from '@/app/focus-host'
 import { AttentionStripSlot, AttentionTopBarSlot, useAttention } from '@/app/attention-host'
@@ -237,7 +236,6 @@ export function Shell({ sidebar, apple }: ShellProps) {
   }, [sidebar])
   useFileCommands({ showSidebar })
   useDrawingCommands()
-  useCoursesCommands()
   useReviewCommands()
   useStudyCommands()
   useDecksCommands()

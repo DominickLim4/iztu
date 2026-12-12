@@ -7,8 +7,9 @@ import { useProbeCount, useProviderTrash } from './probe-provider'
 // The probe's screen, loaded on demand as a module's screen is: it shows its place and uses each
 // port a module's screen has (its pane and the one beside, the room beside it, where a place is
 // shown, a course and a section of it, a note at a line, a note in the notes' editor, the status
-// line, the offline notice, the device, the notes' Markdown reader and the built-in theme), and the
-// count its provider holds. On an item it draws the pane's header.
+// line, the offline notice, the device, the notes' Markdown reader and the built-in theme, the
+// notes' code asked for ahead), and the count its provider holds. On an item it draws the pane's
+// header.
 
 /** The probe's key on the device: a module keeps its own keys ('<id>-…'). */
 const DEVICE_KEY = 'sonda-nota'
@@ -146,6 +147,14 @@ export function ProbeScreen({ location, headingRef, paneChrome }: ScreenProps<Pr
         }}
       >
         Mostrar a nota escrita
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          host.notes.prefetch()
+        }}
+      >
+        Preparar as notas
       </button>
       {readText === null ? null : <p>{`Texto lido: ${readText}`}</p>}
       {pointed === null ? null : <p>{pointed}</p>}

@@ -5,7 +5,6 @@ export const strings = {
     label: 'Principal',
     home: 'Início',
     notes: 'Notas',
-    courses: 'Cursos',
     review: 'Revisão',
     decks: 'Flashcards',
     settings: 'Configurações',
@@ -64,15 +63,12 @@ export const strings = {
     note: 'Nota',
     daily: 'Nota de hoje',
     drawing: 'Desenho',
-    course: 'Curso',
     deck: 'Pacote de flashcards',
-    importPackage: 'Importar curso ou problema…',
     folder: 'Pasta',
     /** What the items make, as Início's guide names it. */
     things: {
       note: 'uma nota',
       drawing: 'um desenho',
-      course: 'um curso',
       deck: 'um pacote de flashcards',
     },
   },
@@ -135,7 +131,6 @@ export const strings = {
       vault: 'Seus dados',
       notes: 'Notas',
       panes: 'Painéis',
-      courses: 'Cursos',
       review: 'Revisão',
       study: 'Estudar agora',
       home: 'Início',
@@ -156,9 +151,6 @@ export const strings = {
         up: 'Focar painel acima',
         down: 'Focar painel abaixo',
       },
-      notesBeside: 'Abrir notas ao lado do curso',
-      closeNotesBeside: 'Fechar notas ao lado do curso',
-      swapNotesBeside: 'Trocar curso e notas de lado',
       move: {
         left: 'Mover painel para a esquerda',
         right: 'Mover painel para a direita',
@@ -202,18 +194,6 @@ export const strings = {
     toggleBacklinks: 'Mostrar/ocultar menções',
     openTrash: 'Abrir lixeira',
     rebuildIndex: 'Ler todos os dados de novo',
-    goCourses: 'Ir para Cursos',
-    newCourse: 'Novo curso',
-    importPackage: 'Importar curso ou problema',
-    concludeLesson: 'Concluir aula',
-    markSelection: 'Marcar trecho selecionado',
-    commentSelection: 'Comentar trecho selecionado',
-    showMarks: 'Ver marcas da aula',
-    trashCourse: 'Mover curso para a lixeira…',
-    showTopics: 'Mostrar tópicos do curso',
-    hideTopics: 'Recolher tópicos do curso',
-    writeCourse: 'Escrever no curso',
-    readCourse: 'Ler o curso',
     goReview: 'Ir para Revisão',
     startReview: 'Começar revisão',
     study: 'Estudar agora',
@@ -271,6 +251,7 @@ export const strings = {
   review: {
     loading: 'Carregando a revisão…',
     loadFailed: 'Não foi possível carregar a revisão.',
+    linkMissing: (target: string) => `Nenhuma nota chamada “${target}”.`,
   },
   study: {
     loading: 'Carregando a sessão de estudo…',
@@ -282,19 +263,6 @@ export const strings = {
       count === 1
         ? 'Um registro de estudo que estava neste aparelho foi guardado com seus dados.'
         : `${String(count)} registros de estudo que estavam neste aparelho foram guardados com seus dados.`,
-  },
-
-  courses: {
-    loading: 'Carregando os cursos…',
-    loadFailed: 'Não foi possível carregar os cursos.',
-    lessonLoading: 'Abrindo a aula…',
-    lessonLoadFailed: 'Não foi possível abrir a aula agora.',
-    lessonDone: (title: string) => `Aula “${title}” concluída.`,
-    lessonDoneQueued:
-      'Aula concluída. O registro ficou neste aparelho e vai para seus dados em seguida.',
-    recordFailed: 'Não foi possível registrar. Tente de novo.',
-    linkMissing: (target: string) => `Nenhuma nota chamada “${target}”.`,
-    imported: 'Importado.',
   },
 
   drawings: {
@@ -376,8 +344,6 @@ export const strings = {
   loading: 'Abrindo seus dados…',
 
   areaBars: {
-    course: 'Arquivo do curso',
-    openCourse: 'Voltar ao curso',
     problem: 'Enunciado do problema',
     openProblem: 'Abrir a área de trabalho',
   },
@@ -400,7 +366,6 @@ export const strings = {
     explore: 'Explorar sozinho',
     areas: {
       notes: 'Escreva e organize o que você aprende.',
-      courses: 'Siga aulas no seu ritmo, uma de cada vez.',
       decks: 'Memorize com cartões de pergunta e resposta.',
     },
   },

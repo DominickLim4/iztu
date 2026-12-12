@@ -6,9 +6,9 @@ import { routeHref, routeOfPlace, type Route } from './router'
 import { strings } from './strings'
 import './area-bars.css'
 
-// The way back from a note that belongs to an area with screens of its own: a course's course.md
-// to the course, a problem's statement to its workspace. (A lesson has its course's bar, and a
-// track's note its track's.)
+// The way back from a note that belongs to an area with screens of its own: a problem's statement
+// to its workspace. (A lesson and a course's course.md have Cursos' bars, and a track's note its
+// track's.)
 
 function AreaBar({ label, route, action }: { label: string; route: Route; action: string }) {
   const panes = usePanes()
@@ -29,22 +29,6 @@ function AreaBar({ label, route, action }: { label: string; route: Route; action
         {action}
       </a>
     </nav>
-  )
-}
-
-function dirOf(path: string): string {
-  return path.slice(0, path.lastIndexOf('/'))
-}
-
-/** On a course's course.md: back to the course. */
-export function CourseFileBar({ path, placement }: NoteAccessoryProps) {
-  if (placement !== 'top') return null
-  return (
-    <AreaBar
-      label={strings.areaBars.course}
-      route={routeOfPlace({ name: 'course', course: dirOf(path) })}
-      action={strings.areaBars.openCourse}
-    />
   )
 }
 

@@ -1,11 +1,27 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react'
-import { ModuleHostProvider, type MarkdownNode, type ModuleHost } from '@/kernel'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+import {
+  ModuleHostProvider,
+  type MarkdownNode,
+  type ModuleHost,
+  type ModulePane,
+  type OpenPanes,
+} from '@/kernel'
 import type { LocalStore } from '@/platform/types'
 import { useOpenVault } from '@/session'
 import { useEventsHost } from './events-host'
 import { useFilesHost } from './files-host'
 import { createModuleTrash, type TrashPort } from './module-trash'
 import { NOTE_VIEWS, NoteViewsAppleContext } from './note-views'
+import { useNotesHost } from './notes-host'
 import { OfflineHint } from './offline/OfflineContext'
 import { useAnnounce } from './shell/Announcer'
 import { useThemeController } from './theme/ThemeContext'
@@ -14,7 +30,8 @@ import { builtInThemeOf } from './theme/theme'
 // The app's side of the module host port (src/kernel/host.ts): a module's screen announces on the
 // app's status line, records through the app's event log, shows the app's offline notice, keeps
 // what it needs on the device, reads Markdown as the notes do, learns the theme shown, draws a note
-// with the notes' reader and writer, and moves a folder of its own to the trash. The trash is the
+// with the notes' reader and writer (whose code it may ask for ahead), sees the panes open now (each
+// lends itself here, `useLentPane`), and moves a folder of its own to the trash. The trash is the
 // module's own: `ModuleScope` lends it with the module's folders around its screen and its
 // provider; anywhere else it moves nothing.
 
@@ -32,6 +49,48 @@ function loadMarkdown(): Promise<Reader> {
     },
   )
   return reader
+}
+
+/** The panes open now, as the panes lend themselves (`lend`) and the host shows them (`view`). */
+function createOpenPanes(): { view: OpenPanes; lend: (pane: ModulePane) => () => void } {
+  const byId = new Map<string, ModulePane>()
+  const listeners = new Set<() => void>()
+  let list: readonly ModulePane[] = []
+  const changed = () => {
+    list = [...byId.values()]
+    for (const listener of [...listeners]) listener()
+  }
+  return {
+    view: {
+      list: () => list,
+      subscribe: (listener) => {
+        listeners.add(listener)
+        return () => {
+          listeners.delete(listener)
+        }
+      },
+    },
+    lend: (pane) => {
+      byId.set(pane.id, pane)
+      changed()
+      return () => {
+        if (byId.get(pane.id) !== pane) return
+        byId.delete(pane.id)
+        changed()
+      }
+    },
+  }
+}
+
+const LendPaneContext = createContext<((pane: ModulePane) => () => void) | null>(null)
+
+/**
+ * Lends `pane` to the module host while it is shown (src/app/panes/Workspace.tsx): providers see it
+ * in `host.panes`. Outside the app's module host, nothing.
+ */
+export function useLentPane(pane: ModulePane): void {
+  const lend = useContext(LendPaneContext)
+  useEffect(() => lend?.(pane), [lend, pane])
 }
 
 /** What every scope shares: the host without its trash, and what a trash moves with. */
@@ -60,6 +119,13 @@ export function AppModuleHost({
   const theme = useThemeController()
   const { fs } = useOpenVault()
   const { actions } = useFilesHost()
+  // Read when a screen asks, so a new notes host never makes a new host for the screens.
+  const { ensure } = useNotesHost()
+  const ensureNotes = useRef(ensure)
+  useLayoutEffect(() => {
+    ensureNotes.current = ensure
+  })
+  const [openPanes] = useState(createOpenPanes)
   const parts = useMemo<HostParts>(
     () => ({
       shared: {
@@ -73,7 +139,15 @@ export function AppModuleHost({
           const { theme: shown, resolved } = theme.getSnapshot()
           return builtInThemeOf(shown, resolved)
         },
-        notes: NOTE_VIEWS,
+        notes: {
+          ...NOTE_VIEWS,
+          // A failure is the view's to say, when it shows.
+          prefetch: () => {
+            ensureNotes.current().catch(() => undefined)
+          },
+        },
+        apple,
+        panes: openPanes.view,
       },
       port: {
         fs,
@@ -82,13 +156,15 @@ export function AppModuleHost({
         trash: (path, label) => actions.trash(path, 'dir', { label }),
       },
     }),
-    [actions, announce, events, fs, local, theme],
+    [actions, announce, apple, events, fs, local, openPanes, theme],
   )
   return (
     <HostPartsContext value={parts}>
-      <NoteViewsAppleContext value={apple}>
-        <ModuleScope folders={NO_FOLDERS}>{children}</ModuleScope>
-      </NoteViewsAppleContext>
+      <LendPaneContext value={openPanes.lend}>
+        <NoteViewsAppleContext value={apple}>
+          <ModuleScope folders={NO_FOLDERS}>{children}</ModuleScope>
+        </NoteViewsAppleContext>
+      </LendPaneContext>
     </HostPartsContext>
   )
 }

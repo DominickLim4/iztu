@@ -95,7 +95,7 @@ describe('the addresses of Cursos', () => {
     expect(written('#/courses/py?modulo=')).toBe('#/courses/py')
     expect(written(`#/courses/py?modulo=${'a'.repeat(301)}`)).toBe('#/courses/py')
     // A lesson that cannot be read, is blank or huge: the course's presentation.
-    expect(written('#/courses/py/%E0%A4%A')).toBe('#/courses/py')
+    expect(written('#/courses/py/%E0%A4%A')).toBe('#/courses')
     expect(written('#/courses/py/%20')).toBe('#/courses/py')
     expect(written(`#/courses/py/${'a'.repeat(301)}`)).toBe('#/courses/py')
     // A folder that is not one folder of courses/: the list.

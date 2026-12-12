@@ -10,10 +10,7 @@ import { guidesStrings, type StepText } from './strings'
 // other step whose part is missing (the tree of notes, folded into the phone's menu) is shown in
 // the middle instead.
 
-/**
- * The app's own guides, those it has texts for: its areas, plus the course screen (topics beside a
- * lesson), which has its own.
- */
+/** The app's own guides, those it has texts for: its areas. */
 type CoreTourId = keyof typeof guidesStrings.tours
 
 /**
@@ -55,13 +52,6 @@ const TARGETS: Record<CoreTourId, Targets> = {
     { target: 'notes-list', optional: true },
     null,
     { target: 'notes-more', optional: true },
-  ],
-  courses: ['courses-list', 'courses-new', 'courses-more', null],
-  course: [
-    'course-topics',
-    'course-topics-toggle',
-    { target: 'course-mode', optional: true },
-    { target: 'course-steps', optional: true },
   ],
   decks: ['decks-library', 'decks-new', 'decks-search', 'decks-more', null],
   settings: [
@@ -122,15 +112,14 @@ export function tourOf(id: TourId, hidden: ReadonlySet<string> = NO_AREAS): Tour
     if (target === null || typeof target === 'string') return { ...text, target }
     return { ...text, target: target.target, optional: true }
   })
-  return { id, area: id === 'course' ? guidesStrings.courseArea : areaLabel(id), steps }
+  return { id, area: areaLabel(id), steps }
 }
 
 /**
- * The guide of what a route shows: the course screen's own, else its area's (a lesson opened
- * for editing is Cursos', a note's is Notas').
+ * The guide of what a route shows: a module's screen's own (a course's), else its area's (a lesson
+ * opened for editing is Cursos', a note's is Notas').
  */
 export function tourIdFor(route: Route): TourId {
-  if (route.name === 'course') return 'course'
   if (route.name === 'module') {
     const screen = screenTourAt(route)
     if (screen !== null) return screen.id
@@ -179,7 +168,6 @@ export function startingArea(route: Route): TourId | null {
       return screen?.id ?? route.module
     }
     case 'home':
-    case 'courses':
     case 'decks':
     case 'settings':
     case 'profile':
@@ -191,8 +179,6 @@ export function startingArea(route: Route): TourId | null {
     case 'note':
       // A note of the person's own, not a lesson, a statement or a post.
       return areaOf(route) === 'notes' ? 'notes' : null
-    case 'course':
-      return 'course'
     default:
       return null
   }

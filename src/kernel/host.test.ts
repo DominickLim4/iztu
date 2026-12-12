@@ -22,7 +22,9 @@ const host: ModuleHost = {
   markdown: () => Promise.resolve(() => ({ type: 'doc' })),
   builtInTheme: () => 'light',
   trash: () => Promise.resolve({ ok: false, reason: 'failed' }),
-  notes: { Reader: () => null, Writer: () => null },
+  notes: { Reader: () => null, Writer: () => null, prefetch: () => undefined },
+  apple: false,
+  panes: { list: () => [], subscribe: () => () => undefined },
 }
 const pane: ModulePane = {
   id: 'p1',

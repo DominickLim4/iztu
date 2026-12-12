@@ -96,6 +96,7 @@ export {
   type MarkdownNode,
   type ModuleHost,
   type ModulePane,
+  type OpenPanes,
   type PaneNotes,
   type TrashOutcome,
 } from './host'

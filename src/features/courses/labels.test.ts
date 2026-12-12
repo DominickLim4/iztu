@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { coursesLabels as text, coursesTours } from './labels'
 
-// What the app says of Cursos before its screens are loaded, word for word as it says it today: a
-// person who knows the palette, "Novo", the guides or Configurações finds the same words. The
-// values are written out here because a feature's test may not read the app's own texts (lint:
-// features import neither @/app nor another feature); each says where today's text lives.
+// What the app says of Cursos before its screens are loaded, word for word as the app said it while
+// Cursos was part of it: a person who knows the palette, "Novo", the guides or Configurações finds
+// the same words. The values are written out; each says where the text lived in the app before
+// these labels took its place (src/app/strings.ts, src/app/courses-host.tsx, both as they were).
 
 describe('the words of Cursos before its screens load', () => {
   it('name the area, its pane while it loads and its balloon in the opening', () => {

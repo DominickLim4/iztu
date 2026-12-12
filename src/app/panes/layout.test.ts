@@ -1,4 +1,4 @@
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest'
 import { startModules } from '@/app/modules'
 import type { Route } from '@/app/router'
 import {
@@ -234,7 +234,7 @@ describe('divider sizes', () => {
 
 describe('stored layout (P3)', () => {
   it('reads back what it stored', () => {
-    let layout = layoutOf(note('notes/Grafos.md'), { name: 'courses' }, home)
+    let layout = layoutOf(note('notes/Grafos.md'), { name: 'trash' }, home)
     layout = resize(toggleMaximize(layout, 'p2'), '3', [60, 40])
     const stored: unknown = JSON.parse(JSON.stringify(serializeLayout(layout)))
     expect(parseLayout(stored)).toEqual(layout)
@@ -327,17 +327,30 @@ describe('stored layout (P3)', () => {
 })
 
 describe('notes beside a course', () => {
-  const course: Route = { name: 'course', dir: 'courses/grafos', lesson: '01-introducao' }
+  // A course's screen is Cursos': the app's modules read it.
+  const course: Route = {
+    name: 'module',
+    module: 'courses',
+    path: ['grafos', '01-introducao'],
+    query: '',
+  }
   const notes: Route = { name: 'notes', resume: true }
+  let stop: () => void = () => undefined
+  beforeEach(() => {
+    stop = startModules()
+  })
+  afterEach(() => {
+    stop()
+  })
 
   it('opens the notes on the side asked, focused, and knows them as the course’s companion', () => {
     const right = openCompanion(initialLayout(course), 'p1', 'right', notes)
-    expect(right.panes.map((pane) => pane.route.name)).toEqual(['course', 'notes'])
+    expect(right.panes.map((pane) => pane.route)).toEqual([course, notes])
     expect(right.focused).toBe(right.panes[1]?.id)
     expect(companionOf(right)).toMatchObject({ notesSide: 'right', course: { id: 'p1' } })
 
     const left = openCompanion(initialLayout(course), 'p1', 'left', notes)
-    expect(left.panes.map((pane) => pane.route.name)).toEqual(['notes', 'course'])
+    expect(left.panes.map((pane) => pane.route)).toEqual([notes, course])
     expect(companionOf(left)).toMatchObject({ notesSide: 'left', course: { id: 'p1' } })
   })
 
@@ -353,7 +366,7 @@ describe('notes beside a course', () => {
   it('swaps the sides and keeps the focus where it was', () => {
     const opened = openCompanion(initialLayout(course), 'p1', 'right', notes)
     const swapped = swapCompanion(opened)
-    expect(swapped.panes.map((pane) => pane.route.name)).toEqual(['notes', 'course'])
+    expect(swapped.panes.map((pane) => pane.route)).toEqual([notes, course])
     expect(swapped.focused).toBe(opened.focused)
     expect(companionOf(swapped)?.notesSide).toBe('left')
     expect(swapCompanion(initialLayout(course))).toEqual(initialLayout(course))

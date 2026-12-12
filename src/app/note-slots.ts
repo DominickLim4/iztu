@@ -10,27 +10,16 @@ import {
   type TypedNotes,
 } from '@/kernel'
 import type { FencedBlockRenderers, NoteAccessories } from '@/features/notes'
-import type { ActivityKind } from '@/vault'
 import { APP_LEAN_FOLD_KEYS } from './lean-folds'
 import { combineTypedNotes } from './typed-notes'
 
 // The slots of the notes as the app fills them: what is known of typed notes, a component shown
-// with notes of a type, and a component that draws a fenced block. The app's own pieces come from its hosts; the keys they take
-// are kept from the modules (see ./modules), which add theirs through the registry.
-
-/**
- * The fence languages drawn as activities. Written out rather than taken from the vault's format
- * module, which would bring the problems module (and the YAML library behind it) into the first
- * load; the type keeps the list in step with ACTIVITY_KINDS.
- */
-export const ACTIVITY_LANGUAGES = [
-  'quiz',
-  'exercise',
-  'card',
-] as const satisfies readonly ActivityKind[]
+// with notes of a type, and a component that draws a fenced block. The app's own pieces come from
+// its hosts; the keys they take are kept from the modules (see ./modules), which add theirs through
+// the registry. The fenced blocks are all the modules' (Cursos' activities among them).
 
 /** The note types whose bar the app shows itself. */
-const APP_NOTE_BARS = ['lesson', 'course', 'problem'] as const
+const APP_NOTE_BARS = ['problem'] as const
 
 /**
  * The note types the app's catalogs know (which notes are of them, and their titles); no module
@@ -45,7 +34,7 @@ const APP_NOTE_TYPES = ['lesson', 'track', 'course', 'problem'] as const
  */
 export const APP_SLOT_KEYS: Readonly<Record<string, readonly string[]>> = {
   [noteAccessorySlot.id]: APP_NOTE_BARS,
-  [fencedBlockSlot.id]: ACTIVITY_LANGUAGES,
+  [fencedBlockSlot.id]: [],
   [typedNotesSlot.id]: APP_NOTE_TYPES,
   [leanFoldSlot.id]: APP_LEAN_FOLD_KEYS,
 }
@@ -55,20 +44,9 @@ export interface NoteSlotMaps {
   blocks: FencedBlockRenderers
 }
 
-/** The app's own pieces: the courses' (lessons, activities), then the bars of a course and a problem. */
-export function appNoteSlots(parts: {
-  courses: NoteSlotMaps
-  course: ComponentType<NoteAccessoryProps>
-  problem: ComponentType<NoteAccessoryProps>
-}): NoteSlotMaps {
-  return {
-    blocks: parts.courses.blocks,
-    accessories: {
-      ...parts.courses.accessories,
-      course: parts.course,
-      problem: parts.problem,
-    },
-  }
+/** The app's own pieces: the bar of a problem's statement; no fenced block. */
+export function appNoteSlots(parts: { problem: ComponentType<NoteAccessoryProps> }): NoteSlotMaps {
+  return { blocks: {}, accessories: { problem: parts.problem } }
 }
 
 /** A slot's map: the app's pieces, then what the modules put in it (the registry keeps them apart). */

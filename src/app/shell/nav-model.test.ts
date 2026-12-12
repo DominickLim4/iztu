@@ -92,7 +92,7 @@ describe('the sidebar groups', () => {
     expect(areaOf({ name: 'health' })).toBe('settings')
     expect(areaOf({ name: 'trash' })).toBe('notes')
     expect(areaOf({ name: 'note', path: 'courses/grafos/01-introducao.md' })).toBe('courses')
-    expect(areaOf({ name: 'course', dir: 'courses/grafos' })).toBe('courses')
+    expect(areaOf(parseHash('#/courses/grafos'))).toBe('courses')
     expect(areaOf({ name: 'note', path: 'problems/Ilhas/problem.md' })).toBe('problems')
     expect(areaOf(parseHash('#/problems/Ilhas'))).toBe('problems')
     expect(areaOf({ name: 'module', module: 'questions', path: [], query: '' })).toBe('questions')
@@ -238,7 +238,7 @@ describe('the navigation layout', () => {
 
   it('names the hidden area a route belongs to, and nothing for a shown one', () => {
     const layout = navLayoutOf(hideArea(defaultNavLayout(), 'courses'))
-    expect(hiddenAreaOf(layout, { name: 'course', dir: 'courses/grafos' })).toBe('courses')
+    expect(hiddenAreaOf(layout, parseHash('#/courses/grafos'))).toBe('courses')
     expect(hiddenAreaOf(layout, { name: 'note', path: 'courses/grafos/01.md' })).toBe('courses')
     expect(hiddenAreaOf(layout, parseHash('#/problems'))).toBeNull()
     expect(hiddenAreaOf(layout, { name: 'settings', section: 'aparencia' })).toBeNull()
@@ -318,12 +318,13 @@ describe('the areas of the modules', () => {
   })
 
   it('give a tie in order to the app’s area first', () => {
-    withModules(areaModule('zeta', 'library', 20), areaModule('alfa', 'library', 40))
+    // Notas is at 10 and Flashcards at 40 (Cursos, a module, holds 20).
+    withModules(areaModule('zeta', 'library', 10), areaModule('alfa', 'library', 40))
 
     expect(navGroups().find((group) => group.id === 'library')?.items).toEqual([
       'notes',
-      'courses',
       'zeta',
+      'courses',
       'tracks',
       'decks',
       'alfa',

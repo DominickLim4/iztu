@@ -207,14 +207,6 @@ export const settingsStrings = {
       'Spotify ou YouTube vinculados para escolher das suas playlists. O vínculo fica só neste aparelho, nunca junto com seus dados.',
   },
 
-  lessons: {
-    title: 'Aulas',
-    text: 'Vale neste dispositivo.',
-    pretest: 'Perguntar antes da aula',
-    pretestText:
-      'Ao abrir uma aula ainda não concluída, até três perguntas dela aparecem antes do texto.',
-  },
-
   review: {
     title: 'Ritmo da revisão',
     text: 'Guardado com seus dados, junto com as notas.',

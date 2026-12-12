@@ -116,4 +116,9 @@ export interface NoteViews {
   Reader: ComponentType<NoteReaderViewProps>
   /** A note written in a page of the module's own, on the notes' save pipeline. */
   Writer: ComponentType<NoteWriterViewProps>
+  /**
+   * Starts bringing the notes' code before a view shows, for a screen that will show one soon (a
+   * view then draws the note at once). A load that fails is left to the view, which says so.
+   */
+  prefetch(): void
 }

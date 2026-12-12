@@ -13,39 +13,25 @@ import {
   type TypedNotes,
 } from '@/kernel'
 import type { VaultPath } from '@/platform/types'
-import {
-  ACTIVITY_LANGUAGES,
-  APP_SLOT_KEYS,
-  appNoteSlots,
-  withModuleSlots,
-  withModuleTypedNotes,
-} from './note-slots'
+import { APP_SLOT_KEYS, appNoteSlots, withModuleSlots, withModuleTypedNotes } from './note-slots'
 
 // The app's own pieces in the two slots of the notes: the keys it fills today, which no module may
 // take.
 
 const Accessory: ComponentType<NoteAccessoryProps> = () => null
-const Block: ComponentType<FencedBlockProps> = () => null
 
-/** The pieces as the hosts hand them over: the courses' lesson bar and activities, and the rest. */
+/** The pieces as the hosts hand them over: the bar of a problem's statement. */
 function appMaps() {
-  return appNoteSlots({
-    courses: {
-      accessories: { lesson: Accessory },
-      blocks: Object.fromEntries(ACTIVITY_LANGUAGES.map((language) => [language, Block])),
-    },
-    course: Accessory,
-    problem: Accessory,
-  })
+  return appNoteSlots({ problem: Accessory })
 }
 
 describe('the app’s pieces in the notes’ slots', () => {
-  it('fills the accessories of lessons, courses and problems (a post’s is the blog’s, a roadmap’s is Roadmaps’)', () => {
-    expect(Object.keys(appMaps().accessories).sort()).toEqual(['course', 'lesson', 'problem'])
+  it('fills the accessory of problems (a lesson’s and a course’s are Cursos’, a post’s is the blog’s, a roadmap’s is Roadmaps’)', () => {
+    expect(Object.keys(appMaps().accessories).sort()).toEqual(['problem'])
   })
 
-  it('draws the fenced blocks of the courses’ activities', () => {
-    expect(Object.keys(appMaps().blocks).sort()).toEqual(['card', 'exercise', 'quiz'])
+  it('draws no fenced block itself (the activities are Cursos’)', () => {
+    expect(appMaps().blocks).toEqual({})
   })
 
   it('keeps for itself exactly the keys it fills', () => {
@@ -57,9 +43,8 @@ describe('the app’s pieces in the notes’ slots', () => {
       // A module speaks only for its own type: never for the types the app's catalogs know, which
       // include a roadmap's (its title stays in the app's catalog, which the focus timer reads).
       'typed-notes': ['lesson', 'track', 'course', 'problem'],
-      // The course's list of topics, folded by the app until Courses is a module, and the sidebar,
-      // whose name Tela enxuta's memory already uses.
-      'lean-fold': ['topics', 'sidebar'],
+      // The sidebar, whose name Tela enxuta's memory already uses (the course's topics are Cursos').
+      'lean-fold': ['sidebar'],
     })
   })
 })
@@ -122,12 +107,12 @@ describe('the modules’ pieces in the notes’ slots', () => {
           defineModule({
             id: 'sonda',
             label: 'Sonda',
-            slots: [contribute(noteAccessorySlot, 'lesson', Taken)],
+            slots: [contribute(noteAccessorySlot, 'problem', Taken)],
           }),
         ],
         { slugs: [], areas: [], slotKeys: APP_SLOT_KEYS },
       ),
-    ).toThrow('module "sonda": the key "lesson" of the slot "note-accessory" is the app’s own')
+    ).toThrow('module "sonda": the key "problem" of the slot "note-accessory" is the app’s own')
   })
 })
 

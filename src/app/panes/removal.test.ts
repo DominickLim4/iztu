@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import type { Route } from '@/app/router'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { startModules } from '@/app/modules'
+import { parseHash, type Route } from '@/app/router'
 import { initialLayout, openBeside, type PaneLayout } from './layout'
 import { afterRemoval } from './removal'
 
@@ -14,18 +15,27 @@ function layoutOf(...routes: Route[]): PaneLayout {
 const routes = (layout: PaneLayout) => layout.panes.map((pane) => pane.route)
 
 describe('panes after something went to the trash', () => {
+  // The app's modules: a course's screens are Cursos'.
+  let stop: () => void = () => undefined
+  beforeEach(() => {
+    stop = startModules()
+  })
+  afterEach(() => {
+    stop()
+  })
+
   it('sends every pane on the course, a lesson of it, read or written, back to the courses', () => {
     const layout = layoutOf(
-      { name: 'course', dir: 'courses/Grafos' },
-      { name: 'course', dir: 'courses/grafos', lesson: '01', write: true },
-      { name: 'course', dir: 'courses/Grafos 2' },
+      parseHash('#/courses/Grafos'),
+      parseHash('#/courses/grafos/01?escrever'),
+      parseHash('#/courses/Grafos%202'),
       { name: 'notes', resume: false },
     )
 
     expect(routes(afterRemoval(layout, 'courses/Grafos'))).toEqual([
-      { name: 'courses' },
-      { name: 'courses' },
-      { name: 'course', dir: 'courses/Grafos 2' },
+      parseHash('#/courses'),
+      parseHash('#/courses'),
+      parseHash('#/courses/Grafos%202'),
       { name: 'notes', resume: false },
     ])
   })

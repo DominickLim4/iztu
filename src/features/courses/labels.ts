@@ -62,6 +62,9 @@ export const coursesLabels = {
     'Aula concluída. O registro ficou neste aparelho e vai para seus dados em seguida.',
   recordFailed: 'Não foi possível registrar. Tente de novo.',
   linkMissing: (target: string) => `Nenhuma nota chamada “${target}”.`,
+  /** The bar of a course's course.md in the notes, and its way back to the course. */
+  courseFile: 'Arquivo do curso',
+  backToCourse: 'Voltar ao curso',
   /** Its row in Configurações › Revisão, and the switch inside it. */
   settings: {
     title: 'Aulas',

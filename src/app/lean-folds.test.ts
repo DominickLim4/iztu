@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { contribute, defineModule, getModules, leanFoldSlot, type LeanFold } from '@/kernel'
-import { leanFoldsOf, provideCourseTopics } from './lean-folds'
+import { provideTopics, topicsFold } from '@/features/courses/folds'
+import { leanFoldsOf } from './lean-folds'
 import { APP_MODULES, startModules } from './modules'
 import { probeFold } from './testing/probe-fold'
 import { createProbeModule } from './testing/probe-module'
 
-// The side lists Tela enxuta folds: the app's own (the course's topics, until Cursos is a module),
-// then each module's under its key; the app's keys are no module's.
+// The side lists Tela enxuta folds: each module's under its key, in the order of the list (the
+// course's topics are Cursos'); the app keeps the sidebar's name for itself.
 
 let stop: (() => void) | undefined
 
@@ -30,15 +31,16 @@ describe('the side lists Tela enxuta folds', () => {
     stop = startModules([...APP_MODULES, createProbeModule({ fold: true })])
     const folds = leanFoldsOf(getModules())
     expect([...folds.keys()]).toEqual(['topics', 'sonda'])
+    expect(folds.get('topics')).toBe(topicsFold)
     expect(folds.get('sonda')).toBe(probeFold)
   })
 
-  it('read the course’s topics from the courses host while it feeds them, and nothing after', async () => {
+  it('read the course’s topics from Cursos’ provider while it feeds them, and nothing after', async () => {
     stop = startModules(APP_MODULES)
     const topics = leanFoldsOf(getModules()).get('topics')
     expect(topics?.folded()).toBeNull()
     let collapsed = false
-    const end = provideCourseTopics({
+    const end = provideTopics({
       getSnapshot: () => ({ collapsed }),
       setCollapsed: (next) => {
         collapsed = next
@@ -53,11 +55,9 @@ describe('the side lists Tela enxuta folds', () => {
     expect(topics?.folded()).toBeNull()
   })
 
-  it('keep the app’s keys from the modules: its topics, and the sidebar’s name in the memory', () => {
-    for (const key of ['topics', 'sidebar']) {
-      expect(() => startModules([...APP_MODULES, moduleFolding(key)]), key).toThrow(
-        /is the app’s own/u,
-      )
-    }
+  it('keep the app’s key from the modules: the sidebar’s name in the memory', () => {
+    expect(() => startModules([...APP_MODULES, moduleFolding('sidebar')])).toThrow(
+      /is the app’s own/u,
+    )
   })
 })

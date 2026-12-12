@@ -181,6 +181,9 @@ export const coursesStrings = {
 
   /** The course screen: the topics beside the text, the reading column, its header and foot. */
   reader: {
+    /** The lesson's text while the notes' code comes, or when it did not. */
+    lessonLoading: 'Abrindo a aula…',
+    lessonLoadFailed: 'Não foi possível abrir a aula agora.',
     back: 'Cursos',
     topics: 'Tópicos',
     topicsLabel: 'Tópicos do curso',

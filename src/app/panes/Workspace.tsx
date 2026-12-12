@@ -18,6 +18,7 @@ import { Button, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTri
 import { playEntrance } from '@/ui/motion'
 import { ModulePaneProvider, type ModulePane } from '@/kernel'
 import { ErrorBoundary } from '@/app/ErrorBoundary'
+import { useLentPane } from '@/app/module-host'
 import { useNotesHost } from '@/app/notes-host'
 import {
   moduleOwnsHeader,
@@ -261,12 +262,11 @@ function CompanionArrangement({
 // ---- one pane -------------------------------------------------------------------------------
 
 /**
- * Which screen a route shows: a course's screen is one whatever lesson it shows (switching keeps
- * it mounted: the topics stay, only the text changes); a module's place, the screen its module
- * says (`screen`: Tarefas' views are one screen).
+ * Which screen a route shows: a module's place, the screen its module says (`screen`: Tarefas'
+ * views are one screen; a course is one whatever lesson it shows, so the topics stay and only the
+ * text changes).
  */
 export function screenOf(route: Route): string {
-  if (route.name === 'course') return routeHref({ name: 'course', dir: route.dir })
   return routeHref(moduleScreen(route))
 }
 
@@ -400,6 +400,8 @@ function PaneView({ pane, index, count, focused, maximized, canMaximize, apple }
     }),
     [actions, besideNotes, id, panes, room, tabs],
   )
+  // Seen by the modules' providers too (`host.panes`), for the commands that act on a pane.
+  useLentPane(modulePane)
   const take = () => {
     if (!isFocused.current && !restoring) panes.focus(id)
   }

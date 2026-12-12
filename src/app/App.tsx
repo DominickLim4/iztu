@@ -2,7 +2,6 @@ import { Suspense, lazy, useState } from 'react'
 import type { Platform } from '@/platform/types'
 import { SessionProvider, type FolderBackup, type Session } from '@/session'
 import { TooltipProvider } from '@/ui'
-import { CourseTrashPort, CoursesHostProvider } from './courses-host'
 import { TypedNotesHostProvider } from './typed-notes-host'
 import { DrawingsHostProvider } from './drawings-host'
 import { EventsHostProvider } from './events-host'
@@ -132,57 +131,52 @@ export function App({
                           <EventsHostProvider local={platform.local}>
                             <DrawingsHostProvider>
                               <TypedNotesHostProvider>
-                                <CoursesHostProvider local={platform.local} apple={apple}>
-                                  <DecksHostProvider>
-                                    <NotesHostProvider local={platform.local}>
-                                      <FilesHostProvider local={platform.local}>
-                                        <FocusHostProvider local={platform.local}>
-                                          <MusicHostProvider
-                                            state={musicState}
-                                            accounts={accounts}
-                                            youtubePlays={platform.desktop?.youtubePlays ?? true}
-                                          >
-                                            <OfflineProvider
-                                              controller={offline ?? inactiveOffline}
-                                            >
-                                              <AppUpdateProvider controller={appUpdates ?? null}>
-                                                <ProfileHostProvider local={platform.local}>
-                                                  <AttentionHostProvider
-                                                    state={attention}
-                                                    sidebar={sidebar}
-                                                    local={platform.local}
-                                                  >
-                                                    <GuidesHostProvider local={platform.local}>
-                                                      <AppModuleHost
-                                                        local={platform.local}
-                                                        apple={apple}
-                                                      >
-                                                        <ModuleProviders>
-                                                          <CourseTrashPort />
-                                                          <Shell sidebar={sidebar} apple={apple} />
-                                                        </ModuleProviders>
-                                                      </AppModuleHost>
-                                                    </GuidesHostProvider>
-                                                  </AttentionHostProvider>
-                                                  {/* After the shell, so its commands come first in the palette. */}
-                                                  <ThemeCommands />
-                                                  <CustomThemesSync />
-                                                  {/* Over the shell, once, after a vault is created here. */}
-                                                  <VaultOpening local={platform.local} />
-                                                  {SampleCommands === null ? null : (
-                                                    <Suspense fallback={null}>
-                                                      <SampleCommands />
-                                                    </Suspense>
-                                                  )}
-                                                </ProfileHostProvider>
-                                              </AppUpdateProvider>
-                                            </OfflineProvider>
-                                          </MusicHostProvider>
-                                        </FocusHostProvider>
-                                      </FilesHostProvider>
-                                    </NotesHostProvider>
-                                  </DecksHostProvider>
-                                </CoursesHostProvider>
+                                <DecksHostProvider>
+                                  <NotesHostProvider local={platform.local}>
+                                    <FilesHostProvider local={platform.local}>
+                                      <FocusHostProvider local={platform.local}>
+                                        <MusicHostProvider
+                                          state={musicState}
+                                          accounts={accounts}
+                                          youtubePlays={platform.desktop?.youtubePlays ?? true}
+                                        >
+                                          <OfflineProvider controller={offline ?? inactiveOffline}>
+                                            <AppUpdateProvider controller={appUpdates ?? null}>
+                                              <ProfileHostProvider local={platform.local}>
+                                                <AttentionHostProvider
+                                                  state={attention}
+                                                  sidebar={sidebar}
+                                                  local={platform.local}
+                                                >
+                                                  <GuidesHostProvider local={platform.local}>
+                                                    <AppModuleHost
+                                                      local={platform.local}
+                                                      apple={apple}
+                                                    >
+                                                      <ModuleProviders>
+                                                        <Shell sidebar={sidebar} apple={apple} />
+                                                      </ModuleProviders>
+                                                    </AppModuleHost>
+                                                  </GuidesHostProvider>
+                                                </AttentionHostProvider>
+                                                {/* After the shell, so its commands come first in the palette. */}
+                                                <ThemeCommands />
+                                                <CustomThemesSync />
+                                                {/* Over the shell, once, after a vault is created here. */}
+                                                <VaultOpening local={platform.local} />
+                                                {SampleCommands === null ? null : (
+                                                  <Suspense fallback={null}>
+                                                    <SampleCommands />
+                                                  </Suspense>
+                                                )}
+                                              </ProfileHostProvider>
+                                            </AppUpdateProvider>
+                                          </OfflineProvider>
+                                        </MusicHostProvider>
+                                      </FocusHostProvider>
+                                    </FilesHostProvider>
+                                  </NotesHostProvider>
+                                </DecksHostProvider>
                               </TypedNotesHostProvider>
                             </DrawingsHostProvider>
                           </EventsHostProvider>

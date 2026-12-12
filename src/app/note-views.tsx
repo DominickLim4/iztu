@@ -141,4 +141,7 @@ function NoteWriterView({
 }
 
 /** The views the module host lends; one object for the app's life. */
-export const NOTE_VIEWS: NoteViews = { Reader: NoteReaderView, Writer: NoteWriterView }
+export const NOTE_VIEWS: Omit<NoteViews, 'prefetch'> = {
+  Reader: NoteReaderView,
+  Writer: NoteWriterView,
+}
