@@ -1,5 +1,5 @@
 import { createContext, createElement, useContext, type ComponentType, type ReactNode } from 'react'
-import type { LocalStore } from '@/platform/types'
+import type { LocalStore, VaultPath } from '@/platform/types'
 import type { ThemeId } from '@/ui/themes'
 import type {
   LogEvent,
@@ -13,6 +13,7 @@ import type {
   newRoadmapNodeEvent,
   newStudiedEvent,
 } from '@/vault'
+import type { NoteViews } from './note-views'
 import type { Place } from './places'
 
 // What a module's screen asks of the app without knowing it: the status line, the event log, the
@@ -85,7 +86,21 @@ export interface ModuleHost {
   markdown: () => Promise<(markdown: string) => MarkdownNode>
   /** The built-in theme shown now; with a theme the person created, the built-in of its scheme. */
   builtInTheme: () => ThemeId
+  /**
+   * Moves a folder of one of the module's `folders` to the vault's trash, as the notes do with a
+   * folder: its open notes close and the panes that showed it leave. Nothing moves unless `ok`.
+   *
+   * Only a folder below one of the module's own top folders (never that folder itself), named in
+   * the vault's form; anything else is refused ('failed') before the vault is touched. A screen
+   * and a provider of a module get its own; any other part of the app moves nothing.
+   */
+  trash: (dir: VaultPath, label: string) => Promise<TrashOutcome>
+  /** The notes' reader and writer, drawn by a module's screen; their code comes on demand. */
+  notes: NoteViews
 }
+
+/** How moving a folder to the trash ended; nothing moved unless `ok`. */
+export type TrashOutcome = { ok: true } | { ok: false; reason: 'unsaved' | 'not-found' | 'failed' }
 
 /** The pane a screen is drawn in. */
 export interface ModulePane {
@@ -116,6 +131,29 @@ export interface ModulePane {
   shownIn(place: Place): string | null
   /** Gives the focus to another pane that shows the place; false when no other pane does. */
   focusOther(place: Place): boolean
+  /**
+   * The notes beside this pane, while it shows a `lesson` or a `course` place (its module's
+   * `placeOf`); null elsewhere. A new value comes with a new pane object when they change.
+   */
+  notes: PaneNotes | null
+}
+
+/** "Notas ao lado": the notes area in a pane beside a course's screen, as the panes keep it. */
+export interface PaneNotes {
+  /** The notes are this pane's companion (even behind a maximized pane or on a narrow window). */
+  paired: boolean
+  /** The two are drawn side by side now. */
+  shown: boolean
+  /** The side the notes are on; 'right' while not paired. */
+  side: 'left' | 'right'
+  /** Opens the notes beside this pane; with room for one pane only, goes to them. */
+  open: () => void
+  close: () => void
+  /** This pane and the notes change sides. */
+  swap: () => void
+  /** Beside the notes, the screen's own side list is shown or folded (this device), and the change. */
+  list: boolean
+  setList: (shown: boolean) => void
 }
 
 const ModuleHostContext = createContext<ModuleHost | null>(null)

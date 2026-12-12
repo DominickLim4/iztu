@@ -17,8 +17,7 @@ import { Spinner, Tooltip } from '@/ui'
 import type { IndexedTask, VaultIndex } from '@/vault'
 import { loadAttention, type AttentionModule } from './attention-loader'
 import type { AttentionState } from './attention-state'
-import { registerCommands } from '@/kernel'
-import { useCoursesHost } from './courses-host'
+import { registerCommands, useModules } from '@/kernel'
 import { useFocusClock } from './focus-host'
 import { useNavMode } from './NavModeContext'
 import { useNotesHost } from './notes-host'
@@ -29,6 +28,7 @@ import { useAnnouncementHold } from './shell/Announcer'
 import type { SidebarState } from './shell/sidebar-state'
 import { strings } from './strings'
 import { useDayTasks } from './day-tasks'
+import { leanFoldsOf } from './lean-folds'
 
 // The attention mode in the app: its device preferences, the top bar button, the palette commands,
 // Tela enxuta over the shell's own layout stores (sidebar, panes, the notes' backlinks panel), and
@@ -51,6 +51,8 @@ interface StoredLayout {
 function createLayoutMemory(local: LocalStore) {
   let value: StoredLayout | null | undefined = undefined
   let loading = false
+  /** The feature, once the memory is loaded: it says how the device keeps a memory. */
+  let feature: AttentionModule | null = null
   const listeners = new Set<() => void>()
   const emit = () => {
     for (const listener of [...listeners]) listener()
@@ -66,6 +68,7 @@ function createLayoutMemory(local: LocalStore) {
     load(module: AttentionModule) {
       if (loading || value !== undefined) return
       loading = true
+      feature = module
       local.get<unknown>(LAYOUT_KEY).then(
         (stored) => {
           if (value !== undefined) return
@@ -93,7 +96,13 @@ function createLayoutMemory(local: LocalStore) {
     set(next: StoredLayout | null): Promise<void> {
       value = next
       emit()
-      const saving = next === null ? local.delete(LAYOUT_KEY) : local.set(LAYOUT_KEY, next)
+      const saving =
+        next === null
+          ? local.delete(LAYOUT_KEY)
+          : local.set(LAYOUT_KEY, {
+              memory: feature === null ? next.memory : feature.storedLeanMemory(next.memory),
+              menuBarShown: next.menuBarShown,
+            })
       return saving.catch(() => undefined)
     },
   }
@@ -195,7 +204,9 @@ function AttentionHostInner({
   const panes = usePanes()
   const notes = useNotesHost()
   const navMode = useNavMode()
-  const { readerPrefs } = useCoursesHost()
+  // The side lists screens show (a course's topics): the app's and the modules' (leanFoldSlot).
+  const modules = useModules()
+  const folds = useMemo(() => leanFoldsOf(modules), [modules])
   const { setHolding } = useAnnouncementHold()
   const lean = prefs.on && prefs.lean
   const [pickRequest, setPickRequest] = useState(0)
@@ -225,7 +236,7 @@ function AttentionHostInner({
       backlinksOpen: panels?.getSnapshot().backlinksOpen ?? null,
       maximized: layout.maximized,
       menuBarShown: stored === null || stored.menuBarShown,
-      topicsCollapsed: readerPrefs.getSnapshot()?.collapsed ?? null,
+      folds: Object.fromEntries([...folds].map(([key, fold]) => [key, fold.folded()])),
     }
     if (lean && stored === null) {
       const entered = module.enterLean(current, {
@@ -236,7 +247,9 @@ function AttentionHostInner({
       void memory.set({ memory: entered, menuBarShown: applied.menuBarShown }).then(() => {
         void sidebar.setCollapsed(applied.sidebarCollapsed)
         if (applied.backlinksOpen !== null) panels?.setBacklinksOpen(applied.backlinksOpen)
-        if (applied.topicsCollapsed !== null) void readerPrefs.setCollapsed(applied.topicsCollapsed)
+        for (const [key, folded] of Object.entries(applied.folds)) {
+          if (folded !== null) folds.get(key)?.fold(folded)
+        }
         if (applied.maximized !== null) {
           panes.store.update((now) =>
             applied.maximized === now.focused && now.panes.length > 1
@@ -256,15 +269,15 @@ function AttentionHostInner({
       if (back.backlinksOpen !== null && back.backlinksOpen !== current.backlinksOpen) {
         panels?.setBacklinksOpen(back.backlinksOpen)
       }
-      if (back.topicsCollapsed !== null && back.topicsCollapsed !== current.topicsCollapsed) {
-        void readerPrefs.setCollapsed(back.topicsCollapsed)
+      for (const [key, folded] of Object.entries(back.folds)) {
+        if (folded !== null && folded !== current.folds[key]) folds.get(key)?.fold(folded)
       }
       if (back.maximized !== current.maximized) {
         panes.store.update((now) => ({ ...now, maximized: back.maximized }))
       }
       void memory.set(null)
     }
-  }, [lean, memory, module, panels, panes, readerPrefs, sidebar, stored])
+  }, [folds, lean, memory, module, panels, panes, sidebar, stored])
 
   // The notes area loaded while the mode was on: its backlinks panel joins in.
   useEffect(() => {

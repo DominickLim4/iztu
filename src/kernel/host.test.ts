@@ -21,6 +21,8 @@ const host: ModuleHost = {
   },
   markdown: () => Promise.resolve(() => ({ type: 'doc' })),
   builtInTheme: () => 'light',
+  trash: () => Promise.resolve({ ok: false, reason: 'failed' }),
+  notes: { Reader: () => null, Writer: () => null },
 }
 const pane: ModulePane = {
   id: 'p1',
@@ -28,6 +30,7 @@ const pane: ModulePane = {
   focused: () => true,
   go: () => undefined,
   shownIn: () => null,
+  notes: null,
   focusOther: () => false,
 }
 

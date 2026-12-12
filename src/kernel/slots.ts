@@ -130,3 +130,20 @@ export interface DayTasks {
  * no block "Para hoje" nor capture, as with the area hidden, and the strip ticks nothing.
  */
 export const dayTasksSlot: Slot<DayTasks> = defineSlot('day-tasks')
+
+// ---- Tela enxuta -------------------------------------------------------------------------------
+
+/** A side list a screen shows beside its content, as Tela enxuta folds it and gives it back. */
+export interface LeanFold {
+  /** Whether it is folded now; null while the device's choice is not read. */
+  folded(): boolean | null
+  fold(folded: boolean): void
+}
+
+/**
+ * A side list the Tela enxuta folds and gives back as it was, under a key of the module. Turning
+ * the mode on folds each one and remembers how it was; turning it off unfolds it again unless the
+ * person changed it meanwhile. The value lives in the module's definition, so it is stable: it
+ * reaches the module's own store, and answers null while that store is not read.
+ */
+export const leanFoldSlot: Slot<LeanFold> = defineSlot('lean-fold')

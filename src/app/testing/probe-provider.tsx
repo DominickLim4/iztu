@@ -1,12 +1,24 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { registerModuleCommands, type AnyModule, type ModuleProvider } from '@/kernel'
+import {
+  registerModuleCommands,
+  useModuleHost,
+  type AnyModule,
+  type ModuleHost,
+  type ModuleProvider,
+} from '@/kernel'
 import type { ProbeNotes } from './probe-notes'
 
 // The probe's provider: a count its screen shows, its declared command "Contar na sonda" adds to
 // (through the store the provider feeds) and "Zerar a sonda", which it registers while the count
-// is above zero, sets back.
+// is above zero, sets back. It also hands its screen the trash the provider itself was lent.
 
 const ProbeCount = createContext<number | null>(null)
+const ProbeTrash = createContext<ModuleHost['trash'] | null>(null)
+
+/** The trash the probe's provider was lent; null outside it. */
+export function useProviderTrash(): ModuleHost['trash'] | null {
+  return useContext(ProbeTrash)
+}
 
 /** The count of the probe's provider; null outside it. */
 export function useProbeCount(): number | null {
@@ -30,6 +42,7 @@ export function createProbeCounter(probe: () => AnyModule, notes?: ProbeNotes): 
 
   function ProbeProvider({ children }: { children: ReactNode }) {
     const [count, setCount] = useState(0)
+    const { trash } = useModuleHost()
     useEffect(() => notes?.attach(), [])
     useEffect(() => {
       store.add = () => {
@@ -53,7 +66,11 @@ export function createProbeCounter(probe: () => AnyModule, notes?: ProbeNotes): 
         },
       ])
     }, [counted])
-    return <ProbeCount value={count}>{children}</ProbeCount>
+    return (
+      <ProbeTrash value={trash}>
+        <ProbeCount value={count}>{children}</ProbeCount>
+      </ProbeTrash>
+    )
   }
 
   return {

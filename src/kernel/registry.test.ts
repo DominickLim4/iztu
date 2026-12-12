@@ -680,3 +680,42 @@ describe('the opening’s balloon of a module', () => {
     )
   })
 })
+
+describe('guides of screens in the registry', () => {
+  function guided(id: string, ...tours: string[]): AnyModule {
+    return moduleOf({
+      id,
+      label: id,
+      tours: tours.map((tour) => ({ id: tour, area: 'Tela', steps: [], at: () => true })),
+    })
+  }
+
+  it('takes ids of their own, in the namespace of the areas', () => {
+    expect(() => createModuleRegistry([guided('cursos', 'curso')], NONE)).not.toThrow()
+    expect(() => createModuleRegistry([guided('cursos', 'Curso')], NONE)).toThrow(
+      'module "cursos": the guide "Curso" must match',
+    )
+    expect(() =>
+      createModuleRegistry([guided('cursos', 'curso')], { ...NONE, areas: ['curso'] }),
+    ).toThrow('module "cursos": the guide "curso" is an area of the app')
+  })
+
+  it('refuses an id twice: in one module, its own id, another module’s, another guide', () => {
+    expect(() => createModuleRegistry([guided('cursos', 'curso', 'curso')], NONE)).toThrow(
+      'the guide "curso" is declared twice or is its own id',
+    )
+    expect(() => createModuleRegistry([guided('cursos', 'cursos')], NONE)).toThrow(
+      'the guide "cursos" is declared twice or is its own id',
+    )
+    expect(() => createModuleRegistry([guided('blog'), guided('cursos', 'blog')], NONE)).toThrow(
+      'module "cursos": the guide "blog" is taken by "blog"',
+    )
+    expect(() =>
+      createModuleRegistry([guided('cursos', 'curso'), guided('outro', 'curso')], NONE),
+    ).toThrow('module "outro": the guide "curso" is taken by "cursos"')
+    // A module after the guide, with its id.
+    expect(() => createModuleRegistry([guided('cursos', 'curso'), guided('curso')], NONE)).toThrow(
+      'module "curso": the id is a guide of "cursos"',
+    )
+  })
+})

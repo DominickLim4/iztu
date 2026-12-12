@@ -11,10 +11,11 @@ export interface LeanLayout {
   /** The menu bar row (only in the menu bar navigation; always true otherwise). */
   menuBarShown: boolean
   /**
-   * The topics beside a course's text folded away; null while the device has not said (and in a
-   * memory written before the course screen had them): left alone then.
+   * The side lists screens show beside their content (a course's topics), by the key their module
+   * gave: folded away or not; null while the device has not said, and absent when unknown (in a
+   * memory written before the list existed): left alone then.
    */
-  topicsCollapsed: boolean | null
+  folds: Readonly<Record<string, boolean | null>>
 }
 
 export interface LeanMemory {
@@ -38,7 +39,9 @@ export function leanTarget(current: LeanLayout, context: LeanContext): LeanLayou
     backlinksOpen: current.backlinksOpen === null ? null : false,
     maximized: context.panes > 1 ? context.focused : current.maximized,
     menuBarShown: false,
-    topicsCollapsed: current.topicsCollapsed === null ? null : true,
+    folds: Object.fromEntries(
+      Object.entries(current.folds).map(([key, folded]) => [key, folded === null ? null : true]),
+    ),
   }
 }
 
@@ -95,50 +98,65 @@ export function leaveLean(
         : restored(before.backlinksOpen, applied.backlinksOpen, current.backlinksOpen),
     maximized,
     menuBarShown: restored(before.menuBarShown, applied.menuBarShown, current.menuBarShown),
-    topicsCollapsed:
-      current.topicsCollapsed === null ||
-      before.topicsCollapsed === null ||
-      applied.topicsCollapsed === null
-        ? current.topicsCollapsed
-        : restored(before.topicsCollapsed, applied.topicsCollapsed, current.topicsCollapsed),
+    folds: Object.fromEntries(
+      Object.entries(current.folds).map(([key, now]) => {
+        const was = before.folds[key]
+        const set = applied.folds[key]
+        // Not known now, when the mode began or as it set it: left as it is.
+        if (now === null || was == null || set == null) return [key, now]
+        return [key, restored(was, set, now)]
+      }),
+    ),
   }
 }
 
-function isLayout(value: unknown): value is LeanLayout {
-  if (typeof value !== 'object' || value === null) return false
+// On the device each side list is kept as '<key>Collapsed' beside the other parts, as the course
+// topics were before any module had a list ('topicsCollapsed'); the sidebar keeps its own name
+// (no module's list is called 'sidebar').
+const FOLD_SUFFIX = 'Collapsed'
+const SIDEBAR = 'sidebarCollapsed'
+
+type StoredLayout = Omit<LeanLayout, 'folds'> & Record<string, unknown>
+
+function storedLayout(layout: LeanLayout): StoredLayout {
+  const { folds, ...parts } = layout
+  const stored: StoredLayout = { ...parts }
+  for (const [key, folded] of Object.entries(folds)) stored[`${key}${FOLD_SUFFIX}`] = folded
+  return stored
+}
+
+/** The memory as the device keeps it. */
+export function storedLeanMemory(memory: LeanMemory): { before: object; applied: object } {
+  return { before: storedLayout(memory.before), applied: storedLayout(memory.applied) }
+}
+
+function readLayout(value: unknown): LeanLayout | null {
+  if (typeof value !== 'object' || value === null) return null
   const layout = value as Record<string, unknown>
-  return (
-    typeof layout['sidebarCollapsed'] === 'boolean' &&
-    (layout['backlinksOpen'] === null || typeof layout['backlinksOpen'] === 'boolean') &&
-    (layout['maximized'] === null || typeof layout['maximized'] === 'string') &&
-    typeof layout['menuBarShown'] === 'boolean' &&
-    // Absent in a memory written before the course screen had its topics.
-    (layout['topicsCollapsed'] === undefined ||
-      layout['topicsCollapsed'] === null ||
-      typeof layout['topicsCollapsed'] === 'boolean')
-  )
+  const { sidebarCollapsed, backlinksOpen, maximized, menuBarShown } = layout
+  if (
+    typeof sidebarCollapsed !== 'boolean' ||
+    (backlinksOpen !== null && typeof backlinksOpen !== 'boolean') ||
+    (maximized !== null && typeof maximized !== 'string') ||
+    typeof menuBarShown !== 'boolean'
+  ) {
+    return null
+  }
+  const folds: Record<string, boolean | null> = {}
+  for (const [name, folded] of Object.entries(layout)) {
+    if (name === SIDEBAR || !name.endsWith(FOLD_SUFFIX) || name === FOLD_SUFFIX) continue
+    if (folded !== null && typeof folded !== 'boolean') return null
+    folds[name.slice(0, -FOLD_SUFFIX.length)] = folded
+  }
+  return { sidebarCollapsed, backlinksOpen, maximized, menuBarShown, folds }
 }
 
 /** A memory read back from the device, or null when it is not one. */
 export function parseLeanMemory(value: unknown): LeanMemory | null {
   if (typeof value !== 'object' || value === null) return null
   const memory = value as Record<string, unknown>
-  const { before, applied } = memory
-  if (!isLayout(before) || !isLayout(applied)) return null
-  return {
-    before: {
-      sidebarCollapsed: before.sidebarCollapsed,
-      backlinksOpen: before.backlinksOpen,
-      maximized: before.maximized,
-      menuBarShown: before.menuBarShown,
-      topicsCollapsed: before.topicsCollapsed ?? null,
-    },
-    applied: {
-      sidebarCollapsed: applied.sidebarCollapsed,
-      backlinksOpen: applied.backlinksOpen,
-      maximized: applied.maximized,
-      menuBarShown: applied.menuBarShown,
-      topicsCollapsed: applied.topicsCollapsed ?? null,
-    },
-  }
+  const before = readLayout(memory['before'])
+  const applied = readLayout(memory['applied'])
+  if (before === null || applied === null) return null
+  return { before, applied }
 }

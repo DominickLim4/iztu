@@ -47,6 +47,7 @@ import {
 } from './layout'
 import { focusInto, lastFocus } from './focus'
 import { usePaneActions } from './pane-actions'
+import { usePaneNotes } from './pane-notes'
 import { PaneScopeContext, usePaneLayout, usePanes, type PaneScope } from './panes-host'
 import { windowPresses } from './press'
 import './panes.css'
@@ -358,9 +359,10 @@ function PaneView({ pane, index, count, focused, maximized, canMaximize, apple }
   )
   // The same pane as a module's screen sees it (src/kernel/host.ts): it moves by place, or opens
   // one beside with the panes' own "open beside"; it knows the room beside it, which pane shows a
-  // place, and whether it has the focus.
+  // place, whether it has the focus, and the notes beside it while it shows a course.
   const room = panes.capacity >= 2
   const tabs = notes.loaded?.runtime.workspace ?? null
+  const besideNotes = usePaneNotes(id, pane.route)
   const modulePane = useMemo<ModulePane>(
     () => ({
       id,
@@ -394,8 +396,9 @@ function PaneView({ pane, index, count, focused, maximized, canMaximize, apple }
         panes.focus(other.id)
         return true
       },
+      notes: besideNotes,
     }),
-    [actions, id, panes, room, tabs],
+    [actions, besideNotes, id, panes, room, tabs],
   )
   const take = () => {
     if (!isFocused.current && !restoring) panes.focus(id)

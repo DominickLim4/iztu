@@ -182,13 +182,28 @@ export function createModuleRegistry(
   const home: ModuleHomeBlock[] = []
   const providers: ModuleProviderEntry[] = []
   const byFolder = new Map<string, AnyModule>()
+  /** The guides of screens, by id: their ids share the namespace of the areas. */
+  const tourIds = new Map<string, AnyModule>()
 
   for (const definition of definitions) {
     const { id } = definition
     if (!NAME.test(id)) refuse(definition, `the id must match ${NAME.source}`)
     if (byId.has(id)) refuse(definition, 'the id is used by another module')
     if (reserved.areas.includes(id)) refuse(definition, 'the id is already an area of the app')
+    const guide = tourIds.get(id)
+    if (guide !== undefined) refuse(definition, `the id is a guide of "${guide.id}"`)
     byId.set(id, definition)
+
+    for (const tour of definition.tours ?? []) {
+      const name = `the guide "${tour.id}"`
+      if (!NAME.test(tour.id)) refuse(definition, `${name} must match ${NAME.source}`)
+      if (reserved.areas.includes(tour.id)) refuse(definition, `${name} is an area of the app`)
+      const holder = byId.get(tour.id) ?? tourIds.get(tour.id)
+      if (holder === definition) refuse(definition, `${name} is declared twice or is its own id`)
+      if (holder !== undefined) refuse(definition, `${name} is taken by "${holder.id}"`)
+      if (tour.area.trim() === '') refuse(definition, `${name} needs an area's name`)
+      tourIds.set(tour.id, definition)
+    }
 
     const slug = moduleSlug(definition)
     if (slug !== null) {

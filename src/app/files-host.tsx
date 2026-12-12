@@ -30,7 +30,6 @@ import {
   withRecent,
 } from './commands/findables'
 import { registerCommands } from '@/kernel'
-import { useCoursesHost } from './courses-host'
 import { useNotesHost } from './notes-host'
 import { setRoute } from './panes/layout'
 import { afterRemoval } from './panes/removal'
@@ -152,23 +151,6 @@ export function FilesHostProvider({ local, children }: { local: LocalStore; chil
       }),
     [announce, ensure, openPath, session, store, vault],
   )
-
-  // A course goes to the trash as a folder deleted from the notes' tree does.
-  const { trashRef } = useCoursesHost()
-  useEffect(() => {
-    trashRef.current = async (dir, title) => {
-      const outcome = await actions.trash(dir, 'dir', { label: title })
-      if (outcome.ok) return { ok: true }
-      const { reason } = outcome
-      return {
-        ok: false,
-        reason: reason === 'unsaved' || reason === 'not-found' ? reason : 'failed',
-      }
-    }
-    return () => {
-      trashRef.current = null
-    }
-  }, [actions, trashRef])
 
   // What was opened last, remembered on the device per vault: every screen that shows one thing.
   useEffect(() => {

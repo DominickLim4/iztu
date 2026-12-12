@@ -196,6 +196,17 @@ export interface TourStep {
   optional?: boolean
 }
 
+/** The guide of one of a module's screens, in place of the module's own guide there. */
+export interface ScreenTour<L> {
+  /** Kept in the device's list of guides seen; in the namespace of the areas' ids. */
+  id: string
+  /** The area's name in the guide's header ("Curso"). */
+  area: string
+  steps: readonly TourStep[]
+  /** Whether this is the guide at `location`, instead of the module's. */
+  at(location: L): boolean
+}
+
 export interface ModuleDefinition<L = unknown> {
   /** Also the area id in the vault's navigation layout: `^[a-z][a-z0-9-]{0,39}$`. */
   id: string
@@ -219,6 +230,11 @@ export interface ModuleDefinition<L = unknown> {
   commands?: readonly CommandSpec<L>[]
   create?: readonly CreateEntry[]
   tour?: { steps: readonly TourStep[] }
+  /**
+   * Guides of some of its screens, each where its `at` says (the first that does); the module's
+   * `tour` elsewhere. Whether one starts by itself is still the location's `startsTour`.
+   */
+  tours?: readonly ScreenTour<L>[]
   /** Rows the module adds to sections of Configurações that already exist. */
   settings?: readonly SettingsRowSpec[]
   /** Blocks the module adds to Início. */

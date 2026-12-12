@@ -16,6 +16,7 @@ import {
   type ScreenProps,
 } from '@/kernel'
 import { Button, Spinner } from '@/ui'
+import { foldersOf, ModuleScope } from './module-host'
 import { OfflineHint } from './offline/OfflineContext'
 import { strings } from './strings'
 
@@ -24,7 +25,8 @@ import { strings } from './strings'
 // "loading" line, and if it fails, its "did not load" line with "Tentar de novo" (which also
 // happens by itself when the network comes back). Where the screen draws the pane's header, the
 // waiting screen holds the pane's controls. When the screen arrives while the waiting screen's
-// title has the keyboard, the screen's own title takes it.
+// title has the keyboard, the screen's own title takes it. The screen is lent the module's own
+// trash (its folders).
 
 type Screen = ComponentType<ScreenProps<unknown>>
 
@@ -153,5 +155,9 @@ export function ModuleRoute({
       </div>
     )
   }
-  return <Screen location={location} headingRef={keepTitle} apple={apple} paneChrome={paneChrome} />
+  return (
+    <ModuleScope folders={foldersOf(definition)}>
+      <Screen location={location} headingRef={keepTitle} apple={apple} paneChrome={paneChrome} />
+    </ModuleScope>
+  )
 }

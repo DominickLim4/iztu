@@ -45,21 +45,13 @@ import {
   shortcutLabel,
   type BlockSize,
 } from '@/features/notes/editor/FormattingBar'
+import type { WriterControls } from '@/kernel'
 import { writerStrings } from './strings'
 
 const text = writerStrings
 
-/** What a tool added by the app (an activity) can do with the text, and how it should look. */
-export interface WriterControls {
-  /** Puts a fenced block of `language` with `source` at the caret, as one edit. */
-  insertBlock: (language: string, source: string) => void
-  /** Gives the keyboard back to the text. */
-  focusText: () => void
-  /** The bar is narrow: show an icon with the name, not the name. */
-  compact: boolean
-  /** Spread on the tool's button: it joins the bar's arrow-key order. */
-  toolProps: { 'data-tool': string }
-}
+/** What a tool added by the app (an activity) can do with the text: the kernel's, for modules. */
+export type { WriterControls } from '@/kernel'
 
 const SIZE_ICONS: Record<BlockSize, ReactNode> = {
   paragraph: <Pilcrow />,

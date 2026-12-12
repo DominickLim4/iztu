@@ -23,6 +23,7 @@ export {
   enterLean,
   leaveLean,
   parseLeanMemory,
+  storedLeanMemory,
   type LeanLayout,
   type LeanMemory,
 } from './lean'

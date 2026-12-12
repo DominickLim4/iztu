@@ -5,6 +5,7 @@ import {
   defineModule,
   fencedBlockSlot,
   go,
+  leanFoldSlot,
   noteAccessorySlot,
   typedNotesSlot,
   type AnyModule,
@@ -12,6 +13,7 @@ import {
 } from '@/kernel'
 import type { DayTasks, ModuleCount, ModuleDefinition } from '@/kernel'
 import { createProbeNotes, type ProbeNotes } from './probe-notes'
+import { probeFold } from './probe-fold'
 import { createProbeCounter } from './probe-provider'
 import { ProbeAccessory, ProbeFencedBlock } from './probe-slots'
 
@@ -21,7 +23,8 @@ import { ProbeAccessory, ProbeFencedBlock } from './probe-slots'
 // An item is shown by one pane at a time, titles its pane, draws its pane's header and is about the
 // note of its name in sonda/. Asked to (`coursePlaces`), it also shows the places of a course: the
 // course in sonda/<nome> is the item <nome>, and that course's lesson 'detalhe' is the item's tab
-// of that name.
+// of that name. With `fold`, Tela enxuta folds its side list (see probe-fold); with `screenTour`,
+// an item's screen has a guide of its own.
 
 export const PROBE_ID = 'sonda'
 
@@ -91,6 +94,8 @@ export function createProbeModule(
     dayTasks?: DayTasks
     coursePlaces?: boolean
     noteOfItem?: boolean
+    fold?: boolean
+    screenTour?: boolean
   } = {},
 ): AnyModule {
   const notes = options.notes ?? createProbeNotes()
@@ -181,6 +186,19 @@ export function createProbeModule(
         { title: 'A sonda', text: 'Uma tela feita para os testes.', target: 'probe-heading' },
       ],
     },
+    // An item's screen has a guide of its own (it never starts by itself: see startsTour).
+    ...(options.screenTour === true
+      ? {
+          tours: [
+            {
+              id: 'sonda-item',
+              area: 'Item da sonda',
+              steps: [{ title: 'O item', text: 'Um item da sonda.', target: 'probe-heading' }],
+              at: (location: ProbeLocation) => location.item !== null,
+            },
+          ],
+        }
+      : {}),
     settings: [
       {
         id: 'aviso',
@@ -207,6 +225,7 @@ export function createProbeModule(
       ...(options.dayTasks === undefined
         ? []
         : [contribute(dayTasksSlot, 'today', options.dayTasks)]),
+      ...(options.fold === true ? [contribute(leanFoldSlot, PROBE_ID, probeFold)] : []),
     ],
     folders: ['sonda'],
   })

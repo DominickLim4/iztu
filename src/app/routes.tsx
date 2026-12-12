@@ -16,11 +16,17 @@ import { SettingsScreen } from '@/features/settings'
 import type { VaultPath } from '@/platform/types'
 import { useIndexData, useOpenVault, useSession, useToday, useVaultIndex } from '@/session'
 import type { LessonImages, LessonWriterSlots } from '@/features/courses/reader/CourseReader'
-import type { ReaderAnnotations } from '@/features/notes'
 import { taskFacts, type IndexedTask, type ReviewInput, type VaultIndex } from '@/vault'
 import type { LooseItem } from '@/features/review'
 import { Button, Spinner } from '@/ui'
-import { getCommands, isAvailable, useModules } from '@/kernel'
+import {
+  getCommands,
+  isAvailable,
+  useModuleHost,
+  useModules,
+  usePane,
+  type ReaderAnnotations,
+} from '@/kernel'
 import { findByShortcut } from './commands/shortcuts'
 import { PretestSettingSlot, useCoursesHost } from './courses-host'
 import { DeckRoute, DecksRoute } from './decks-routes'
@@ -44,7 +50,7 @@ import { GuidesSettingsSlot } from './guides/guides-host'
 import { useFilesHost } from './files-host'
 import { useNotesHost, type LoadedNotes } from './notes-host'
 import { usePaneActions } from './panes/pane-actions'
-import { useBesidePrefs, useCompanion, usePaneScope, usePanes } from './panes/panes-host'
+import { usePaneScope, usePanes } from './panes/panes-host'
 import { routeForFile, routeHref, routeOfPlace, type Route } from './router'
 import { forgetNoteEdit, noteEditRequested, requestNoteEdit } from './note-edit'
 import { useTypedNotes } from './typed-notes-host'
@@ -134,7 +140,6 @@ export function RouteView({ route, headingRef, apple, paneChrome }: RouteViewPro
           module={route.module}
           write={route.write === true}
           headingRef={headingRef}
-          apple={apple}
         />
       )
     case 'review':
@@ -824,7 +829,6 @@ function CourseRoute({
   module,
   write,
   headingRef,
-  apple,
 }: {
   dir: VaultPath
   lesson: string | undefined
@@ -832,33 +836,22 @@ function CourseRoute({
   /** The screen's write mode (the lesson in the editor). */
   write: boolean
   headingRef: Ref<HTMLHeadingElement>
-  apple: boolean
 }) {
   const { generate, services, readerPrefs, pretest, routeFor } = useCoursesHost()
-  const notes = useNotesHost()
+  const { ensure } = useNotesHost()
+  const { notes } = useModuleHost()
   const announce = useAnnounce()
   const { state, retry } = useCoursesLoaded()
   const { open } = useCourseNavigation()
   const pane = usePaneScope()
-  const paneActions = usePaneActions()
-  const { capacity, beside: besideStore } = usePanes()
-  const { companion, shown: besideShown } = useCompanion()
-  const mine = companion?.course.id === pane.id
-  const besidePrefs = useBesidePrefs()
-  const [notesFailed, setNotesFailed] = useState(false)
-  const [notesAttempt, setNotesAttempt] = useState(0)
-  const { ensure } = notes
+  // "Notas ao lado", as the pane lends it to a screen that shows a course.
+  const shownIn = usePane()
+  const besideNotes = shownIn.notes
+  // The notes' code comes with the courses', not after: the lesson's text is drawn by their reader.
   const wantsText = lesson !== undefined || write
   useEffect(() => {
-    if (!wantsText) return
-    let current = true
-    ensure().catch(() => {
-      if (current) setNotesFailed(true)
-    })
-    return () => {
-      current = false
-    }
-  }, [ensure, notesAttempt, wantsText])
+    if (wantsText) ensure().catch(() => undefined)
+  }, [ensure, wantsText])
 
   const announceCourse = useCallback(
     (message: string, tone: 'positive' | 'negative' = 'positive') => {
@@ -872,98 +865,61 @@ function CourseRoute({
     },
     [open, routeFor],
   )
-  const loaded = notes.loaded
+  const lessonTexts = useMemo(
+    () => ({
+      loading: strings.courses.lessonLoading,
+      loadFailed: strings.courses.lessonLoadFailed,
+    }),
+    [],
+  )
+  const { Reader, Writer } = notes
   const renderLesson = useCallback(
     (
       path: VaultPath,
       label: string,
       images?: LessonImages,
       annotations?: ReaderAnnotations,
-    ): ReactNode => {
-      if (loaded === null) {
-        return (
-          <div className="crs-read-loading" aria-busy={!notesFailed}>
-            {notesFailed ? (
-              <div className="notes-loading-status" role="alert">
-                <p>{strings.courses.lessonLoadFailed}</p>
-                <OfflineHint
-                  onOnline={() => {
-                    setNotesFailed(false)
-                    setNotesAttempt((value) => value + 1)
-                  }}
-                />
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    setNotesFailed(false)
-                    setNotesAttempt((value) => value + 1)
-                  }}
-                >
-                  {strings.notes.retry}
-                </Button>
-              </div>
-            ) : (
-              <p className="notes-loading-status" role="status">
-                <Spinner size={14} label={null} />
-                {strings.courses.lessonLoading}
-              </p>
-            )}
-          </div>
-        )
-      }
-      const { NoteReader } = loaded.module
-      return (
-        <NoteReader
-          key={path}
-          runtime={loaded.runtime}
-          path={path}
-          label={label}
-          open={openFromText}
-          announce={announceCourse}
-          apple={apple}
-          {...(images === undefined ? {} : { courseImages: images })}
-          {...(annotations === undefined ? {} : { annotations })}
-        />
-      )
-    },
-    [announceCourse, apple, loaded, notesFailed, openFromText],
+    ): ReactNode => (
+      <Reader
+        path={path}
+        label={label}
+        open={openFromText}
+        texts={lessonTexts}
+        {...(images === undefined ? {} : { images })}
+        {...(annotations === undefined ? {} : { annotations })}
+      />
+    ),
+    [Reader, lessonTexts, openFromText],
   )
   // A course image's link text in its lesson: relative to the lesson ('./assets/x.png').
   const imageRefs = useMemo(() => new Map<VaultPath, string>(), [])
   const renderWriter = useCallback(
-    (path: VaultPath, slots: LessonWriterSlots): ReactNode => {
-      if (loaded === null) return renderLesson(path, slots.title)
-      const { NoteWriter, AttachmentRefusal } = loaded.module
-      return (
-        <NoteWriter
-          key={path}
-          runtime={loaded.runtime}
-          path={path}
-          title={slots.title}
-          apple={apple}
-          open={openFromText}
-          announce={announceCourse}
-          head={slots.head}
-          tools={slots.tools}
-          attachments={{
-            store: async (file, from) => {
-              const stored = await slots.storeImage(file, from)
-              if (stored.kind === 'refused') throw new AttachmentRefusal(stored.message)
-              imageRefs.set(stored.path, stored.ref)
-              return stored.path
-            },
-            linkText: (target, from) => {
-              const known = imageRefs.get(target)
-              if (known !== undefined) return known
-              const folder = from.slice(0, from.lastIndexOf('/') + 1)
-              return target.startsWith(folder) ? `./${target.slice(folder.length)}` : target
-            },
-            images: slots.images,
-          }}
-        />
-      )
-    },
-    [announceCourse, apple, imageRefs, loaded, openFromText, renderLesson],
+    (path: VaultPath, slots: LessonWriterSlots): ReactNode => (
+      <Writer
+        path={path}
+        title={slots.title}
+        open={openFromText}
+        texts={lessonTexts}
+        head={slots.head}
+        tools={slots.tools}
+        attachments={{
+          store: async (file, from) => {
+            const stored = await slots.storeImage(file, from)
+            if (stored.kind === 'refused') return { refused: stored.message }
+            imageRefs.set(stored.path, stored.ref)
+            return { path: stored.path }
+          },
+          linkText: (target, from) => {
+            const known = imageRefs.get(target)
+            if (known !== undefined) return known
+            const folder = from.slice(0, from.lastIndexOf('/') + 1)
+            return target.startsWith(folder) ? `./${target.slice(folder.length)}` : target
+          },
+          images: slots.images,
+        }}
+      />
+    ),
+    [Writer, imageRefs, lessonTexts, openFromText],
   )
   const courseRoute = (target: string | null, writing: boolean): Route => {
     const route: Route =
@@ -1018,23 +974,22 @@ function CourseRoute({
         open({ name: 'note', path }, beside)
       }}
       announce={announceCourse}
-      topicsSide={mine && besideShown && companion.notesSide === 'left' ? 'end' : 'start'}
-      notesBeside={{
-        // Pressed while they are beside it; behind a maximized pane they are shown again.
-        open: mine && besideShown,
-        phone: capacity < 2,
-        onToggle: () => {
-          if (mine && besideShown) void paneActions.closeNotesBeside()
-          else void paneActions.openNotesBeside(pane.id)
-        },
-        onSwap: paneActions.swapNotesBeside,
-        topics: {
-          open: besidePrefs.topics,
-          onChange: (open) => {
-            besideStore.set({ topics: open })
-          },
-        },
-      }}
+      topicsSide={besideNotes?.shown === true && besideNotes.side === 'left' ? 'end' : 'start'}
+      {...(besideNotes === null
+        ? {}
+        : {
+            notesBeside: {
+              // Pressed while they are beside it; behind a maximized pane they are shown again.
+              open: besideNotes.shown,
+              phone: !shownIn.room,
+              onToggle: () => {
+                if (besideNotes.shown) besideNotes.close()
+                else besideNotes.open()
+              },
+              onSwap: besideNotes.swap,
+              topics: { open: besideNotes.list, onChange: besideNotes.setList },
+            },
+          })}
     />
   )
 }

@@ -26,7 +26,7 @@ import type {
 import type { LocalStore, VaultPath } from '@/platform/types'
 import { useOpenVault, useSession } from '@/session'
 import { pathKey } from '@/vault'
-import { registerCommands } from '@/kernel'
+import { registerCommands, useModuleHost } from '@/kernel'
 import { formatShortcut } from './commands/shortcuts'
 import { useEventsHost } from './events-host'
 import { usePaneActions } from './panes/pane-actions'
@@ -36,6 +36,8 @@ import { navigate, routeForFile, routeHref, routeOfPlace, type Route } from './r
 import { useAnnounce } from './shell/Announcer'
 import { strings } from './strings'
 import { createReaderPrefs, type ReaderPrefsStore } from './course-reader-prefs'
+import { provideCourseTopics } from './lean-folds'
+import { ModuleScope } from './module-host'
 import { createPretestStore } from './lesson-pretest'
 import type { PretestControls } from '@/features/courses/reader/pretest'
 import { settingsStrings } from '@/features/settings'
@@ -81,8 +83,9 @@ interface CoursesHost {
   /** Set by the shell (under the notes host): opens a route in a pane beside the focused one. */
   bridgeRef: { current: { openBeside: (route: Route) => Promise<void> } | null }
   /**
-   * Set by the files host: moves a course folder to the trash as the notes delete a folder (saves
-   * first, closes the tabs inside, sends the panes on the course back to Cursos, "Desfazer").
+   * Set by CourseTrashPort, with the module host's trash lent to the courses' folder: moves a course
+   * folder to the trash as the notes delete a folder (saves first, closes the tabs inside, sends the
+   * panes on the course back to Cursos, "Desfazer").
    */
   trashRef: { current: ((dir: VaultPath, title: string) => Promise<TrashCourseOutcome>) | null }
   /** What the course screen remembers on this device. */
@@ -140,6 +143,8 @@ export function CoursesHostProvider({
 
   const catalog = useTypedNotes()
   const readerPrefs = useMemo(() => createReaderPrefs(local), [local])
+  // Tela enxuta folds the course's topics through the app's side lists (./lean-folds).
+  useEffect(() => provideCourseTopics(readerPrefs), [readerPrefs])
   const pretest = useMemo(() => createPretestStore(local, vaultId), [local, vaultId])
   const routeFor = useCallback(
     (path: VaultPath): Route => {
@@ -386,6 +391,34 @@ export function CoursesHostProvider({
         </>
       )}
     </CoursesHostContext>
+  )
+}
+
+/** The vault's top folder of the courses, whose trash the course screens are lent. */
+const COURSE_FOLDERS: readonly string[] = ['courses']
+
+/** Lends the courses the module host's trash, as a module's screen and provider are lent it. */
+function TrashPort() {
+  const { trashRef } = useCoursesHost()
+  const { trash } = useModuleHost()
+  useEffect(() => {
+    trashRef.current = trash
+    return () => {
+      if (trashRef.current === trash) trashRef.current = null
+    }
+  }, [trash, trashRef])
+  return null
+}
+
+/**
+ * The trash of "Mover curso para a lixeira", inside the module host: a course folder below
+ * courses/, by the rules every module's trash keeps (src/app/module-trash.ts).
+ */
+export function CourseTrashPort() {
+  return (
+    <ModuleScope folders={COURSE_FOLDERS}>
+      <TrashPort />
+    </ModuleScope>
   )
 }
 

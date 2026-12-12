@@ -15,7 +15,8 @@ import { DEFAULT_THEME_SETTING, createThemeController } from './theme/theme'
 
 // A module that shows the places of a course, in the real app: a lesson of a folder it keeps opens
 // on its screen, and the panes treat that screen as a course's (the notes beside it are its
-// companion, which the commands of "Notas ao lado" swap and close).
+// companion, which the commands of "Notas ao lado" swap and close), and lend its pane "Notas ao
+// lado" (open, swap, fold the screen's list beside them, close), kept with the device's prefs.
 
 let root: Root | undefined
 let stop: (() => void) | undefined
@@ -35,7 +36,7 @@ afterEach(() => {
   delete document.documentElement.dataset['motion']
 })
 
-async function mount(): Promise<void> {
+async function mount(): Promise<ReturnType<typeof createMemoryPlatform>> {
   stop = startModules([...APP_MODULES, createProbeModule({ coursePlaces: true })])
   const platform = createMemoryPlatform()
   await platform.local.set(GUIDES_KEY, 'off')
@@ -73,6 +74,7 @@ async function mount(): Promise<void> {
   const fs = session.vaultFs()
   if (fs === null) throw new Error('no vault')
   await fs.write('sonda/Nota.md', 'Uma nota da sonda.\n')
+  return platform
 }
 
 const panes = () => [...document.querySelectorAll<HTMLElement>('[data-pane-id]')]
@@ -126,5 +128,64 @@ describe('a module that shows the places of a course', () => {
     await expect.element(page.getByText('Uma nota da sonda.')).toBeVisible()
     expect(isAvailable(command('courses.swapBeside'))).toBe(false)
     expect(command('courses.notesBeside').title).toBe('Abrir notas ao lado do curso')
+  })
+})
+
+describe('"Notas ao lado" lent to the pane of a screen that shows a course', () => {
+  /** What the probe's screen says of the notes beside its pane. */
+  const said = (text: string) => page.getByText(text, { exact: true })
+
+  it('opens, swaps, folds the list and closes them, and the device keeps the side and the list', async () => {
+    const platform = await mount()
+    location.hash = '#/sonda/item/Grafos'
+    await expect
+      .element(said('Notas ao lado fora do par, não juntas, à direita, lista aberta'))
+      .toBeVisible()
+
+    await userEvent.click(page.getByRole('button', { name: 'Abrir as notas ao lado' }))
+    await expect.poll(() => panes().length).toBe(2)
+    await expect
+      .element(said('Notas ao lado em par, juntas, à direita, lista aberta'))
+      .toBeVisible()
+    expect(panes()[0]?.textContent).toContain('Item Grafos, aba resumo')
+
+    await userEvent.click(page.getByRole('button', { name: 'Trocar as notas de lado' }))
+    await expect
+      .element(said('Notas ao lado em par, juntas, à esquerda, lista aberta'))
+      .toBeVisible()
+    await expect.poll(() => panes()[1]?.textContent ?? '').toContain('Item Grafos, aba resumo')
+
+    await userEvent.click(page.getByRole('button', { name: 'Mudar a lista ao lado das notas' }))
+    await expect
+      .element(said('Notas ao lado em par, juntas, à esquerda, lista recolhida'))
+      .toBeVisible()
+    await expect
+      .poll(() => platform.local.get('notes-beside'))
+      .toMatchObject({ v: 1, side: 'left', topics: false })
+
+    await userEvent.click(page.getByRole('button', { name: 'Fechar as notas ao lado' }))
+    await expect.poll(() => panes().length).toBe(1)
+    await expect
+      .element(said('Notas ao lado fora do par, não juntas, à direita, lista recolhida'))
+      .toBeVisible()
+  })
+
+  it('is not lent where the screen shows no course', async () => {
+    await mount()
+    location.hash = '#/sonda'
+    await expect.element(page.getByText('Nenhum item, aba resumo')).toBeVisible()
+    await expect.element(said('Sem notas ao lado')).toBeVisible()
+    expect(page.getByRole('button', { name: 'Abrir as notas ao lado' }).query()).toBeNull()
+  })
+
+  it('is lent but not paired while another pane beside it is not the notes', async () => {
+    await mount()
+    location.hash = '#/sonda/item/Grafos'
+    await expect.element(page.getByText('Item Grafos, aba resumo')).toBeVisible()
+    await userEvent.click(page.getByRole('button', { name: 'Abrir o item C ao lado' }))
+    await expect.poll(() => panes().length).toBe(2)
+    await expect
+      .element(said('Notas ao lado fora do par, não juntas, à direita, lista aberta').first())
+      .toBeVisible()
   })
 })

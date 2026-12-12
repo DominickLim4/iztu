@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { APP_MODULES, startModules } from '@/app/modules'
 import { parseHash, type Route } from '@/app/router'
 import { CORE_AREAS, navGroups } from '@/app/shell/nav-model'
-import { probeModule } from '@/app/testing/probe-module'
+import { createProbeModule, probeModule } from '@/app/testing/probe-module'
+import { defineModule } from '@/kernel'
 import { guidesStrings } from './strings'
 import { TOUR_IDS, isTourId, startingArea, tourIdFor, tourOf } from './tours'
 
@@ -333,5 +334,66 @@ describe('the guides of the areas', () => {
     expect(startingArea({ name: 'course', dir: 'courses/python' })).toBe('course')
     expect(tourOf('course').area).toBe('Curso')
     expect(startingArea({ name: 'trash' })).toBeNull()
+  })
+})
+
+describe('the guide of a module’s screen (`tours`)', () => {
+  let stop: () => void = () => undefined
+  afterEach(() => {
+    stop()
+  })
+
+  it('is the guide where its `at` says, and the module’s elsewhere', () => {
+    stop = startModules([...APP_MODULES, createProbeModule({ screenTour: true })])
+    expect(tourIdFor(parseHash('#/sonda/item/A'))).toBe('sonda-item')
+    expect(tourIdFor(parseHash('#/sonda/item/A?aba=detalhe'))).toBe('sonda-item')
+    expect(tourIdFor(parseHash('#/sonda'))).toBe('sonda')
+    expect(tourOf('sonda-item')).toEqual({
+      id: 'sonda-item',
+      area: 'Item da sonda',
+      steps: [{ title: 'O item', text: 'Um item da sonda.', target: 'probe-heading' }],
+    })
+    expect(tourOf('sonda').area).toBe('Sonda')
+  })
+
+  it('starts by itself only where the location’s `startsTour` says', () => {
+    stop = startModules([...APP_MODULES, createProbeModule({ screenTour: true })])
+    // The probe's guide starts on its list only: its item's guide is there, and waits for "?".
+    expect(startingArea(parseHash('#/sonda'))).toBe('sonda')
+    expect(startingArea(parseHash('#/sonda/item/A'))).toBeNull()
+
+    stop()
+    const everywhere = defineModule<string>({
+      id: 'telas',
+      label: 'Telas',
+      route: {
+        location: {
+          parse: (path) => path.join('/'),
+          format: (location) => ({ path: location === '' ? [] : [location], query: '' }),
+          startsTour: () => true,
+        },
+        load: () => Promise.reject(new Error('not in this test')),
+        texts: { loading: 'Carregando…', loadFailed: 'Não carregou.' },
+      },
+      tours: [{ id: 'tela', area: 'Tela', steps: [], at: (location) => location === 'uma' }],
+    })
+    stop = startModules([...APP_MODULES, everywhere])
+    expect(startingArea(parseHash('#/telas/uma'))).toBe('tela')
+    // No guide of the module's own: none elsewhere.
+    expect(startingArea(parseHash('#/telas/outra'))).toBeNull()
+    expect(tourIdFor(parseHash('#/telas/outra'))).toBe('telas')
+  })
+
+  it('takes its id from the namespace of the app’s areas and guides', () => {
+    expect(() =>
+      startModules([
+        ...APP_MODULES,
+        defineModule({
+          id: 'telas',
+          label: 'Telas',
+          tours: [{ id: 'course', area: 'X', steps: [], at: () => true }],
+        }),
+      ]),
+    ).toThrow('the guide "course" is an area of the app')
   })
 })

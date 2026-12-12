@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { adoptBacklinks, enterLean, leaveLean, parseLeanMemory, type LeanLayout } from './lean'
+import {
+  adoptBacklinks,
+  enterLean,
+  leaveLean,
+  parseLeanMemory,
+  storedLeanMemory,
+  type LeanLayout,
+} from './lean'
 
 const open: LeanLayout = {
   sidebarCollapsed: false,
   backlinksOpen: true,
   maximized: null,
   menuBarShown: true,
-  topicsCollapsed: false,
+  folds: { topics: false },
 }
 const twoPanes = { focused: 'p2', panes: 2 }
 const after = { focused: 'p2', paneIds: ['p1', 'p2'] }
@@ -20,7 +27,7 @@ describe('Tela enxuta', () => {
       backlinksOpen: false,
       maximized: 'p2',
       menuBarShown: false,
-      topicsCollapsed: true,
+      folds: { topics: true },
     })
     // One pane is never maximized: left as it was.
     expect(enterLean(open, { focused: 'p1', panes: 1 }).applied.maximized).toBeNull()
@@ -74,38 +81,76 @@ describe('Tela enxuta', () => {
     ).toBe(false)
   })
 
-  it('folds the course topics and puts them back, unless the person unfolded them meanwhile', () => {
-    const memory = enterLean(open, twoPanes)
-    expect(leaveLean(memory, memory.applied, after).topicsCollapsed).toBe(false)
+  it('folds each side list and puts it back, unless the person unfolded it meanwhile', () => {
+    const lists: LeanLayout = { ...open, folds: { topics: false, sonda: true, outra: null } }
+    const memory = enterLean(lists, twoPanes)
+    expect(memory.applied.folds).toEqual({ topics: true, sonda: true, outra: null })
+    expect(leaveLean(memory, memory.applied, after).folds).toEqual(lists.folds)
+    // Unfolded by hand during the mode: stays unfolded; the others go back.
     expect(
-      leaveLean(memory, { ...memory.applied, topicsCollapsed: false }, after).topicsCollapsed,
-    ).toBe(false)
-    const folded = enterLean({ ...open, topicsCollapsed: true }, twoPanes)
+      leaveLean(
+        memory,
+        { ...memory.applied, folds: { ...memory.applied.folds, topics: false } },
+        after,
+      ).folds,
+    ).toEqual({ topics: false, sonda: true, outra: null })
     expect(
-      leaveLean(folded, { ...folded.applied, topicsCollapsed: false }, after).topicsCollapsed,
-    ).toBe(false)
-    expect(leaveLean(folded, folded.applied, after).topicsCollapsed).toBe(true)
-    // Not known when the mode began: left alone, on and off.
-    const unknown = enterLean({ ...open, topicsCollapsed: null }, twoPanes)
-    expect(unknown.applied.topicsCollapsed).toBeNull()
+      leaveLean(
+        memory,
+        { ...memory.applied, folds: { ...memory.applied.folds, sonda: false } },
+        after,
+      ).folds,
+    ).toEqual({ topics: false, sonda: false, outra: null })
+    // Not known when the mode began, or come during it: left alone, on and off.
     expect(
-      leaveLean(unknown, { ...unknown.applied, topicsCollapsed: true }, after).topicsCollapsed,
-    ).toBe(true)
+      leaveLean(
+        memory,
+        { ...memory.applied, folds: { ...memory.applied.folds, outra: true, nova: true } },
+        after,
+      ).folds,
+    ).toEqual({ topics: false, sonda: true, outra: true, nova: true })
   })
 
   it('reads a memory written before the course topics, leaving them alone', () => {
     const older: Record<string, unknown> = { ...open }
-    delete older['topicsCollapsed']
+    delete older['folds']
     const memory = parseLeanMemory({ before: older, applied: { ...older, sidebarCollapsed: true } })
-    expect(memory?.before.topicsCollapsed).toBeNull()
-    expect(memory?.applied.topicsCollapsed).toBeNull()
+    expect(memory?.before.folds).toEqual({})
+    expect(memory?.applied.folds).toEqual({})
+  })
+
+  it('keeps each side list on the device as "<key>Collapsed", as the course topics always were', () => {
+    const memory = enterLean({ ...open, folds: { topics: false, sonda: null } }, twoPanes)
+    expect(storedLeanMemory(memory)).toEqual({
+      before: {
+        sidebarCollapsed: false,
+        backlinksOpen: true,
+        maximized: null,
+        menuBarShown: true,
+        topicsCollapsed: false,
+        sondaCollapsed: null,
+      },
+      applied: {
+        sidebarCollapsed: true,
+        backlinksOpen: false,
+        maximized: 'p2',
+        menuBarShown: false,
+        topicsCollapsed: true,
+        sondaCollapsed: null,
+      },
+    })
   })
 
   it('reads back only a memory it wrote', () => {
-    const memory = enterLean(open, twoPanes)
-    expect(parseLeanMemory(JSON.parse(JSON.stringify(memory)))).toEqual(memory)
+    const memory = enterLean({ ...open, folds: { topics: false, sonda: true } }, twoPanes)
+    const stored = JSON.parse(JSON.stringify(storedLeanMemory(memory))) as unknown
+    expect(parseLeanMemory(stored)).toEqual(memory)
+    const flat = storedLeanMemory(enterLean(open, twoPanes)).before
     expect(parseLeanMemory(null)).toBeNull()
-    expect(parseLeanMemory({ before: open })).toBeNull()
-    expect(parseLeanMemory({ before: { ...open, maximized: 3 }, applied: open })).toBeNull()
+    expect(parseLeanMemory({ before: flat })).toBeNull()
+    expect(parseLeanMemory({ before: { ...flat, maximized: 3 }, applied: flat })).toBeNull()
+    expect(
+      parseLeanMemory({ before: { ...flat, topicsCollapsed: 'sim' }, applied: flat }),
+    ).toBeNull()
   })
 })

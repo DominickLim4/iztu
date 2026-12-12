@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import {
   fencedBlockSlot,
+  leanFoldSlot,
   noteAccessorySlot,
   typedNotesSlot,
   type ModuleRegistry,
@@ -10,6 +11,7 @@ import {
 } from '@/kernel'
 import type { FencedBlockRenderers, NoteAccessories } from '@/features/notes'
 import type { ActivityKind } from '@/vault'
+import { APP_LEAN_FOLD_KEYS } from './lean-folds'
 import { combineTypedNotes } from './typed-notes'
 
 // The slots of the notes as the app fills them: what is known of typed notes, a component shown
@@ -37,11 +39,15 @@ const APP_NOTE_BARS = ['lesson', 'course', 'problem'] as const
  */
 const APP_NOTE_TYPES = ['lesson', 'track', 'course', 'problem'] as const
 
-/** The keys the app fills itself in each slot of the notes; no module may take them. */
+/**
+ * The keys the app keeps itself in each slot of the notes, and in the side lists of Tela enxuta;
+ * no module may take them.
+ */
 export const APP_SLOT_KEYS: Readonly<Record<string, readonly string[]>> = {
   [noteAccessorySlot.id]: APP_NOTE_BARS,
   [fencedBlockSlot.id]: ACTIVITY_LANGUAGES,
   [typedNotesSlot.id]: APP_NOTE_TYPES,
+  [leanFoldSlot.id]: APP_LEAN_FOLD_KEYS,
 }
 
 export interface NoteSlotMaps {

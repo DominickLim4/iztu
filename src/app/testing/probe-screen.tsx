@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { go, useModuleHost, usePane, type ScreenProps } from '@/kernel'
 import type { ProbeLocation } from './probe-module'
-import { useProbeCount } from './probe-provider'
+import { probeFold, useProbeFold } from './probe-fold'
+import { useProbeCount, useProviderTrash } from './probe-provider'
 
 // The probe's screen, loaded on demand as a module's screen is: it shows its place and uses each
 // port a module's screen has (its pane and the one beside, the room beside it, where a place is
@@ -14,6 +15,12 @@ const DEVICE_KEY = 'sonda-nota'
 
 /** The note the probe opens beside itself. */
 const NOTE = 'sonda/Nota.md'
+
+/** The note the probe writes with the notes' writer. */
+const WRITTEN_NOTE = 'sonda/Escrita.md'
+
+/** What the notes' views show while their code comes, or when it did not. */
+const NOTE_TEXTS = { loading: 'Trazendo a nota da sonda…', loadFailed: 'A nota da sonda não veio.' }
 
 /** The note the probe opens at the line of its second task. */
 const TASKS_NOTE = 'sonda/Tarefas.md'
@@ -33,9 +40,14 @@ function where(pane: string | null, own: string): string {
 export function ProbeScreen({ location, headingRef, paneChrome }: ScreenProps<ProbeLocation>) {
   const pane = usePane()
   const host = useModuleHost()
-  const { announce, OfflineHint, local, markdown, builtInTheme } = host
+  const { announce, OfflineHint, local, markdown, builtInTheme, trash } = host
   const [read, setRead] = useState<string | null>(null)
   const count = useProbeCount()
+  const providerTrash = useProviderTrash()
+  const listFolded = useProbeFold()
+  const [shownNote, setShownNote] = useState<'read' | 'write' | null>(null)
+  const [readText, setReadText] = useState<string | null>(null)
+  const [pointed, setPointed] = useState<string | null>(null)
   const [kept, setKept] = useState<string | null>(null)
   const [saved, setSaved] = useState(0)
   const [answer, setAnswer] = useState<string | null>(null)
@@ -72,9 +84,114 @@ export function ProbeScreen({ location, headingRef, paneChrome }: ScreenProps<Pr
       {kept === null ? null : <p>{`No aparelho: ${kept}`}</p>}
       <p>{`Tema embutido: ${builtInTheme()}`}</p>
       <p>{pane.room ? 'Cabe um painel ao lado' : 'Não cabe um painel ao lado'}</p>
+      <p>
+        {listFolded === null
+          ? 'Lista da sonda sem leitura'
+          : `Lista da sonda ${listFolded ? 'recolhida' : 'aberta'}`}
+      </p>
+      <button
+        type="button"
+        onClick={() => {
+          probeFold.fold(listFolded !== true)
+        }}
+      >
+        Mudar a lista da sonda
+      </button>
+      <p>
+        {pane.notes === null
+          ? 'Sem notas ao lado'
+          : [
+              `Notas ao lado ${pane.notes.paired ? 'em par' : 'fora do par'}`,
+              pane.notes.shown ? 'juntas' : 'não juntas',
+              `à ${pane.notes.side === 'left' ? 'esquerda' : 'direita'}`,
+              `lista ${pane.notes.list ? 'aberta' : 'recolhida'}`,
+            ].join(', ')}
+      </p>
+      {pane.notes === null ? null : (
+        <>
+          <button type="button" onClick={pane.notes.open}>
+            Abrir as notas ao lado
+          </button>
+          <button type="button" onClick={pane.notes.close}>
+            Fechar as notas ao lado
+          </button>
+          <button type="button" onClick={pane.notes.swap}>
+            Trocar as notas de lado
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              pane.notes?.setList(!pane.notes.list)
+            }}
+          >
+            Mudar a lista ao lado das notas
+          </button>
+        </>
+      )}
       {answer === null ? null : <p>{answer}</p>}
       {read === null ? null : <p>{`Markdown lido: ${read}`}</p>}
       <OfflineHint />
+      <button
+        type="button"
+        onClick={() => {
+          setShownNote('read')
+        }}
+      >
+        Mostrar a nota lida
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setShownNote('write')
+        }}
+      >
+        Mostrar a nota escrita
+      </button>
+      {readText === null ? null : <p>{`Texto lido: ${readText}`}</p>}
+      {pointed === null ? null : <p>{pointed}</p>}
+      {shownNote === 'read' ? (
+        <host.notes.Reader
+          path={NOTE}
+          label="Nota da sonda"
+          open={(path) => {
+            pane.go({ name: 'note', path })
+          }}
+          texts={NOTE_TEXTS}
+          annotations={{
+            runs: [{ start: 0, end: 3, key: 'm1', keys: ['m1'], color: 'yellow' }],
+            handles: [
+              { key: 'm1', at: 3, color: 'yellow', label: 'Marca da sonda', comment: false },
+            ],
+            onText: setReadText,
+            onSelection: () => undefined,
+            onAnnotation: (event) => {
+              if (event.kind === 'activate') setPointed(`Marca ${event.key} ativada`)
+            },
+          }}
+        />
+      ) : null}
+      {shownNote === 'write' ? (
+        <host.notes.Writer
+          path={WRITTEN_NOTE}
+          title="Escrita da sonda"
+          open={(path) => {
+            pane.go({ name: 'note', path })
+          }}
+          texts={NOTE_TEXTS}
+          head={({ status }) => <div className="probe-writer-head">Painel da sonda {status}</div>}
+          tools={(controls) => (
+            <button
+              type="button"
+              {...controls.toolProps}
+              onClick={() => {
+                controls.insertBlock('sonda', 'dentro')
+              }}
+            >
+              Bloco da sonda
+            </button>
+          )}
+        />
+      ) : null}
       <button
         type="button"
         onClick={() => {
@@ -207,6 +324,39 @@ export function ProbeScreen({ location, headingRef, paneChrome }: ScreenProps<Pr
         }}
       >
         Ler Markdown
+      </button>
+      {(
+        [
+          [
+            'Mover o item para a lixeira',
+            location.item === null ? 'sonda/?' : `sonda/${location.item}`,
+          ],
+          ['Mover a pasta da sonda para a lixeira', 'sonda'],
+          ['Mover uma pasta das notas para a lixeira', 'notes/Outra'],
+          ['Mover por um caminho que sai da sonda', 'sonda/../notes/Outra'],
+        ] as const
+      ).map(([label, dir]) => (
+        <button
+          key={label}
+          type="button"
+          onClick={() => {
+            void trash(dir, location.item ?? dir).then((outcome) => {
+              setAnswer(`Lixeira: ${outcome.ok ? 'movida' : outcome.reason}`)
+            })
+          }}
+        >
+          {label}
+        </button>
+      ))}
+      <button
+        type="button"
+        onClick={() => {
+          void providerTrash?.(`sonda/${location.item ?? '?'}`, 'Pelo provedor').then((outcome) => {
+            setAnswer(`Lixeira do provedor: ${outcome.ok ? 'movida' : outcome.reason}`)
+          })
+        }}
+      >
+        Mover o item para a lixeira pelo provedor
       </button>
       <button
         type="button"

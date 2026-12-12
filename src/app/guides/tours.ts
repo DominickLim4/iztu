@@ -1,4 +1,4 @@
-import { getModules } from '@/kernel'
+import { getModules, type AnyModule, type ScreenTour } from '@/kernel'
 import type { Route } from '@/app/router'
 import { areaCommands, areaLabel, areaOf, navGroups, type AreaId } from '@/app/shell/nav-model'
 import { newThings } from '@/app/shell/new-items'
@@ -16,7 +16,10 @@ import { guidesStrings, type StepText } from './strings'
  */
 type CoreTourId = keyof typeof guidesStrings.tours
 
-/** A guide: one of the app's (CoreTourId), or a module's (its id, the steps it declares). */
+/**
+ * A guide: one of the app's (CoreTourId), a module's (its id, the steps it declares), or one of a
+ * module's screens (the id it declares in `tours`).
+ */
 export type TourId = AreaId
 
 export interface TourStep extends StepText {
@@ -103,6 +106,9 @@ const NO_AREAS: ReadonlySet<string> = new Set()
  */
 export function tourOf(id: TourId, hidden: ReadonlySet<string> = NO_AREAS): Tour {
   if (!isTourId(id)) {
+    // The guide of a module's screen, as it declares it.
+    const screen = screenTourById(id)
+    if (screen !== null) return { id, area: screen.area, steps: screen.steps }
     // A module's guide as it declares it; a module without one has a guide with nothing to show.
     const definition = getModules().byId(id)
     return { id, area: definition?.label ?? id, steps: definition?.tour?.steps ?? [] }
@@ -124,7 +130,32 @@ export function tourOf(id: TourId, hidden: ReadonlySet<string> = NO_AREAS): Tour
  * for editing is Cursos', a note's is Notas').
  */
 export function tourIdFor(route: Route): TourId {
-  return route.name === 'course' ? 'course' : areaOf(route)
+  if (route.name === 'course') return 'course'
+  if (route.name === 'module') {
+    const screen = screenTourAt(route)
+    if (screen !== null) return screen.id
+  }
+  return areaOf(route)
+}
+
+/** The guide of a module's screen with this id, among the modules in use; null for none. */
+function screenTourById(id: string): ScreenTour<unknown> | null {
+  for (const definition of getModules().modules) {
+    const found = definition.tours?.find((tour) => tour.id === id)
+    if (found !== undefined) return found
+  }
+  return null
+}
+
+/** The guide of the module's screen a module route shows (the first whose `at` says so). */
+function screenTourAt(
+  route: Extract<Route, { name: 'module' }>,
+  definition: AnyModule | undefined = getModules().byId(route.module),
+): ScreenTour<unknown> | null {
+  const location = definition?.route?.location
+  if (definition?.tours === undefined || location === undefined) return null
+  const here = location.parse(route.path, route.query)
+  return definition.tours.find((tour) => tour.at(here)) ?? null
 }
 
 /**
@@ -137,11 +168,15 @@ export function startingArea(route: Route): TourId | null {
   switch (route.name) {
     case 'module': {
       // A module's guide, where its location says (by default, at its empty path).
+      // Whether it starts is the location's to say; which guide, the screens' (`tours`).
       const definition = getModules().byId(route.module)
       const location = definition?.route?.location
-      if (definition?.tour === undefined || location === undefined) return null
+      if (location === undefined) return null
+      const screen = screenTourAt(route, definition)
+      if (screen === null && definition?.tour === undefined) return null
       const here = location.startsTour?.(location.parse(route.path, route.query))
-      return (here ?? route.path.length === 0) ? route.module : null
+      if (!(here ?? route.path.length === 0)) return null
+      return screen?.id ?? route.module
     }
     case 'home':
     case 'courses':

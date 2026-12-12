@@ -2,7 +2,7 @@ import { Suspense, lazy, useState } from 'react'
 import type { Platform } from '@/platform/types'
 import { SessionProvider, type FolderBackup, type Session } from '@/session'
 import { TooltipProvider } from '@/ui'
-import { CoursesHostProvider } from './courses-host'
+import { CourseTrashPort, CoursesHostProvider } from './courses-host'
 import { TypedNotesHostProvider } from './typed-notes-host'
 import { DrawingsHostProvider } from './drawings-host'
 import { EventsHostProvider } from './events-host'
@@ -153,8 +153,12 @@ export function App({
                                                     local={platform.local}
                                                   >
                                                     <GuidesHostProvider local={platform.local}>
-                                                      <AppModuleHost local={platform.local}>
+                                                      <AppModuleHost
+                                                        local={platform.local}
+                                                        apple={apple}
+                                                      >
                                                         <ModuleProviders>
+                                                          <CourseTrashPort />
                                                           <Shell sidebar={sidebar} apple={apple} />
                                                         </ModuleProviders>
                                                       </AppModuleHost>

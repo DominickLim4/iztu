@@ -2,6 +2,12 @@ import { Extension } from '@tiptap/core'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
+import type {
+  ReaderAnnotationEvent,
+  ReaderAnnotations,
+  ReaderHandle,
+  ReaderSelection,
+} from '@/kernel'
 
 // Annotations drawn over a note being read (the highlighter of a lesson): runs of colour over the
 // text and a small handle after each annotation, plus what the person selects. Offsets count in
@@ -9,55 +15,15 @@ import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 // annotations (the courses) can find them again in a changed text without knowing the editor.
 // Nothing here changes the document.
 
-/** A stretch of text drawn in one annotation's colour; `keys` are every annotation under it. */
-export interface ReaderRun {
-  start: number
-  end: number
-  key: string
-  keys: readonly string[]
-  color: string
-}
-
-/** The handle of an annotation: a button after its last character (the keyboard's way in). */
-export interface ReaderHandle {
-  key: string
-  /** The offset it follows: the annotation's end. */
-  at: number
-  color: string
-  /** Its accessible name ("Marca amarela com comentário"). */
-  label: string
-  /** Shown with a visible sign (an annotation with a comment); otherwise only when focused. */
-  comment: boolean
-}
-
-/** Text the person selected in the note: offsets in the text as read, and where it is drawn. */
-export interface ReaderSelection {
-  start: number
-  end: number
-  /** Made with the keyboard (caret browsing, a screen reader) rather than the pointer. */
-  keyboard: boolean
-  /** Where the selection is on the screen now; null when it is gone. */
-  rect: () => DOMRect | null
-}
-
-export interface ReaderAnnotationEvent {
-  /** 'peek': pointer over it or keyboard on its handle; 'leave': gone; 'activate': clicked, tapped, Enter. */
-  kind: 'peek' | 'leave' | 'activate'
-  key: string
-  /** The element to place what shows next to (a run of the annotation, or its handle). */
-  element: HTMLElement
-  via: 'mouse' | 'touch' | 'keyboard'
-}
-
-/** What a reader draws over its text and tells about it. */
-export interface ReaderAnnotations {
-  runs: readonly ReaderRun[]
-  handles: readonly ReaderHandle[]
-  /** The note's text as read (what offsets count in), each time the note is drawn anew. */
-  onText: (text: string) => void
-  onSelection: (selection: ReaderSelection | null) => void
-  onAnnotation: (event: ReaderAnnotationEvent) => void
-}
+// The annotations' types are the kernel's, so a module's screen can hand them to the reader
+// without importing the notes.
+export type {
+  ReaderAnnotationEvent,
+  ReaderAnnotations,
+  ReaderHandle,
+  ReaderRun,
+  ReaderSelection,
+} from '@/kernel'
 
 // ---- the text as read ---------------------------------------------------------------------------
 

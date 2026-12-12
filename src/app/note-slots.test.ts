@@ -57,6 +57,9 @@ describe('the app’s pieces in the notes’ slots', () => {
       // A module speaks only for its own type: never for the types the app's catalogs know, which
       // include a roadmap's (its title stays in the app's catalog, which the focus timer reads).
       'typed-notes': ['lesson', 'track', 'course', 'problem'],
+      // The course's list of topics, folded by the app until Courses is a module, and the sidebar,
+      // whose name Tela enxuta's memory already uses.
+      'lean-fold': ['topics', 'sidebar'],
     })
   })
 })
