@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createMemoryPlatform } from '@/platform/memory/memory'
 import type { LocalStore } from '@/platform/types'
 import { MUSIC_ENABLED_KEY, createMusicEnabledState, loadMusicEnabled } from './music-enabled'
@@ -25,14 +25,44 @@ describe('device preferences', () => {
     })
   })
 
-  it('opens with the defaults when device storage does not answer in time', async () => {
-    const silent: LocalStore = {
-      get: () => new Promise(() => undefined),
+  it('brings the saved preferences to the first render however long device storage takes', async () => {
+    vi.useFakeTimers()
+    try {
+      const { local: memory } = createMemoryPlatform()
+      await memory.set(THEME_KEY, 'dark')
+      await memory.set(NAV_MODE_KEY, 'sidebar')
+      // A cold start under load: IndexedDB in Firefox answered in up to 900 ms in the e2e runs.
+      const slow: LocalStore = {
+        get: <T>(key: string) =>
+          new Promise<T | undefined>((resolve, reject) => {
+            setTimeout(() => {
+              memory.get<T>(key).then(resolve, reject)
+            }, 1000)
+          }),
+        set: (key, value) => memory.set(key, value),
+        delete: (key) => memory.delete(key),
+      }
+
+      const loading = loadDevicePreferences(slow)
+      await vi.advanceTimersByTimeAsync(1000)
+
+      expect(await loading).toMatchObject({
+        theme: { choice: 'dark' },
+        navMode: 'sidebar',
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('opens with the defaults when device storage cannot be read', async () => {
+    const failing: LocalStore = {
+      get: () => Promise.reject(new Error('device storage unavailable')),
       set: () => Promise.resolve(),
       delete: () => Promise.resolve(),
     }
 
-    expect(await loadDevicePreferences(silent, 10)).toEqual(DEFAULT_PREFERENCES)
+    expect(await loadDevicePreferences(failing)).toEqual(DEFAULT_PREFERENCES)
   })
 })
 

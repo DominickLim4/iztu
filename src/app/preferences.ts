@@ -44,14 +44,23 @@ export const DEFAULT_PREFERENCES: DevicePreferences = {
 }
 
 /**
- * Reads the device preferences before the first render, so the window opens in the chosen theme.
- * Device storage that does not answer in time is treated as empty rather than blocking the app.
+ * Reads the device preferences before the first render, so the window opens in the chosen theme,
+ * navigation and reading settings. It waits for device storage however long it takes (a cold
+ * start can take most of a second): the first render already waits for the same storage (see
+ * loadOpening in bootstrap), and opening with the defaults would keep them for the whole session.
+ * Each preference that cannot be read opens with its default.
  */
-export async function loadDevicePreferences(
-  local: LocalStore,
-  timeoutMs = 400,
-): Promise<DevicePreferences> {
-  const loaded = Promise.all([
+export async function loadDevicePreferences(local: LocalStore): Promise<DevicePreferences> {
+  const [
+    theme,
+    customThemes,
+    sidebarCollapsed,
+    navMode,
+    musicEnabled,
+    noteFaces,
+    attention,
+    reading,
+  ] = await Promise.all([
     loadThemeSetting(local),
     loadCustomThemeCache(local),
     loadSidebarCollapsed(local),
@@ -60,36 +69,15 @@ export async function loadDevicePreferences(
     loadNoteFaces(local),
     loadAttentionPrefs(local),
     loadReadingPrefs(local),
-  ]).then(
-    ([
-      theme,
-      customThemes,
-      sidebarCollapsed,
-      navMode,
-      musicEnabled,
-      noteFaces,
-      attention,
-      reading,
-    ]) => ({
-      theme,
-      customThemes,
-      sidebarCollapsed,
-      navMode,
-      musicEnabled,
-      noteFaces,
-      attention,
-      reading,
-    }),
-  )
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const fallback = new Promise<DevicePreferences>((resolve) => {
-    timer = setTimeout(() => {
-      resolve(DEFAULT_PREFERENCES)
-    }, timeoutMs)
-  })
-  try {
-    return await Promise.race([loaded, fallback])
-  } finally {
-    clearTimeout(timer)
+  ])
+  return {
+    theme,
+    customThemes,
+    sidebarCollapsed,
+    navMode,
+    musicEnabled,
+    noteFaces,
+    attention,
+    reading,
   }
 }
