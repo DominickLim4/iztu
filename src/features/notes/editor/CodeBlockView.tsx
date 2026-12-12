@@ -6,10 +6,10 @@ import {
   Component,
   Suspense,
   useCallback,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react'
 import { notesStrings } from '@/features/notes/strings'
@@ -101,30 +101,33 @@ function surroundings(
   return { earlier, topLevel }
 }
 
-/** Whether the editor has the keyboard and its selection is inside the node at `pos`. */
-function useCaretInside(editor: Editor, getPos: () => number | undefined, size: number): boolean {
-  const [inside, setInside] = useState(false)
-  useEffect(() => {
-    const check = () => {
-      const pos = getPos()
-      if (pos === undefined || !editor.isFocused) {
-        setInside(false)
-        return
+/** Whether the editor has the keyboard and its selection is inside the node at `pos`, now. */
+function isCaretInside(editor: Editor, pos: number | undefined): boolean {
+  if (pos === undefined || !editor.isFocused) return false
+  // The node as it is in this state: typing at the block's end makes it longer in the same step.
+  const node = editor.state.doc.nodeAt(pos)
+  if (node === null) return false
+  const { from, to } = editor.state.selection
+  return from > pos && to < pos + node.nodeSize
+}
+
+/**
+ * Whether the caret is inside the node at getPos(), read from the editor at every render and after
+ * every transaction (focus and blur are transactions too). Read at render, a block inserted with
+ * the caret already in it is drawn with its code from the start.
+ */
+function useCaretInside(editor: Editor, getPos: () => number | undefined): boolean {
+  const subscribe = useCallback(
+    (changed: () => void) => {
+      editor.on('transaction', changed)
+      return () => {
+        editor.off('transaction', changed)
       }
-      const { from, to } = editor.state.selection
-      setInside(from > pos && to < pos + size)
-    }
-    check()
-    editor.on('selectionUpdate', check)
-    editor.on('focus', check)
-    editor.on('blur', check)
-    return () => {
-      editor.off('selectionUpdate', check)
-      editor.off('focus', check)
-      editor.off('blur', check)
-    }
-  }, [editor, getPos, size])
-  return inside
+    },
+    [editor],
+  )
+  const read = useCallback(() => isCaretInside(editor, getPos()), [editor, getPos])
+  return useSyncExternalStore(subscribe, read, read)
 }
 
 /**
@@ -143,7 +146,7 @@ function RenderedBlock({
   const blocks = context.blocks ?? {}
   const Renderer = blocks[language]
   const [wanted, setWanted] = useState(false)
-  const caretInside = useCaretInside(editor, getPos, node.nodeSize)
+  const caretInside = useCaretInside(editor, getPos)
   const showSource = wanted || caretInside
   const source = node.textContent
   const pos = getPos()
