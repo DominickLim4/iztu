@@ -47,6 +47,14 @@ test.describe('saúde dos dados', () => {
     )
     await page.reload()
     await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
+    // The sidebar's foot moves once, when the tree of these notes arrives (the whole bar scrolls
+    // at this window height): a click on "Configurações" before that is pressed on one link and
+    // released on another.
+    await expect(
+      page
+        .getByRole('tree', { name: 'Minhas notas' })
+        .getByRole('treeitem', { name: 'Grafos', exact: true }),
+    ).toBeVisible()
     const before = await vaultFiles(page)
 
     await openFromSettings(page)
