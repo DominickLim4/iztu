@@ -20,15 +20,38 @@ describe('pane layout on the device', () => {
     expect(await loadPaneLayout(local, 'v2')).toBeNull()
   })
 
-  it('starts empty when the stored layout is broken, unreadable or late', async () => {
+  it('brings the saved layout however long device storage takes', async () => {
+    vi.useFakeTimers()
+    try {
+      const { local: memory } = createMemoryPlatform()
+      const saved = openBeside(initialLayout({ name: 'home' }), { name: 'review', start: false })
+      await memory.set(layoutKey('v1'), serializeLayout(saved))
+      // A device store under load: IndexedDB in Firefox answered in up to 900 ms in the e2e runs.
+      const slow: LocalStore = {
+        ...memory,
+        get: <T>(key: string) =>
+          new Promise<T | undefined>((resolve, reject) => {
+            setTimeout(() => {
+              memory.get<T>(key).then(resolve, reject)
+            }, 1000)
+          }),
+      }
+
+      const loading = loadPaneLayout(slow, 'v1')
+      await vi.advanceTimersByTimeAsync(1000)
+
+      expect(await loading).toEqual(saved)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('starts empty when the stored layout is broken or cannot be read', async () => {
     const { local } = createMemoryPlatform()
     await local.set(layoutKey('v1'), { version: 1, panes: 'x' })
     expect(await loadPaneLayout(local, 'v1')).toBeNull()
 
     const failing: LocalStore = { ...local, get: () => Promise.reject(new Error('io')) }
     expect(await loadPaneLayout(failing, 'v1')).toBeNull()
-
-    const silent: LocalStore = { ...local, get: () => new Promise(() => undefined) }
-    expect(await loadPaneLayout(silent, 'v1', 10)).toBeNull()
   })
 })

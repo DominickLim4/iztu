@@ -5,27 +5,19 @@ import { parseLayout, serializeLayout, type PaneLayout } from './layout'
 export const layoutKey = (vaultId: string) => `pane-layout:${vaultId}`
 
 /**
- * The stored layout, or null when there is none, it cannot be read, or it is not valid. A device
- * store that does not answer in time counts as empty rather than holding the window back.
+ * The stored layout, or null when there is none, it cannot be read, or it is not valid. It waits
+ * for device storage however long it takes: the app's first render already waited for the same
+ * storage (see loadDevicePreferences), and a store made before the layout arrived would write its
+ * first change over the saved one.
  */
 export async function loadPaneLayout(
   local: LocalStore,
   vaultId: string,
-  timeoutMs = 400,
 ): Promise<PaneLayout | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const late = new Promise<null>((resolve) => {
-    timer = setTimeout(() => {
-      resolve(null)
-    }, timeoutMs)
-  })
   try {
-    const stored = await Promise.race([local.get<unknown>(layoutKey(vaultId)), late])
-    return parseLayout(stored)
+    return parseLayout(await local.get<unknown>(layoutKey(vaultId)))
   } catch {
     return null
-  } finally {
-    clearTimeout(timer)
   }
 }
 

@@ -288,7 +288,8 @@ export function PanesProvider({ local, children }: { local: LocalStore; children
     [beside, capacity, setNoteOwner, store],
   )
 
-  // The shell waits for the layout (a single read of the device, at most 400 ms).
+  // The shell waits for the layout (a single read of the device, however long it takes): a store
+  // made before it would write its first change over the saved panes.
   if (host === null) return null
   return <PanesContext value={host}>{children}</PanesContext>
 }
