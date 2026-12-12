@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test, vaultFiles, writeVaultFile, type AppFixture } from './app/fixtures'
+import { waitForCourseList } from './app/courses'
 
 // The menu bar, a choice in Aparência: the areas across the top, each a place and a menu of what
 // it holds (Cursos → Backend → Python → a course → a lesson, every level a page), reached by mouse
@@ -166,7 +167,7 @@ test.describe('the menu bar', () => {
     await expect(page).toHaveURL(/#\/courses\?categoria=Backend$/)
 
     await top(page, 'Cursos').click()
-    await expect(page.getByRole('heading', { level: 1, name: 'Cursos' })).toBeVisible()
+    await waitForCourseList(page)
     await expect(page.getByRole('heading', { level: 2 })).toHaveText([
       /^Backend/,
       /^Frontend/,

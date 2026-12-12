@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { axeSource } from './app/axe'
+import { waitForCourseList } from './app/courses'
 import { expect, test, writeVaultFile, type AppFixture } from './app/fixtures'
 import { settled } from './app/settled'
 
@@ -403,7 +404,7 @@ const screens: {
     name: 'Cursos',
     open: async (page) => {
       await go(page, '#/courses')
-      await expect(page.getByRole('heading', { level: 1, name: 'Cursos' })).toBeVisible()
+      await waitForCourseList(page)
       await expect(page.getByText('Grafos').first()).toBeVisible()
       // "Continuar de onde parei" and the tools over the cards are measured too.
       await expect(page.getByRole('region', { name: 'Continuar de onde parei' })).toContainText(
@@ -824,7 +825,7 @@ for (const scheme of ['light', 'dark'] as const) {
         .click()
       const found = (await violations(page)).map((line) => `Aparência — ${line}`)
       await go(page, '#/courses')
-      await expect(page.getByRole('heading', { level: 1, name: 'Cursos' })).toBeVisible()
+      await waitForCourseList(page)
       const bar = page.getByRole('menubar', { name: 'Áreas' })
       await bar.getByRole('menuitem', { name: 'Cursos' }).focus()
       await page.keyboard.press('ArrowDown')

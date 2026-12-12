@@ -7,6 +7,7 @@ import {
   writeVaultFile,
   type AppFixture,
 } from './app/fixtures'
+import { waitForCourseList } from './app/courses'
 
 // The Cursos list in the built app: "Continuar de onde parei" names the course touched last and
 // where to go on (the next lesson, or "Onde parou" for a lesson opened ahead of it), a course
@@ -78,7 +79,7 @@ async function go(page: Page, hash: string): Promise<void> {
 
 async function courses(page: Page): Promise<void> {
   await go(page, '#/courses')
-  await expect(page.getByRole('heading', { level: 1, name: 'Cursos' })).toBeVisible()
+  await waitForCourseList(page)
   await expect(page.locator('.crs-card').first()).toBeVisible()
 }
 

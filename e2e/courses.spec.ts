@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test, vaultFiles, type AppFixture } from './app/fixtures'
+import { waitForCourseList } from './app/courses'
 
 // Courses in the built app, on real browser storage: a course asked of an assistant and pasted
 // back (a cut-off reply first, refused), its outline, a lesson with a quiz answered wrong then
@@ -95,7 +96,7 @@ async function createVault(app: AppFixture): Promise<void> {
 
 async function goToCourses(page: Page): Promise<void> {
   await page.getByRole('navigation').getByRole('link', { name: 'Cursos' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Cursos' })).toBeVisible()
+  await waitForCourseList(page)
 }
 
 /** Puts `text` in a field as a paste does: all at once. */
