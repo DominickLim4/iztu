@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { createInstallRetry, INSTALL_RETRY_DELAYS_MS, type RetryClock } from './install-retry'
+import {
+  createInstallRetry,
+  INSTALL_RETRY_DELAYS_MS,
+  registerFailure,
+  type RetryClock,
+} from './install-retry'
 
 /** A clock the test moves by hand. */
 function fakeClock() {
@@ -142,5 +147,44 @@ describe('trying the first install again', () => {
       time.advance(60 * 60_000)
     }
     expect(attempts).toEqual([5_000, 3_630_000, 7_320_000])
+  })
+})
+
+describe('registerFailure', () => {
+  // What register() rejected with, as measured in Chromium and WebKit, and as the specification and
+  // Gecko's code (Firefox) say.
+  it('a script that could not be fetched (no network, a bad answer) may come back', () => {
+    // Chromium, a 503: "A bad HTTP response code (503) was received when fetching the script."
+    expect(registerFailure(new TypeError('Failed to register a ServiceWorker: 503'))).toBe(
+      'unreachable',
+    )
+    // Chromium, the network gone: "An unknown error occurred when fetching the script."
+    expect(registerFailure(new TypeError('An unknown error occurred'))).toBe('unreachable')
+    // WebKit, a 503 or the network gone: "Script …/sw.js load failed".
+    expect(registerFailure(new TypeError('Script sw.js load failed'))).toBe('unreachable')
+  })
+
+  it('a TypeError from another realm counts the same', () => {
+    expect(registerFailure({ name: 'TypeError', message: 'Load failed' })).toBe('unreachable')
+  })
+
+  it('the browser refusing (a private window, site data blocked, a policy) is final', () => {
+    expect(registerFailure(new DOMException('The operation is insecure.', 'SecurityError'))).toBe(
+      'refused',
+    )
+    expect(registerFailure(new DOMException('denied', 'NotSupportedError'))).toBe('refused')
+    expect(registerFailure(new DOMException('no client', 'InvalidStateError'))).toBe('refused')
+    expect(registerFailure(new DOMException('storage', 'AbortError'))).toBe('refused')
+    expect(registerFailure(new DOMException('storage', 'UnknownError'))).toBe('refused')
+    // A captive portal's page instead of the script: a SecurityError in Chromium and WebKit.
+    expect(registerFailure(new DOMException('unsupported MIME type', 'SecurityError'))).toBe(
+      'refused',
+    )
+  })
+
+  it('anything else is not taken for a network that may come back', () => {
+    expect(registerFailure(new Error('no service worker container'))).toBe('refused')
+    expect(registerFailure(undefined)).toBe('refused')
+    expect(registerFailure('TypeError')).toBe('refused')
   })
 })

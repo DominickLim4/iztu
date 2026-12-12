@@ -43,6 +43,8 @@ export interface AppServer {
   servePages: (dir: string) => void
   /** Answers these paths with 503 Service Unavailable while set (a deploy half-propagated). */
   setUnavailable: (paths: string[]) => void
+  /** Answers these paths with an HTML page while set (a captive portal's sign-in page). */
+  setPortal: (paths: string[]) => void
   /**
    * Holds the next request for this path until `release` is called: a network that is slow at one
    * precise moment. `arrived` settles when the request comes in.
@@ -66,6 +68,7 @@ export async function startAppServer(): Promise<AppServer> {
   let mount = { prefix: basePath, root: distDir, pages: false }
   let reachable = true
   let unavailable = new Set<string>()
+  let portal = new Set<string>()
   const held = new Map<string, { arrive: () => void; released: Promise<void> }>()
   const handle = (request: IncomingMessage, response: ServerResponse) => {
     if (!reachable) {
@@ -87,6 +90,12 @@ export async function startAppServer(): Promise<AppServer> {
       }
       if (unavailable.has(path)) {
         response.writeHead(503, { 'cache-control': 'no-store' }).end()
+        return
+      }
+      if (portal.has(path)) {
+        response
+          .writeHead(200, { 'content-type': types['.html'], 'cache-control': 'no-store' })
+          .end('<!doctype html><title>Sign in to the network</title>')
         return
       }
       const { prefix, root, pages } = mount
@@ -138,6 +147,9 @@ export async function startAppServer(): Promise<AppServer> {
     },
     setUnavailable: (paths) => {
       unavailable = new Set(paths)
+    },
+    setPortal: (paths) => {
+      portal = new Set(paths)
     },
     hold: (path) => {
       let arrive: () => void = () => undefined

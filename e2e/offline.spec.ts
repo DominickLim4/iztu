@@ -280,6 +280,128 @@ test.describe('offline', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Dados' })).toBeVisible()
   })
 
+  test('a first registration whose script cannot be fetched is tried again, and Dados says so meanwhile', async ({
+    app,
+  }) => {
+    test.setTimeout(90_000)
+    const { page, server } = app
+    const folder = new URL(server.url).pathname
+    // The worker's script answered with 503 (a deploy half-propagated, a network that fails): the
+    // registration itself is rejected, before anything is installed.
+    const script = `${folder}sw.js`
+    server.setUnavailable([script])
+    const noRegistration = async () => {
+      expect(
+        await page.evaluate(
+          async () => (await navigator.serviceWorker.getRegistration()) === undefined,
+        ),
+      ).toBe(true)
+    }
+
+    const first = server.hold(script)
+    await app.open()
+    await first.arrived
+    // Held before the first answer goes out: the next attempt comes a few seconds after it.
+    const second = server.hold(script)
+    first.release()
+    await page.getByRole('button', { name: 'Começar' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
+    await go(page, '#/configuracoes/dados')
+    await expect(page.getByRole('heading', { level: 1, name: 'Dados' })).toBeVisible()
+    await expect(page.getByText(RETRYING)).toBeVisible()
+    await noRegistration()
+
+    // It is tried again by itself; that attempt fails too.
+    await second.arrived
+    second.release()
+    await expect(page.getByText(RETRYING)).toBeVisible()
+    await noRegistration()
+
+    // The script is back, and so is the network: the page does not wait for the next attempt.
+    server.setUnavailable([])
+    await setNetwork(app, false)
+    await setNetwork(app, true)
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, {
+      timeout: 15_000,
+    })
+    await expect(
+      page.getByText('Ativo: o app abre sem rede, com o que já foi baixado.'),
+    ).toBeVisible()
+    await expect.poll(() => notCachedYet(page), { timeout: 20_000 }).toEqual([])
+
+    await setNetwork(app, false)
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1, name: 'Dados' })).toBeVisible()
+  })
+
+  test('a page still trying to register says Ativo once another tab has installed the worker', async ({
+    app,
+  }) => {
+    test.setTimeout(90_000)
+    const { page, server } = app
+    const script = `${new URL(server.url).pathname}sw.js`
+    server.setUnavailable([script])
+    const first = server.hold(script)
+    await app.open()
+    await first.arrived
+    const second = server.hold(script)
+    first.release()
+    await page.getByRole('button', { name: 'Começar' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
+    await go(page, '#/configuracoes/dados')
+    await expect(page.getByText(RETRYING)).toBeVisible()
+    // Its second attempt fails too: the next one is 30 s away.
+    await second.arrived
+    second.release()
+    await expect(page.getByText(RETRYING)).toBeVisible()
+
+    // Another tab, opened with the script back, installs the worker.
+    server.setUnavailable([])
+    const other = await app.newTab()
+    await workerInControl(other)
+    // The network comes back to the first page: its attempt finds the worker already active.
+    await setNetwork(app, false)
+    await setNetwork(app, true)
+    await workerInControl(page)
+    await expect(
+      page.getByText('Ativo: o app abre sem rede, com o que já foi baixado.'),
+    ).toBeVisible()
+  })
+
+  test('a browser that refuses the worker is not asked again, and Dados says it is unavailable', async ({
+    app,
+  }) => {
+    const { page, server } = app
+    const script = `${new URL(server.url).pathname}sw.js`
+    // A page where the script should be: every engine refuses it with a SecurityError, as it
+    // refuses a worker in a private window or with site data blocked. Not a network that may
+    // come back.
+    server.setPortal([script])
+    const first = server.hold(script)
+    await app.open()
+    await first.arrived
+    const second = server.hold(script)
+    first.release()
+    await page.getByRole('button', { name: 'Começar' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
+    await go(page, '#/configuracoes/dados')
+    await expect(page.getByRole('heading', { level: 1, name: 'Dados' })).toBeVisible()
+    await expect(
+      page.getByText(
+        'Indisponível neste navegador ou nesta janela (por exemplo, numa janela privada). O app funciona normalmente com rede.',
+      ),
+    ).toBeVisible()
+    // Past the first wait of a network that fails (5 s), and with the network back: no new attempt.
+    await setNetwork(app, false)
+    await setNetwork(app, true)
+    const asked = await Promise.race([
+      second.arrived.then(() => true),
+      page.waitForTimeout(7_000).then(() => false),
+    ])
+    expect(asked).toBe(false)
+    second.release()
+  })
+
   test('clearing the app cache keeps the vault; offline, a part never downloaded says so and loads when the network is back', async ({
     app,
   }) => {

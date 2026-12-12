@@ -6,7 +6,7 @@ import {
   type PageRequest,
   type StatusReply,
 } from '@/service-worker/protocol'
-import { createInstallRetry } from './install-retry'
+import { createInstallRetry, registerFailure } from './install-retry'
 import { NO_UPDATE, nextUpdateState, type UpdateEvent, type UpdateState } from './update'
 
 // The page's side of the service worker: registers it, notices new versions, runs the update
@@ -15,8 +15,10 @@ import { NO_UPDATE, nextUpdateState, type UpdateEvent, type UpdateState } from '
 // same, only without offline use and update notices.
 
 /**
- * `retrying`: the first install failed (a file could not be fetched) and the browser dropped the
+ * `retrying`: the first registration was rejected because the worker's script could not be fetched,
+ * or the first install failed (a file could not be fetched) and the browser dropped the
  * registration; the page registers the worker again (see install-retry.ts) until one installs.
+ * `failed`: the browser refuses a worker here (a private window, a policy); nothing is tried again.
  */
 export type OfflineSupport = 'off' | 'starting' | 'on' | 'retrying' | 'failed'
 
@@ -439,6 +441,11 @@ export function startOffline(options: OfflineOptions): OfflineController {
   function watchFirstInstall(current: ServiceWorkerRegistration): void {
     if (current.active !== null) {
       firstInstall.succeeded()
+      // Another tab installed the worker meanwhile: this page joins it.
+      if (snapshot.support === 'retrying') {
+        set({ support: 'on' })
+        void joinActiveWorker(current)
+      }
       return
     }
     const followed = new Set<ServiceWorker>()
@@ -495,19 +502,29 @@ export function startOffline(options: OfflineOptions): OfflineController {
       if (notice?.type === 'missing') set({ missing: notice.group })
     })
     container.startMessages()
-    let current: ServiceWorkerRegistration
+    let current: ServiceWorkerRegistration | null = null
     try {
       current = await register()
-    } catch {
-      // A private window, a browser that refuses service workers: the app works as without one.
-      set({ support: 'failed' })
-      return
+    } catch (error) {
+      if (registerFailure(error) === 'refused') {
+        // A private window, a browser that refuses service workers: the app works as without one.
+        set({ support: 'failed' })
+        return
+      }
+      // The worker's script could not be fetched (no network, a deploy half-propagated): the
+      // registration is made again later, and adopted then.
     }
-    set({ support: 'on' })
-    adopt(current)
+    if (current === null) {
+      set({ support: 'retrying' })
+      firstInstall.failed()
+    } else {
+      set({ support: 'on' })
+      adopt(current)
+    }
     check()
     setInterval(check, CHECK_EVERY_MS)
     void updateEnclosingWorkers(container, scope)
+    if (current === null) return
 
     const controller = ownController()
     if (controller !== null) {
