@@ -380,6 +380,26 @@
     "crop": false
   },
   {
+    "file": "notas-editor--dobra.png",
+    "screen": "Notas › nota aberta",
+    "theme": "dobra",
+    "width": 2880,
+    "height": 1800,
+    "scale": 2,
+    "description": "Nota aberta no editor, com a árvore de pastas, no tema Dobra.",
+    "crop": false
+  },
+  {
+    "file": "notas-editor--dobra-noturna.png",
+    "screen": "Notas › nota aberta",
+    "theme": "dobra-noturna",
+    "width": 2880,
+    "height": 1800,
+    "scale": 2,
+    "description": "Nota aberta no editor, com a árvore de pastas, no tema Dobra noturna.",
+    "crop": false
+  },
+  {
     "file": "problema--dark.png",
     "screen": "Problemas › espaço de trabalho",
     "theme": "dark",

@@ -128,6 +128,17 @@ const isHome = Astro.url.pathname === home
     padding-block: .55em;
     justify-content: space-between;
   }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] nav a, dialog[open] .button {
+      animation: menu-item 240ms var(--ease-out) backwards;
+    }
+    dialog[open] nav a:nth-child(2) { animation-delay: 35ms; }
+    dialog[open] nav a:nth-child(3) { animation-delay: 70ms; }
+    dialog[open] .button { animation-delay: 105ms; }
+    @keyframes menu-item {
+      from { translate: 0 .4rem; opacity: .45; }
+    }
+  }
   @media (max-width: 43.75rem) {
     .wordmark { width: 6.15rem; }
     :global(.js) .site-nav { display: none; }

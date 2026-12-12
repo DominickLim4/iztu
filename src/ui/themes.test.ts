@@ -53,12 +53,14 @@ describe('themes', () => {
       'light',
       'aurora',
       'geada',
+      'dobra',
     ])
     expect(themesOf('dark', 'classic').map((theme) => theme.id)).toEqual([
       'dark',
       'ardosia',
       'madrugada',
       'cerrado',
+      'dobra-noturna',
     ])
     expect(themesOf('light', 'cozy').map((theme) => theme.id)).toEqual([
       'matcha',
@@ -71,8 +73,8 @@ describe('themes', () => {
       'sakura-noturna',
       'lavanda-noturna',
     ])
-    // Ardósia is the dark half of the pair a device starts with (since 2026-12-09).
-    expect(DEFAULT_THEME_FOR).toEqual({ light: 'light', dark: 'ardosia' })
+    // A new device follows its system with the Dobra pair.
+    expect(DEFAULT_THEME_FOR).toEqual({ light: 'dobra', dark: 'dobra-noturna' })
     expect(isThemeId('cerrado')).toBe(true)
     expect(isThemeId('system')).toBe(false)
   })

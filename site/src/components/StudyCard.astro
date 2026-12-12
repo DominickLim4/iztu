@@ -24,7 +24,13 @@ const nodes = [
         </div>
         <p class="quiz" id="pergunta">Quais nós são folhas?</p>
         <svg class="tree" role="img" viewBox="0 0 430 260" aria-label="Árvore binária. A raiz 8 tem filhos 3 e 10. De 3 saem 1 e 6. De 10 sai 14.">
-          <path d="M215 43 111 128 40 216M111 128 179 216M215 43 316 128 388 216" stroke="currentColor" stroke-width="4" stroke-linejoin="round" fill="none" />
+          <g class="branches" stroke="currentColor" stroke-width="4" fill="none">
+            <path pathLength="1" d="M215 43 111 128" />
+            <path pathLength="1" d="M215 43 316 128" />
+            <path pathLength="1" d="M111 128 40 216" />
+            <path pathLength="1" d="M111 128 179 216" />
+            <path pathLength="1" d="M316 128 388 216" />
+          </g>
           {nodes.map(({ value, x, y, leaf }) => (
             <g transform={`translate(${x} ${y})`}>
               <circle class:list={{ leaf, root: value === 8 }} r="35" stroke="currentColor" stroke-width="3" />
@@ -153,10 +159,32 @@ const nodes = [
     @keyframes spread {
       from { transform: rotate(7deg); }
     }
+    /* Follow the tree from the root to the leaves. */
+    .branches path {
+      stroke-dasharray: 1;
+      animation: branch 320ms 120ms ease-out backwards;
+    }
+    .branches path:nth-child(n + 3) { animation-delay: 300ms; }
+    @keyframes branch { from { stroke-dashoffset: 1; } }
+    .tree g:not(.branches) {
+      animation: node-in 250ms 245ms ease-out backwards;
+    }
+    .tree g:has(.root) { animation-delay: 0ms; }
+    .tree g:has(.leaf) { animation-delay: 425ms; }
+    @keyframes node-in { from { opacity: 0; } }
+    .face:has([aria-expanded='true']) .leaf {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: mark-leaf 360ms ease-out;
+    }
+    @keyframes mark-leaf { 45% { transform: scale(1.12); } }
+    .explanation p { animation: explain 280ms var(--ease-out); }
+    @keyframes explain { from { opacity: 0; transform: translateY(.35em); } }
     .front, .answer svg, circle { transition: transform 320ms var(--ease-out), fill 200ms ease; }
     .front:has([aria-expanded='true']) { transform: rotate(2deg); }
     .answer[aria-expanded='true'] svg { transform: rotate(-150deg); }
     @media (hover: hover) {
+      .front:has(.answer[aria-expanded='false']:hover) { transform: rotate(5deg) translateY(-1%); }
       .answer:hover span { text-decoration: underline; text-underline-offset: .25em; }
     }
   }

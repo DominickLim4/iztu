@@ -9,10 +9,12 @@ export const THEME_IDS = [
   'light',
   'aurora',
   'geada',
+  'dobra',
   'dark',
   'ardosia',
   'madrugada',
   'cerrado',
+  'dobra-noturna',
   'matcha',
   'matcha-noturno',
   'sakura',
@@ -72,6 +74,15 @@ export const THEMES: readonly ThemeInfo[] = [
     accent: '#2c5f96',
   },
   {
+    id: 'dobra',
+    ...names.dobra,
+    scheme: 'light',
+    family: 'classic',
+    frame: '#cbe4f2',
+    sheet: '#fffefa',
+    accent: '#0a0a0a',
+  },
+  {
     id: 'dark',
     ...names.dark,
     scheme: 'dark',
@@ -106,6 +117,15 @@ export const THEMES: readonly ThemeInfo[] = [
     frame: '#1c1915',
     sheet: '#23201b',
     accent: '#e4b24c',
+  },
+  {
+    id: 'dobra-noturna',
+    ...names['dobra-noturna'],
+    scheme: 'dark',
+    family: 'classic',
+    frame: '#10151c',
+    sheet: '#1c232c',
+    accent: '#ffc013',
   },
   {
     id: 'matcha',
@@ -174,11 +194,11 @@ export const THEMES: readonly ThemeInfo[] = [
 
 /**
  * The themes the system's light and dark settings start out mapped to on a device that never chose
- * its pair (Ardósia since 2026-12-09; a pair already stored keeps its own).
+ * its pair. A saved pair keeps both original choices.
  */
 export const DEFAULT_THEME_FOR: Readonly<Record<ColorScheme, ThemeId>> = {
-  light: 'light',
-  dark: 'ardosia',
+  light: 'dobra',
+  dark: 'dobra-noturna',
 }
 
 export function isThemeId(value: unknown): value is ThemeId {

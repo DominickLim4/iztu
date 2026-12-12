@@ -31,6 +31,8 @@ export const uiStrings = {
     aurora: { name: 'Aurora', description: 'Claro e quente, papel rosado e tinta ameixa.' },
     geada: { name: 'Geada', description: 'Claro e frio, tons de gelo e azul.' },
     dark: { name: 'Grafite', description: 'Escuro e neutro, com verde-azulado.' },
+    dobra: { name: 'Dobra', description: 'Céu claro, papel e tinta preta.' },
+    'dobra-noturna': { name: 'Dobra noturna', description: 'Azul profundo e amarelo dourado.' },
     ardosia: { name: 'Ardósia', description: 'Escuro suave, pedra cinza-azulada e azul.' },
     madrugada: { name: 'Madrugada', description: 'Escuro e frio, noite azul-violeta.' },
     cerrado: { name: 'Cerrado', description: 'Escuro e quente, terra seca e ocre.' },

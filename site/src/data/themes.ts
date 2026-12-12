@@ -1,7 +1,7 @@
 /**
- * The app's 14 ready-made themes, with the values of its own tokens (src/ui/tokens.css and the
+ * The app's 16 ready-made themes, with the values of its own tokens (src/ui/tokens.css and the
  * names and descriptions in src/ui/strings.ts of the app, copied on 2026-12-08; Ardósia, new in
- * v0.29.0, copied on 2026-12-09). The site uses them in the themes section of the home page, which
+ * v0.29.0, copied on 2026-12-09, Dobra added on 2026-12-12). The site uses them in the themes section of the home page, which
  * repaints itself in the chosen theme. If the app
  * changes a theme, copy the new values here.
  */
@@ -22,6 +22,34 @@ export interface Theme {
 }
 
 export const themes: Theme[] = [
+  {
+    id: 'dobra',
+    name: 'Dobra',
+    description: 'Céu claro, papel e tinta preta.',
+    scheme: 'light',
+    frame: '#cbe4f2',
+    sheet: '#fffefa',
+    surface: '#fdfaf1',
+    active: '#ffc013',
+    text: '#0a0a0a',
+    muted: '#414952',
+    accent: '#0a0a0a',
+    onAccent: '#fffefa',
+  },
+  {
+    id: 'dobra-noturna',
+    name: 'Dobra noturna',
+    description: 'Azul profundo e amarelo dourado.',
+    scheme: 'dark',
+    frame: '#10151c',
+    sheet: '#1c232c',
+    surface: '#242e39',
+    active: '#164768',
+    text: '#fdfaf1',
+    muted: '#ccd4df',
+    accent: '#ffc013',
+    onAccent: '#0a0a0a',
+  },
   {
     id: 'light',
     name: 'Papel',

@@ -56,7 +56,7 @@ const stages: {
 ]
 
 /* Only show themes that have a real screenshot. */
-const captured = ['geada', 'light', 'aurora', 'dark', 'ardosia', 'madrugada', 'cerrado']
+const captured = ['dobra', 'dobra-noturna', 'geada', 'light', 'aurora', 'dark', 'ardosia', 'madrugada', 'cerrado']
 const shown = captured.map((id) => {
   const theme = themes.find((t) => t.id === id)
   if (!theme) throw new Error(`Tema desconhecido: ${id}`)
@@ -96,7 +96,7 @@ const themeCss =
 
   <section class="hero wrap" aria-labelledby="hero-title">
     <div class="copy">
-      <h1 id="hero-title">Suas notas<br />viram revisão.</h1>
+      <h1 id="hero-title"><span>Suas notas</span><br /><span>viram revisão.</span></h1>
       <p>No Iztu, você transforma trechos das suas notas em cartões. O app mostra quando é hora de revisar.</p>
       <div class="action">
         <a class="button" href={APP_URL}>
@@ -115,7 +115,7 @@ const themeCss =
     <div class="example" data-rise aria-label="Exemplo de cartão com lacuna" role="group">
       <p class="line">Em uma árvore binária, os nós sem filhos são chamados de <mark>folhas</mark>.</p>
       <svg class="curve" width="118" height="82" viewBox="0 0 118 82" fill="none" aria-hidden="true">
-        <path d="M104 2C104 56 12 2 12 73M2 58l10 16 17-12" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+        <path pathLength="1" d="M104 2C104 56 12 2 12 73M2 58l10 16 17-12" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
       <p class="line folded">Em uma árvore binária, os nós sem filhos são chamados de <span aria-hidden="true">[…]</span><span class="sr-only">lacuna</span>.</p>
     </div>
@@ -239,7 +239,7 @@ const themeCss =
 
   <script>
     // Start the demo in a dark theme on dark devices, then leave the visitor's choice alone.
-    const night = document.querySelector<HTMLInputElement>('#tema-madrugada')
+    const night = document.querySelector<HTMLInputElement>('#tema-dobra-noturna')
     if (night && matchMedia('(prefers-color-scheme: dark)').matches) night.checked = true
   </script>
 
@@ -272,7 +272,7 @@ const themeCss =
     </div>
   </section>
 
-  <section class="free wrap" aria-labelledby="free-title">
+  <section class="free wrap" data-reveal aria-labelledby="free-title">
     <div>
       <h2 class="t-head" id="free-title">Quanto custa estudar no Iztu?</h2>
       <p>Tudo o que o Iztu oferece hoje é grátis. Sem cartão de crédito ou período de teste.</p>
@@ -293,6 +293,31 @@ const themeCss =
   }
 
   .copy { z-index: 1; }
+  @media (prefers-reduced-motion: no-preference) {
+    /* Keep the first line readable from the first paint. */
+    h1 span {
+      display: inline-block;
+      animation: set-line 460ms var(--ease-out) backwards;
+    }
+    h1 span + br + span { animation-delay: 75ms; }
+    @keyframes set-line {
+      from { translate: 0 .16em; opacity: .68; }
+    }
+    .free.is-in .zero {
+      transform-origin: 70% 20%;
+      animation: set-label 540ms 80ms var(--ease-out) backwards;
+    }
+    @keyframes set-label {
+      from { rotate: -5deg; }
+      68% { rotate: 7.5deg; }
+    }
+    .themes__option:has(input:checked) .themes__mark {
+      animation: pick-theme 240ms var(--ease-out);
+    }
+    @keyframes pick-theme {
+      from { transform: scale(.68) rotate(-12deg); }
+    }
+  }
   h1 {
     font-size: var(--step-hero);
     font-weight: 620;
@@ -417,7 +442,17 @@ const themeCss =
     transform: rotate(3deg);
   }
   @media (prefers-reduced-motion: no-preference) {
-    .example.is-in .line.folded { animation: make-card 480ms 120ms var(--ease-out) backwards; }
+    .example.is-in .curve path {
+      stroke-dasharray: 1;
+      animation: trace-arrow 400ms 100ms ease-in-out backwards;
+    }
+    @keyframes trace-arrow { from { stroke-dashoffset: 1; } }
+    .example.is-in .line.folded { animation: make-card 420ms 360ms var(--ease-out) backwards; }
+    .files.is-in .folder g g { animation: file-note 620ms 160ms var(--ease-out) backwards; }
+    @keyframes file-note {
+      from { translate: 0 46px; }
+      65% { translate: 0 -6px; }
+    }
     @keyframes make-card {
       from { opacity: 0; transform: translate(-6%, -12%) rotate(0); }
     }
@@ -483,7 +518,7 @@ const themeCss =
     line-height: 1.1;
     font-weight: 630;
     letter-spacing: -.075em;
-    transform: rotate(6deg);
+    rotate: 6deg;
     background: var(--gold);
   }
 
@@ -528,6 +563,14 @@ const themeCss =
     }
 
     @media (prefers-reduced-motion: no-preference) {
+      .day__thumb {
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 260ms var(--ease-out);
+      }
+      .day__stop:has(:checked) .day__thumb { transform: scaleX(1); }
+      .day :global(.day__shot) { animation: turn-page 280ms var(--ease-out); }
+      @keyframes turn-page { from { opacity: 0; translate: 0 .65rem; } }
       .day__stage,
       .day :global(.day__shot) {
         transition:

@@ -164,9 +164,7 @@
 }
 
 .opening-brand {
-  font: var(--type-small);
-  font-weight: 500;
-  color: var(--muted);
+  color: var(--text);
 }
 
 .opening-stage {

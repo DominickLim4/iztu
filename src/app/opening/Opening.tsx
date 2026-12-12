@@ -15,6 +15,7 @@ import { navigate } from '@/app/router'
 import { strings } from '@/app/strings'
 import { getModules } from '@/kernel'
 import { areaIcon, areaLabel, areaRoute, type AppAreaId, type AreaId } from '@/app/shell/nav-model'
+import { BrandMark } from '@/app/shell/BrandMark'
 import { useNavLayout } from '@/app/shell/nav-layout'
 import { finishOpening, loadOpening } from './opening-state'
 import './opening.css'
@@ -493,7 +494,8 @@ function OpeningScene({
     >
       <div className="opening-wash" aria-hidden="true" />
       <div className="opening-bar">
-        <span className="opening-brand" aria-hidden="true">
+        <span className="opening-brand app-brand-title" aria-hidden="true">
+          <BrandMark />
           {strings.appName}
         </span>
         <Button

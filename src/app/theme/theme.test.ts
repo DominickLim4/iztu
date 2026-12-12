@@ -72,19 +72,23 @@ const pair = (
 const SYSTEM = pair('system')
 
 describe('theme rules', () => {
-  it('opens in the light theme on a device that never chose', () => {
-    expect(DEFAULT_THEME_SETTING).toEqual(pair('light', 'light', 'ardosia'))
-    expect(resolveTheme(DEFAULT_THEME_SETTING, true)).toBe('light')
+  it('follows the system with Dobra on a new device', () => {
+    expect(DEFAULT_THEME_SETTING).toEqual(pair('system', 'dobra', 'dobra-noturna'))
+    expect(resolveTheme(DEFAULT_THEME_SETTING, false)).toBe('dobra')
+    expect(resolveTheme(DEFAULT_THEME_SETTING, true)).toBe('dobra-noturna')
   })
 
-  it('pairs Ardósia with a dark system on a device that never chose its pair', () => {
-    expect(resolveTheme(chosenSetting(DEFAULT_THEME_SETTING, 'system'), true)).toBe('ardosia')
+  it('keeps existing preferences and defaults only missing halves to Dobra', () => {
+    const saved = pair('system', 'light', 'ardosia')
+    expect(parseThemeSetting(saved)).toEqual(saved)
+    expect(resolveTheme(saved, true)).toBe('ardosia')
+    expect(resolveTheme(saved, false)).toBe('light')
     // A pair already stored keeps its dark half, Grafite included.
     expect(parseThemeSetting(pair('system'))).toEqual(pair('system', 'light', 'dark'))
     expect(resolveTheme(parseThemeSetting(pair('system')), true)).toBe('dark')
     // A stored pair whose dark half cannot be read starts from the default.
     expect(parseThemeSetting({ choice: 'system', light: 'geada' })).toEqual(
-      pair('system', 'geada', 'ardosia'),
+      pair('system', 'geada', 'dobra-noturna'),
     )
   })
 
@@ -135,9 +139,9 @@ describe('theme rules', () => {
     expect(parseThemeSetting(pair('aurora', 'aurora', 'cerrado'))).toEqual(
       pair('aurora', 'aurora', 'cerrado'),
     )
-    // A dark theme cannot be the light half, and an unknown choice is the default, light.
+    // A dark theme cannot be the light half, and an unknown choice is the system default.
     expect(parseThemeSetting({ choice: 'purple', light: 'cerrado', dark: 7 })).toEqual(
-      pair('light', 'light', 'ardosia'),
+      DEFAULT_THEME_SETTING,
     )
     expect(parseThemeSetting(null)).toEqual(DEFAULT_THEME_SETTING)
     expect(parseThemeSetting(42)).toEqual(DEFAULT_THEME_SETTING)
@@ -151,8 +155,8 @@ describe('builtInThemeOf', () => {
   })
 
   it('is the built-in theme of the same scheme for a created theme', () => {
-    expect(builtInThemeOf(customThemeKey('a1'), 'light')).toBe('light')
-    expect(builtInThemeOf(customThemeKey('a1'), 'dark')).toBe('ardosia')
+    expect(builtInThemeOf(customThemeKey('a1'), 'light')).toBe('dobra')
+    expect(builtInThemeOf(customThemeKey('a1'), 'dark')).toBe('dobra-noturna')
   })
 })
 
@@ -171,7 +175,7 @@ describe('loadThemeSetting', () => {
     expect(await loadThemeSetting(local)).toEqual(pair('dark'))
   })
 
-  it('falls back to the light theme for a missing, invalid or unreadable value', async () => {
+  it('uses system mode for a missing, invalid or unreadable value', async () => {
     const { local } = setup(false)
     expect(await loadThemeSetting(local)).toEqual(DEFAULT_THEME_SETTING)
 
@@ -370,9 +374,9 @@ describe('created themes', () => {
     const known = new Map([[MATCHA, entry(MATCHA_ID)]])
     expect(resolveTheme(setting, false, known)).toBe(MATCHA)
     // Not on this page (removed, or another vault): the light theme.
-    expect(resolveTheme(setting, false)).toBe('light')
-    expect(resolveTheme(pair('system', MATCHA, 'cerrado'), false)).toBe('light')
-    expect(resolveTheme(pair('system', 'aurora', customThemeKey('gone')), true)).toBe('ardosia')
+    expect(resolveTheme(setting, false)).toBe('dobra')
+    expect(resolveTheme(pair('system', MATCHA, 'cerrado'), false)).toBe('dobra')
+    expect(resolveTheme(pair('system', 'aurora', customThemeKey('gone')), true)).toBe('dobra-noturna')
   })
 
   it('makes a created theme the half of the pair of its own scheme', () => {
@@ -423,10 +427,10 @@ describe('created themes', () => {
     expect(looks.at(-1)?.fonts.interface).toBeNull()
 
     controller.setCustomThemes([], true)
-    expect(controller.getSnapshot()).toMatchObject({ theme: 'light' })
-    expect(applied.at(-1)).toBe('light')
+    expect(controller.getSnapshot()).toMatchObject({ theme: 'dobra' })
+    expect(applied.at(-1)).toBe('dobra')
     await vi.waitFor(async () => {
-      expect(await local.get(THEME_KEY)).toEqual(pair('light', 'light', 'dark'))
+      expect(await local.get(THEME_KEY)).toEqual(pair('dobra', 'dobra', 'dark'))
     })
   })
 
@@ -440,8 +444,8 @@ describe('created themes', () => {
 
     // The vault's settings file is gone for a moment (a sync deleting and writing it again).
     controller.setCustomThemes([], true, 'session')
-    expect(controller.getSnapshot()).toMatchObject({ theme: 'light', setting: chosen })
-    expect(applied.at(-1)).toBe('light')
+    expect(controller.getSnapshot()).toMatchObject({ theme: 'dobra', setting: chosen })
+    expect(applied.at(-1)).toBe('dobra')
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(await local.get(THEME_KEY)).toEqual(chosen)
 

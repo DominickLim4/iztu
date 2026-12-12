@@ -449,6 +449,16 @@ themed.push({
   description: 'Nota aberta no editor, com a árvore de pastas, no tema Ardósia.',
 })
 
+for (const [theme, name] of [['dobra', 'Dobra'], ['dobra-noturna', 'Dobra noturna']] as const) {
+  themed.push({
+    file: `notas-editor--${theme}.png`,
+    screen: 'Notas › nota aberta',
+    theme,
+    hash: NOTE,
+    description: `Nota aberta no editor, com a árvore de pastas, no tema ${name}.`,
+  })
+}
+
 const dark: Shot[] = [
   {
     ...full.find((shot) => shot.file === 'problema--light.png')!,

@@ -79,3 +79,13 @@
   --control: #857b6e;
   --muted: #544d43;
 }
+
+[data-theme='dobra'][data-contrast='more'] {
+  --control: #59616b;
+  --muted: #303541;
+}
+
+[data-theme='dobra-noturna'][data-contrast='more'] {
+  --control: #a1b5c5;
+  --muted: #e5edf6;
+}

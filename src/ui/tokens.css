@@ -99,6 +99,146 @@
   --code-bracket: #e3ece9;
 }
 
+/* Dobra · Céu claro, papel e tinta preta. */
+[data-theme='dobra'] {
+  color-scheme: light;
+
+  --frame: #cbe4f2;
+  --sheet: #fffefa;
+  --surface: #fdfaf1;
+  --raised: #ffffff;
+
+  --active: #ffc013;
+  --hover: #bcdbea;
+  --hover-sheet: #f3f0e6;
+  --pressed: #f1e3b5;
+  --selected: #fffefa;
+  --highlight: #cbe4f2;
+
+  --border: #dedfd8;
+  --rule: #ecece5;
+  --control: #c4cace;
+
+  --text: #0a0a0a;
+  --muted: #414952;
+
+  --accent: #0a0a0a;
+  --accent-hover: #313745;
+  --accent-pressed: #45203c;
+  --on-accent: #fffefa;
+
+  --activity-1: #698b9e;
+  --activity-2: #46697e;
+  --activity-3: #25445b;
+  --activity-4: #10151c;
+
+  --red: #9e1933;
+  --orange: #8e430a;
+  --yellow: #735500;
+  --green: #155730;
+  --teal: #17605c;
+  --blue: #154d7b;
+  --purple: #a31f82;
+
+  --positive: #155730;
+  --negative: #9e1933;
+  --warning: #773e00;
+  --pill-positive-bg: #dcfae5;
+  --pill-positive-ink: #155730;
+  --pill-negative-bg: #fdecea;
+  --pill-negative-ink: #9e1933;
+  --pill-warning-bg: #fffbeb;
+  --pill-warning-ink: #773e00;
+  --pill-warning-edge: #fde68a;
+
+  --focus: #a31f82;
+  --selection: #ffc013;
+  --scroll-thumb: #8398a4;
+  --scrim: rgb(31 32 29 / 0.32);
+  --shadow-float: 0 12px 32px rgb(0 0 0 / 0.12), 0 2px 6px rgb(0 0 0 / 0.06);
+  --drawing-filter: none;
+
+  --code-keyword: var(--purple);
+  --code-string: var(--green);
+  --code-number: var(--orange);
+  --code-function: var(--blue);
+  --code-type: var(--yellow);
+  --code-comment: #59616b;
+  --code-selection: #cbe4f2;
+  --code-active-line: #f5f4ee;
+  --code-bracket: #f1e3b5;
+}
+
+/* Dobra noturna · Azul profundo e amarelo dourado. */
+[data-theme='dobra-noturna'] {
+  color-scheme: dark;
+
+  --frame: #10151c;
+  --sheet: #1c232c;
+  --surface: #242e39;
+  --raised: #293541;
+
+  --active: #164768;
+  --hover: #203343;
+  --hover-sheet: #293542;
+  --pressed: #32465a;
+  --selected: #3a5468;
+  --highlight: #163448;
+
+  --border: #35424e;
+  --rule: #2d3944;
+  --control: #495969;
+
+  --text: #fdfaf1;
+  --muted: #ccd4df;
+
+  --accent: #ffc013;
+  --accent-hover: #ffd362;
+  --accent-pressed: #f1e3b5;
+  --on-accent: #0a0a0a;
+
+  --activity-1: #ad8030;
+  --activity-2: #d89e24;
+  --activity-3: #ffc013;
+  --activity-4: #ffecc1;
+
+  --red: #ffa4a5;
+  --orange: #ffac75;
+  --yellow: #ffc013;
+  --green: #8fe3b3;
+  --teal: #80dacd;
+  --blue: #a4d7ff;
+  --purple: #ff9cde;
+
+  --positive: #8fe3b3;
+  --negative: #ffa4a5;
+  --warning: #ffc013;
+  --pill-positive-bg: #23352b;
+  --pill-positive-ink: #8fe3b3;
+  --pill-negative-bg: #3a2629;
+  --pill-negative-ink: #ffa4a5;
+  --pill-warning-bg: #38302a;
+  --pill-warning-ink: #ffc013;
+  --pill-warning-edge: #5a4633;
+
+  --focus: #ff9cde;
+  --selection: #465570;
+  --scroll-thumb: #546477;
+  --scrim: rgb(12 15 20 / 0.6);
+  --shadow-float: 0 16px 40px rgb(8 10 14 / 0.5), 0 2px 8px rgb(8 10 14 / 0.32);
+  --drawing-filter: invert(93%) hue-rotate(180deg);
+
+  --code-keyword: var(--purple);
+  --code-string: var(--green);
+  --code-number: var(--orange);
+  --code-function: var(--blue);
+  --code-type: var(--yellow);
+  --code-comment: #a7b7ca;
+  --code-selection: #334e62;
+  --code-active-line: #242e39;
+  --code-bracket: #465570;
+}
+
 /* ---- Aurora: claro quente. Rose-tinted paper, plum ink, a rose accent; hues of a dawn sky. -- */
 [data-theme='aurora'] {
   color-scheme: light;
@@ -1117,4 +1257,11 @@
   --duration-fill: 640ms;
   /* The gap between two rows of a staggered entrance (capped at 12 rows, see motion.css). */
   --stagger-step: 36ms;
+}
+
+/* Only the app interface changes. Notes keep their own title and text settings. */
+:root:is([data-theme='dobra'], [data-theme='dobra-noturna']) {
+  --font-sans: 'Albert Sans', system-ui, sans-serif;
+  --font-study: 'Lora', Georgia, serif;
+  --fold: #ffc013;
 }

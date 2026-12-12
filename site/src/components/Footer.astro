@@ -8,7 +8,7 @@ import Signature from './Signature.astro'
     <div>
       <h2 class="t-head" id="close-title">O que você quer<br />lembrar amanhã?</h2>
       <a class="button" href={APP_URL}>Abrir o Iztu <span aria-hidden="true">→</span></a>
-      <p class="t-small">O app e os instaladores ainda usam o nome study-dom.</p>
+      <p class="t-small">Os instaladores ainda usam o nome study-dom.</p>
     </div>
     <nav aria-label="Rodapé">
       <a href={href('funcionalidades/')}>Recursos</a>
@@ -17,7 +17,7 @@ import Signature from './Signature.astro'
       <a href={RELEASES_URL}>Versões no GitHub</a>
     </nav>
   </div>
-  <div class="brand"><Signature /></div>
+  <div class="brand" data-reveal-picture><Signature /></div>
   <div class="legal t-small">
     <p>© {new Date().getFullYear()} Iztu. Todos os direitos reservados.</p>
     <p>Este site não usa cookies nem rastreadores.</p>
@@ -54,6 +54,10 @@ import Signature from './Signature.astro'
   nav a:hover { text-decoration-color: currentColor; }
   .brand { margin-block: clamp(3rem, 7.5vw, 9rem) 2.5rem; color: var(--sky); }
   .legal { gap: .5rem; }
+  @media (prefers-reduced-motion: no-preference) {
+    .button span { transition: translate var(--t-ui) var(--ease-out); }
+    .button:is(:hover, :focus-visible) span { translate: .2em; }
+  }
   @media (max-width: 40rem) {
     nav { display: flex; flex-wrap: wrap; column-gap: 1.4rem; }
     .brand { margin-block: 2rem; }

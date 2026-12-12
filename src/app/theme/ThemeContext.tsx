@@ -35,6 +35,10 @@ export function applyThemeToDocument(theme: ThemeKey, look: ThemeLook): void {
   root.dataset['theme'] = theme
   root.dataset['scheme'] = look.scheme
   setThemeFaces(look.fonts)
+  if (theme === 'dobra' || theme === 'dobra-noturna') {
+    // As with note faces, use the local fallbacks on first use offline.
+    void import('@/ui/dobra-fonts.css').catch(() => undefined)
+  }
   const metas = document.head.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
   let meta = metas[0]
   if (meta === undefined) {

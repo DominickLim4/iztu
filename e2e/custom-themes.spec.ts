@@ -190,7 +190,7 @@ test.describe('created themes', () => {
       .getByRole('alertdialog', { name: 'Apagar o tema Chá da tarde?' })
       .getByRole('button', { name: 'Apagar tema' })
       .click()
-    await expect(html).toHaveAttribute('data-theme', 'light')
+    await expect(html).toHaveAttribute('data-theme', 'dobra')
     await expect(html).not.toHaveAttribute('data-title-face', 'caveat')
     await expect(html).not.toHaveAttribute('data-ui-face', /./u)
     await expect(
@@ -198,10 +198,10 @@ test.describe('created themes', () => {
     ).toHaveCount(1)
     await expect
       .poll(async () => ((await readDeviceValue(page, 'theme')) as { choice?: string }).choice)
-      .toBe('light')
+      .toBe('dobra')
     await page.reload()
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await expect(html).toHaveAttribute('data-theme', 'light')
+    await expect(html).toHaveAttribute('data-theme', 'dobra')
   })
 
   test('the creator is usable from the keyboard: suggestions by arrow keys, Escape asks before discarding', async ({
@@ -277,7 +277,7 @@ test.describe('a created theme this device remembers', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', key)
     await page.getByRole('button', { name: 'Começar' }).click()
     await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dobra')
     // A new vault has no settings file yet (nor, for a moment, one whose file a sync deletes and
     // writes again): the light theme shows for now, the device keeps its choice, and lets go of
     // its copy of the theme so a reload does not flash it.
@@ -294,10 +294,10 @@ test.describe('a created theme this device remembers', () => {
     await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
     await writeVaultFile(page, '.studydom/settings.json', JSON.stringify({ themes: { items: [] } }))
     await app.open()
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dobra')
     await expect
       .poll(async () => readDeviceValue(page, 'theme'))
-      .toEqual({ choice: 'light', light: 'light', dark: 'dark' })
+      .toEqual({ choice: 'dobra', light: 'dobra', dark: 'dark' })
   })
 
   test('a theme written in the vault by another device is listed and can be used', async ({

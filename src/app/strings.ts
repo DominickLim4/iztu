@@ -1,5 +1,5 @@
 export const strings = {
-  appName: 'study-dom',
+  appName: 'Iztu',
 
   nav: {
     label: 'Principal',

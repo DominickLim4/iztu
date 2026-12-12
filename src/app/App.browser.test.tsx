@@ -127,10 +127,12 @@ const COMMAND_IDS_AFTER_OPENING = [
   'theme.use.light',
   'theme.use.aurora',
   'theme.use.geada',
+  'theme.use.dobra',
   'theme.use.dark',
   'theme.use.ardosia',
   'theme.use.madrugada',
   'theme.use.cerrado',
+  'theme.use.dobra-noturna',
   'theme.use.matcha',
   'theme.use.matcha-noturno',
   'theme.use.sakura',
@@ -280,7 +282,7 @@ describe('the app in a real browser', () => {
   it('toggles the theme from the palette', async () => {
     await mount({ prefersDark: false })
     await createVaultFromFirstRun()
-    expect(document.documentElement.dataset['theme']).toBe('light')
+    expect(document.documentElement.dataset['theme']).toBe('dobra')
 
     await userEvent.keyboard('{Control>}k{/Control}')
     await userEvent.keyboard('tema')
@@ -293,7 +295,7 @@ describe('the app in a real browser', () => {
     // The command runs once the palette has closed, and the theme shows once it is saved.
     await expect
       .poll(() => document.documentElement.dataset['theme'], { timeout: 5000 })
-      .toBe('ardosia')
+      .toBe('dobra-noturna')
   })
 
   it('collapses and restores the sidebar with Ctrl+B, and remembers it', async () => {
@@ -330,7 +332,7 @@ describe('the app on a phone', () => {
     const menuButton = page.getByRole('button', { name: 'Abrir menu' })
 
     await userEvent.click(menuButton)
-    const menu = page.getByRole('dialog', { name: 'study-dom' })
+    const menu = page.getByRole('dialog', { name: 'Iztu' })
     await expect.element(menu).toBeVisible()
     await expect.element(menu.getByRole('link', { name: 'Início' })).toHaveFocus()
 

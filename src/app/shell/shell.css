@@ -62,9 +62,8 @@
 }
 
 .app-brand-name {
-  font: var(--type-label);
-  font-weight: 600;
-  letter-spacing: -0.005em;
+  font: 770 1.125rem / 1 var(--font-sans);
+  letter-spacing: -0.045em;
   white-space: nowrap;
 }
 
@@ -682,8 +681,7 @@
 }
 
 .app-where .app-brand-name {
-  font: var(--type-small);
-  font-weight: 600;
+  font-size: 1rem;
 }
 
 /* In the 32 px module the symbol sits one size down, close to the name. */

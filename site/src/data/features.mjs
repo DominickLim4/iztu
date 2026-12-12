@@ -122,7 +122,7 @@ export const features = [
     name: 'Temas e fontes',
     title: 'Temas, fontes e leitura do seu jeito',
     summary:
-      '14 temas prontos, um criador de temas que garante contraste e ajustes de leitura e visão.',
+      '16 temas prontos, um criador de temas que garante contraste e ajustes de leitura e visão.',
     status: 'complete',
     outline: [],
   },

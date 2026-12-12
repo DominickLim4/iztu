@@ -545,6 +545,17 @@ summary {
   background: var(--primary);
 }
 
+/* The clipped corner opens slightly toward the destination. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .button:not(:focus-visible) {
+    transition: clip-path 220ms var(--ease-out), background-color var(--t-hover) ease,
+      color var(--t-hover) ease, transform var(--t-ui) var(--ease-out);
+  }
+  .button:hover:not(:focus-visible) {
+    clip-path: polygon(0 0, calc(100% - .28em) 0, 100% .28em, 100% 100%, 0 100%);
+  }
+}
+
 /* Keep the full outline on keyboard focus. */
 .button:not(:focus-visible) {
   clip-path: polygon(0 0, calc(100% - .68em) 0, 100% .68em, 100% 100%, 0 100%);

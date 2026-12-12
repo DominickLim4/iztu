@@ -1,6 +1,6 @@
 /**
  * Contrast of every text/background pair that is actually rendered, in a real browser: each page
- * in the light and the dark scheme, and the home's themes section in each of its seven themes.
+ * in the light and the dark scheme, and the home's themes section in each available theme.
  * For every visible text node it takes the text colour and the first opaque background behind it
  * (walking up the tree), and checks WCAG 2.2 AA: 4.5:1, or 3:1 for large text (24px, or 18.66px
  * bold). Text over a picture is reported separately (none is expected).
@@ -12,7 +12,6 @@ import { serve } from './serve.mjs'
 import { features } from '../src/data/features.mjs'
 
 const pages = ['', 'funcionalidades/', ...features.map((f) => `funcionalidades/${f.slug}/`), 'precos/', 'baixar/', 'nao-existe/']
-const themes = ['light', 'aurora', 'geada', 'dark', 'ardosia', 'madrugada', 'cerrado']
 
 const { server, url: root } = await serve(0)
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
@@ -75,7 +74,10 @@ for (const scheme of ['light', 'dark']) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: scheme, reducedMotion: 'reduce' })
     const page = await context.newPage()
     await page.goto(root + path, { waitUntil: 'networkidle' })
-    const runs = path === '' ? themes : [null]
+    const runs = path === ''
+      ? await page.locator('input[name="tema"]').evaluateAll((choices) => choices.map((choice) => choice.value))
+      : [null]
+    if (!runs.length) throw new Error('O seletor de temas não apareceu na página inicial.')
     for (const theme of runs) {
       if (theme) {
         await page.evaluate((id) => document.getElementById(`tema-${id}`).click(), theme)

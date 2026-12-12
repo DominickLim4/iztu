@@ -32,6 +32,7 @@ const STARTUP_MODULES = [
  * use: stylesheets and their font files), by the package they come from.
  */
 const LAZY_PACKAGES: { group: FileGroup; sources: RegExp }[] = [
+  { group: 'fonts', sources: /src\/ui\/dobra-fonts\.css$/u },
   {
     group: 'fonts',
     sources:

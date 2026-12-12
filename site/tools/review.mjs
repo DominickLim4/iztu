@@ -139,8 +139,8 @@ if (pages.some(([name]) => name === 'inicio')) {
   const { context, page } = await open('', { width: 1440 })
   const bg = () => page.evaluate(() => getComputedStyle(document.querySelector('.themes')).backgroundColor)
   const before = await bg()
-  // Geada is the resting light theme; the arrow moves to the next one, Papel.
-  await page.focus('#tema-geada')
+  // Start on Dobra and switch to Dobra noturna by keyboard.
+  await page.focus('#tema-dobra')
   await page.keyboard.press('ArrowRight')
   await page.waitForTimeout(500)
   const after = await bg()
@@ -149,8 +149,8 @@ if (pages.some(([name]) => name === 'inicio')) {
     () => [...document.querySelectorAll('[data-theme-shot]')].filter((e) => getComputedStyle(e).visibility === 'visible').map((e) => e.dataset.themeShot),
   )
   log.push(`temas: fundo ${before} -> ${after}; escolhido ${checked}; captura visível ${shown.join(',')}`)
-  if (before === after || checked !== 'tema-light' || shown.join() !== 'light') problems.push('temas: a seta não trocou o tema')
-  await page.locator('.themes').screenshot({ path: `${out}inicio-temas-papel.jpg`, quality: 75 })
+  if (before === after || checked !== 'tema-dobra-noturna' || shown.join() !== 'dobra-noturna') problems.push('temas: a seta não trocou o tema')
+  await page.locator('.themes').screenshot({ path: `${out}inicio-temas-dobra-noturna.jpg`, quality: 75 })
 
   await page.focus('#etapa-hoje')
   await page.keyboard.press('ArrowRight')

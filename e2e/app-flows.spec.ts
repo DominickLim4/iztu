@@ -164,6 +164,26 @@ test.describe('command palette', () => {
     await expect(html).toHaveAttribute('data-theme', after)
   })
 
+  test('chooses both Dobra themes by keyboard and restores the selection', async ({ app }) => {
+    await app.open()
+    const { page } = app
+    await createVault(page)
+    await page.getByRole('link', { name: 'Configurações' }).click()
+    const picker = page.getByRole('radiogroup', { name: 'Tema', exact: true })
+    for (const [name, theme] of [
+      ['Dobra', 'dobra'],
+      ['Dobra noturna', 'dobra-noturna'],
+      ['Papel', 'light'],
+    ] as const) {
+      const radio = picker.getByRole('radio', { name, exact: true })
+      await radio.focus()
+      await page.keyboard.press('Space')
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+      await page.reload()
+      await expect(radio).toBeChecked()
+    }
+  })
+
   test('collapses the sidebar with Mod+B and remembers it', async ({ app }) => {
     await app.open()
     await createVault(app.page)
@@ -190,7 +210,7 @@ test.describe('on a phone', () => {
     const menuButton = app.page.getByRole('button', { name: 'Abrir menu' })
 
     await menuButton.click()
-    const menu = app.page.getByRole('dialog', { name: 'study-dom' })
+    const menu = app.page.getByRole('dialog', { name: 'Iztu' })
     await expect(menu).toBeVisible()
     await app.page.keyboard.press('Escape')
     await expect(menu).toBeHidden()

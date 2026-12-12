@@ -22,6 +22,12 @@ try {
     assert.equal(await back.getAttribute('aria-expanded'), 'true')
     assert.ok(await page.getByText(/1, 6 e 14/).first().isVisible())
     assert.ok(await back.evaluate((button) => document.activeElement === button))
+    const motion = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('.fan *, .curve path, .day__thumb, .day__shot, .folder g'))
+        .filter((el) => getComputedStyle(el).animationName !== 'none')
+        .map((el) => getComputedStyle(el).animationName),
+    )
+    assert.deepEqual(motion, [], 'O movimento reduzido deve manter o cartão e os exemplos estáticos')
     await page.keyboard.press('Enter')
     assert.equal(await card.getAttribute('aria-expanded'), 'false')
     assert.ok(!(await page.getByText(/1, 6 e 14/).first().isVisible()))

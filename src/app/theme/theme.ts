@@ -64,9 +64,9 @@ export const THEME_KEY = 'theme'
 /** The created themes this device's setting names, derived; see CustomThemeEntry. */
 export const CUSTOM_THEMES_KEY = 'theme-custom'
 
-/** A device that never chose opens in the light theme (since 0.20); 'system' is a choice away. */
+/** New devices follow the system with Dobra and Dobra noturna until the user chooses. */
 export const DEFAULT_THEME_SETTING: ThemeSetting = {
-  choice: DEFAULT_THEME_FOR.light,
+  choice: 'system',
   light: DEFAULT_THEME_FOR.light,
   dark: DEFAULT_THEME_FOR.dark,
 }
@@ -96,7 +96,7 @@ const EMPTY_CATALOG: ThemeCatalog = new Map()
 
 const LIGHT_LOOK: ThemeLook = {
   scheme: 'light',
-  frame: themeInfo('light').frame,
+  frame: themeInfo(DEFAULT_THEME_FOR.light).frame,
   fonts: NO_THEME_FACES,
 }
 
@@ -134,7 +134,7 @@ const LEGACY_PAIR = { light: 'light', dark: 'dark' } as const satisfies Omit<The
 /**
  * Reads a stored setting. Before there were six themes the app stored just 'system', 'light' or
  * 'dark'; those still mean what they meant, with the pair they had. Anything unreadable falls back
- * to the default, the light theme. A created theme is kept by key; whether this page knows it is
+ * to the default, following the system. A created theme is kept by key; whether this page knows it is
  * decided when showing.
  */
 export function parseThemeSetting(stored: unknown): ThemeSetting {

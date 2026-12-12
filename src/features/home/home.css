@@ -543,3 +543,28 @@
     gap: 32px;
   }
 }
+
+/* Dobra uses the site's display face unless the reader chose a heading face. */
+:root:is([data-theme='dobra'], [data-theme='dobra-noturna']) {
+  &:is(:not([data-title-face]), [data-title-face='jost']) .home-greeting h1 {
+    font-family: var(--font-sans);
+    font-weight: 620;
+    letter-spacing: -0.045em;
+  }
+
+  & .home-study-now .ui-button[data-variant='secondary'] {
+    padding-inline: 16px;
+    min-height: 40px;
+    color: var(--on-accent);
+    background: var(--accent);
+    border-color: transparent;
+
+    &:hover {
+      background: var(--accent-hover);
+    }
+
+    &:active {
+      background: var(--accent-pressed);
+    }
+  }
+}

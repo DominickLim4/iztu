@@ -109,7 +109,7 @@ export const settingsStrings = {
     sobre: 'Sobre',
   },
   leads: {
-    aparencia: 'Como o study-dom aparece neste dispositivo.',
+    aparencia: 'Como o Iztu aparece neste dispositivo.',
     acessibilidade: 'Ajustes para estudar do seu jeito. Valem neste dispositivo.',
     revisao: 'Quantos cartões novos entram por dia, quanto lembrar e como as aulas começam.',
     musica:
