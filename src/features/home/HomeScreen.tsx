@@ -125,9 +125,12 @@ export interface HomeScreenProps {
   logVersion?: number
   /** The first steps after the vault was created, under the greeting, while they are wanted. */
   start?: ReactNode
+  /** Whether they are wanted is still being read: Início waits for it to show its blocks. */
+  startPending?: boolean
   /**
    * The blocks as kept in the vault's settings (`home.blocks`; null: none chosen), and whether that
-   * file could be read; null while it is read (Início shows the default order meanwhile).
+   * file could be read; null while it is read (Início waits for it, see FIRST_READING_WAIT_MS);
+   * left out: the default order.
    */
   layout?: {
     blocks: readonly { id: string; hidden?: boolean }[] | null
@@ -159,6 +162,33 @@ export interface HomeScreenProps {
 const NO_AREAS: ReadonlySet<string> = new Set()
 const NO_EXTRA_BLOCKS: readonly HomeExtraBlock[] = []
 
+/**
+ * How long Início waits for its first readings before it shows what it has. They usually answer
+ * in tens of milliseconds, inside the blocks' own entrance; a reading this slow (the first
+ * indexing of a large vault) shows its own state in its block instead.
+ */
+const FIRST_READING_WAIT_MS = 2500
+
+/**
+ * Whether Início shows what comes under the greeting: once nothing that decides where it sits is
+ * still being read, or after FIRST_READING_WAIT_MS. It never goes back: a reading made again later
+ * (a note saved, the log written) changes a block in place, as before.
+ */
+function useFirstReading(reading: boolean): boolean {
+  const [shown, setShown] = useState(!reading)
+  if (!reading && !shown) setShown(true)
+  useEffect(() => {
+    if (shown) return
+    const timer = setTimeout(() => {
+      setShown(true)
+    }, FIRST_READING_WAIT_MS)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [shown])
+  return shown
+}
+
 /** Início: the greeting states today's fact from the tasks; nothing here is invented. */
 export function HomeScreen({
   headingRef,
@@ -175,7 +205,8 @@ export function HomeScreen({
   notePlace,
   logVersion = 0,
   start,
-  layout = null,
+  startPending = false,
+  layout,
   onArrange,
   editing = false,
   onEditingChange,
@@ -253,6 +284,20 @@ export function HomeScreen({
     [layout, extraBlocks],
   )
   const rows = homeRows(withoutHiddenAreas(visibleBlocks(arranged), hidden, extraBlocks))
+  // Nothing under the greeting moves once drawn: it all comes in together, when the readings that
+  // decide its size and place have answered (the greeting's fact can take a second line; the first
+  // steps and the retention line take rows; the lists set the height of their panels).
+  const shownIds = new Set(rows.flat())
+  const reading =
+    layout === null ||
+    tree.status === 'loading' ||
+    (files !== null && files.length > 0 && fact === null) ||
+    (shownIds.has('first-steps') && startPending) ||
+    (shownIds.has('retention') && activity.status === 'loading') ||
+    (shownIds.has('today') && taskCounts === null) ||
+    (shownIds.has('continue') &&
+      ((reviewShown && reviews === null) || (notesShown && notes.status === 'loading')))
+  const settled = useFirstReading(reading)
   // After "Organizar Início" was used, the blocks come back sliding in, not dealt again.
   const [arrangedOnce, setArrangedOnce] = useState(false)
   if (editing && !arrangedOnce) setArrangedOnce(true)
@@ -375,21 +420,25 @@ export function HomeScreen({
   }
 
   return (
-    <div className="home">
+    <div className="home" aria-busy={settled ? undefined : true}>
       <header ref={greeting} className="home-greeting" data-tour="home-greeting">
         <h1 ref={headingRef} tabIndex={-1} data-rise="soft">
           {salutation(now)}
           {fact === null ? null : <> {fact}</>}
         </h1>
-        <p className="home-date" data-rise="" style={{ '--i': 3 } as CSSProperties}>
-          {capitalize(fullDate.format(now))}
-        </p>
-        {/* One sentence about copies: the reminder to export waits while the copy asks. */}
-        <FolderCopyNotice
-          announce={announce}
-          onLeave={focusHeading}
-          fallback={<BackupReminder now={now} />}
-        />
+        {settled ? (
+          <>
+            <p className="home-date" data-rise="" style={{ '--i': 3 } as CSSProperties}>
+              {capitalize(fullDate.format(now))}
+            </p>
+            {/* One sentence about copies: the reminder to export waits while the copy asks. */}
+            <FolderCopyNotice
+              announce={announce}
+              onLeave={focusHeading}
+              fallback={<BackupReminder now={now} />}
+            />
+          </>
+        ) : null}
       </header>
 
       {editing && onArrange !== undefined ? (
@@ -412,7 +461,9 @@ export function HomeScreen({
           />
         </Suspense>
       ) : (
-        <>
+        // Drawn from the start, out of sight while Início reads: the blocks' own readings (a
+        // module's list) are asked at the same time as Início's and are in when they show.
+        <div className="home-body" hidden={!settled}>
           <div
             className="home-blocks"
             data-stagger={arrangedOnce ? undefined : ''}
@@ -453,7 +504,7 @@ export function HomeScreen({
               </button>
             </p>
           )}
-        </>
+        </div>
       )}
     </div>
   )

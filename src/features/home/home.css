@@ -91,6 +91,18 @@
 
 /* ---- the blocks, in the order chosen --------------------------------------------------------- */
 
+/*
+ * What comes under the greeting, as if it were drawn straight in the column; kept out of sight
+ * until Início's first readings answered, so nothing moves once it shows (HomeScreen).
+ */
+.home-body {
+  display: contents;
+}
+
+.home-body[hidden] {
+  display: none;
+}
+
 .home-blocks {
   display: flex;
   flex-direction: column;

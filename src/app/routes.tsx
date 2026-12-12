@@ -48,7 +48,7 @@ import { useTypedNotes } from './typed-notes-host'
 import { OfflineHint, useOfflineControls } from './offline/OfflineContext'
 import { useAppUpdateControls } from './updates/AppUpdateContext'
 import { useAnnounce } from './shell/Announcer'
-import { FirstSteps } from './start/FirstSteps'
+import { FirstSteps, useFirstStepsStored } from './start/FirstSteps'
 import { strings } from './strings'
 import { useTheme, useThemeController } from './theme/ThemeContext'
 import { isThemeChoice, isThemeKey, type ThemeSetting } from './theme/theme'
@@ -243,6 +243,7 @@ function HomeRoute({ headingRef }: { headingRef: Ref<HTMLHeadingElement> }) {
   const editing = useHomeEditing()
   const dayClosed = useDayClosed(today)
   const announce = useAnnounce()
+  const firstSteps = useFirstStepsStored(local)
   const taskCounts = useMemo(
     () => (tasks.status === 'ready' ? taskFacts(tasks.value, today) : null),
     [tasks, today],
@@ -275,7 +276,8 @@ function HomeRoute({ headingRef }: { headingRef: Ref<HTMLHeadingElement> }) {
       noteHref={noteHref}
       openNote={openNote}
       notePlace={notePlace}
-      start={<FirstSteps local={local} isMine={isMyNote} />}
+      start={<FirstSteps local={local} stored={firstSteps} isMine={isMyNote} />}
+      startPending={!firstSteps.read}
       layout={layout}
       onArrange={arrange}
       editing={editing}

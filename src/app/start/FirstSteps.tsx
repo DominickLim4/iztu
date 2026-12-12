@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react'
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { LocalStore, VaultPath } from '@/platform/types'
 import { useIndexData } from '@/session'
 import type { VaultIndex } from '@/vault'
@@ -39,8 +39,54 @@ const ACTIONS: Record<Step, () => void> = {
 
 const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
 
+/** What this device keeps for the first steps, read once for Início. */
+export interface FirstStepsStored {
+  /** The device store answered (a read that failed counts: the steps are then not shown). */
+  read: boolean
+  /** What it keeps under FIRST_STEPS_KEY; undefined while it is read or when it failed. */
+  value: unknown
+  /** What the screen shows from now on, once it was saved (the dismissal). */
+  set: (value: unknown) => void
+}
+
+/**
+ * Reads what this device keeps for the first steps. Início holds its blocks until it answered, so
+ * the first steps come in with them instead of pushing them down a moment later.
+ */
+export function useFirstStepsStored(local: LocalStore): FirstStepsStored {
+  const [state, setState] = useState<{ read: boolean; value: unknown }>({
+    read: false,
+    value: undefined,
+  })
+  const mounted = useRef(true)
+
+  useEffect(() => {
+    mounted.current = true
+    let alive = true
+    local.get<unknown>(FIRST_STEPS_KEY).then(
+      (value) => {
+        if (alive) setState({ read: true, value })
+      },
+      () => {
+        if (alive) setState({ read: true, value: undefined })
+      },
+    )
+    return () => {
+      alive = false
+      mounted.current = false
+    }
+  }, [local])
+
+  const set = useCallback((value: unknown) => {
+    if (mounted.current) setState({ read: true, value })
+  }, [])
+  return { read: state.read, value: state.value, set }
+}
+
 export interface FirstStepsProps {
   local: LocalStore
+  /** What the device keeps for them (useFirstStepsStored, read by the host). */
+  stored: FirstStepsStored
   /** Whether a note is one the person wrote (not a lesson, a statement or a track). */
   isMine: (path: VaultPath) => boolean
 }
@@ -50,36 +96,15 @@ export interface FirstStepsProps {
  * ticked once it has happened, never over the work. "Dispensar" remembers it on the device, and
  * so does the last step happening: once all three are done, they go for good.
  */
-export function FirstSteps({ local, isMine }: FirstStepsProps) {
+export function FirstSteps({ local, stored: kept, isMine }: FirstStepsProps) {
   const text = strings.firstSteps
-  const [stored, setStored] = useState<unknown>(undefined)
+  const { value: stored, set: setStored } = kept
   const titleId = useId()
-  const mounted = useRef(true)
   const done = useStepsDone(isMine, stored === 'pending')
   // A step of an area hidden from the navigation is left out; the others do not wait for it.
   const { hidden } = useNavLayout()
   const steps = visibleSteps(hidden)
   const shown = firstStepsShown(stored, done, hidden)
-
-  useEffect(() => {
-    mounted.current = true
-    return () => {
-      mounted.current = false
-    }
-  }, [])
-
-  useEffect(() => {
-    let alive = true
-    local.get<unknown>(FIRST_STEPS_KEY).then(
-      (value) => {
-        if (alive) setStored(value)
-      },
-      () => undefined,
-    )
-    return () => {
-      alive = false
-    }
-  }, [local])
 
   // Every step happened: remembered on the device, so they do not come back. (Every area hidden
   // is not that: shown again, they come back.)
@@ -106,7 +131,7 @@ export function FirstSteps({ local, isMine }: FirstStepsProps) {
             .set(FIRST_STEPS_KEY, 'dismissed')
             .catch(() => undefined)
             .then(() => {
-              if (mounted.current) setStored('dismissed')
+              setStored('dismissed')
             })
         }}
       >
