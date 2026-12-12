@@ -6,6 +6,7 @@ import {
   type PageRequest,
   type StatusReply,
 } from '@/service-worker/protocol'
+import { createInstallRetry } from './install-retry'
 import { NO_UPDATE, nextUpdateState, type UpdateEvent, type UpdateState } from './update'
 
 // The page's side of the service worker: registers it, notices new versions, runs the update
@@ -13,7 +14,11 @@ import { NO_UPDATE, nextUpdateState, type UpdateEvent, type UpdateState } from '
 // Without a worker (development, tests, a browser or window that refuses it) the app works the
 // same, only without offline use and update notices.
 
-export type OfflineSupport = 'off' | 'starting' | 'on' | 'failed'
+/**
+ * `retrying`: the first install failed (a file could not be fetched) and the browser dropped the
+ * registration; the page registers the worker again (see install-retry.ts) until one installs.
+ */
+export type OfflineSupport = 'off' | 'starting' | 'on' | 'retrying' | 'failed'
 
 export interface DownloadProgress {
   status: 'running' | 'done' | 'cancelled' | 'failed'
@@ -412,6 +417,71 @@ export function startOffline(options: OfflineOptions): OfflineController {
     if (hello?.entry === entry && ownController() === null) await ask(active, { type: 'claim' })
   }
 
+  const register = () => {
+    if (container === null) throw new Error('no service worker container')
+    return container.register(workerUrl, { scope, updateViaCache: 'none' })
+  }
+
+  /**
+   * The first install fails as a whole when one file of what the first screen needs cannot be
+   * fetched as the build has it, and the browser then drops the registration (Chromium and WebKit):
+   * the update check has nothing left to ask. The worker is registered again, a few times.
+   */
+  const firstInstall = createInstallRetry({
+    attempt: () => {
+      register().then(adopt, () => {
+        firstInstall.failed()
+      })
+    },
+  })
+
+  /** Follows the first install of this registration, when no worker is active yet. */
+  function watchFirstInstall(current: ServiceWorkerRegistration): void {
+    if (current.active !== null) {
+      firstInstall.succeeded()
+      return
+    }
+    const followed = new Set<ServiceWorker>()
+    const follow = (worker: ServiceWorker | null) => {
+      if (worker === null || followed.has(worker)) return
+      followed.add(worker)
+      const settle = () => {
+        if (worker.state === 'activated') {
+          worker.removeEventListener('statechange', settle)
+          firstInstall.succeeded()
+          if (snapshot.support === 'retrying') set({ support: 'on' })
+        } else if (worker.state === 'redundant') {
+          worker.removeEventListener('statechange', settle)
+          // Replaced by a newer worker still on its way: that one is followed instead.
+          if (current.active !== null || current.installing !== null || current.waiting !== null) {
+            return
+          }
+          set({ support: 'retrying' })
+          firstInstall.failed()
+        }
+      }
+      worker.addEventListener('statechange', settle)
+      settle()
+    }
+    follow(current.installing ?? current.waiting)
+    current.addEventListener('updatefound', () => {
+      if (current.active === null) follow(current.installing)
+    })
+  }
+
+  /** Takes a registration (the first, or one made again after a failed install) as this page's. */
+  function adopt(current: ServiceWorkerRegistration): void {
+    registration = current
+    current.addEventListener('updatefound', () => {
+      const installing = current.installing
+      installing?.addEventListener('statechange', () => {
+        if (installing.state === 'installed') void consider(current.waiting)
+      })
+    })
+    watchFirstInstall(current)
+    void consider(current.waiting)
+  }
+
   async function start(): Promise<void> {
     if (container === null || !window.isSecureContext) {
       set({ support: 'off' })
@@ -425,22 +495,16 @@ export function startOffline(options: OfflineOptions): OfflineController {
       if (notice?.type === 'missing') set({ missing: notice.group })
     })
     container.startMessages()
+    let current: ServiceWorkerRegistration
     try {
-      registration = await container.register(workerUrl, { scope, updateViaCache: 'none' })
+      current = await register()
     } catch {
       // A private window, a browser that refuses service workers: the app works as without one.
       set({ support: 'failed' })
       return
     }
     set({ support: 'on' })
-    const current = registration
-    current.addEventListener('updatefound', () => {
-      const installing = current.installing
-      installing?.addEventListener('statechange', () => {
-        if (installing.state === 'installed') void consider(current.waiting)
-      })
-    })
-    void consider(current.waiting)
+    adopt(current)
     check()
     setInterval(check, CHECK_EVERY_MS)
     void updateEnclosingWorkers(container, scope)
@@ -467,6 +531,7 @@ export function startOffline(options: OfflineOptions): OfflineController {
   window.addEventListener('online', () => {
     set({ missing: null })
     check()
+    firstInstall.online()
   })
 
   async function refreshStorage(): Promise<void> {

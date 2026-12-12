@@ -7,6 +7,8 @@ export const offlineSettingsStrings = {
     off: 'Indisponível nesta versão de desenvolvimento.',
     starting: 'Preparando…',
     on: 'Ativo: o app abre sem rede, com o que já foi baixado.',
+    retrying:
+      'Ainda não: uma parte do app não pôde ser baixada. O app tenta de novo sozinho; com rede, ele funciona normalmente.',
     failed:
       'Indisponível neste navegador ou nesta janela (por exemplo, numa janela privada). O app funciona normalmente com rede.',
   },

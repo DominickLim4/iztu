@@ -15,7 +15,7 @@ export interface OfflineDownload {
 
 /** The app's offline use and updates, as the app shell hands them to the settings. */
 export interface OfflineControls {
-  support: 'off' | 'starting' | 'on' | 'failed'
+  support: 'off' | 'starting' | 'on' | 'retrying' | 'failed'
   /** What is cached per part of the app; null until asked (or when the browser did not say). */
   groups: readonly GroupStatus[] | null
   download: OfflineDownload | null

@@ -12,6 +12,7 @@ import { expect, test, vaultFiles, writeVaultFile, type AppFixture } from './app
 
 const greeting = /^Bo(m dia|a tarde|a noite)\./
 const NOT_DOWNLOADED = /ainda não foi baixada neste navegador/
+const RETRYING = /^Ainda não: uma parte do app não pôde ser baixada\./
 
 async function press(page: Page, shortcut: string): Promise<void> {
   const announced = await page.locator('.app-search').getAttribute('aria-keyshortcuts')
@@ -222,6 +223,61 @@ test.describe('offline', () => {
     await workerInControl(page)
     late.release()
     await expect.poll(() => notCachedYet(page), { timeout: 20_000 }).toEqual([])
+  })
+
+  test('a first install that fails is tried again, without a reload, and Dados says so meanwhile', async ({
+    app,
+  }) => {
+    test.setTimeout(90_000)
+    const { page, server } = app
+    const folder = new URL(server.url).pathname
+    // Only the installing worker asks for index.html by that name (the page asks for its folder):
+    // answering it with 503 fails the install and nothing else (a deploy half-propagated).
+    const shell = `${folder}index.html`
+    server.setUnavailable([shell])
+    const registrationGone = () =>
+      expect
+        .poll(() =>
+          page.evaluate(
+            async () => (await navigator.serviceWorker.getRegistration()) === undefined,
+          ),
+        )
+        .toBe(true)
+
+    const first = server.hold(shell)
+    await app.open()
+    await first.arrived
+    first.release()
+    // The browser drops the registration of a first install that fails.
+    await registrationGone()
+    await page.getByRole('button', { name: 'Começar' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
+    await go(page, '#/configuracoes/dados')
+    await expect(page.getByRole('heading', { level: 1, name: 'Dados' })).toBeVisible()
+    await expect(page.getByText(RETRYING)).toBeVisible()
+
+    // It is tried again a few seconds later, by itself; that attempt fails too.
+    const second = server.hold(shell)
+    await second.arrived
+    second.release()
+    await registrationGone()
+    await expect(page.getByText(RETRYING)).toBeVisible()
+
+    // The file is back, and so is the network: the page does not wait for the next attempt.
+    server.setUnavailable([])
+    await setNetwork(app, false)
+    await setNetwork(app, true)
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, {
+      timeout: 15_000,
+    })
+    await expect(
+      page.getByText('Ativo: o app abre sem rede, com o que já foi baixado.'),
+    ).toBeVisible()
+    await expect.poll(() => notCachedYet(page), { timeout: 20_000 }).toEqual([])
+
+    await setNetwork(app, false)
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1, name: 'Dados' })).toBeVisible()
   })
 
   test('clearing the app cache keeps the vault; offline, a part never downloaded says so and loads when the network is back', async ({
