@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
-import type { Page } from '@playwright/test'
+import type { Page, Request } from '@playwright/test'
 import { assemblePages } from '../build/assemble-pages.ts'
 import { expect, test, vaultFiles, writeVaultFile, type AppFixture } from './app/fixtures'
 
@@ -137,6 +137,49 @@ async function expectNoteInApp(app: AppFixture, page: Page, text = NOTE_TEXT): P
   await expect(editor(page)).toContainText(text)
 }
 
+/**
+ * Visits `url` under the old worker with the new layout published. The old app's own update check
+ * gets the retiring worker; it is answered once the old app has stopped fetching (its files come
+ * from the old worker's cache), as over a real network, where that answer takes longer than files
+ * from a cache. On this test's loopback server it came within a few milliseconds, while the old
+ * worker was still answering the old app's files: Chromium then stops the old worker to activate
+ * the retiring one, those requests start it again, and with DevTools attached to every service
+ * worker (Playwright does so in Chromium) the restarted worker is not stopped again while the old
+ * tab is open, so the retiring worker waited, "installed", for good (about 1 visit in 4 here).
+ */
+async function visitOldAddress(app: AppFixture, url: string): Promise<void> {
+  const { page, server } = app
+  const worker = `${server.pagesUrl}sw.js`
+  const pending = new Set<Request>()
+  let lastChange = Date.now()
+  const started = (request: Request) => {
+    // WebKit reports the update check as the page's request: it is the one held.
+    if (request.url() === worker) return
+    pending.add(request)
+    lastChange = Date.now()
+  }
+  const ended = (request: Request) => {
+    pending.delete(request)
+    lastChange = Date.now()
+  }
+  page.on('request', started)
+  page.on('requestfinished', ended)
+  page.on('requestfailed', ended)
+  const update = server.hold(new URL(worker).pathname)
+  try {
+    await page.goto(url)
+    await update.arrived
+    await expect
+      .poll(() => pending.size === 0 && Date.now() - lastChange >= 300, { timeout: 10_000 })
+      .toBe(true)
+  } finally {
+    update.release()
+    page.off('request', started)
+    page.off('requestfinished', ended)
+    page.off('requestfailed', ended)
+  }
+}
+
 /** No offer of a new version: the old worker is not a version of the app at its new address. */
 async function expectNoUpdateOffer(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: 'Atualizar' })).toHaveCount(0)
@@ -205,7 +248,7 @@ test.describe('moving the app from the site root to app/', () => {
 
     // The old worker still answers this visit with the old app from its cache; it retires right
     // away and the tab, an app the person opened, goes to the app.
-    await page.goto(server.pagesUrl)
+    await visitOldAddress(app, server.pagesUrl)
     await expect(page).toHaveURL(server.url, { timeout: 30_000 })
     await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
     await expectRetired(app, page)
@@ -249,7 +292,7 @@ test.describe('moving the app from the site root to app/', () => {
     await page.goto(`${server.origin}/blank`)
     publishNewLayout(app)
 
-    await page.goto(`${server.pagesUrl}${NOTE_ROUTE}`)
+    await visitOldAddress(app, `${server.pagesUrl}${NOTE_ROUTE}`)
     await expectNoteInApp(app, page)
     await expectRetired(app, page)
     await expectAppWorker(app, page)
