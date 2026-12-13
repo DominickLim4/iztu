@@ -285,6 +285,14 @@ const screens: {
     open: async (page) => {
       await go(page, '#/')
       await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
+      // The greeting shows at once; the date and the blocks mount (and rise in) only when Início's
+      // first reading ends, in the same render. On a slow runner that comes after the greeting
+      // has finished rising, so `settled` found nothing moving and axe measured the date and the
+      // blocks mid-entrance (2.09 and 4.06 against 4.5). That first reading follows the reload in
+      // setUp and indexes the files written there: up to 9 s with fourteen WebKit tests at once.
+      await expect(page.getByRole('region', { name: 'Linha de retenção' })).toBeVisible({
+        timeout: 30_000,
+      })
     },
   },
   {
@@ -802,7 +810,9 @@ for (const scheme of ['light', 'dark'] as const) {
     test('the screens added since the first release have no violations a tool can find', async ({
       app,
     }) => {
-      test.setTimeout(120_000)
+      // The same screens as each theme's test below, and the same time: in the CI's WebKit the
+      // loop takes about 120 s, 13 of them the device diagnostics' measurement.
+      test.setTimeout(150_000)
       await app.page.emulateMedia({ colorScheme: scheme })
       const page = await setUp(app)
       await expect(page.locator('html')).toHaveAttribute('data-theme', scheme)
