@@ -39,7 +39,6 @@
   --header-height: 4.875rem;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
   --t-press: 140ms;
   --t-hover: 180ms;
@@ -482,11 +481,11 @@ pre .c {
 /* ---- Motion: entrances, once, only with script and without reduced motion ------------------- */
 @media (prefers-reduced-motion: no-preference) {
   .js [data-reveal] > * {
-    opacity: .64;
+    opacity: .84;
     transform: translateY(8px);
     transition:
       opacity 280ms ease-out,
-      transform var(--t-reveal) var(--ease-expo);
+      transform var(--t-reveal) var(--ease-out);
     transition-delay: calc(var(--i, 0) * var(--stagger));
   }
 
@@ -497,7 +496,7 @@ pre .c {
   }
 
   .js [data-reveal-picture] {
-    opacity: .72;
+    opacity: .88;
     transform: translateY(10px);
     transition: opacity 320ms ease-out, transform var(--t-reveal) var(--ease-out);
   }
@@ -509,11 +508,11 @@ pre .c {
 
   /* A tile or a block that arrives on its own: it rises a little and fades in, once. */
   .js [data-rise] {
-    opacity: .65;
+    opacity: .86;
     transform: translateY(10px);
     transition:
       opacity 280ms ease-out,
-      transform 440ms var(--ease-expo);
+      transform 440ms var(--ease-out);
     transition-delay: calc(var(--i, 0) * var(--stagger));
   }
 
@@ -585,11 +584,3 @@ summary {
 
 :root[data-theme='dark'] { color-scheme: dark; }
 :root[data-theme='light'] { color-scheme: light; }
-
-/* The old and new pages occupy the same pixels. Keep text and screenshots sharp. */
-@media (prefers-reduced-motion: no-preference) {
-  ::view-transition-old(root), ::view-transition-new(root) {
-    animation-duration: 240ms;
-    animation-timing-function: ease-in-out;
-  }
-}

@@ -8,12 +8,6 @@
       <stop stop-color="var(--far)" />
       <stop offset="1" stop-color="var(--near)" />
     </linearGradient>
-    <pattern id="grain" width="144" height="144" patternUnits="userSpaceOnUse">
-      <filter id="paper-grain">
-        <feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" stitchTiles="stitch" />
-      </filter>
-      <rect width="144" height="144" filter="url(#paper-grain)" opacity=".19"/>
-    </pattern>
     <path id="pine" d="M0 0l-7 25 4-1-9 22 6-2-10 24 7-3-11 24 18-3v9h4V86l18 3L9 65l7 3L6 44l6 2-9-22 4 1Z"/>
   </defs>
   <rect width="1400" height="680" fill="url(#air)"/>
@@ -39,7 +33,6 @@
     })}
     <path d="M0 581 240 447 980 674 1170 587 1400 498V680H0Z"/>
   </g>
-  <rect width="1400" height="680" fill="url(#grain)" style="mix-blend-mode:soft-light"/>
 </svg>
 <svg class="flight" viewBox="0 0 210 200" aria-hidden="true" fill="none">
   <path class="trail" d="M-15 174Q55 172 113 130C157 92 96 83 101 123Q107 153 150 112Q189 73 134 44" stroke="var(--ink)" stroke-width="1.9" stroke-dasharray="6 7" stroke-linecap="round"/>
@@ -72,12 +65,12 @@
       transform-origin: center;
       animation: glide 1100ms 120ms var(--ease-out) backwards;
     }
-    .trail { animation: air-trail 1050ms 150ms var(--ease-out) backwards; }
+    .trail { animation: air-trail 660ms 240ms var(--ease-out) backwards; }
     @keyframes glide {
       0% { transform: translate(56px, 66px) rotate(28deg); opacity: 0; }
       50% { transform: translate(14px, 3px) rotate(-6deg); opacity: 1; }
     }
-    @keyframes air-trail { from { stroke-dashoffset: 39; opacity: 0; } }
+    @keyframes air-trail { from { opacity: 0; } }
     @media (hover: hover) {
       .flight:hover .plane { transform: translate(-5px,-3px) rotate(-4deg); }
       .plane { transition: transform 420ms var(--ease-out); }

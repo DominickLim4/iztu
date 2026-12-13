@@ -72,15 +72,13 @@ import Horizon from './Horizon.astro'
   }
   .window :global(img) { width: 100%; border-radius: 0; }
   @media (prefers-reduced-motion: no-preference) {
-    .pitch h1 { animation: line-in 420ms var(--ease-out); }
-    h1 svg { animation: underline 540ms 190ms var(--ease-out) backwards; }
+    h1 svg { transform-origin: left; animation: underline 540ms 130ms var(--ease-out) backwards; }
     .window { animation: sheet-in 760ms var(--ease-out) backwards; }
     .actions svg { transition: transform 200ms var(--ease-out); }
     .actions .button:hover svg { transform: translateX(3px); }
     .download:hover svg { transform: translateY(2px); }
-    @keyframes line-in { from { translate: 0 10px; opacity: .76; } }
-    @keyframes underline { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-    @keyframes sheet-in { from { translate: 0 1.65rem; opacity: .7; } }
+    @keyframes underline { from { transform: scaleX(0); } }
+    @keyframes sheet-in { from { translate: 0 1rem; opacity: .86; } }
   }
   @media (max-width: 44rem) {
     .product { padding-inline: 4%; }

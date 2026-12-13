@@ -40,24 +40,26 @@ function restore() {
 
 switcher.addEventListener('click', () => {
   const next = switcher.getAttribute('aria-pressed') === 'true' ? 'light' : 'dark'
-  const apply = () => {
-    root.dataset.theme = next
-    try {
-      localStorage.setItem(storageKey, next)
-    } catch {
-      // The choice lasts for this page.
-    }
-    renderTheme()
+  root.dataset.theme = next
+  renderTheme()
+
+  try {
+    localStorage.setItem(storageKey, next)
+  } catch {
+    // The choice lasts for this page.
   }
-  if (reduced.matches || !document.startViewTransition) apply()
-  else document.startViewTransition(async () => {
-    apply()
-    // Let the visible app preview join the fade, without blocking interaction on a slow network.
-    const hero = document.querySelector<HTMLImageElement>('.window img')
-    if (hero && hero.getBoundingClientRect().top < innerHeight) {
-      await Promise.race([hero.decode().catch(() => {}), new Promise(resolve => setTimeout(resolve, 120))])
-    }
-  })
+
+  const preview = document.querySelector<HTMLImageElement>('.window img')
+  if (!preview || reduced.matches) return
+  // Let the new image decode independently. A slow image never stalls the control or the scroll.
+  void preview.decode().then(() => {
+    if (root.dataset.theme !== next || reduced.matches) return
+    preview.getAnimations().forEach(animation => animation.cancel())
+    preview.animate([{ opacity: .82 }, { opacity: 1 }], {
+      duration: 300,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    })
+  }).catch(() => {})
 })
 system.addEventListener('change', () => {
   if (!root.dataset.theme) renderTheme()
