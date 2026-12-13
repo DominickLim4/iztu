@@ -7,10 +7,11 @@ import type { ArrangedBlock } from '@/vault'
 // block is a new id, which a list saved before it does not name, so it shows at its place here.
 
 /**
- * Início's own blocks, in the default order: Início as it was before it could be arranged. The
- * day's closing (`close-day`, at 60) was one of them until its module took it over.
+ * Início's own blocks, in the default order: Início as it was before it could be arranged. Two
+ * were Início's until their modules took them over, and keep their places: Estudar agora's
+ * (`study-now`, at 10, first) and the day's closing (`close-day`, at 60, last).
  */
-export const HOME_BLOCKS = ['study-now', 'first-steps', 'retention', 'today', 'continue'] as const
+export const HOME_BLOCKS = ['first-steps', 'retention', 'today', 'continue'] as const
 
 export type HomeBlockId = (typeof HOME_BLOCKS)[number]
 
@@ -43,16 +44,17 @@ export interface HomeExtraBlock {
   content: ReactNode
 }
 
-/** The app's blocks sit at 10, 20, … in the order of HOME_BLOCKS. */
+/** The app's blocks sit at 20, 30, … in the order of HOME_BLOCKS (10 is Estudar agora's). */
 const APP_ORDER_STEP = 10
+const APP_ORDER_FROM = 20
 
 /**
- * The default order of every block: the app's at 10, 20, … and the extra ones at theirs (a tie: the
+ * The default order of every block: the app's at 20, 30, … and the extra ones at theirs (a tie: the
  * app's first, then by id).
  */
 export function defaultBlockOrder(extra: readonly { id: string; order: number }[]): string[] {
   const ranked = [
-    ...HOME_BLOCKS.map((id, at) => ({ id, order: (at + 1) * APP_ORDER_STEP, app: 0 })),
+    ...HOME_BLOCKS.map((id, at) => ({ id, order: APP_ORDER_FROM + at * APP_ORDER_STEP, app: 0 })),
     ...extra.map(({ id, order }) => ({ id, order, app: 1 })),
   ]
   ranked.sort(

@@ -20,7 +20,6 @@ import { Button, Spinner } from '@/ui'
 import { reviewSlot, useModules, type GreetingPart } from '@/kernel'
 import { ProfileRoute } from './profile-host'
 import { useLogVersion } from './events-host'
-import { StudyRoute } from './study-host'
 import { ModuleRoute } from './module-route'
 import { useModuleSettingsRows } from './module-settings'
 import { useModuleHomeBlocks } from './module-home'
@@ -99,8 +98,6 @@ export function RouteView({ route, headingRef, apple, paneChrome }: RouteViewPro
       return (
         <NotesRoute route={route} headingRef={headingRef} apple={apple} paneChrome={paneChrome} />
       )
-    case 'study':
-      return <StudyRoute headingRef={headingRef} />
     case 'health':
       return <HealthRoute headingRef={headingRef} />
     case 'profile':
@@ -258,7 +255,6 @@ function HomeRoute({ headingRef }: { headingRef: Ref<HTMLHeadingElement> }) {
       }
       reviews={reviews.status === 'ready' ? reviews.value : reviews.status === 'error' ? 0 : null}
       reviewHref={review === null ? null : routeHref(routeOfPlace(review.place(true)))}
-      studyHref={routeHref({ name: 'study' })}
       logVersion={logVersion}
       todayTasks={dayTasks === null ? null : <dayTasks.List />}
       capture={dayTasks === null ? null : <dayTasks.Capture />}

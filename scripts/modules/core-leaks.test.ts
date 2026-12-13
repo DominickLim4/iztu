@@ -34,13 +34,6 @@ const EXCEPTIONS: readonly LeakException[] = [
     why: 'the titles of the problems’ statements, asked of the index by Problemas’ query',
   },
   {
-    file: 'src/app/study-host.tsx',
-    token: '@/vault/contrib/problems-queries',
-    count: 1,
-    until: 'B2',
-    why: 'Estudar agora asks Problemas’ queries for its plan (weak points) and its problem step’s attempts',
-  },
-  {
     file: 'src/app/typed-notes.ts',
     token: '@/vault/contrib/courses-queries',
     count: 1,
@@ -53,34 +46,6 @@ const EXCEPTIONS: readonly LeakException[] = [
     count: 1,
     until: 'B2',
     why: 'the titles of the roadmaps’ notes, asked of the index by Roadmaps’ query (the focus timer names them so)',
-  },
-  {
-    file: 'src/app/study-host.tsx',
-    token: '@/vault/contrib/courses-queries',
-    count: 1,
-    until: 'B2',
-    why: 'Estudar agora asks Cursos’ query for its plan and its next lesson',
-  },
-  {
-    file: 'src/app/study-host.tsx',
-    token: '@/vault/contrib/tracks-queries',
-    count: 1,
-    until: 'B2',
-    why: 'Estudar agora asks Roadmaps’ query for its plan',
-  },
-  {
-    file: 'src/app/study-host.tsx',
-    token: 'courses',
-    count: 1,
-    until: 'B2',
-    why: 'the courses handed to Estudar agora’s plan',
-  },
-  {
-    file: 'src/app/study-host.tsx',
-    token: 'tracks',
-    count: 1,
-    until: 'B2',
-    why: 'the roadmaps handed to Estudar agora’s plan',
   },
   // Flashcards: the index's method for the packs of the library and a pack's page (B2).
   {
@@ -142,15 +107,7 @@ const EXCEPTIONS: readonly LeakException[] = [
     until: 'B2',
     why: 'the sample courses handed to the sample history',
   },
-  // Revisão: the kind of Estudar agora's reviews step, its vocabulary until it is a module (the step
-  // is kept on the device in the session, so its word stays), and the sample history's reviews.
-  {
-    file: 'src/app/study-host.tsx',
-    token: 'review',
-    count: 6,
-    until: 'T40',
-    why: 'the reviews step of Estudar agora (its kind, and the queue in its plan’s input)',
-  },
+  // Revisão: the sample history's reviews.
   {
     file: 'src/app/samples/history.ts',
     token: 'review',
@@ -192,6 +149,7 @@ describe('the core of the app and the modules of the registry', () => {
     expect(guarded.map((module) => module.id)).toContain('review')
     expect(guarded.map((module) => module.id)).toContain('day-close')
     expect(guarded.map((module) => module.id)).toContain('focus')
+    expect(guarded.map((module) => module.id)).toContain('study')
     const leaks = findCoreLeaks(ts.sys.getCurrentDirectory(), guarded)
     expect(checkLeaks(leaks, EXCEPTIONS)).toEqual({ unlisted: [], leftover: [] })
   })

@@ -191,7 +191,7 @@ describe('hash routes', () => {
       tracks(['Grafos do zero.md']),
       tracks(['sub', 'Árvores.md']),
       parseHash('#/review?comecar'),
-      { name: 'study' },
+      parseHash('#/estudar'),
       readings(),
       readings(['reading', 'Redes de computadores.md']),
       readings(['notes', 'sub', 'Artigo (2).md']),
@@ -203,8 +203,10 @@ describe('hash routes', () => {
     ]
     for (const route of routes) expect(parseHash(routeHref(route))).toEqual(route)
     expect(routeHref({ name: 'settings', section: 'dados' })).toBe('#/configuracoes/dados')
-    expect(routeHref({ name: 'study' })).toBe('#/estudar')
-    expect(parseHash('#/estudar/')).toEqual({ name: 'study' })
+    // Estudar agora, a module since T40, keeps its address.
+    expect(parseHash('#/estudar')).toEqual({ name: 'module', module: 'study', path: [], query: '' })
+    expect(routeHref(parseHash('#/estudar'))).toBe('#/estudar')
+    expect(parseHash('#/estudar/')).toEqual(parseHash('#/estudar'))
     // Leituras, a module, keeps the addresses it had as a route of the app.
     expect(routeHref(readings())).toBe('#/leituras')
     expect(parseHash('#/leituras')).toEqual(readings())
@@ -532,7 +534,6 @@ describe('module routes', () => {
   })
 
   it('leaves the app’s own routes as they were', () => {
-    expect(parseHash('#/estudar')).toEqual({ name: 'study' })
     expect(parseHash('#/notes/notes/a.md')).toEqual({ name: 'note', path: 'notes/a.md' })
     expect(parseHash('#/perfil')).toEqual({ name: 'profile' })
     expect(parseHash('#/')).toEqual({ name: 'home' })
@@ -609,7 +610,7 @@ describe('places', () => {
     expect(
       placeOfRoute({ name: 'module', module: 'sonda', path: ['item', 'B'], query: '' }),
     ).toEqual({ name: 'module', module: 'sonda', path: ['item', 'B'], query: '' })
-    expect(placeOfRoute({ name: 'study' })).toBeNull()
+    expect(placeOfRoute({ name: 'profile' })).toBeNull()
     expect(placeOfRoute({ name: 'settings', section: 'dados' })).toBeNull()
   })
 

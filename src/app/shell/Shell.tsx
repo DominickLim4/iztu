@@ -21,7 +21,6 @@ import { useGlobalShortcuts } from '@/app/commands/useShortcuts'
 import { useFileCommands, usePaletteVault } from '@/app/files-host'
 import { useNotesCommands } from '@/app/notes-host'
 import { AttentionStripSlot, AttentionTopBarSlot, useAttention } from '@/app/attention-host'
-import { StudyStripSlot, useStudyCommands } from '@/app/study-host'
 import { useModuleCommands } from '@/app/module-commands'
 import { useHealthCommands } from '@/app/health-host'
 import { useHomeCommands } from '@/app/home-host'
@@ -238,7 +237,6 @@ export function Shell({ sidebar, apple }: ShellProps) {
     void sidebar.setCollapsed(false)
   }, [sidebar])
   useFileCommands({ showSidebar })
-  useStudyCommands()
   useModuleCommands()
   useHealthCommands()
   useHomeCommands()
@@ -387,7 +385,6 @@ export function Shell({ sidebar, apple }: ShellProps) {
 
       <main className="app-sheet" data-route={route.name === 'module' ? route.module : route.name}>
         <AttentionStripSlot />
-        <StudyStripSlot />
         <ShellPieces place="strip" />
         <Workspace apple={apple} />
       </main>

@@ -17,7 +17,15 @@ import { companionOf, companionShown, initialLayout, openBeside } from './panes/
 import { fallbackAfterRemoval } from './panes/removal'
 import { paneTitle, screenOf } from './panes/Workspace'
 import { historyRoute } from './profile-host'
-import { appNavigation, parseHash, routeForFile, routeHref, type Route } from './router'
+import {
+  appNavigation,
+  parseHash,
+  placeOfRoute,
+  routeForFile,
+  routeHref,
+  routeOfPlace,
+  type Route,
+} from './router'
 import {
   areaCommands,
   areaIcon,
@@ -31,7 +39,7 @@ import {
   navLayoutOf,
 } from './shell/nav-model'
 import { newMenuGroups } from './shell/new-items'
-import { showsStep, stepRoute } from './study-host'
+import { showsStep, stepPlace } from '@/features/study/steps'
 import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 
 // Cursos as the rest of the app knows it, wherever its code lives: its addresses and what each
@@ -376,18 +384,19 @@ describe('a lesson’s step of Estudar agora', () => {
   }
 
   it('is done on the lesson, in its course', () => {
-    expect(hrefOf(stepRoute(step))).toBe('#/courses/Py%203/01-a')
+    const place = stepPlace(step)
+    expect(hrefOf(place === null ? null : routeOfPlace(place))).toBe('#/courses/Py%203/01-a')
   })
 
   it('is shown by that lesson, read or written, and by nothing else', () => {
-    expect(showsStep(parseHash('#/courses/Py%203/01-a'), step)).toBe(true)
-    expect(showsStep(parseHash('#/courses/py%203/01-a'), step)).toBe(true)
-    expect(showsStep(parseHash('#/courses/Py%203/01-a?escrever'), step)).toBe(true)
-    expect(showsStep(parseHash('#/courses/Py%203/02-b'), step)).toBe(false)
-    expect(showsStep(parseHash('#/courses/Py%203'), step)).toBe(false)
-    expect(showsStep(parseHash('#/courses/Outro/01-a'), step)).toBe(false)
-    expect(showsStep(parseHash('#/courses'), step)).toBe(false)
-    expect(showsStep(parseHash('#/notes/courses/Py%203/01-a.md'), step)).toBe(false)
+    expect(showsStep(placeOfRoute(parseHash('#/courses/Py%203/01-a')), step)).toBe(true)
+    expect(showsStep(placeOfRoute(parseHash('#/courses/py%203/01-a')), step)).toBe(true)
+    expect(showsStep(placeOfRoute(parseHash('#/courses/Py%203/01-a?escrever')), step)).toBe(true)
+    expect(showsStep(placeOfRoute(parseHash('#/courses/Py%203/02-b')), step)).toBe(false)
+    expect(showsStep(placeOfRoute(parseHash('#/courses/Py%203')), step)).toBe(false)
+    expect(showsStep(placeOfRoute(parseHash('#/courses/Outro/01-a')), step)).toBe(false)
+    expect(showsStep(placeOfRoute(parseHash('#/courses')), step)).toBe(false)
+    expect(showsStep(placeOfRoute(parseHash('#/notes/courses/Py%203/01-a.md')), step)).toBe(false)
   })
 })
 

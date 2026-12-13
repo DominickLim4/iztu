@@ -30,8 +30,6 @@ export type Route =
    * the notes area.
    */
   | { name: 'file'; path: VaultPath }
-  /** Estudar agora: the guided session (reviews, a problem, the next lesson) and its summary. */
-  | { name: 'study' }
   /** Saúde dos dados: what to tidy in the vault (broken links, orphan notes, broken cards…). */
   | { name: 'health' }
   /** Perfil: who, the numbers, the year of study, badges, points and history. */
@@ -47,7 +45,6 @@ const NOTES_PATH = '/notes'
 const RECENT_QUERY = '?recentes'
 const TRASH_QUERY = '?lixeira'
 const FILES_PATH = '/arquivos'
-const STUDY_PATH = '/estudar'
 const HEALTH_PATH = '/saude'
 const PROFILE_PATH = '/perfil'
 
@@ -56,7 +53,6 @@ export const CORE_SLUGS: readonly string[] = [
   SETTINGS_PATH,
   NOTES_PATH,
   FILES_PATH,
-  STUDY_PATH,
   HEALTH_PATH,
   PROFILE_PATH,
 ].map((path) => path.slice(1))
@@ -163,7 +159,6 @@ export function parseHash(hash: string): Route {
     if (path === null) return { name: 'notes', resume: true }
     return routeForFile(path)
   }
-  if (raw === STUDY_PATH || raw === `${STUDY_PATH}/`) return { name: 'study' }
   if (raw === HEALTH_PATH || raw === `${HEALTH_PATH}/`) return { name: 'health' }
   if (raw === NOTES_PATH || raw === `${NOTES_PATH}/`) return { name: 'notes', resume: true }
   if (raw.startsWith(`${NOTES_PATH}/`)) {
@@ -194,8 +189,6 @@ export function routeHref(route: Route): string {
       return `#${NOTES_PATH}${TRASH_QUERY}`
     case 'file':
       return `#${FILES_PATH}/${encodePath(route.path)}`
-    case 'study':
-      return `#${STUDY_PATH}`
     case 'health':
       return `#${HEALTH_PATH}`
     case 'profile':
@@ -388,6 +381,9 @@ export const appNavigation: Navigation = {
     })
   },
   focused: () => placeOfRoute(parseHash(location.hash)),
+  // The address is the focused pane's: it changes when the pane shows another place or another
+  // pane takes the focus.
+  subscribe: (listener) => subscribe(listener),
 }
 
 /** Goes to `route`; with `replace`, the current history entry is replaced instead of added to. */

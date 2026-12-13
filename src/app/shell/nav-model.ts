@@ -204,21 +204,22 @@ function fileArea(path: string): RouteArea {
 /**
  * The area a route belongs to: a note or a file (one a module edits too, a drawing) to Notas,
  * unless it lives in a folder a module or an area of the app keeps, which it then belongs to (a
- * lesson knows its course); any other place of a module to the module.
+ * lesson knows its course); any other place of a module to the module, or to the area a module
+ * with no place in the navigation belongs to (Estudar agora to Início).
  */
 export function areaOf(route: Route): RouteArea {
   switch (route.name) {
     case 'module': {
+      // A module with no place in the navigation belongs to the area it says (`parent`).
       const file = moduleFile(route)
-      return file === null ? route.module : fileArea(file)
+      if (file !== null) return fileArea(file)
+      return getModules().byId(route.module)?.parent ?? route.module
     }
     case 'note':
     case 'file':
       return fileArea(route.path)
     case 'trash':
       return 'notes'
-    case 'study':
-      return 'home'
     // Saúde dos dados is reached from Configurações › Dados.
     case 'health':
       return 'settings'

@@ -12,6 +12,7 @@ import {
   getCommands,
   isAvailable,
   ModuleHostProvider,
+  type LogChanges,
   type MarkdownNode,
   type ModuleHost,
   type ModulePane,
@@ -20,7 +21,7 @@ import {
 import type { LocalStore } from '@/platform/types'
 import { useOpenVault, useSession } from '@/session'
 import { findByShortcut } from './commands/shortcuts'
-import { useEventsHost } from './events-host'
+import { useEventsHost, useLogVersion } from './events-host'
 import { FILE_CHROME } from './file-chrome'
 import { useFilesHost } from './files-host'
 import { subjectLabel, topicOfRoute } from './focus-subject'
@@ -40,8 +41,9 @@ import { useTypedNotes } from './typed-notes-host'
 // its scheme), draws a note with the notes' reader and writer (whose code it may ask for ahead),
 // sees the panes open now (each lends itself here, `useLentPane`), lets the app's shortcuts answer
 // in an editor that takes the keys, shows a file of its own with the notes' menu and rename field,
-// learns this device's id in the log and what a focus session started now would be about (the
-// focused pane's subject, as its module says), and moves a folder of its own to the trash. The
+// learns this device's id in the log, when the log changed (`logChanges`) and what a focus session
+// started now would be about (the focused pane's subject, as its module says), and moves a folder
+// of its own to the trash. The
 // trash is the
 // module's own: `ModuleScope` lends it with the module's folders around its screen and its
 // provider; anywhere else it moves nothing.
@@ -93,6 +95,28 @@ function createOpenPanes(): { view: OpenPanes; lend: (pane: ModulePane) => () =>
   }
 }
 
+/** The log's version as a store: a module reads it without a new host at each change. */
+function createLogChanges(): { view: LogChanges; set: (version: number) => void } {
+  let version = 0
+  const listeners = new Set<() => void>()
+  return {
+    view: {
+      version: () => version,
+      subscribe: (listener) => {
+        listeners.add(listener)
+        return () => {
+          listeners.delete(listener)
+        }
+      },
+    },
+    set: (next) => {
+      if (next === version) return
+      version = next
+      for (const listener of [...listeners]) listener()
+    },
+  }
+}
+
 const LendPaneContext = createContext<((pane: ModulePane) => () => void) | null>(null)
 
 /**
@@ -140,6 +164,11 @@ export function AppModuleHost({
     ensureNotes.current = ensure
   })
   const [openPanes] = useState(createOpenPanes)
+  const [logChanges] = useState(createLogChanges)
+  const logVersion = useLogVersion()
+  useLayoutEffect(() => {
+    logChanges.set(logVersion)
+  }, [logChanges, logVersion])
   const parts = useMemo<HostParts>(
     () => ({
       shared: {
@@ -188,6 +217,7 @@ export function AppModuleHost({
             ? { name: 'file', path }
             : { name: 'lesson', course: found.course.dir, lesson: found.lesson.target }
         },
+        logChanges: logChanges.view,
       },
       port: {
         fs,
@@ -196,7 +226,20 @@ export function AppModuleHost({
         trash: (path, label) => actions.trash(path, 'dir', { label }),
       },
     }),
-    [actions, announce, apple, catalog, events, fs, local, openPanes, panes.store, session, theme],
+    [
+      actions,
+      announce,
+      apple,
+      catalog,
+      events,
+      fs,
+      local,
+      logChanges,
+      openPanes,
+      panes.store,
+      session,
+      theme,
+    ],
   )
   return (
     <HostPartsContext value={parts}>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LocalStore } from '@/platform/types'
-import { createDeviceValue, studySessionKey } from './device-store'
+import { createDeviceValue } from './device-value'
+import { studySessionKey } from './labels'
 
 // A value kept on this device (never in the vault): read once, then saved and only then changed.
 

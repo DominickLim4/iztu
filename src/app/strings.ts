@@ -121,7 +121,6 @@ export const strings = {
       vault: 'Seus dados',
       notes: 'Notas',
       panes: 'Painéis',
-      study: 'Estudar agora',
       home: 'Início',
       attention: 'Atenção',
       help: 'Ajuda',
@@ -180,11 +179,6 @@ export const strings = {
     toggleBacklinks: 'Mostrar/ocultar menções',
     openTrash: 'Abrir lixeira',
     rebuildIndex: 'Ler todos os dados de novo',
-    study: 'Estudar agora',
-    studyNext: 'Próxima etapa do estudo',
-    studySkip: 'Pular etapa do estudo',
-    studyBack: 'Voltar à etapa do estudo',
-    studyEnd: 'Encerrar sessão de estudo',
     health: 'Saúde dos dados',
     arrangeHome: 'Organizar Início',
   },
@@ -205,11 +199,6 @@ export const strings = {
   profile: {
     loading: 'Carregando o perfil…',
     loadFailed: 'Não foi possível carregar o perfil.',
-  },
-
-  study: {
-    loading: 'Carregando a sessão de estudo…',
-    loadFailed: 'Não foi possível carregar a sessão de estudo.',
   },
 
   events: {

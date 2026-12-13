@@ -4,8 +4,6 @@ const count = (n: number, one: string, many: string) => `${num.format(n)} ${n ==
 export const homeStrings = {
   todayTitle: 'Para hoje',
   startReview: 'Começar revisão',
-  studyNow: 'Estudar agora',
-  studyNowHint: 'Revisões, um problema e a próxima aula, uma etapa de cada vez.',
   retention: {
     title: 'Linha de retenção',
     today: 'hoje',
@@ -42,10 +40,6 @@ export const homeStrings = {
   exported: (fileName: string) => `Cópia de segurança salva: ${fileName}`,
   exportFailed: 'Não foi possível fazer a cópia. Seus dados não foram alterados.',
   blocks: {
-    'study-now': {
-      name: 'Estudar agora',
-      description: 'O botão que monta uma sessão com revisões, um problema e a próxima aula.',
-    },
     'first-steps': {
       name: 'Primeiros passos',
       description: 'Os três primeiros passos, enquanto ainda faltam.',

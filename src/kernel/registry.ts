@@ -46,6 +46,11 @@ export interface ReservedNames {
   extensions?: readonly string[]
   /** The kinds of focus subject the app gives itself ('note'); none when absent. */
   subjects?: readonly string[]
+  /**
+   * The app's own areas a module with no place in the navigation may belong to (its `parent`);
+   * none when absent.
+   */
+  parentAreas?: readonly string[]
 }
 
 const NOTHING_RESERVED: ReservedNames = { slugs: [], areas: [] }
@@ -457,6 +462,31 @@ function checkCapture(
   }
 }
 
+/**
+ * The area a module with no place in the navigation belongs to: one the app lends, or the area of
+ * a module of the set (`set`, by id) that has a place of its own.
+ */
+function checkParent(
+  definition: AnyModule,
+  set: ReadonlyMap<string, AnyModule>,
+  lent: readonly string[],
+): void {
+  const { parent } = definition
+  if (parent === undefined) return
+  if (definition.nav !== undefined) {
+    refuse(definition, 'a module with a place in the navigation has no parent area')
+  }
+  if (parent === definition.id) refuse(definition, 'its parent area is itself')
+  if (lent.includes(parent)) return
+  const other = set.get(parent)
+  if (other === undefined) {
+    refuse(definition, `its parent area "${parent}" is not an area of the app nor of a module`)
+  }
+  if (other.nav === undefined) {
+    refuse(definition, `its parent area "${parent}" is a module with no place in the navigation`)
+  }
+}
+
 /** A value a module put in a slot, with the module. */
 export interface SlotEntry<T> {
   module: AnyModule
@@ -677,6 +707,8 @@ export function createModuleRegistry(
       subjectOwners.set(kind, definition)
     }
   }
+
+  for (const definition of definitions) checkParent(definition, byId, reserved.parentAreas ?? [])
 
   const shell = new Map<ShellPlace, readonly ShellEntry[]>(
     SHELL_PLACES.map((place) => [

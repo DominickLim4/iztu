@@ -1,3 +1,4 @@
+import { useMemo, useSyncExternalStore } from 'react'
 import type { VaultPath } from '@/platform/types'
 
 // Places: where a module can send the person without knowing the shell's URLs or panes. The shell
@@ -54,13 +55,22 @@ export interface Navigation {
   go(place: Place, options?: { replace?: boolean }): void
   /** What the focused pane shows, when it is a place (other screens of the app are not). */
   focused(): Place | null
+  /**
+   * Calls back when what the focused pane shows may have changed (another place, another pane in
+   * focus). Without it, `useFocusedPlace` reads the place once.
+   */
+  subscribe?(listener: () => void): () => void
 }
 
-/** Installed navigations, latest last; the latest is the one in use. */
-let installed: readonly Navigation[] = []
+/**
+ * Installed navigations, latest last; the latest is the one in use. Each install is its own entry:
+ * the same navigation installed twice (the app's, by the app and again by a test) stays until both
+ * installs are undone.
+ */
+let installed: readonly { navigation: Navigation }[] = []
 
 function current(): Navigation {
-  const navigation = installed.at(-1)
+  const navigation = installed.at(-1)?.navigation
   if (navigation === undefined) {
     throw new Error('No navigation is installed: the shell installs one at start.')
   }
@@ -72,12 +82,13 @@ function current(): Navigation {
  * the latest leaves the latest in use.
  */
 export function installNavigation(navigation: Navigation): () => void {
-  installed = [...installed, navigation]
+  const install = { navigation }
+  installed = [...installed, install]
   let active = true
   return () => {
     if (!active) return
     active = false
-    installed = installed.filter((entry) => entry !== navigation)
+    installed = installed.filter((entry) => entry !== install)
   }
 }
 
@@ -92,4 +103,31 @@ export function go(place: Place, options?: { replace?: boolean }): void {
 
 export function focusedPlace(): Place | null {
   return current().focused()
+}
+
+const NO_CHANGES = () => () => undefined
+
+/** The address of the focused place, '' for none: what `useFocusedPlace` compares. */
+function focusedKey(): string {
+  const place = focusedPlace()
+  return place === null ? '' : placeHref(place)
+}
+
+/**
+ * What the focused pane shows, followed as it changes (for a part of a module drawn outside any
+ * pane: a strip over the panes that says whether the person is where it sent them). The same
+ * object while the place is the same.
+ */
+export function useFocusedPlace(): Place | null {
+  const navigation = current()
+  const key = useSyncExternalStore(
+    (listener) => (navigation.subscribe ?? NO_CHANGES)(listener),
+    focusedKey,
+    focusedKey,
+  )
+  return useMemo(
+    () => (key === '' ? null : focusedPlace()),
+    // `key` stands for the place, which is read anew on each call.
+    [key],
+  )
 }

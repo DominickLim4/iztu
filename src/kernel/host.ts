@@ -130,6 +130,18 @@ export interface ModuleHost {
    * screen (as the catalog of lessons knows it now), any other file as its kind is shown.
    */
   linkPlace: (path: VaultPath) => Place
+  /**
+   * Changes after each event this page records, and once more a moment later: the index does not
+   * report every change of the log (a focus session touches no note), so what shows the log's
+   * facts reads them again on it. Absent: the module reads them again when the index changes only.
+   */
+  logChanges?: LogChanges
+}
+
+/** A number that changes when the event log may have changed, and a call when it does. */
+export interface LogChanges {
+  version: () => number
+  subscribe: (listener: () => void) => () => void
 }
 
 /** What a focus session is about, and the name it goes by. */

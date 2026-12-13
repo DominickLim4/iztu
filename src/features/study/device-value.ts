@@ -1,15 +1,7 @@
 import type { LocalStore } from '@/platform/types'
 
-// Values kept on this device (`platform.local`), never in the vault: read once, checked, then
-// saved and only then changed, so what the screen shows is what a reload brings back.
-
-/**
- * The "Estudar agora" session of a vault (see parseStudyState), so a reload finds it where it was;
- * deleted when its summary is dismissed. The vault id is the one of `.studydom/vault.json`.
- */
-export function studySessionKey(vaultId: string): string {
-  return `study-session:${vaultId}`
-}
+// The session of Estudar agora kept on this device (`host.local`), never in the vault: read once,
+// checked, then saved and only then changed, so what the screen shows is what a reload brings back.
 
 export interface DeviceValue<T> {
   /** The value; null until it was read (see `loaded`), or when the check found none. */

@@ -16,7 +16,7 @@ import {
   routeOfPlace,
   type Route,
 } from './router'
-import { showsStep } from './study-host'
+import { showsStep } from '@/features/study/steps'
 import { createProbeModule } from './testing/probe-module'
 import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 
@@ -141,10 +141,10 @@ describe('a module that shows the places of a course', () => {
       path: 'sonda/Grafos/detalhe.md',
       title: 'Detalhe',
     }
-    expect(showsStep(parseHash('#/sonda/item/Grafos?aba=detalhe'), step)).toBe(true)
-    expect(showsStep(parseHash('#/sonda/item/grafos?aba=detalhe'), step)).toBe(true)
-    expect(showsStep(parseHash('#/sonda/item/Grafos'), step)).toBe(false)
-    expect(showsStep(parseHash('#/sonda/item/Outro?aba=detalhe'), step)).toBe(false)
+    expect(showsStep(placeOfRoute(parseHash('#/sonda/item/Grafos?aba=detalhe')), step)).toBe(true)
+    expect(showsStep(placeOfRoute(parseHash('#/sonda/item/grafos?aba=detalhe')), step)).toBe(true)
+    expect(showsStep(placeOfRoute(parseHash('#/sonda/item/Grafos')), step)).toBe(false)
+    expect(showsStep(placeOfRoute(parseHash('#/sonda/item/Outro?aba=detalhe')), step)).toBe(false)
   })
 
   it('keeps the recent key it gives its screens', () => {

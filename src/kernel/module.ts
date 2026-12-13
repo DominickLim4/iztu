@@ -322,6 +322,14 @@ export interface ModuleDefinition<L = unknown> {
    * its places, and on the notes of its `folders` shown in the notes.
    */
   subjects?: SubjectSpec<L>
+  /**
+   * For a module with no place in the navigation (no `nav`): the area its screens belong to, which
+   * the shell marks while one is shown and whose name its panes go by when its places give none.
+   * One of the app's areas the app lends (`ReservedNames.parentAreas`: Início, for Estudar agora)
+   * or the id of a module of the set with `nav`. Without it, the module is an area of its own that
+   * no navigation lists.
+   */
+  parent?: string
 }
 
 /**
@@ -495,7 +503,7 @@ export interface HomeBlockSpec {
    * as it is, without the panel with its name around it.
    */
   bare?: boolean
-  /** Its place among Início's blocks by default; the app's own are at 10, 20, … */
+  /** Its place among Início's blocks by default; the app's own are at 20, 30, … */
   order: number
   /** Loaded when Início shows it, never with the definition. */
   load(): Promise<{ Block: ComponentType }>

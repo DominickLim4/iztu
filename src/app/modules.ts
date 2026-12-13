@@ -10,6 +10,7 @@ import { problemsModule } from '@/features/problems'
 import { questionsModule } from '@/features/questions'
 import { readingsModule } from '@/features/readings'
 import { reviewModule } from '@/features/review/module'
+import { studyModule } from '@/features/study/module'
 import { tasksModule } from '@/features/tasks'
 import { tracksModule } from '@/features/tracks'
 import { installModules, installNavigation, type AnyModule, type ReservedNames } from '@/kernel'
@@ -31,8 +32,10 @@ export const APP_MODULES: readonly AnyModule[] = [
   // Its provider makes the timer, outside the others, where its host was before it moved; its
   // commands are the provider's and come when the timer's code arrives, as before.
   focusModule,
-  // Its commands come first of the declared ones, right after Estudar agora's (the shell registered
-  // them right before it, before it moved). Its area stands in Hoje by its order.
+  // Its command comes first of the declared ones, where the shell registered it before it moved
+  // (right before the modules' block). No place in the navigation: it belongs to Início.
+  studyModule,
+  // Its commands come right after Estudar agora's, as before. Its area stands in Hoje by its order.
   reviewModule,
   // Its command comes right after Revisão's, the nearest to where it was before it moved (under
   // Notas, where it stays). No place in the navigation: its drawings are listed among the notes.
@@ -58,7 +61,8 @@ export const APP_MODULES: readonly AnyModule[] = [
  * What the app keeps for itself: the first segments of its own URLs, the ids of its own areas and
  * guides (a module's id is also its area's and its guide's), the ids of Início's own blocks and
  * first steps, the keys the app fills itself in the notes' slots, the extension of the files it
- * opens itself (notes) and the kind of focus subject it gives itself (a note). Also the blocks
+ * opens itself (notes), the kind of focus subject it gives itself (a note) and its areas a module
+ * with no place in the navigation may belong to (Início, for Estudar agora). Also the blocks
  * that were Início's own before a module took them over, each with the module it goes to:
  * arrangements saved in the vault keep them by these ids.
  */
@@ -66,12 +70,13 @@ export const RESERVED_NAMES: ReservedNames = {
   slugs: CORE_SLUGS,
   areas: [...new Set<string>([...CORE_AREAS, ...TOUR_IDS])],
   blocks: HOME_BLOCKS,
-  inheritedBlocks: { 'close-day': dayCloseModule.id },
+  inheritedBlocks: { 'study-now': studyModule.id, 'close-day': dayCloseModule.id },
   extensions: APP_EXTENSIONS,
   slotKeys: APP_SLOT_KEYS,
   folders: CORE_FOLDERS,
   firstSteps: APP_FIRST_STEP_IDS,
   subjects: APP_SUBJECT_KINDS,
+  parentAreas: CORE_AREAS,
 }
 
 /**

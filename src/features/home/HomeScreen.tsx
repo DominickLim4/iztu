@@ -1,4 +1,4 @@
-import { LayoutList, Play } from 'lucide-react'
+import { LayoutList } from 'lucide-react'
 import {
   Fragment,
   lazy,
@@ -107,8 +107,6 @@ export interface HomeScreenProps {
    * Revisão hidden (no reviews in "Continuar").
    */
   reviewHref: string | null
-  /** Estudar agora: the guided session (reviews, a problem, the next lesson). */
-  studyHref?: string
   /** Today's tasks, tickable in place, or the state standing for them. */
   todayTasks: ReactNode
   /** The quick capture field. */
@@ -196,7 +194,6 @@ export function HomeScreen({
   greeting: parts,
   reviews,
   reviewHref,
-  studyHref,
   todayTasks,
   capture,
   tasksHref,
@@ -300,21 +297,6 @@ export function HomeScreen({
   }, [editing])
 
   const blocks: Record<HomeBlockId, () => ReactNode> = {
-    'study-now': () =>
-      studyHref === undefined ? null : (
-        <p className="home-study-now">
-          <a
-            className="ui-button ui-press"
-            data-variant="secondary"
-            data-size="sm"
-            href={studyHref}
-          >
-            <Play aria-hidden="true" />
-            <span className="ui-button-label">{text.studyNow}</span>
-          </a>
-          <span className="home-muted">{text.studyNowHint}</span>
-        </p>
-      ),
     'first-steps': () => start,
     retention: () =>
       activity.status === 'ready' ? (

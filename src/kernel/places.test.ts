@@ -1,9 +1,12 @@
+import { createElement } from 'react'
+import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   focusedPlace,
   go,
   installNavigation,
   placeHref,
+  useFocusedPlace,
   type Navigation,
   type Place,
 } from './places'
@@ -66,6 +69,15 @@ describe('places', () => {
     expect(placeHref({ name: 'home' })).toBe('#first/home')
   })
 
+  it('keeps the same navigation installed twice until both installs are undone', () => {
+    const shell = navigation('#shell/')
+    install(shell.value)
+    const undoAgain = install(shell.value)
+
+    undoAgain()
+    expect(placeHref({ name: 'home' })).toBe('#shell/home')
+  })
+
   it('keeps the latest when an older navigation is undone', () => {
     const first = navigation('#first/')
     const second = navigation('#second/')
@@ -74,5 +86,21 @@ describe('places', () => {
 
     undoFirst()
     expect(placeHref({ name: 'home' })).toBe('#second/home')
+  })
+})
+
+describe('the focused place, for a part drawn outside the panes', () => {
+  function Shows() {
+    const place = useFocusedPlace()
+    return createElement('p', null, place === null ? 'nada' : JSON.stringify(place))
+  }
+
+  it('is what the navigation says the focused pane shows, or nothing', () => {
+    install(navigation('#a/', { name: 'module', module: 'sonda', query: 'x' }).value)
+    expect(renderToString(createElement(Shows))).toBe(
+      `<p>${JSON.stringify({ name: 'module', module: 'sonda', query: 'x' }).replaceAll('"', '&quot;')}</p>`,
+    )
+    install(navigation('#b/').value)
+    expect(renderToString(createElement(Shows))).toBe('<p>nada</p>')
   })
 })

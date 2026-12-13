@@ -42,10 +42,9 @@ describe('visibleBlocks', () => {
 describe('moveBlock', () => {
   it('moves one block and keeps the others in order', () => {
     const blocks = HOME_BLOCKS.map((id) => ({ id, hidden: false }))
-    expect(moveBlock(blocks, 4, 1).map((block) => block.id)).toEqual([
-      'study-now',
-      'continue',
+    expect(moveBlock(blocks, 3, 1).map((block) => block.id)).toEqual([
       'first-steps',
+      'continue',
       'retention',
       'today',
     ])
@@ -73,20 +72,28 @@ describe('defaultBlockOrder', () => {
     expect(defaultBlockOrder([])).toEqual([...HOME_BLOCKS])
   })
 
+  it('keeps the places of the blocks Início had before their modules took them over', () => {
+    expect(
+      defaultBlockOrder([
+        { id: 'close-day', order: 60 },
+        { id: 'study-now', order: 10 },
+      ]),
+    ).toEqual(['study-now', 'first-steps', 'retention', 'today', 'continue', 'close-day'])
+  })
+
   it('puts a block at 35 between "retention" (30) and "today" (40)', () => {
-    expect(defaultBlockOrder([{ id: 'sonda-resumo', order: 35 }])).toEqual([
-      'study-now',
-      'first-steps',
-      'retention',
-      'sonda-resumo',
-      'today',
-      'continue',
-    ])
+    expect(
+      defaultBlockOrder([
+        { id: 'study-now', order: 10 },
+        { id: 'sonda-resumo', order: 35 },
+      ]),
+    ).toEqual(['study-now', 'first-steps', 'retention', 'sonda-resumo', 'today', 'continue'])
   })
 
   it('puts the app’s block first on a tie, then the extra ones by id', () => {
     expect(
       defaultBlockOrder([
+        { id: 'study-now', order: 10 },
         { id: 'sonda-b', order: 40 },
         { id: 'blog', order: 40 },
         { id: 'decks', order: 5 },

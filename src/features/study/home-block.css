@@ -1,0 +1,12 @@
+/* Estudar agora on Início: one quiet button, with what it does beside it. */
+.home-study-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: var(--fs-small);
+}
+
+.home-study-now .ui-button {
+  text-decoration: none;
+}

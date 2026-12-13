@@ -79,7 +79,7 @@ describe('the sidebar groups', () => {
     expect(areaOf(routeForFile('drawings/BFS.excalidraw'))).toBe('notes')
     expect(areaOf({ name: 'file', path: 'attachments/bfs.png' })).toBe('notes')
     // Estudar agora starts from Início and belongs to it.
-    expect(areaOf({ name: 'study' })).toBe('home')
+    expect(areaOf(parseHash('#/estudar'))).toBe('home')
     // Leituras, a module, is still the app's area of that name (its queue and a reading in it).
     expect(areaOf(readings())).toBe('readings')
     expect(areaOf(readings(['reading', 'Redes.md']))).toBe('readings')
