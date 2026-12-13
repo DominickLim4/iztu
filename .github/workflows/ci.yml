@@ -25,8 +25,9 @@ jobs:
       # load, the index worker or the shell cache grew past scripts/perf/budget.json.
       - run: npm run perf:budget
       - run: npx playwright install --with-deps chromium firefox webkit
+      # Chromium and WebKit one after the other took 25 to 29 minutes by 2026-12-13.
       - run: npm run test:browser
-        timeout-minutes: 30
+        timeout-minutes: 45
 
   # The end-to-end suite, one job per browser: together they took over an hour in one job.
   e2e:
