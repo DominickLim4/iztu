@@ -13,14 +13,12 @@ const VAULT = '01JV8Z3K5Q7W9XA2B4C6D8E0FG'
 const OTHER = '01JV8Z3K5Q7W9XA2B4C6D8E0HK'
 
 describe('the name of a folder copy', () => {
-  it('is study-dom-<last 8 characters of the vault id, lower case>-YYYY-MM-DD.zip on the local day', () => {
+  it('is iztu-<last 8 characters of the vault id, lower case>-YYYY-MM-DD.zip on the local day', () => {
     expect(backupFileName(VAULT, new Date(2026, 11, 6, 23, 59))).toBe(
-      'study-dom-c6d8e0fg-2026-12-06.zip',
+      'iztu-c6d8e0fg-2026-12-06.zip',
     )
-    expect(backupFileName(VAULT, new Date(2027, 0, 9, 0, 5))).toBe(
-      'study-dom-c6d8e0fg-2027-01-09.zip',
-    )
-    expect(backupFileName(OTHER, new Date(2026, 11, 6))).toBe('study-dom-c6d8e0hk-2026-12-06.zip')
+    expect(backupFileName(VAULT, new Date(2027, 0, 9, 0, 5))).toBe('iztu-c6d8e0fg-2027-01-09.zip')
+    expect(backupFileName(OTHER, new Date(2026, 11, 6))).toBe('iztu-c6d8e0hk-2026-12-06.zip')
   })
 
   it('refuses a vault id that is not one', () => {
@@ -30,8 +28,18 @@ describe('the name of a folder copy', () => {
   })
 
   it('is recognised only when it matches the pattern exactly, for this vault', () => {
+    expect(isBackupFileName('iztu-c6d8e0fg-2026-12-06.zip', VAULT)).toBe(true)
+    // The name copies had while the app was called study-dom: still this vault's copies.
     expect(isBackupFileName('study-dom-c6d8e0fg-2026-12-06.zip', VAULT)).toBe(true)
     for (const other of [
+      'iztu-c6d8e0hk-2026-12-06.zip',
+      'iztu-2026-12-06.zip',
+      'iztu-export-2026-12-06.zip',
+      'Iztu-c6d8e0fg-2026-12-06.zip',
+      'iztu-c6d8e0fg-2026-12-06.zip.tmp',
+      'xiztu-c6d8e0fg-2026-12-06.zip',
+      'iztu-study-dom-c6d8e0fg-2026-12-06.zip',
+      'iztu-c6d8e0fg-2026-02-30.zip',
       // Another vault's copy, and the name copies had before they said whose they were.
       'study-dom-c6d8e0hk-2026-12-06.zip',
       'study-dom-2026-12-06.zip',
@@ -59,8 +67,9 @@ describe('the name of a folder copy', () => {
 })
 
 describe('which copies to remove', () => {
-  const day = (n: number, tag = 'c6d8e0fg') =>
-    `study-dom-${tag}-2026-11-${String(n).padStart(2, '0')}.zip`
+  const day = (n: number, tag = 'c6d8e0fg', prefix = 'iztu') =>
+    `${prefix}-${tag}-2026-11-${String(n).padStart(2, '0')}.zip`
+  const older = (n: number, tag = 'c6d8e0fg') => day(n, tag, 'study-dom')
 
   it(`keeps the ${String(BACKUP_KEEP)} most recent copies and removes the older ones`, () => {
     const names = Array.from({ length: 13 }, (_, i) => day(i + 1))
@@ -71,6 +80,8 @@ describe('which copies to remove', () => {
     const names = [
       ...Array.from({ length: 12 }, (_, i) => day(i + 10)),
       'study-dom-export-2020-01-01.zip',
+      'iztu-export-2020-01-01.zip',
+      'iztu-c6d8e0fg-2020-01-01.zip.tmp',
       'study-dom-c6d8e0fg-2020-01-01.zip.tmp',
       'Study-Dom-c6d8e0fg-2020-01-01.zip',
       'notas.txt',
@@ -90,6 +101,21 @@ describe('which copies to remove', () => {
       day(2, 'c6d8e0hk'),
       day(1, 'c6d8e0hk'),
     ])
+  })
+
+  it('counts the copies named study-dom-… among the ones to keep, oldest out first by date', () => {
+    // Before the app was called Iztu its copies were study-dom-<tag>-…: the same vault's copies.
+    const names = [
+      ...Array.from({ length: 8 }, (_, i) => older(i + 1)),
+      ...Array.from({ length: 4 }, (_, i) => day(i + 9)),
+      ...Array.from({ length: 3 }, (_, i) => older(i + 1, 'c6d8e0hk')),
+    ]
+    expect(backupsToRemove(names, VAULT, day(12))).toEqual([older(2), older(1)])
+  })
+
+  it('goes by the date in the name whatever its start; on one day the iztu-… copy stays', () => {
+    expect(backupsToRemove([older(5), day(4), day(6)], VAULT, day(6), 2)).toEqual([day(4)])
+    expect(backupsToRemove([older(5), day(5), day(6)], VAULT, day(6), 2)).toEqual([older(5)])
   })
 
   it('never removes a copy named the old way, without the vault', () => {

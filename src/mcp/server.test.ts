@@ -8,7 +8,7 @@ import { openNodeFolderVault } from '@/platform/node/folder'
 import type { VaultFS } from '@/platform/types'
 import { createIndex, createMemoryIndexCache } from '@/vault'
 import { createVault } from '@/vault/vault'
-import { createStudyDomServer, SERVER_NAME } from './server'
+import { createIztuServer, SERVER_NAME } from './server'
 import { memoryVault, sourceOf, vaultFiles } from './testing/memory-vault'
 import type { VaultSource } from './vault'
 
@@ -48,7 +48,7 @@ const COURSE = {
 }
 
 async function connect(source: VaultSource) {
-  const server = createStudyDomServer(source, {
+  const server = createIztuServer(source, {
     version: '0.0.0-test',
     now: () => new Date(Date.UTC(2026, 11, 8)),
   })
@@ -70,7 +70,7 @@ afterEach(async () => {
   for (const dir of temps.splice(0)) await rm(dir, { recursive: true, force: true })
 })
 
-describe('study-dom MCP server', () => {
+describe('Iztu MCP server', () => {
   it('offers exactly the thirteen tools, read-only ones and edits marked', async () => {
     const client = await connect(sourceOf(await memoryVault()))
     expect(client.getServerVersion()?.name).toBe(SERVER_NAME)

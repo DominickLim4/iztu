@@ -97,12 +97,12 @@ function loginStart(
 describe('the address at the page’s entry', () => {
   it('lets a module take its part, cleaning the address to its place, without a new entry', () => {
     const music = starting('music', loginStart())
-    const address = bar('https://app.test/study-dom/app/?code=abc#/notes')
+    const address = bar('https://app.test/iztu/app/?code=abc#/notes')
     const captures = captureAddress([music], address)
     // Its parameters leave first, before it is asked; then the address goes to its place.
     expect(address.replaced).toEqual([
-      'https://app.test/study-dom/app/#/notes',
-      'https://app.test/study-dom/app/#/configuracoes/musica',
+      'https://app.test/iztu/app/#/notes',
+      'https://app.test/iztu/app/#/configuracoes/musica',
     ])
     expect(captures.get(music)).toBe('abc')
   })

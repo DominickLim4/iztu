@@ -30,9 +30,7 @@ mod tests {
         let updater = &config["plugins"]["updater"];
         assert_eq!(
             updater["endpoints"],
-            json!([
-                "https://github.com/DominickLim4/study-dom/releases/latest/download/latest.json"
-            ])
+            json!(["https://github.com/DominickLim4/iztu/releases/latest/download/latest.json"])
         );
         // The public key, never the private one.
         let key = updater["pubkey"].as_str().expect("a public key");

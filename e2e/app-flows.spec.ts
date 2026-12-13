@@ -68,11 +68,11 @@ test.describe('export and import', () => {
     const downloading = app.page.waitForEvent('download')
     await app.page.getByRole('button', { name: 'Fazer cópia de segurança' }).click()
     const download = await downloading
-    expect(download.suggestedFilename()).toMatch(/^study-dom-export-\d{4}-\d{2}-\d{2}\.zip$/)
+    expect(download.suggestedFilename()).toMatch(/^iztu-export-\d{4}-\d{2}-\d{2}\.zip$/)
     const zipPath = testInfo.outputPath(download.suggestedFilename())
     await download.saveAs(zipPath)
     expect((await readFile(zipPath)).subarray(0, 2).toString('latin1')).toBe('PK')
-    await expect(app.page.getByText(/^Cópia salva: study-dom-export-/)).toBeVisible()
+    await expect(app.page.getByText(/^Cópia salva: iztu-export-/)).toBeVisible()
     await expect(
       app.page.locator('.settings-facts > div').filter({ hasText: 'Última cópia' }),
     ).not.toContainText('Nunca')
@@ -103,7 +103,7 @@ test.describe('export and import', () => {
     await app.page.getByLabel('Arquivo da cópia de segurança').setInputFiles(notZip)
 
     await expect(app.page.getByRole('alert')).toContainText(
-      'Este arquivo não é uma cópia de segurança do study-dom.',
+      'Este arquivo não é uma cópia de segurança do Iztu.',
     )
     await expect(app.page.getByRole('alertdialog')).toHaveCount(0)
     expect(await vaultFiles(app.page)).toEqual(before)
@@ -240,7 +240,7 @@ test.describe('when the vault cannot be opened', () => {
     await expect(
       app.page.getByRole('heading', {
         level: 1,
-        name: 'Este navegador não está dando armazenamento ao study-dom',
+        name: 'Este navegador não está dando armazenamento ao Iztu',
       }),
     ).toBeVisible()
     await expect(app.page.getByRole('button', { name: 'Tentar de novo' })).toBeVisible()
@@ -260,7 +260,7 @@ test.describe('when the vault cannot be opened', () => {
     await expect(
       page.getByRole('heading', {
         level: 1,
-        name: 'Este navegador não está dando armazenamento ao study-dom',
+        name: 'Este navegador não está dando armazenamento ao Iztu',
       }),
     ).toBeVisible()
     await ephemeral.close()
@@ -275,7 +275,7 @@ test.describe('when the vault cannot be opened', () => {
     [
       'a vault.json from a newer version',
       JSON.stringify({ schemaVersion: 99, vaultId: 'x', createdAt: 'y' }),
-      'Seus dados são de uma versão mais nova do study-dom',
+      'Seus dados são de uma versão mais nova do Iztu',
     ],
   ] as const) {
     test(`${name} shows its screen and nothing is written (F5)`, async ({ app }) => {

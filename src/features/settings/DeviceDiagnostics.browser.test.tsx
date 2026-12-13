@@ -108,7 +108,7 @@ describe('Diagnóstico do aparelho', () => {
       .toBeVisible()
     const lines = copied.split('\n')
     expect(lines.slice(0, 2)).toEqual([
-      'study-dom: diagnóstico do aparelho',
+      'Iztu: diagnóstico do aparelho',
       `versão: ${__APP_VERSION__}`,
     ])
     expect(lines).toHaveLength(14)
@@ -124,7 +124,7 @@ describe('Diagnóstico do aparelho', () => {
     const area = page.getByRole('textbox', { name: 'Texto do resultado' })
     await expect.element(area).toHaveFocus()
     const element = area.element() as HTMLTextAreaElement
-    expect(element.value.startsWith('study-dom: diagnóstico do aparelho\n')).toBe(true)
+    expect(element.value.startsWith('Iztu: diagnóstico do aparelho\n')).toBe(true)
     expect(element.selectionStart).toBe(0)
     expect(element.selectionEnd).toBe(element.value.length)
   })

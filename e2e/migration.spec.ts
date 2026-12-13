@@ -4,9 +4,9 @@ import type { Page } from '@playwright/test'
 import { assemblePages } from '../build/assemble-pages.ts'
 import { expect, test, vaultFiles, writeVaultFile, type AppFixture } from './app/fixtures'
 
-// The app moved from the site's root (/study-dom/, until v0.26.0) to /study-dom/app/, and the site
-// took the root. People who used it there have its service worker (scope /study-dom/) and their
-// vault in this origin's storage. Each test starts with the app as released, at the root
+// The app moved from the site's root (PAGES_BASE, until v0.26.0) to APP_BASE (build/pages.ts), and
+// the site took the root. People who used it there have its service worker (scope: the site's
+// root) and their vault in this origin's storage. Each test starts with the app as released, at the root
 // (e2e/migration/legacy.vite.config.ts: the released worker and page controller), with a vault and
 // a note, then publishes the new layout (build/assemble-pages.ts over today's build and a stand-in
 // site) at the same address, and visits it in some order.
@@ -15,7 +15,7 @@ const NOTE = 'notes/Migrada.md'
 const NOTE_ROUTE = '#/notes/notes/Migrada.md'
 const NOTE_TEXT = 'Escrita antes da mudança.'
 const OLD_CACHE = /^study-dom-app-[0-9a-f]{8,64}$/u
-const SITE_HEADING = 'Site de teste do study-dom'
+const SITE_HEADING = 'Site de teste do Iztu'
 const greeting = /^Bo(m dia|a tarde|a noite)\./
 
 let legacyDist = ''

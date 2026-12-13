@@ -1,6 +1,6 @@
 # Telas do app para o site
 
-Capturas reais do study-dom, tiradas do build de produção (`dist/`, servido em `/study-dom/app/`, o endereço do app no GitHub Pages) num Chromium sem janela, sobre um cofre de demonstração **sintético**.
+Capturas reais do study-dom, tiradas do build de produção (`dist/`, servido em `/iztu/app/`, o endereço do app no GitHub Pages) num Chromium sem janela, sobre um cofre de demonstração **sintético**.
 
 ## Rodar
 

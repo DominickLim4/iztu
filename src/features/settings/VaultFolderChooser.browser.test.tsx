@@ -159,7 +159,7 @@ describe('restoring a copy on the computer', () => {
   async function upload(bytes: Uint8Array): Promise<void> {
     await userEvent.upload(
       page.getByLabelText('Arquivo da cópia de segurança'),
-      new File([bytes as Uint8Array<ArrayBuffer>], 'study-dom-export.zip', {
+      new File([bytes as Uint8Array<ArrayBuffer>], 'iztu-export.zip', {
         type: 'application/zip',
       }),
     )

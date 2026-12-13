@@ -152,8 +152,8 @@ describe('export and import', () => {
   })
 
   it('names the export after the local date', () => {
-    expect(exportFileName(new Date(2026, 11, 1, 12, 30))).toBe('study-dom-export-2026-12-01.zip')
-    expect(exportFileName(new Date(2027, 0, 9, 0, 5))).toBe('study-dom-export-2027-01-09.zip')
+    expect(exportFileName(new Date(2026, 11, 1, 12, 30))).toBe('iztu-export-2026-12-01.zip')
+    expect(exportFileName(new Date(2027, 0, 9, 0, 5))).toBe('iztu-export-2027-01-09.zip')
   })
 })
 

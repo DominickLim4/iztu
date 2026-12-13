@@ -56,7 +56,7 @@ describe('importing a vault', () => {
 
     await expect
       .element(page.getByRole('alert'))
-      .toMatchTextContent(/não é uma cópia de segurança do study-dom/)
+      .toMatchTextContent(/não é uma cópia de segurança do Iztu/)
     expect(page.getByRole('alertdialog').query()).toBeNull()
     expect(session.getSnapshot().state).toBe(before)
   })
@@ -67,12 +67,12 @@ describe('importing a vault', () => {
 
     await userEvent.upload(
       page.getByLabelText('Arquivo da cópia de segurança'),
-      file(bytes, 'study-dom-export-2026-11-20.zip'),
+      file(bytes, 'iztu-export-2026-11-20.zip'),
     )
 
     const confirm = page.getByRole('alertdialog', { name: 'Substituir seus dados?' })
     await expect.element(confirm).toBeVisible()
-    await expect.element(confirm).toMatchTextContent(/study-dom-export-2026-11-20\.zip/)
+    await expect.element(confirm).toMatchTextContent(/iztu-export-2026-11-20\.zip/)
     await expect.element(confirm).toMatchTextContent(/2 arquivos/)
     await expect.element(confirm.getByRole('button', { name: 'Cancelar' })).toHaveFocus()
 

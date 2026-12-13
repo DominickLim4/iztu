@@ -23,8 +23,8 @@ const manifest: BuildManifest = {
   ],
 }
 
-const SCOPE = 'https://user.github.io/study-dom/app/'
-const OWN = 'study-dom-app:/study-dom/app/:'
+const SCOPE = 'https://user.github.io/iztu/app/'
+const OWN = 'study-dom-app:/iztu/app/:'
 
 describe('cache names', () => {
   it('names a cache after the folder the worker serves and its build, and reads the build back', () => {
@@ -42,8 +42,8 @@ describe('cache names', () => {
     // The app before it moved to app/ (v0.26.0 and earlier) and a copy under another folder.
     for (const name of [
       'study-dom-app-0123456789abcdef',
-      'study-dom-app:/study-dom/:0123456789abcdef',
-      'study-dom-app:/study-dom/app/other/:0123456789abcdef',
+      'study-dom-app:/iztu/:0123456789abcdef',
+      'study-dom-app:/iztu/app/other/:0123456789abcdef',
     ]) {
       expect(buildOfCache(name, SCOPE)).toBeNull()
     }

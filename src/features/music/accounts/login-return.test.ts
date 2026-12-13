@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { captureLoginReturn, readLoginReturn, type ReturnCapture } from './login-return'
 
-const APP = 'https://example.test/study-dom/'
+const APP = 'https://example.test/iztu/'
 const STATE = 'S'.repeat(43)
 const CODE = 'AQD_code-from.spotify~1'
 const TOKEN = 'ya29.a0Af_fake-token'

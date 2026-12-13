@@ -11,7 +11,7 @@ afterEach(() => {
 function bar(): HTMLElement {
   const header = document.createElement('header')
   header.innerHTML = `
-    <div class="start"><p class="where"><span class="name">study-dom</span></p>
+    <div class="start"><p class="where"><span class="name">Iztu</span></p>
       <button type="button"><svg><path class="icon" d="M0 0h1"></path></svg></button></div>
     <button class="search" type="button"><span class="hint">Buscar</span></button>
     <div class="end"><div role="status"><span class="said">Salvo.</span></div>

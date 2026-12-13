@@ -94,7 +94,7 @@ test.describe('diagnóstico do aparelho', () => {
       await expect(copied).toBeVisible()
       const text = await page.evaluate(() => navigator.clipboard.readText())
       const lines = text.split('\n')
-      expect(lines[0]).toBe('study-dom: diagnóstico do aparelho')
+      expect(lines[0]).toBe('Iztu: diagnóstico do aparelho')
       expect(lines[1]).toMatch(/^versão: \d+\.\d+\.\d+/)
       expect(lines).toHaveLength(14)
       expect(lines).toContainEqual(expect.stringMatching(/^opfs: ok \d+ ms; /))

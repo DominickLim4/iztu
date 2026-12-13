@@ -36,7 +36,7 @@ export function diagnosticsReport({
 }): string {
   const byId = new Map(results.map((result) => [result.id, result]))
   return [
-    'study-dom: diagnóstico do aparelho',
+    'Iztu: diagnóstico do aparelho',
     `versão: ${version}`,
     `data: ${measuredAt.toISOString()}`,
     ...DIAGNOSTIC_IDS.map((id) => line(id, byId.get(id))),

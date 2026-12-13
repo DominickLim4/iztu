@@ -28,7 +28,7 @@ import { updateRoadmap } from './roadmap-update'
 import { createRoadmap, getRoadmap, listRoadmaps } from './roadmaps'
 import { withVault, type OpenedVault, type VaultSource } from './vault'
 
-// The study-dom MCP server: thirteen tools over the vault the app uses, as a second writer that
+// The Iztu MCP server: thirteen tools over the vault the app uses, as a second writer that
 // reads, creates, and edits what it knows (courses, lessons, roadmaps) only over the version the
 // model read, keeping the previous version in the vault's trash (see second-writer.ts and
 // revision.ts). Each call finds and opens the vault anew, so a folder
@@ -36,10 +36,10 @@ import { withVault, type OpenedVault, type VaultSource } from './vault'
 // conversation never race each other. Descriptions are written for the model that calls them;
 // what the tools answer is short Portuguese text the model can relay to the person.
 
-export const SERVER_NAME = 'study-dom'
+export const SERVER_NAME = 'iztu'
 
 const INSTRUCTIONS = [
-  'study-dom is a personal study app whose data is a folder of Markdown files (the vault).',
+  'Iztu is a personal study app whose data is a folder of Markdown files (the vault).',
   'This server reads the vault, creates roadmaps and courses the app shows at once, and edits existing roadmaps, courses and lessons.',
   'Before creating or editing anything, call format_guide once and follow it; call vault_overview to see the categories in use.',
   'To edit, first read the thing (get_course, get_course with a lesson, get_roadmap) and pass the revision it gives: an edit made from an older read is refused, nothing is overwritten unseen, and the previous version goes to the vault trash, where the person can restore it in the app.',
@@ -82,10 +82,10 @@ function failure(error: unknown): CallToolResult {
   return { content: [{ type: 'text', text: describeFailure(error) }], isError: true }
 }
 
-export function createStudyDomServer(source: VaultSource, options: ServerOptions): McpServer {
+export function createIztuServer(source: VaultSource, options: ServerOptions): McpServer {
   const now = options.now ?? (() => new Date())
   const server = new McpServer(
-    { name: SERVER_NAME, title: 'study-dom', version: options.version },
+    { name: SERVER_NAME, title: 'Iztu', version: options.version },
     { instructions: INSTRUCTIONS, capabilities: { tools: {} } },
   )
 
@@ -105,7 +105,7 @@ export function createStudyDomServer(source: VaultSource, options: ServerOptions
     {
       title: 'Visão geral do cofre',
       description:
-        'Counts what the study-dom vault holds (notes, courses with their lessons and pending lessons, roadmaps, problems) and lists the course and roadmap categories in use. Call it first to learn the vault and to reuse existing category names.',
+        'Counts what the Iztu vault holds (notes, courses with their lessons and pending lessons, roadmaps, problems) and lists the course and roadmap categories in use. Call it first to learn the vault and to reuse existing category names.',
       inputSchema: overviewInput,
       annotations: READ,
     },

@@ -240,5 +240,5 @@ export async function replaceVault(
 
 export function exportFileName(now: Date): string {
   const pad = (value: number) => String(value).padStart(2, '0')
-  return `study-dom-export-${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.zip`
+  return `iztu-export-${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.zip`
 }

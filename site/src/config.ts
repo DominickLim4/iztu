@@ -5,21 +5,21 @@
 /** The origin the site is published at (canonical URLs, sitemap, sharing cards). */
 export const SITE_ORIGIN = 'https://dominicklim4.github.io'
 
-/** The base path, always with both slashes: '/study-dom/' in production (astro.config.mjs). */
+/** The base path, always with both slashes: '/iztu/' in production (astro.config.mjs). */
 export const BASE = import.meta.env.BASE_URL.endsWith('/')
   ? import.meta.env.BASE_URL
   : `${import.meta.env.BASE_URL}/`
 
 /**
- * Where "Abrir o Iztu" goes. Production: the app at /study-dom/app/. For a preview, set PUBLIC_APP_URL.
+ * Where "Abrir o Iztu" goes. Production: the app at /iztu/app/. For a preview, set PUBLIC_APP_URL.
  */
-export const APP_URL: string = import.meta.env.PUBLIC_APP_URL || '/study-dom/app/'
+export const APP_URL: string = import.meta.env.PUBLIC_APP_URL || '/iztu/app/'
 
 /** The desktop installers: the latest release on GitHub, files under "Assets". */
-export const RELEASES_URL = 'https://github.com/DominickLim4/study-dom/releases/latest'
+export const RELEASES_URL = 'https://github.com/DominickLim4/iztu/releases/latest'
 
 /** The public repository (code readable, all rights reserved; not open source). */
-export const REPO_URL = 'https://github.com/DominickLim4/study-dom'
+export const REPO_URL = 'https://github.com/DominickLim4/iztu'
 
 /**
  * Whether the Mac installer (study-dom_<versão>_universal.dmg) is in the latest release. It is from
@@ -29,7 +29,7 @@ export const REPO_URL = 'https://github.com/DominickLim4/study-dom'
  */
 export const MACOS_AVAILABLE = true
 
-/** A path inside the site, with the base in front: href('precos/') -> '/study-dom/precos/'. */
+/** A path inside the site, with the base in front: href('precos/') -> '/iztu/precos/'. */
 export function href(path = ''): string {
   const clean = path.replace(/^\/+/, '')
   return `${BASE}${clean}`

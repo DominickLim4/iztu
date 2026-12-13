@@ -1,8 +1,10 @@
-# study-dom
+# Iztu
 
 Plataforma pessoal de estudos de tecnologia: notas, prática de problemas de algoritmos com execução de código, diagramas, tarefas, revisão espaçada e foco, num único aplicativo.
 
-**Estado: em construção.** Versão web em https://dominicklim4.github.io/study-dom/app/ (o endereço https://dominicklim4.github.io/study-dom/ mostra o site do projeto; quem usava o app nele é levado ao endereço novo com os mesmos dados).
+**Estado: em construção.** Versão web em https://dominicklim4.github.io/iztu/app/ (o endereço https://dominicklim4.github.io/iztu/ mostra o site do projeto).
+
+O app se chamava study-dom. O endereço antigo, https://dominicklim4.github.io/study-dom/app/, deixou de ser publicado: abra o endereço novo no mesmo navegador e os seus dados estão lá. O app instalado pelo endereço antigo não recebe mais versões novas; instale de novo pelo endereço novo.
 
 ## O que já funciona
 
@@ -23,7 +25,7 @@ Plataforma pessoal de estudos de tecnologia: notas, prática de problemas de alg
 
 ## App para computador
 
-O mesmo app, feito a partir do mesmo código da versão web, com os arquivos numa pasta comum do computador. Os instaladores ficam na [versão mais recente](https://github.com/DominickLim4/study-dom/releases/latest), em "Assets".
+O mesmo app, feito a partir do mesmo código da versão web, com os arquivos numa pasta comum do computador. Os instaladores ficam na [versão mais recente](https://github.com/DominickLim4/iztu/releases/latest), em "Assets". Por enquanto os arquivos de instalação e o app instalado ainda se chamam study-dom.
 
 ### Instalar no Windows
 
@@ -48,7 +50,7 @@ No Mac, o Spotify toca dentro do app; os links do YouTube abrem no navegador, po
 
 ## Usar com o Claude
 
-Um servidor MCP local deixa o Claude (o app de desktop ou o Claude Code) montar e editar roadmaps e cursos direto no seu cofre: "usando o study-dom, monte um roadmap destes tópicos: …", "reescreva a aula 3 com mais exemplos", "junte os módulos 2 e 3". O que ele cria ou muda aparece no app em seguida.
+Um servidor MCP local deixa o Claude (o app de desktop ou o Claude Code) montar e editar roadmaps e cursos direto no seu cofre: "usando o Iztu, monte um roadmap destes tópicos: …", "reescreva a aula 3 com mais exemplos", "junte os módulos 2 e 3". O que ele cria ou muda aparece no app em seguida.
 
 - Ele cria roadmaps, cursos e aulas, e edita os que já existem: o texto de uma aula, os dados e o sumário de um curso (renomear, reordenar, tirar aulas), os blocos de um roadmap. Título repetido na criação vira "Nome 2".
 - Antes de editar, ele lê o que vai mudar; se você mexeu no app depois disso, a edição é recusada e nada muda. A versão anterior de cada arquivo editado vai para a Lixeira do cofre (Notas › Lixeira), de onde "Restaurar" a traz de volta ao lado da atual; aula tirada de um curso também vai para a Lixeira, como no app.
@@ -69,9 +71,9 @@ Descubra o caminho completo do Node (`which node` no Mac, `where node` no Window
 ```json
 {
   "mcpServers": {
-    "study-dom": {
+    "iztu": {
       "command": "/caminho/completo/do/node",
-      "args": ["/caminho/completo/do/study-dom/dist-mcp/study-dom-mcp.js"]
+      "args": ["/caminho/completo/do/iztu/dist-mcp/study-dom-mcp.js"]
     }
   }
 }
@@ -80,7 +82,7 @@ Descubra o caminho completo do Node (`which node` no Mac, `where node` no Window
 No Windows os caminhos levam barras duplas (`"C:\\Program Files\\nodejs\\node.exe"`). Feche o Claude por completo e abra de novo. No **Claude Code**:
 
 ```
-claude mcp add --scope user --transport stdio study-dom -- /caminho/completo/do/node /caminho/completo/do/study-dom/dist-mcp/study-dom-mcp.js
+claude mcp add --scope user --transport stdio iztu -- /caminho/completo/do/node /caminho/completo/do/iztu/dist-mcp/study-dom-mcp.js
 ```
 
 Depois de atualizar o repositório, rode `npm run build:mcp` de novo.

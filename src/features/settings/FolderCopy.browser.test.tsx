@@ -28,7 +28,7 @@ afterEach(() => {
 const today = new Date(2026, 11, 6, 9, 30)
 /** What the names of the open vault's copies say of it: the end of its id, in lower case. */
 let vaultTag = ''
-const todayCopy = () => `study-dom-${vaultTag}-2026-12-06.zip`
+const todayCopy = () => `iztu-${vaultTag}-2026-12-06.zip`
 
 /** The screen opens on an app that may have done things before (`before`), never checked since. */
 async function mount(
@@ -106,8 +106,8 @@ describe('Cópia automática in Configurações › Dados', () => {
       .toMatchTextContent(
         new RegExp(
           [
-            `Cada cópia é um arquivo como study-dom-${vaultTag}-\\d{4}-\\d{2}-\\d{2}\\.zip`,
-            '; o código depois de study-dom é deste cofre\\. ',
+            `Cada cópia é um arquivo como iztu-${vaultTag}-\\d{4}-\\d{2}-\\d{2}\\.zip`,
+            '; o código depois de iztu é deste cofre\\. ',
             'Ficam as 10 cópias mais recentes dele; nada mais na pasta é apagado\\.',
           ].join(''),
           'u',

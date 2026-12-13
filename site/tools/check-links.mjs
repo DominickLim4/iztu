@@ -11,9 +11,9 @@ import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const dist = resolve(fileURLToPath(new URL('../dist', import.meta.url)))
-const raw = process.env.SITE_BASE || '/study-dom/'
+const raw = process.env.SITE_BASE || '/iztu/'
 const base = `/${raw.replace(/^\/+|\/+$/g, '')}/`.replace('//', '/')
-const appUrl = process.env.PUBLIC_APP_URL || '/study-dom/app/'
+const appUrl = process.env.PUBLIC_APP_URL || '/iztu/app/'
 
 const html = []
 ;(function walk(dir) {

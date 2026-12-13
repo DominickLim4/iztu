@@ -7,7 +7,7 @@ import { MUSIC_ENABLED_KEY } from './switch'
 // What the player makes before the app's first render: the login return it takes out of the
 // address, the switch it reads with the preferences, and what its provider is handed.
 
-const APP = 'https://example.test/study-dom/app/'
+const APP = 'https://example.test/iztu/app/'
 const STATE = 'S'.repeat(43)
 
 // The accounts are made for the page they run in (their return address is the app's own).

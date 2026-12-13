@@ -6,11 +6,11 @@ import { formatBytes } from './format'
 const importLimits = `${new Intl.NumberFormat('pt-BR').format(ARCHIVE_LIMITS.maxFiles)} arquivos ou ${formatBytes(ARCHIVE_LIMITS.maxTotalBytes)} descompactados`
 
 const archiveProblems: Record<ArchiveProblem, string> = {
-  'not-a-zip': 'Este arquivo não é uma cópia de segurança do study-dom.',
+  'not-a-zip': 'Este arquivo não é uma cópia de segurança do Iztu.',
   'no-vault':
-    'Este arquivo não é uma cópia de segurança do study-dom, ou está danificado (falta o .studydom/vault.json).',
+    'Este arquivo não é uma cópia de segurança do Iztu, ou está danificado (falta o .studydom/vault.json).',
   'newer-schema':
-    'Esta cópia foi feita por uma versão mais nova do study-dom. Recarregue a página para receber a versão mais recente e tente de novo.',
+    'Esta cópia foi feita por uma versão mais nova do Iztu. Recarregue a página para receber a versão mais recente e tente de novo.',
   'unsafe-path': 'Esta cópia tem nomes de arquivo inseguros ou inválidos e foi recusada.',
   'too-large': `Esta cópia passa do limite que o app consegue restaurar (${importLimits}).`,
 }
@@ -241,7 +241,7 @@ export const settingsStrings = {
     exportText:
       'Um arquivo com tudo o que você guardou aqui. Guarde-o fora do navegador para não perder nada.',
     exportTextFolder:
-      'Um arquivo com tudo o que está na pasta, para guardar em outro lugar ou abrir no study-dom do navegador.',
+      'Um arquivo com tudo o que está na pasta, para guardar em outro lugar ou abrir no Iztu do navegador.',
     exportAction: 'Fazer cópia de segurança',
     more: 'Mais opções de cópia de segurança',
     lastExport: 'Última cópia',

@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { serveStdio } from '@modelcontextprotocol/server/stdio'
 import { USAGE, nodeVaultSource, parseArguments } from './cli'
-import { createStudyDomServer } from './server'
+import { createIztuServer } from './server'
 
 // The server's entry point (built by `npm run build:mcp` into one file). Standard output carries
 // the protocol only: anything for a person goes to standard error.
@@ -27,7 +27,7 @@ switch (command.kind) {
       home: homedir(),
       readFile: (path) => readFile(path, 'utf8'),
     })
-    serveStdio(() => createStudyDomServer(source, { version: __APP_VERSION__ }), {
+    serveStdio(() => createIztuServer(source, { version: __APP_VERSION__ }), {
       onerror: (error) => process.stderr.write(`study-dom-mcp: ${error.message}\n`),
     })
     break

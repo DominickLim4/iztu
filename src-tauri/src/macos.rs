@@ -40,29 +40,29 @@ pub fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         MenuItem::with_id(app, id, text, true, shortcut)
     };
     let about = AboutMetadata {
-        name: Some("study-dom".into()),
+        name: Some("Iztu".into()),
         version: Some(app.package_info().version.to_string()),
         copyright: Some("Todos os direitos reservados.".into()),
         ..AboutMetadata::default()
     };
     let app_menu = Submenu::with_items(
         app,
-        "study-dom",
+        "Iztu",
         true,
         &[
-            &PredefinedMenuItem::about(app, Some("Sobre o study-dom"), Some(about))?,
+            &PredefinedMenuItem::about(app, Some("Sobre o Iztu"), Some(about))?,
             &item("check-update", "Procurar Atualização…", None)?,
             &PredefinedMenuItem::separator(app)?,
             &item("settings", "Configurações…", Some("CmdOrCtrl+,"))?,
             &PredefinedMenuItem::separator(app)?,
             &PredefinedMenuItem::services(app, Some("Serviços"))?,
             &PredefinedMenuItem::separator(app)?,
-            &PredefinedMenuItem::hide(app, Some("Ocultar study-dom"))?,
+            &PredefinedMenuItem::hide(app, Some("Ocultar Iztu"))?,
             &PredefinedMenuItem::hide_others(app, Some("Ocultar Outros"))?,
             &PredefinedMenuItem::show_all(app, Some("Mostrar Tudo"))?,
             &PredefinedMenuItem::separator(app)?,
             // The system's own quit: it asks the app (applicationShouldTerminate) as a shutdown does.
-            &PredefinedMenuItem::quit(app, Some("Encerrar study-dom"))?,
+            &PredefinedMenuItem::quit(app, Some("Encerrar Iztu"))?,
         ],
     )?;
     let file = Submenu::with_items(

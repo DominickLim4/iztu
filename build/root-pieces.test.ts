@@ -387,7 +387,7 @@ describe('the retiring worker', () => {
       cacheNames: [
         'study-dom-app-0123456789abcdef',
         'study-dom-app-fedcba9876543210',
-        'study-dom-app:/study-dom/app/:0123456789abcdef',
+        `study-dom-app:${APP_BASE}:0123456789abcdef`,
         'study-dom-index',
         'someone-else',
         'study-dom-app-nothex',

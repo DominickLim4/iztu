@@ -61,6 +61,7 @@ test.describe('cópia automática numa pasta', () => {
     const vaultId = (JSON.parse(record.slice(record.indexOf(' ') + 1)) as { vaultId: string })
       .vaultId
     const tag = vaultId.slice(-8).toLowerCase()
+    // This vault's copies from before the app was called Iztu: still its own, kept or removed in turn.
     const mine = (day: number) => `study-dom-${tag}-2026-01-${String(day).padStart(2, '0')}.zip`
     // Another vault's copies (another computer sharing the folder), and copies named the old way.
     const strangers: Record<string, string> = {
@@ -104,7 +105,7 @@ test.describe('cópia automática numa pasta', () => {
     const today = await page.evaluate((vault) => {
       const now = new Date()
       const pad = (value: number) => String(value).padStart(2, '0')
-      return `study-dom-${vault}-${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.zip`
+      return `iztu-${vault}-${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.zip`
     }, tag)
     await expect(row.getByRole('status')).toHaveText(`Cópia salva na pasta ${FOLDER}: ${today}.`)
     await expect(row).toContainText(`Pasta${FOLDER}`)
@@ -115,9 +116,14 @@ test.describe('cópia automática numa pasta', () => {
 
     const listing = await folderListing(page)
     const copies = Object.keys(listing)
-      .filter((name) => name.startsWith(`study-dom-${tag}-`) && name.endsWith('.zip'))
+      .filter(
+        (name) =>
+          (name.startsWith(`study-dom-${tag}-`) || name.startsWith(`iztu-${tag}-`)) &&
+          name.endsWith('.zip'),
+      )
       .sort()
-    expect(copies).toEqual([...Array.from({ length: 9 }, (_, i) => mine(i + 4)), today])
+    // The new copy is iztu-…, which sorts before this vault's nine kept study-dom-… copies.
+    expect(copies).toEqual([today, ...Array.from({ length: 9 }, (_, i) => mine(i + 4))])
     // The copy is the export: a zip that holds the vault's own record.
     expect(listing[today]?.startsWith('PK\u0003\u0004')).toBe(true)
     expect(listing[today]).toContain('.studydom/vault.json')

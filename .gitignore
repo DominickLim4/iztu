@@ -20,6 +20,7 @@ vaults/
 _studydom/
 *.vault.zip
 study-dom-export*.zip
+iztu-export*.zip
 
 # Segredos e configuração local
 .env

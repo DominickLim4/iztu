@@ -392,7 +392,7 @@ export const strings = {
       'Uma pasta vazia começa do zero. A pasta onde seus estudos já estão abre do jeito que está.',
     importTitle: 'Trazer do navegador',
     importText:
-      'Tem uma cópia de segurança feita no study-dom do navegador? Restaure-a numa pasta vazia.',
+      'Tem uma cópia de segurança feita no Iztu do navegador? Restaure-a numa pasta vazia.',
     caution:
       'O app nunca apaga uma pasta. Se você mover ou renomear a pasta, ele pergunta onde ela está da próxima vez que abrir.',
   },
@@ -406,33 +406,33 @@ export const strings = {
     exportAsIsFailed: 'Não foi possível baixar uma cópia dos seus arquivos.',
     whatToDo: 'O que fazer',
     unavailable: {
-      title: 'Este navegador não está dando armazenamento ao study-dom',
+      title: 'Este navegador não está dando armazenamento ao Iztu',
       body: 'Seus dados ficam guardados dentro do próprio navegador, e esse espaço não está disponível nesta janela. Isso acontece em janelas privadas do Safari e quando o navegador bloqueia dados de sites.',
       steps: [
-        'Abra o study-dom numa janela normal, fora do modo privado.',
+        'Abra o Iztu numa janela normal, fora do modo privado.',
         'Se já está numa janela normal, confira se o navegador permite que este site guarde dados.',
       ],
     },
     pointer: {
       title: 'Não foi possível encontrar seus dados',
-      body: 'O registro de onde seus dados estão neste navegador está ilegível, ou aponta para uma pasta que não existe mais. O study-dom não apagou nem alterou nada.',
+      body: 'O registro de onde seus dados estão neste navegador está ilegível, ou aponta para uma pasta que não existe mais. O Iztu não apagou nem alterou nada.',
       steps: [
-        'Recarregue a página. Se o problema continuar, esta versão do study-dom ainda não sabe recuperar seus dados sozinha.',
+        'Recarregue a página. Se o problema continuar, esta versão do Iztu ainda não sabe recuperar seus dados sozinha.',
         'Não limpe os dados do site para tentar resolver: isso apaga tudo de vez.',
       ],
     },
     corrupt: {
       title: 'Um arquivo de controle dos seus dados está danificado',
-      body: 'O arquivo .studydom/vault.json não pôde ser lido. Para não piorar nada, o study-dom não gravou coisa alguma.',
+      body: 'O arquivo .studydom/vault.json não pôde ser lido. Para não piorar nada, o Iztu não gravou coisa alguma.',
       steps: [
         'Baixe uma cópia como está para guardar os seus arquivos antes de qualquer outra coisa.',
         'Se você tem uma cópia de segurança anterior, restaure-a para substituir o que está aqui.',
       ],
     },
     newerSchema: {
-      title: 'Seus dados são de uma versão mais nova do study-dom',
+      title: 'Seus dados são de uma versão mais nova do Iztu',
       body: (found: number, known: number) =>
-        `Seus dados usam o formato ${String(found)}, e esta versão do app só conhece até o ${String(known)}. Para não estragar nada, o study-dom não gravou coisa alguma.`,
+        `Seus dados usam o formato ${String(found)}, e esta versão do app só conhece até o ${String(known)}. Para não estragar nada, o Iztu não gravou coisa alguma.`,
       steps: [
         'Recarregue a página para receber a versão mais recente do app.',
         'Se ainda assim aparecer esta tela, baixe uma cópia como está e guarde-a.',

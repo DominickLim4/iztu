@@ -9,7 +9,7 @@ import appConfig from '../../vite.config.ts'
 // requests the worker answers, cache names and which caches it deletes, the tabs' channel and the
 // update protocol), and legacy/ holds them byte for byte from the tag v0.26.0. The rest of the app
 // is today's: the move changes nothing of the vault, so a vault it writes is what v0.26.0 wrote.
-// Built with --outDir; served at the site's root folder (/study-dom/).
+// Built with --outDir; served at the site's root folder (PAGES_BASE, build/pages.ts).
 
 const legacy = (path: string) => fileURLToPath(new URL(`./legacy/${path}`, import.meta.url))
 

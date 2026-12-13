@@ -23,7 +23,7 @@ const SECRETS = [ACCESS, ACCESS_2, ACCESS_3, REFRESH, REFRESH_2, CODE, YT_TOKEN]
 
 const SPOTIFY_ID = '0123456789abcdef0123456789abcdef'
 const GOOGLE_ID = '123456789012-abcdefghijklmnopqrstuvwxyz012345.apps.googleusercontent.com'
-const REDIRECT = 'https://example.test/study-dom/'
+const REDIRECT = 'https://example.test/iztu/'
 const T0 = 1_800_000_000_000
 const ME = 'https://api.spotify.com/v1/me/playlists?limit=50&offset=0'
 const YT = 'https://www.googleapis.com/youtube/v3/playlists?part=snippet&mine=true'

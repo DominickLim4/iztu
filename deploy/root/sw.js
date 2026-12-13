@@ -7,7 +7,7 @@
 // 1. takes over at once and unregisters the old registration: from then on the root address is
 //    the site's, answered by the network;
 // 2. deletes the old worker's caches, and only those (the app's worker in app/ names its caches
-//    after its folder, `study-dom-app:/study-dom/app/:<build>`, and keeps them);
+//    after its folder, `study-dom-app:<folder>:<build>` (src/service-worker/caches.ts), and keeps them);
 // 3. carries the app's pages of the old version still open (the app at the root address, maybe
 //    served from those caches a moment ago) to the app at app/, at the same route: first every one
 //    of them saves its edits (the old version's own "prepare" step of its update), and only when

@@ -15,7 +15,7 @@ export async function openNodeFolderVault(path: string): Promise<FolderVaultFS> 
     root = await realpath(path)
   } catch {
     throw new VaultLocationError(
-      `A pasta do cofre não foi encontrada (${path}). Se ela fica no Google Drive, confira se o Drive está aberto; senão, escolha a pasta de novo no app study-dom.`,
+      `A pasta do cofre não foi encontrada (${path}). Se ela fica no Google Drive, confira se o Drive está aberto; senão, escolha a pasta de novo no app Iztu.`,
     )
   }
   if (!(await stat(root)).isDirectory()) {

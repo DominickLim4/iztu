@@ -32,7 +32,7 @@ describe('diagnosticsReport', () => {
       },
     ]
     expect(diagnosticsReport({ version: '0.29.1', measuredAt, results }).split('\n')).toEqual([
-      'study-dom: diagnóstico do aparelho',
+      'Iztu: diagnóstico do aparelho',
       'versão: 0.29.1',
       'data: 2026-12-12T14:03:22.500Z',
       'env: ok 1 ms; userAgent="Mozilla/5.0 (Linux; Android 14)"; dpr=2.625; standalone=false; brands=null',

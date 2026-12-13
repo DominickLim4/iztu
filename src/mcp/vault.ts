@@ -43,12 +43,12 @@ async function open(source: VaultSource): Promise<{ vault: OpenedVault; close: (
     case 'empty':
       folder.close()
       throw new ToolStateError(
-        `A pasta "${folder.name}" não é um cofre do study-dom (não tem .studydom/vault.json). Confira no app qual pasta é o cofre, ou o caminho informado ao servidor.`,
+        `A pasta "${folder.name}" não é um cofre do Iztu (não tem .studydom/vault.json). Confira no app qual pasta é o cofre, ou o caminho informado ao servidor.`,
       )
     case 'newer-schema':
       folder.close()
       throw new ToolStateError(
-        `O cofre "${folder.name}" é de uma versão mais nova do app (esquema ${String(result.found)}; este servidor conhece até ${String(SCHEMA_VERSION)}). Atualize o study-dom e gere o servidor de novo (npm run build:mcp). Nada foi lido nem gravado.`,
+        `O cofre "${folder.name}" é de uma versão mais nova do app (esquema ${String(result.found)}; este servidor conhece até ${String(SCHEMA_VERSION)}). Atualize o Iztu e gere o servidor de novo (npm run build:mcp). Nada foi lido nem gravado.`,
       )
     case 'corrupt':
       folder.close()

@@ -20,5 +20,5 @@ export class ToolStateError extends Error {
 export function describeFailure(error: unknown): string {
   if (error instanceof ToolInputError || error instanceof ToolStateError) return error.message
   const detail = error instanceof Error ? error.message : String(error)
-  return `Erro inesperado no servidor study-dom (${detail.slice(0, 300)}). Confira no app o que já foi criado antes de tentar de novo; se repetir, avise a pessoa.`
+  return `Erro inesperado no servidor Iztu (${detail.slice(0, 300)}). Confira no app o que já foi criado antes de tentar de novo; se repetir, avise a pessoa.`
 }

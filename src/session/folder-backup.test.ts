@@ -48,7 +48,7 @@ async function setup(options: { folders?: MemoryBackupFolders | null } = {}) {
   const tag = vaultIdOf(tab.session).slice(-8).toLowerCase()
   /** The name of this vault's copy of a day (of November 2026 by default). */
   const copyName = (day: number, month = 11, year = 2026) =>
-    `study-dom-${tag}-${String(year)}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}.zip`
+    `iztu-${tag}-${String(year)}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}.zip`
   return { platform, folders, folder, copyName, ...tab }
 }
 
@@ -159,7 +159,7 @@ describe('the copy', () => {
       'notas.txt': 'minhas notas',
       'study-dom-export-2026-01-01.zip': 'uma exportação',
       [`${copyName(1, 1)}.tmp`]: 'outro programa',
-      [copyName(1, 1).replace('study-dom', 'Study-Dom')]: 'maiúsculas',
+      [copyName(1, 1).replace('iztu', 'Iztu')]: 'maiúsculas',
       [copyName(30, 2)]: 'data que não existe',
       [copyName(1, 1, 2025)]: 'dir',
       // A copy named before names said whose it was, and another vault's: never touched.

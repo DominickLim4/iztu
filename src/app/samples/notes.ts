@@ -40,7 +40,7 @@ const NOTES: SampleNote[] = [
     created: 200,
     body: () => `# Comece aqui
 
-Este vault tem **conteúdo de exemplo** para experimentar cada parte do study-dom. Nada aqui é seu: pode editar, mover ou apagar à vontade.
+Este vault tem **conteúdo de exemplo** para experimentar cada parte do Iztu. Nada aqui é seu: pode editar, mover ou apagar à vontade.
 
 - Notas em pastas, ligadas umas às outras: comece por [[Complexidade de algoritmos]] ou [[Variáveis e tipos]].
 - Desenhos dentro das notas: [[Grafos]] e [[Comandos do dia a dia]].

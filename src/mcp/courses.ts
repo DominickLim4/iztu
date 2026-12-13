@@ -142,7 +142,7 @@ export async function createCourse(
   if (pending.length > 0) {
     lines.push(`Pendentes (escreva com write_lesson): ${pending.join(', ')}.`)
   }
-  lines.push('Ele aparece em Cursos no app study-dom, marcado como conteúdo gerado.')
+  lines.push('Ele aparece em Cursos no app Iztu, marcado como conteúdo gerado.')
   return { text: lines.join('\n'), path: dir }
 }
 

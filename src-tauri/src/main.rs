@@ -173,7 +173,7 @@ fn main() {
             // the app's access to the vault folder.
             let window =
                 WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-                    .title("study-dom")
+                    .title("Iztu")
                     .inner_size(1280.0, 820.0)
                     .min_inner_size(900.0, 600.0)
                     // The page's own drag and drop (the file tree, images dropped into a note): with
@@ -219,7 +219,7 @@ fn main() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running study-dom");
+        .expect("error while running Iztu");
 }
 
 #[cfg(test)]

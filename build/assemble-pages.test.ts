@@ -9,6 +9,7 @@ import {
   legacyManifest,
   retiringWorker,
 } from './assemble-pages.ts'
+import { APP_BASE, PAGES_BASE } from './pages.ts'
 
 let work = ''
 
@@ -19,7 +20,7 @@ function write(path: string, text: string): void {
 
 const APP_MANIFEST = JSON.stringify({
   id: './',
-  name: 'study-dom',
+  name: 'Iztu',
   start_url: './',
   scope: './',
   display: 'standalone',
@@ -67,9 +68,9 @@ describe('assembling the published folder', () => {
     expect(readFileSync(join(out, 'sw.js'), 'utf8')).toBe(retiringWorker())
     expect(JSON.parse(readFileSync(join(out, 'manifest.webmanifest'), 'utf8'))).toMatchObject({
       id: './',
-      start_url: '/study-dom/app/',
-      scope: '/study-dom/app/',
-      icons: [{ src: '/study-dom/app/icons/icon-192.png' }],
+      start_url: APP_BASE,
+      scope: APP_BASE,
+      icons: [{ src: `${APP_BASE}icons/icon-192.png` }],
     })
     // The script goes into the site's root pages only, right after the charset declaration.
     const index = readFileSync(join(out, 'index.html'), 'utf8')
@@ -163,11 +164,11 @@ describe("the app's manifest at its old address", () => {
     const moved = JSON.parse(legacyManifest(APP_MANIFEST)) as Record<string, unknown>
     expect(moved).toEqual({
       id: './',
-      name: 'study-dom',
-      start_url: '/study-dom/app/',
-      scope: '/study-dom/app/',
+      name: 'Iztu',
+      start_url: APP_BASE,
+      scope: APP_BASE,
       display: 'standalone',
-      icons: [{ src: '/study-dom/app/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+      icons: [{ src: `${APP_BASE}icons/icon-192.png`, sizes: '192x192', type: 'image/png' }],
     })
   })
 
@@ -180,9 +181,9 @@ describe("the app's manifest at its old address", () => {
       const start = new URL(manifest.start_url, manifestUrl)
       return new URL(manifest.id, start.origin).href
     }
-    const appManifest = idOf(`${origin}/study-dom/app/manifest.webmanifest`, APP_MANIFEST)
-    expect(idOf(`${origin}/study-dom/manifest.webmanifest`, APP_MANIFEST)).toBe(appManifest)
-    expect(idOf(`${origin}/study-dom/manifest.webmanifest`, legacyManifest(APP_MANIFEST))).toBe(
+    const appManifest = idOf(`${origin}${APP_BASE}manifest.webmanifest`, APP_MANIFEST)
+    expect(idOf(`${origin}${PAGES_BASE}manifest.webmanifest`, APP_MANIFEST)).toBe(appManifest)
+    expect(idOf(`${origin}${PAGES_BASE}manifest.webmanifest`, legacyManifest(APP_MANIFEST))).toBe(
       appManifest,
     )
   })

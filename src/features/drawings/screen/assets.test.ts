@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ownFontSources } from './assets'
 
-const OWN = 'http://localhost:4173/study-dom/app/excalidraw/fonts/Virgil/Virgil-Regular.woff2'
+const OWN = 'http://localhost:4173/iztu/app/excalidraw/fonts/Virgil/Virgil-Regular.woff2'
 const CDN =
   'https://esm.sh/@excalidraw/excalidraw@0.18.1/dist/prod/fonts/Virgil/Virgil-Regular.woff2'
 

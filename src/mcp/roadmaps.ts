@@ -196,7 +196,7 @@ export async function createRoadmap(
   if (created.path !== `${TRACKS_DIR}/${plan.name.stem}${plan.name.ext}`) {
     lines.push('Já havia um arquivo com esse nome; este foi salvo com o próximo número livre.')
   }
-  lines.push('Ele aparece em Roadmaps no app study-dom (o app aberto vê o arquivo novo sozinho).')
+  lines.push('Ele aparece em Roadmaps no app Iztu (o app aberto vê o arquivo novo sozinho).')
   return { text: lines.join('\n'), path: created.path }
 }
 

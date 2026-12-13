@@ -31,7 +31,7 @@ describe('embedUrl', () => {
       'https://www.youtube-nocookie.com/embed?listType=playlist&list=PL6NdkXsPL07Il2hEQGcLI4dg_LTg7xA2L&enablejsapi=1&origin=https%3A%2F%2Fdominicklim4.github.io&playsinline=1',
     ],
   ])('%j', (source, url) => {
-    expect(embedUrl(source, `${APP}/study-dom/#/notas`)).toBe(url)
+    expect(embedUrl(source, `${APP}/iztu/#/notas`)).toBe(url)
   })
 
   it('always lands on the provider it names', () => {

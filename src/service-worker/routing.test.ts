@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pathInScope, routeRequest, type RequestFacts } from './routing'
 
-const SCOPE = 'https://user.github.io/study-dom/'
+const SCOPE = 'https://user.github.io/iztu/'
 const FILES = new Set([
   'index.html',
   'assets/index-AbC123.js',
@@ -75,9 +75,9 @@ describe('which requests the worker answers', () => {
 
   it('never answers for other origins, other folders of the site, or its own script', () => {
     const ignored = [
-      get('https://cdn.example.com/study-dom/assets/index-AbC123.js'),
+      get('https://cdn.example.com/iztu/assets/index-AbC123.js'),
       get('https://user.github.io/other-app/assets/index-AbC123.js'),
-      get('https://user.github.io/study-domX/assets/index-AbC123.js'),
+      get('https://user.github.io/iztuX/assets/index-AbC123.js'),
       get('https://user.github.io/blank', { mode: 'navigate' }),
       get(`${SCOPE}sw.js`),
       get('blob:https://user.github.io/1234'),

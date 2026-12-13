@@ -65,7 +65,7 @@ describe('the built server over stdio', () => {
 
     const { client, stderr } = await connect(vault)
     try {
-      expect(client.getServerVersion()?.name).toBe('study-dom')
+      expect(client.getServerVersion()?.name).toBe('iztu')
       expect((await client.listTools()).tools).toHaveLength(13)
 
       const roadmap = await client.callTool({

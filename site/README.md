@@ -6,7 +6,7 @@ Apresentação pública do Iztu em Astro. Inclui Início, Recursos, Preços, Bai
 
 ```sh
 npm ci                 # instala pelo lockfile
-npm run dev            # servidor de desenvolvimento (http://localhost:4321/study-dom/)
+npm run dev            # servidor de desenvolvimento (http://localhost:4321/iztu/)
 npm run build          # build estático em dist/
 npm run serve          # serve dist/ como o GitHub Pages (base, 404), porta 4321
 npm run check:pending  # lista as páginas de funcionalidade que ainda não estão prontas
@@ -37,8 +37,8 @@ navegador é baixado).
 
 | Variável | Padrão | Para quê |
 | --- | --- | --- |
-| `SITE_BASE` | `/study-dom/` | Caminho onde o site é publicado. `SITE_BASE=/` para servir na raiz. |
-| `PUBLIC_APP_URL` | `/study-dom/app/` | Para onde vai “Abrir o Iztu”. Só para pré-visualizar o site apontando para outro endereço do app. |
+| `SITE_BASE` | `/iztu/` | Caminho onde o site é publicado. `SITE_BASE=/` para servir na raiz. |
+| `PUBLIC_APP_URL` | `/iztu/app/` | Para onde vai “Abrir o Iztu”. Só para pré-visualizar o site apontando para outro endereço do app. |
 | `ALLOW_PENDING` | (vazio) | `1` deixa o build passar com páginas de funcionalidade pendentes, para pré-visualizar. Sem ela, o build de produção falha enquanto houver página pendente. |
 | `ALLOW_MISSING_SHOTS` | (vazio) | `1` troca uma captura que falta pelo ícone do app em vez de falhar o build. Só para pré-visualizar. |
 
@@ -59,7 +59,7 @@ navegador é baixado).
 `npm ci && npm run build` gera `dist/`. O build falha se alguma página de
 funcionalidade ainda estiver pendente. Na publicação, `npm run assemble:pages` (na raiz do
 repositório, depois de `npm run build` lá) monta `pages-dist/`: este `dist/` na raiz
-(`/study-dom/`), o app em `app/` (`/study-dom/app/`) e, na raiz, as peças que levam ao app quem
+(`/iztu/`), o app em `app/` (`/iztu/app/`) e, na raiz, as peças que levam ao app quem
 usava o endereço antigo (um script no `<head>` de `index.html` e `404.html`, o `sw.js` que aposenta
 o worker antigo e o manifesto antigo). Não há service worker do site; o do app fica no app.
 

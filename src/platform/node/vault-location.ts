@@ -75,7 +75,7 @@ export function parsePointer(text: string): string | null {
 }
 
 const HOW_TO =
-  'Abra o app study-dom no computador e escolha a pasta do cofre, ou informe a pasta na configuração do servidor MCP com o argumento --vault <pasta> ou a variável STUDY_DOM_VAULT.'
+  'Abra o app Iztu no computador e escolha a pasta do cofre, ou informe a pasta na configuração do servidor MCP com o argumento --vault <pasta> ou a variável STUDY_DOM_VAULT.'
 
 function named(path: string, source: VaultLocation['source'], platform: NodeJS.Platform) {
   if (!pathsOf(platform).isAbsolute(path)) {

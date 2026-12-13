@@ -3,11 +3,11 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'astro/config'
 
 /**
- * Where the site is served. Production: https://dominicklim4.github.io/study-dom/ (the app moves to
- * /study-dom/app/). SITE_BASE previews the same build somewhere else, e.g. SITE_BASE=/ npm run build.
+ * Where the site is served. Production: https://dominicklim4.github.io/iztu/ (the app moves to
+ * /iztu/app/). SITE_BASE previews the same build somewhere else, e.g. SITE_BASE=/ npm run build.
  */
 function siteBase() {
-  const raw = process.env.SITE_BASE ?? '/study-dom/'
+  const raw = process.env.SITE_BASE ?? '/iztu/'
   const withLead = raw.startsWith('/') ? raw : `/${raw}`
   return withLead.endsWith('/') ? withLead : `${withLead}/`
 }

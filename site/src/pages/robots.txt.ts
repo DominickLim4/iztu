@@ -1,5 +1,5 @@
 /**
- * robots.txt. Note: GitHub Pages serves a project site under /study-dom/, and crawlers only read
+ * robots.txt. Note: GitHub Pages serves a project site under /iztu/, and crawlers only read
  * robots.txt at the origin's root, so this file is informative there; it becomes the real one if
  * the site is ever served from a root (SITE_BASE=/).
  */

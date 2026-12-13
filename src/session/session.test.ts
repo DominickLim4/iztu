@@ -417,9 +417,9 @@ describe('exporting', () => {
 
     const result = await session.exportArchive()
 
-    expect(result).toEqual({ ok: true, fileName: 'study-dom-export-2026-12-01.zip', at: now })
+    expect(result).toEqual({ ok: true, fileName: 'iztu-export-2026-12-01.zip', at: now })
     expect(saved).toHaveLength(1)
-    expect(saved[0]?.fileName).toBe('study-dom-export-2026-12-01.zip')
+    expect(saved[0]?.fileName).toBe('iztu-export-2026-12-01.zip')
     expect(session.getSnapshot().lastExportAt).toEqual(now)
 
     const reopened = setup(platform).session

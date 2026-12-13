@@ -1,5 +1,5 @@
 /**
- * Serves dist/ under the base path the way GitHub Pages does: /study-dom/precos/ -> dist/precos/
+ * Serves dist/ under the base path the way GitHub Pages does: /iztu/precos/ -> dist/precos/
  * index.html, unknown paths -> dist/404.html with status 404. Used by the checks and the review;
  * also runnable on its own: node tools/serve.mjs [port]  (default 4321).
  */
@@ -9,7 +9,7 @@ import { extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(fileURLToPath(new URL('../dist', import.meta.url)))
-const raw = process.env.SITE_BASE || '/study-dom/'
+const raw = process.env.SITE_BASE || '/iztu/'
 export const base = `/${raw.replace(/^\/+|\/+$/g, '')}/`.replace('//', '/')
 
 const types = {

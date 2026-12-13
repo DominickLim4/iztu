@@ -14,12 +14,12 @@ import type { VaultSource } from './vault'
 // the person may pick another folder in the app meanwhile, or open the Drive only later.
 
 export const USAGE = [
-  'study-dom-mcp: servidor MCP do study-dom (stdio).',
+  'study-dom-mcp: servidor MCP do Iztu (stdio).',
   '',
   'Uso: node study-dom-mcp.js [--vault <pasta>]',
   '',
   'A pasta do cofre vem, nesta ordem: de --vault, da variável',
-  `${VAULT_ENV}, ou da pasta escolhida no app study-dom de desktop.`,
+  `${VAULT_ENV}, ou da pasta escolhida no app Iztu de desktop.`,
 ].join('\n')
 
 export type Command =
