@@ -3,8 +3,6 @@ import { VaultFsError } from '@/platform/types'
 import type {
   Backlink,
   CatalogEntry,
-  DeckDetail,
-  DeckLibrary,
   HistoryPage,
   ProfileSummary,
   IndexEvent,
@@ -180,16 +178,6 @@ class IndexClient implements VaultIndexHandle {
     return timeZone === undefined
       ? this.call('activity', now)
       : this.call('activity', now, timeZone)
-  }
-
-  decks(now: string, timeZone?: string): Promise<DeckLibrary> {
-    return timeZone === undefined ? this.call('decks', now) : this.call('decks', now, timeZone)
-  }
-
-  deck(dir: string, now: string, timeZone?: string): Promise<DeckDetail | null> {
-    return timeZone === undefined
-      ? this.call('deck', dir, now)
-      : this.call('deck', dir, now, timeZone)
   }
 
   profile(now: string, timeZone?: string): Promise<ProfileSummary> {

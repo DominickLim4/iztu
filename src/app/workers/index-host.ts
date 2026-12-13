@@ -28,8 +28,6 @@ const argsSchemas = {
   catalog: z.tuple([]),
   reviewQueue: z.tuple([z.iso.datetime(), z.string().min(1).max(100).optional()]),
   activity: z.tuple([z.iso.datetime(), z.string().min(1).max(100).optional()]),
-  decks: z.tuple([z.iso.datetime(), z.string().min(1).max(100).optional()]),
-  deck: z.tuple([path, z.iso.datetime(), z.string().min(1).max(100).optional()]),
   profile: z.tuple([z.iso.datetime(), z.string().min(1).max(100).optional()]),
   profileHistory: z.tuple([
     z.string().max(8192).nullable(),
@@ -90,14 +88,6 @@ function dispatch(index: VaultIndex, method: IndexMethod, args: unknown[]): Prom
     case 'activity': {
       const [now, timeZone] = argsSchemas.activity.parse(args)
       return timeZone === undefined ? index.activity(now) : index.activity(now, timeZone)
-    }
-    case 'decks': {
-      const [now, timeZone] = argsSchemas.decks.parse(args)
-      return timeZone === undefined ? index.decks(now) : index.decks(now, timeZone)
-    }
-    case 'deck': {
-      const [dir, now, timeZone] = argsSchemas.deck.parse(args)
-      return timeZone === undefined ? index.deck(dir, now) : index.deck(dir, now, timeZone)
     }
     case 'profile': {
       const [now, timeZone] = argsSchemas.profile.parse(args)

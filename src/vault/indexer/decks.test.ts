@@ -6,6 +6,7 @@ import { newReviewEvent, type ReviewRating } from '@/vault/log/events'
 import { appendEvent } from '@/vault/log/log'
 import { DECK_LIMITS } from '@/vault/deck-format'
 import { PNG, SAMPLE_DECKS, seedDeckSample } from '@/vault/testing/deck-sample'
+import { DECKS_LIBRARY, DECKS_PACK } from '@/vault/contrib/decks-queries'
 import { createIndex, whenIdle, type IndexOptions } from './core'
 import { createMemoryIndexCache } from './memory-cache'
 import type { DeckCategory, IndexCache, VaultIndexHandle } from './types'
@@ -53,14 +54,14 @@ function names(category: DeckCategory): unknown {
   }
 }
 
-describe('decks()', () => {
+describe('decks.library and decks.pack', () => {
   it('lists the packs under their categories with their counts', async () => {
     const fs = createMemoryVaultFS()
     await seedDeckSample(fs)
     await fs.write('flashcards/Vazia/.keep', '')
     await fs.write('notes/Solta.md', '```card\nid: c-nota\nfront: a\nback: b\n```\n')
     const index = await start(fs)
-    const library = await index.decks(NOW, ZONE)
+    const library = await index.contribution(DECKS_LIBRARY, NOW, ZONE)
     expect(library.today).toBe('2026-12-02')
     expect(library.decks.map((deck) => [deck.title, deck.categories, deck.cards])).toEqual([
       ['Verbos irregulares', ['Idiomas', 'Inglês'], 3],
@@ -138,14 +139,14 @@ describe('decks()', () => {
     await rate(fs, 'c-en-go', 4, Date.UTC(2026, 11, 1, 12))
     await rate(fs, 'c-en-see', 1, Date.UTC(2026, 11, 2, 11))
     const index = await start(fs)
-    const english = (await index.decks(NOW, ZONE)).decks.find(
+    const english = (await index.contribution(DECKS_LIBRARY, NOW, ZONE)).decks.find(
       (deck) => deck.dir === SAMPLE_DECKS.english,
     )
     expect(english).toMatchObject({ cards: 3, due: 1, fresh: 1, mastered: 1 })
     expect(english?.mastery).toBeCloseTo(1 / 3)
     expect(english?.lastStudiedAt).toBe('2026-12-02T11:00:00.000Z')
 
-    const detail = await index.deck(SAMPLE_DECKS.english, NOW, ZONE)
+    const detail = await index.contribution(DECKS_PACK, SAMPLE_DECKS.english, NOW, ZONE)
     const byId = new Map(detail?.cardList.map((card) => [card.id, card]))
     expect(byId.get('c-en-go')).toMatchObject({ due: false, mastered: true, lastRating: 4 })
     expect(byId.get('c-en-see')).toMatchObject({ due: true, mastered: false, lastRating: 1 })
@@ -180,7 +181,7 @@ describe('decks()', () => {
       new Uint8Array(DECK_LIMITS.maxMediaBytes + 1),
     )
     const index = await start(fs)
-    const deck = await index.deck('flashcards/Testes/Imagens', NOW, ZONE)
+    const deck = await index.contribution(DECKS_PACK, 'flashcards/Testes/Imagens', NOW, ZONE)
     expect(deck?.cover?.problem?.code).toBe('path')
     const problem = (id: string) => {
       const card = deck?.cardList.find((candidate) => candidate.id === id)
@@ -222,7 +223,7 @@ describe('decks()', () => {
       new Uint8Array(DECK_LIMITS.maxPackMediaBytes + 1),
     )
     const index = await start(fs)
-    const library = await index.decks(NOW, ZONE)
+    const library = await index.contribution(DECKS_LIBRARY, NOW, ZONE)
     const extra = library.decks.find((deck) => deck.title === 'Extra')
     expect(extra?.categories).toEqual(['Programação', 'Python', 'Flashcards de Python'])
     expect(extra?.issues).toContainEqual({
@@ -249,10 +250,46 @@ describe('decks()', () => {
         .find((deck) => deck.dir === SAMPLE_DECKS.english)
         ?.issues.map((issue) => issue.field),
     ).toEqual(['media'])
-    expect(await index.deck('flashcards/Nada', NOW, ZONE)).toBeNull()
-    expect(await index.deck(SAMPLE_DECKS.english.toUpperCase(), NOW, ZONE)).not.toBeNull()
-    await expect(index.decks('ontem', ZONE)).rejects.toBeInstanceOf(RangeError)
-    await expect(index.deck(SAMPLE_DECKS.english, 'ontem')).rejects.toBeInstanceOf(RangeError)
+    expect(await index.contribution(DECKS_PACK, 'flashcards/Nada', NOW, ZONE)).toBeNull()
+    expect(
+      await index.contribution(DECKS_PACK, SAMPLE_DECKS.english.toUpperCase(), NOW, ZONE),
+    ).not.toBeNull()
+  })
+
+  it('refuses arguments its queries do not take, the same limits the worker had', async () => {
+    const fs = createMemoryVaultFS()
+    await seedDeckSample(fs)
+    const index = await start(fs)
+    const refused = [
+      () => index.contribution(DECKS_LIBRARY, 'ontem', ZONE),
+      () => index.contribution(DECKS_LIBRARY, NOW, ''),
+      () => index.contribution(DECKS_LIBRARY, NOW, 'x'.repeat(101)),
+      () => index.contribution(DECKS_PACK, SAMPLE_DECKS.english, 'ontem'),
+      () => index.contribution(DECKS_PACK, 'x'.repeat(4097), NOW, ZONE),
+      () => index.contribution(DECKS_PACK, SAMPLE_DECKS.english, NOW, 'x'.repeat(101)),
+    ]
+    for (const call of refused) await expect(call()).rejects.toBeInstanceOf(TypeError)
+    // Without a zone, and at the longest of each, they answer.
+    expect((await index.contribution(DECKS_LIBRARY, NOW)).decks).toHaveLength(3)
+    expect(await index.contribution(DECKS_PACK, 'x'.repeat(4096), NOW, 'x'.repeat(100))).toBeNull()
+  })
+
+  it('follows the review state of the core: a card answered is due, learned or new again', async () => {
+    const fs = createMemoryVaultFS()
+    await seedDeckSample(fs)
+    const index = await start(fs)
+    const before = await index.contribution(DECKS_PACK, SAMPLE_DECKS.english, NOW, ZONE)
+    expect(before?.cardList.every((card) => card.memory === null)).toBe(true)
+    await rate(fs, 'c-en-see', 1, Date.UTC(2026, 11, 2, 11))
+    await whenIdle(index)
+    const queue = await index.reviewQueue(NOW, ZONE)
+    const after = await index.contribution(DECKS_PACK, SAMPLE_DECKS.english, NOW, ZONE)
+    const see = after?.cardList.find((card) => card.id === 'c-en-see')
+    // The memory of the card is the one the review queue schedules it by.
+    expect(see?.memory).toEqual(queue.due.find((item) => item.id === 'c-en-see')?.memory)
+    expect(see).toMatchObject({ due: true, lastRating: 1 })
+    expect(after?.due).toBe(1)
+    expect(after?.fresh).toBe(2)
   })
 })
 
@@ -278,11 +315,11 @@ describe('pack cards in the review queue (K1)', () => {
       ['c-en-see', 2],
       ['c-en-take', 2],
     ])
-    const library = await index.decks(NOW, ZONE)
+    const library = await index.contribution(DECKS_LIBRARY, NOW, ZONE)
     const copies = library.decks.filter((deck) => deck.title === 'Verbos irregulares')
     expect(copies).toHaveLength(2)
     for (const copy of copies) {
-      const detail = await index.deck(copy.dir, NOW, ZONE)
+      const detail = await index.contribution(DECKS_PACK, copy.dir, NOW, ZONE)
       const go = detail?.cardList.find((card) => card.id === 'c-en-go')
       expect(go).toMatchObject({ duplicate: true, lastRating: 3 })
       expect(go?.memory).not.toBeNull()
@@ -320,7 +357,7 @@ describe('pack cards in the review queue (K1)', () => {
     const queue = await index.reviewQueue(NOW, ZONE)
     expect(queue.counts.unseen).toBe(10)
     expect(queue.fresh.filter((item) => item.id === 'c-en-go')).toHaveLength(1)
-    const detail = await index.deck(SAMPLE_DECKS.english, NOW, ZONE)
+    const detail = await index.contribution(DECKS_PACK, SAMPLE_DECKS.english, NOW, ZONE)
     expect(detail?.cardList.find((card) => card.id === 'c-en-go')?.duplicate).toBe(true)
   })
 
@@ -330,11 +367,11 @@ describe('pack cards in the review queue (K1)', () => {
     await rate(fs, 'c-js-const', 3, Date.UTC(2026, 11, 1, 10))
     await rate(fs, 'c-js-igual', 1, Date.UTC(2026, 11, 1, 11))
     const index = await start(fs)
-    const before = await index.deck(SAMPLE_DECKS.javascript, NOW, ZONE)
+    const before = await index.contribution(DECKS_PACK, SAMPLE_DECKS.javascript, NOW, ZONE)
     const moved = await moveDeck(fs, SAMPLE_DECKS.javascript, { categories: ['Web'] })
     await whenIdle(index)
-    expect(await index.deck(SAMPLE_DECKS.javascript, NOW, ZONE)).toBeNull()
-    const after = await index.deck(moved.dir, NOW, ZONE)
+    expect(await index.contribution(DECKS_PACK, SAMPLE_DECKS.javascript, NOW, ZONE)).toBeNull()
+    const after = await index.contribution(DECKS_PACK, moved.dir, NOW, ZONE)
     expect(after?.categories).toEqual(['Web'])
     expect(after?.id).toBe(before?.id)
     expect(after?.cardList.map((card) => [card.id, card.memory, card.lastRating])).toEqual(
@@ -351,9 +388,9 @@ describe('pack cards in the review queue (K1)', () => {
     await seedDeckSample(fs)
     const cache = createMemoryIndexCache()
     const first = await start(fs, cache)
-    const fresh = await first.decks(NOW, ZONE)
+    const fresh = await first.contribution(DECKS_LIBRARY, NOW, ZONE)
     first.dispose()
     const second = await start(fs, cache)
-    expect(await second.decks(NOW, ZONE)).toEqual(fresh)
+    expect(await second.contribution(DECKS_LIBRARY, NOW, ZONE)).toEqual(fresh)
   })
 })

@@ -173,6 +173,51 @@ export function resolveDeckMedia(
   return { path: joinPath(dir, written) }
 }
 
+/** The files of the vault by pathKey, with what an image is checked against. */
+export type DeckMediaFiles = ReadonlyMap<
+  string,
+  { readonly path: VaultPath; readonly size: number }
+>
+
+/**
+ * A media path of a card or a cover, relative to `dir`, checked against the vault's `files` (its
+ * content is checked only when it is read). Used by the index for the packs and the review queue.
+ */
+export function checkDeckMedia(dir: VaultPath, ref: string, files: DeckMediaFiles): DeckMedia {
+  const resolved = resolveDeckMedia(dir, ref)
+  if ('problem' in resolved) return { ref, path: null, problem: resolved.problem }
+  const file = files.get(pathKey(resolved.path))
+  const media: DeckMedia = { ref, path: file?.path ?? resolved.path }
+  if (file === undefined) {
+    media.problem = mediaProblem('missing', 'no image at this path')
+  } else if (file.size > DECK_LIMITS.maxMediaBytes) {
+    media.problem = mediaProblem(
+      'too-large',
+      `larger than ${String(DECK_LIMITS.maxMediaBytes / (1024 * 1024))} MB`,
+    )
+  }
+  return media
+}
+
+/**
+ * A card's text and images, its images relative to the folder `dir` of the note it is written in:
+ * as a pack's page and the review queue show it. `files` is asked only for a card with an image.
+ */
+export function cardSides(
+  card: { front: string; back: string; frontImage?: string; backImage?: string },
+  dir: VaultPath,
+  files: () => DeckMediaFiles,
+): { front: string; back: string; frontImage?: DeckMedia; backImage?: DeckMedia } {
+  const sides: { front: string; back: string; frontImage?: DeckMedia; backImage?: DeckMedia } = {
+    front: card.front,
+    back: card.back,
+  }
+  if (card.frontImage !== undefined)
+    sides.frontImage = checkDeckMedia(dir, card.frontImage, files())
+  if (card.backImage !== undefined) sides.backImage = checkDeckMedia(dir, card.backImage, files())
+  return sides
+}
+
 const SVG_SNIFF_BYTES = 4096
 const svgDecoder = new TextDecoder('utf-8', { fatal: false })
 

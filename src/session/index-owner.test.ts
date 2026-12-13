@@ -43,8 +43,6 @@ function fakeIndexes() {
       catalog: () => Promise.resolve([]),
       reviewQueue: () => Promise.reject(new Error('not used')),
       activity: () => Promise.reject(new Error('not used')),
-      decks: () => Promise.reject(new Error('not used')),
-      deck: () => Promise.resolve(null),
       profile: () => Promise.reject(new Error('not used')),
       profileHistory: () => Promise.reject(new Error('not used')),
       contribution: () => Promise.reject(new Error('no module here')),

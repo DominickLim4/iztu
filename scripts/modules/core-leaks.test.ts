@@ -47,28 +47,6 @@ const EXCEPTIONS: readonly LeakException[] = [
     until: 'B2',
     why: 'the titles of the roadmaps’ notes, asked of the index by Roadmaps’ query (the focus timer names them so)',
   },
-  // Flashcards: the index's method for the packs of the library and a pack's page (B2).
-  {
-    file: 'src/app/workers/index-protocol.ts',
-    token: 'decks',
-    count: 4,
-    until: 'B2',
-    why: 'the index’s method for the packs (and the packs of a category in its answer)',
-  },
-  {
-    file: 'src/app/workers/index-host.ts',
-    token: 'decks',
-    count: 5,
-    until: 'B2',
-    why: 'the index’s method for the packs',
-  },
-  {
-    file: 'src/app/workers/index-client.ts',
-    token: 'decks',
-    count: 3,
-    until: 'B2',
-    why: 'the index’s method for the packs',
-  },
   // The sample vault (development only) writes problems and the attempts of its history.
   {
     file: 'src/app/samples/history.ts',
@@ -154,16 +132,24 @@ describe('the core of the app and the modules of the registry', () => {
     expect(checkLeaks(leaks, EXCEPTIONS)).toEqual({ unlisted: [], leftover: [] })
   })
 
-  it('names no module among the methods of the index, but those still to move (B2)', () => {
-    // Each of these leaves INDEX_METHODS for a query of its module (index.contribution) in T-B2-3,
-    // and this list with it.
-    const stillInCore = ['decks']
+  it('names no module among the methods of the index: every area asks its module’s queries', () => {
+    // Each area's method left INDEX_METHODS for a query of its module (index.contribution) in
+    // T-B2-2 and T-B2-3; what is left are the core's own.
     const ids = new Set(guarded.map((module) => module.id))
     const named = INDEX_METHODS.filter((method) => ids.has(method))
-    for (const moved of ['readings', 'tasks', 'problems', 'questions', 'courses', 'tracks']) {
-      expect(named).not.toContain(moved)
+    for (const moved of [
+      'readings',
+      'tasks',
+      'problems',
+      'questions',
+      'courses',
+      'tracks',
+      'decks',
+    ]) {
+      expect(INDEX_METHODS).not.toContain(moved)
     }
-    expect([...named].sort()).toEqual(stillInCore)
+    expect(INDEX_METHODS).not.toContain('deck')
+    expect(named).toEqual([])
   })
 
   it('lists each exception once, with the task that removes it', () => {

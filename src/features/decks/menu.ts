@@ -8,6 +8,7 @@ import {
   type MenuBarItem,
 } from '@/ui/menu-bar-entries'
 import { pathKey, type DeckCategory } from '@/vault'
+import { DECKS_LIBRARY } from '@/vault/contrib/decks-queries'
 import type { DecksLocation } from './places'
 
 // Flashcards' menu in the menu bar: the library's categories (submenus, each a place), then the
@@ -94,7 +95,7 @@ function folderItem(context: Context, folder: DeckFolderSummary): MenuBarItem {
 
 export const menu: ModuleMenu<DecksLocation, DeckFolderSummary> = {
   read: async ({ index }) => {
-    const library = await index.decks(new Date().toISOString(), TIME_ZONE)
+    const library = await index.contribution(DECKS_LIBRARY, new Date().toISOString(), TIME_ZONE)
     return decksSummary(library.root, library.decks)
   },
   // An answer changes what is due.

@@ -16,6 +16,7 @@ import {
 } from '@/vault'
 import { DOMAIN_CONTRIBUTIONS } from '@/vault/contrib/list'
 import { COURSES_MARKS } from '@/vault/contrib/courses-queries'
+import { DECKS_PACK } from '@/vault/contrib/decks-queries'
 import { PROBLEMS_LIST, PROBLEMS_PATTERNS } from '@/vault/contrib/problems-queries'
 import { READINGS_LIST } from '@/vault/contrib/readings-queries'
 import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
@@ -156,7 +157,9 @@ describe('index client and worker host', () => {
     const snapshot = await fullSnapshot(remote)
     expect(snapshot).toEqual(await fullSnapshot(direct))
     expect(snapshot.deckDetails.map((deck) => deck?.cardList.length)).toEqual([3, 3, 4])
-    expect(await remote.deck('flashcards/Nada', '2026-12-02T12:00:00.000Z')).toBeNull()
+    expect(
+      await remote.contribution(DECKS_PACK, 'flashcards/Nada', '2026-12-02T12:00:00.000Z'),
+    ).toBeNull()
     expect(snapshot.profile.totals).toMatchObject({ problemsSolved: 1, packs: 3 })
     const newest = await remote.profileHistory(null, 1)
     expect(newest.total).toBe(snapshot.history.total)
@@ -201,8 +204,6 @@ describe('index client and worker host', () => {
       catalog: () => base.catalog(),
       reviewQueue: (now, timeZone) => base.reviewQueue(now, timeZone),
       activity: (now, timeZone) => base.activity(now, timeZone),
-      decks: (now, timeZone) => base.decks(now, timeZone),
-      deck: (dir, now, timeZone) => base.deck(dir, now, timeZone),
       profile: (now, timeZone) => base.profile(now, timeZone),
       profileHistory: (cursor, limit, timeZone) => base.profileHistory(cursor, limit, timeZone),
       contribution: (query, ...args) => base.contribution(query, ...args),

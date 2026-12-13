@@ -1,13 +1,13 @@
 import type { VaultFS, VaultPath } from '@/platform/types'
 import type {
   CatalogIndex,
-  DeckIndex,
   ProfileIndex,
   ActivityIndex,
   ReviewIndex,
   VaultIndex,
 } from '@/vault/indexer/types'
 import { COURSES_LIST } from '@/vault/contrib/courses-queries'
+import { DECKS_LIBRARY, DECKS_PACK } from '@/vault/contrib/decks-queries'
 import { PROBLEMS_LIST } from '@/vault/contrib/problems-queries'
 import { QUESTIONS_BANK } from '@/vault/contrib/questions-queries'
 import { TASKS_LIST } from '@/vault/contrib/tasks-queries'
@@ -101,10 +101,10 @@ export const SNAPSHOT_NOW = '2026-12-03T12:00:00.000Z'
  * the review queue and the study activity at SNAPSHOT_NOW.
  */
 export async function fullSnapshot(
-  index: VaultIndex & CatalogIndex & ReviewIndex & ActivityIndex & DeckIndex & ProfileIndex,
+  index: VaultIndex & CatalogIndex & ReviewIndex & ActivityIndex & ProfileIndex,
   queries: string[] = QUERIES,
 ) {
-  const decks = await index.decks(SNAPSHOT_NOW, 'UTC')
+  const decks = await index.contribution(DECKS_LIBRARY, SNAPSHOT_NOW, 'UTC')
   return {
     ...(await indexSnapshot(index, queries)),
     noteList: await index.noteList(),
@@ -117,7 +117,7 @@ export async function fullSnapshot(
     activity: await index.activity(SNAPSHOT_NOW, 'UTC'),
     decks,
     deckDetails: await Promise.all(
-      decks.decks.map((deck) => index.deck(deck.dir, SNAPSHOT_NOW, 'UTC')),
+      decks.decks.map((deck) => index.contribution(DECKS_PACK, deck.dir, SNAPSHOT_NOW, 'UTC')),
     ),
     profile: await index.profile(SNAPSHOT_NOW, 'UTC'),
     history: await index.profileHistory(null, 200, 'UTC'),

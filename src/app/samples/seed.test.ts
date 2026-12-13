@@ -22,6 +22,7 @@ import { WELCOME_NOTE } from './notes'
 import { describeReport, seedSampleContent } from './seed'
 import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
+import { DECKS_LIBRARY } from '@/vault/contrib/decks-queries'
 
 const NOW = new Date(2026, 11, 3, 15, 30)
 const TODAY = '2026-12-03'
@@ -148,7 +149,7 @@ describe('the example content', () => {
     )
     expect(tracks.every((track) => track.done > 0 && track.done < track.total)).toBe(true)
 
-    const library = await index.decks(NOW.toISOString())
+    const library = await index.contribution(DECKS_LIBRARY, NOW.toISOString())
     const decks = library.decks
     expect(decks).toHaveLength(7)
     expect(decks.flatMap((deck) => deck.issues)).toEqual([])

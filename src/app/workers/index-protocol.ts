@@ -18,8 +18,6 @@ export const INDEX_METHODS = [
   'catalog',
   'reviewQueue',
   'activity',
-  'decks',
-  'deck',
   'profile',
   'profileHistory',
   'health',
@@ -49,18 +47,6 @@ const VAULT_FS_ERROR_CODES = [
 export const MAX_CALL_ARGS = 6
 
 const withPath = z.looseObject({ path: z.string() })
-
-const deckSummary = z.looseObject({
-  path: z.string(),
-  dir: z.string(),
-  title: z.string(),
-  categories: z.array(z.string()),
-  cards: z.number(),
-  due: z.number(),
-  fresh: z.number(),
-  mastery: z.number(),
-  issues: z.array(z.looseObject({ field: z.string(), message: z.string() })),
-})
 
 /** Results are checked for shape, not field by field: they come from this app's own worker. */
 export const resultSchemas = {
@@ -123,32 +109,6 @@ export const resultSchemas = {
     streak: z.looseObject({ current: z.number(), longest: z.number() }),
     forecast: z.array(z.looseObject({ date: z.string(), due: z.number() })),
   }),
-  decks: z.looseObject({
-    now: z.string(),
-    today: z.string(),
-    root: z.looseObject({
-      name: z.string(),
-      path: z.string(),
-      decks: z.array(z.string()),
-      children: z.array(z.unknown()),
-    }),
-    decks: z.array(deckSummary),
-    misplaced: z.array(z.looseObject({ path: z.string(), message: z.string() })),
-  }),
-  deck: deckSummary
-    .extend({
-      cardList: z.array(
-        z.looseObject({
-          id: z.string(),
-          front: z.string(),
-          back: z.string(),
-          due: z.boolean(),
-          mastered: z.boolean(),
-        }),
-      ),
-      brokenCards: z.array(z.looseObject({ line: z.number(), message: z.string() })),
-    })
-    .nullable(),
   // The profile's shape only; its numbers come from this app's own worker.
   profile: z.looseObject({
     today: z.string(),

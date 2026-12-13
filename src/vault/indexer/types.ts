@@ -200,7 +200,7 @@ export interface CatalogIndex {
 }
 
 export interface VaultIndex
-  extends CatalogIndex, ReviewIndex, ActivityIndex, DeckIndex, ProfileIndex, HealthIndex {
+  extends CatalogIndex, ReviewIndex, ActivityIndex, ProfileIndex, HealthIndex {
   status(): Promise<IndexStatus>
   /** Available as soon as the vault is listed, before the notes are read. */
   tree(): Promise<TreeEntry[]>
@@ -553,14 +553,6 @@ export interface DeckLibrary {
   decks: IndexedDeck[]
   /** deck.md files that are not packs ('flashcards/deck.md'). */
   misplaced: { path: VaultPath; message: string }[]
-}
-
-/** Flashcard pack queries of the index. */
-export interface DeckIndex {
-  /** The packs and categories under flashcards/, with their cards' state at `now` (ISO). */
-  decks(now: string, timeZone?: string): Promise<DeckLibrary>
-  /** One pack, by its folder, with every card; null when there is no pack there. */
-  deck(dir: VaultPath, now: string, timeZone?: string): Promise<DeckDetail | null>
 }
 
 /** A question by its last answer in the log: never answered, right or wrong. */

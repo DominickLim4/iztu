@@ -9,6 +9,7 @@ import {
   defineQuery,
   type DomainContribution,
   type IndexView,
+  type ReviewView,
 } from '@/vault/contrib'
 import { createIndex, whenIdle, type IndexOptions } from './core'
 import { createMemoryIndexCache } from './memory-cache'
@@ -73,6 +74,7 @@ const BASE = defineQuery<[], number>('base', 'one')
 const ASKS = defineQuery<[string], unknown>('probe', 'asks')
 const PROMISED = defineQuery<[boolean], number>('probe', 'promised')
 const OTHER = defineQuery<[], number>('other', 'one')
+const REVIEW = defineQuery<[], ReviewView>('probe', 'review')
 
 let computed = 0
 const probe: DomainContribution = {
@@ -102,6 +104,7 @@ const probe: DomainContribution = {
     answer(ASKS, z.tuple([z.enum(['base', 'other', 'own'])]), (view, which) =>
       which === 'base' ? view.ask(BASE) : which === 'other' ? view.ask(OTHER) : view.ask(NOTES),
     ),
+    answer(REVIEW, noArgs, (view) => view.review()),
     answer(PROMISED, z.tuple([z.boolean()]), (view, fail) =>
       view.memo('promised', () => {
         computed++
@@ -250,6 +253,36 @@ describe('index: queries of modules (contribution)', () => {
     const index = await start(fs, [quiet])
 
     expect(await index.contribution(QUIET)).toBe(0)
+  })
+
+  it('hands a module the review state the queue is scheduled by, the core’s own and kept', async () => {
+    const fs = createMemoryVaultFS()
+    const card = (id: string) => `\`\`\`card\nid: ${id}\nfront: a\nback: b\n\`\`\`\n`
+    await fs.write('notes/A.md', `${card('c-a')}${card('c-b')}`)
+    await fs.write('notes/B.md', card('c-a'))
+    await fs.write(LOG, `${event({ type: 'review', item: 'c-a', kind: 'card', rating: 3 })}\n`)
+    const index = await start(fs, LIST)
+
+    const review = await index.contribution(REVIEW)
+    const queue = await index.reviewQueue(new Date(clock + 864e5 * 30).toISOString(), 'UTC')
+    expect([...review.memory.keys()]).toEqual(['card:c-a'])
+    expect(review.memory.get('card:c-a')).toEqual(queue.due[0]?.memory)
+    expect([...review.cards.keys()].sort()).toEqual(['c-a', 'c-b'])
+    expect(review.cards.get('c-a')?.map((source) => source.path)).toEqual([
+      'notes/A.md',
+      'notes/B.md',
+    ])
+    // Asked again with nothing changed: the same state, not worked out again.
+    expect((await index.contribution(REVIEW)).memory).toBe(review.memory)
+
+    await fs.write(
+      LOG,
+      `${(await fs.readText(LOG)).text}${event({ type: 'review', item: 'c-b', kind: 'card', rating: 1 })}\n`,
+    )
+    await settle(index)
+    const after = await index.contribution(REVIEW)
+    expect(after.memory).not.toBe(review.memory)
+    expect([...after.memory.keys()].sort()).toEqual(['card:c-a', 'card:c-b'])
   })
 
   it('is made with a checked list of modules', () => {

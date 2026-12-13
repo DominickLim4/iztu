@@ -889,7 +889,6 @@ export type {
   CatalogKind,
   DeckCategory,
   DeckDetail,
-  DeckIndex,
   DeckLibrary,
   IndexedDeck,
   IndexedDeckCard,

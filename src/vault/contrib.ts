@@ -6,6 +6,7 @@ import type { TreeEntry } from '@/vault/indexer/types'
 import type { CourseProgress } from '@/vault/log/course-progress'
 import type { ExtEvent, WritableEvent } from '@/vault/log/events'
 import type { ProblemProgress } from '@/vault/log/progress'
+import type { CardSource, ReviewKey, ReviewMemory } from '@/vault/review-format'
 
 // The domain part of a module (architecture-b2b §3.3, B2): what the vault index answers for it,
 // without the index's core naming the module. A module declares, in src/vault/contrib/<id>.ts, the
@@ -90,6 +91,12 @@ export interface IndexView {
   ext(): readonly ExtEvent[]
   /** What the log says about each problem id, and about lessons and activities. */
   progress(): { problems: ReadonlyMap<string, ProblemProgress>; courses: CourseProgress }
+  /**
+   * The review state the core schedules the review queue by (see ReviewView): worked out by the
+   * core and kept while the log, the cards and the review settings hold, the same for every
+   * module that asks and for the queue.
+   */
+  review(): Promise<ReviewView>
   /** The answer of a query of this module or of a module it needs (any other is refused). */
   ask<A extends readonly unknown[], R>(query: IndexQuery<A, R>, ...args: A): Promise<R>
   /**
@@ -97,6 +104,21 @@ export interface IndexView {
    * learns of the vault or of the log makes it compute again. A computation that throws is not kept.
    */
   memo<T>(key: string, compute: () => T): T
+}
+
+/**
+ * What a module reads of the review state, which stays the core's while the review queue is
+ * (Revisão's queue, Estudar agora, the activity's forecast): the memory of what was reviewed, and
+ * where each card is written. Read-only: both are the core's own.
+ */
+export interface ReviewView {
+  /**
+   * The FSRS memory of each card and problem after its reviews in the whole log, by review key
+   * (reviewKey('card', id)); a card never reviewed, or no longer written anywhere, has none.
+   */
+  readonly memory: ReadonlyMap<ReviewKey, ReviewMemory>
+  /** Every card id written in the vault: the notes and packs it is in, by path, then line. */
+  readonly cards: ReadonlyMap<string, readonly CardSource[]>
 }
 
 /** A query a module answers: its key, the schema of its arguments, and how it is worked out. */

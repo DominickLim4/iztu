@@ -16,6 +16,7 @@ import {
   type IndexQuery,
 } from '@/vault'
 import { COURSES_LIST, COURSES_MARKS } from '@/vault/contrib/courses-queries'
+import { DECKS_LIBRARY, DECKS_PACK } from '@/vault/contrib/decks-queries'
 import { PROBLEMS_LIST, PROBLEMS_PATTERNS } from '@/vault/contrib/problems-queries'
 import { QUESTIONS_BANK } from '@/vault/contrib/questions-queries'
 import { READINGS_LIST } from '@/vault/contrib/readings-queries'
@@ -126,6 +127,8 @@ const MOVED: Readonly<Record<string, IndexQuery<readonly unknown[], unknown>>> =
   courses: COURSES_LIST,
   tracks: TRACKS_LIST,
   marks: COURSES_MARKS as unknown as IndexQuery<readonly unknown[], unknown>,
+  decks: DECKS_LIBRARY as unknown as IndexQuery<readonly unknown[], unknown>,
+  deck: DECKS_PACK as unknown as IndexQuery<readonly unknown[], unknown>,
 }
 
 const label = (call: ExpectedCall) =>

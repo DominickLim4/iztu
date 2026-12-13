@@ -1,5 +1,6 @@
 import { GalleryVerticalEnd } from 'lucide-react'
 import { defineModule, go, type AnyModule } from '@/kernel'
+import { DECKS_LIBRARY } from '@/vault/contrib/decks-queries'
 import { decksLabels as text, decksTour } from './labels'
 import {
   DECKS_FOLDER,
@@ -102,8 +103,10 @@ export const decksModule: AnyModule = defineModule<DecksLocation>({
       label: text.firstStep,
       order: 20,
       command: 'decks.new',
-      done: async (index) =>
-        (await index.decks(new Date().toISOString(), TIME_ZONE)).decks.length > 0,
+      done: async (index) => {
+        const library = await index.contribution(DECKS_LIBRARY, new Date().toISOString(), TIME_ZONE)
+        return library.decks.length > 0
+      },
     },
   ],
   folders: [DECKS_FOLDER],

@@ -14,6 +14,7 @@ import {
   type IndexedDeckCard,
   type VaultIndex,
 } from '@/vault'
+import { DECKS_LIBRARY, DECKS_PACK } from '@/vault/contrib/decks-queries'
 
 // The flashcard packs of the open vault, for the library and study screens: read from the index
 // again when anything under flashcards/ changes (a card reviewed changes its deck.md's entry), and
@@ -46,7 +47,8 @@ export function useDeckLibrary(): { library: Measured<DeckLibrary>; refresh: () 
   const { tick, refresh } = useClock()
   // A new reader for each `tick`: useIndexData reads the index again when its reader changes.
   const read = useMemo(
-    () => (index: VaultIndex) => index.decks(new Date().toISOString(), timeZone()),
+    () => (index: VaultIndex) =>
+      index.contribution(DECKS_LIBRARY, new Date().toISOString(), timeZone()),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [tick],
   )
@@ -60,7 +62,8 @@ export function useDeck(dir: VaultPath): {
 } {
   const { tick, refresh } = useClock()
   const read = useMemo(
-    () => (index: VaultIndex) => index.deck(dir, new Date().toISOString(), timeZone()),
+    () => (index: VaultIndex) =>
+      index.contribution(DECKS_PACK, dir, new Date().toISOString(), timeZone()),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [dir, tick],
   )
