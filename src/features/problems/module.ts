@@ -14,6 +14,7 @@ import {
 } from './places'
 import { ProblemsProvider } from './provider'
 import { newProblem } from './requests'
+import { problemsSubjects } from './subjects'
 
 // Problemas (one folder of problems/ per problem: its statement, its code, its cases) as the app
 // sees it before its screens are loaded: where it lives in the address bar, its commands, its
@@ -33,7 +34,7 @@ export const problemsModule: AnyModule = defineModule<ProblemsLocation>({
       format: formatProblems,
       // A problem's statement, asked for as what it is, is its workspace.
       ofPath: problemOfPath,
-      // The workspace is about its statement (the focus timer's subject).
+      // The workspace is about its statement (a focus session there is about the problem).
       pathOf: (location) => (location.kind === 'problem' ? statementPath(location.dir) : null),
       // A workspace's pane is titled by the problem's folder; the list, by the area.
       title: (location) =>
@@ -51,6 +52,7 @@ export const problemsModule: AnyModule = defineModule<ProblemsLocation>({
     ownsHeader: (location) => location.kind === 'problem',
   },
   provider: { Provider: ProblemsProvider },
+  subjects: problemsSubjects,
   nav: {
     group: 'practice',
     order: 10,

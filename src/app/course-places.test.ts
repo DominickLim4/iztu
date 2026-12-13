@@ -3,7 +3,7 @@ import type { StudyStep } from '@/features/study'
 import type { IndexedCourse, IndexedLesson, VaultIndex } from '@/vault'
 import { pathKey } from '@/vault'
 import { recentKeyOfRoute } from './commands/findables'
-import { topicOfRoute, type FocusCatalog } from './focus-host'
+import { topicOfRoute, type FocusCatalog } from './focus-subject'
 import { APP_MODULES, startModules } from './modules'
 import { companionOf, initialLayout, openBeside, openCompanion } from './panes/layout'
 import { afterRemoval, fallbackAfterRemoval } from './panes/removal'
@@ -169,9 +169,6 @@ describe('the focus subject of a module’s screen that shows a course', () => {
         : pathKey(path) === pathKey(COURSE)
           ? { type: 'course', title: 'Grafos' }
           : null,
-    lessonAt: (path) => (pathKey(path) === pathKey(LESSON) ? { course, lesson } : null),
-    lessonIn: (dir, target) =>
-      pathKey(dir) === pathKey(course.dir) && target === 'detalhe' ? { course, lesson } : null,
   }
   const index = {
     courses: () => Promise.resolve([course]),
@@ -181,7 +178,7 @@ describe('the focus subject of a module’s screen that shows a course', () => {
 
   let stop: () => void = () => undefined
   beforeEach(() => {
-    // Without `pathOf`: a module's screen that is about a note is that note's subject first.
+    // Without `pathOf` nor `subjects`: the screen is about no note and says no subject.
     stop = startModules([
       ...APP_MODULES,
       createProbeModule({ coursePlaces: true, noteOfItem: false }),
@@ -191,14 +188,14 @@ describe('the focus subject of a module’s screen that shows a course', () => {
     stop()
   })
 
-  it('is the lesson on the screen of a lesson, and the course on the course’s', async () => {
-    expect(
-      await topicOfRoute(parseHash('#/sonda/item/Grafos?aba=detalhe'), catalog, index),
-    ).toEqual({ subject: { kind: 'lesson', id: 'l-d', path: LESSON }, label: 'Detalhe' })
-    expect(await topicOfRoute(parseHash('#/sonda/item/Grafos'), catalog, index)).toEqual({
-      subject: { kind: 'course', id: 'c-g', path: COURSE },
-      label: 'Grafos',
-    })
+  // Since the focus timer became a module (T38), what a session is about at a module's place is
+  // that module's to say (its `subjects`, as Cursos says it of its lessons and courses): showing the
+  // place of a lesson or of a course no longer makes one a subject by itself.
+  it('is none unless the module says one, whatever place of a course the screen shows', async () => {
+    expect(await topicOfRoute(parseHash('#/sonda/item/Grafos?aba=detalhe'), catalog, index)).toBe(
+      null,
+    )
+    expect(await topicOfRoute(parseHash('#/sonda/item/Grafos'), catalog, index)).toBeNull()
     expect(await topicOfRoute(parseHash('#/sonda'), catalog, index)).toBeNull()
   })
 })

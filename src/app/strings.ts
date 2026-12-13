@@ -129,7 +129,6 @@ export const strings = {
       review: 'Revisão',
       study: 'Estudar agora',
       home: 'Início',
-      focus: 'Foco',
       attention: 'Atenção',
       help: 'Ajuda',
     },
@@ -194,10 +193,6 @@ export const strings = {
     studySkip: 'Pular etapa do estudo',
     studyBack: 'Voltar à etapa do estudo',
     studyEnd: 'Encerrar sessão de estudo',
-    startFocus: 'Iniciar foco',
-    pauseFocus: 'Pausar foco',
-    resumeFocus: 'Retomar foco',
-    stopFocus: 'Encerrar foco',
     health: 'Saúde dos dados',
     arrangeHome: 'Organizar Início',
   },
@@ -213,10 +208,6 @@ export const strings = {
     loadFailed: 'Não foi possível abrir a saúde dos dados.',
     created: (title: string) => `Nota criada: ${title}.`,
     createFailed: 'Não foi possível criar a nota do link.',
-  },
-
-  focus: {
-    started: (minutes: number) => `Sessão de foco de ${String(minutes)} min iniciada.`,
   },
 
   profile: {

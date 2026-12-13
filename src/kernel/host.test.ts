@@ -28,6 +28,9 @@ const host: ModuleHost = {
   scheme: { get: () => 'light', subscribe: () => () => undefined },
   shortcut: () => false,
   files: { Menu: () => null, Rename: () => null },
+  device: () => Promise.resolve('d1'),
+  subjectHere: () => Promise.resolve(null),
+  subjectLabel: () => '',
 }
 const pane: ModulePane = {
   id: 'p1',

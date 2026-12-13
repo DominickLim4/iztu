@@ -25,6 +25,7 @@ import {
   type CoursesLocation,
 } from './places'
 import { CoursesProvider } from './provider'
+import { coursesSubjects } from './subjects'
 import { importPackage, newCourse } from './requests'
 
 // Cursos (one folder of courses/ per course) as the app sees it before its screens are loaded:
@@ -37,7 +38,8 @@ import { importPackage, newCourse } from './requests'
 //
 // A course's pane is titled by the area, as before: no `title`. Two panes may show the same course
 // (a lesson beside another): no `single`. Its screen shows a course or a lesson, places of the app,
-// not a note: no `ofPath` nor `pathOf`.
+// not a note: no `ofPath` nor `pathOf`. What a focus session is about there, and on a lesson's or
+// a course's note, it says itself (`subjects`).
 
 export { COURSES_ID, type CoursesLocation } from './places'
 
@@ -59,6 +61,7 @@ export const coursesModule: AnyModule = defineModule<CoursesLocation>({
     texts: { loading: text.loading, loadFailed: text.loadFailed },
   },
   provider: { Provider: CoursesProvider },
+  subjects: coursesSubjects,
   nav: {
     group: 'library',
     order: 20,

@@ -9,7 +9,8 @@ import ts from 'typescript'
 //   - an import (static, dynamic or of a type) of '@/features/<id>' or below it;
 //   - a text equal to '<id>' or 'nav.<id>', or starting with '<id>.' (its commands); or equal to
 //     '/<slug>' or '#/<slug>', or starting with one of these and then '/' or '?' (its addresses);
-//   - the name of a property equal to '<id>' (`{ readings: … }`, `strings.nav.readings`).
+//   - the name of a property equal to '<id>' (`{ readings: … }`, `strings.nav.readings`), unless
+//     the id is a name the platform and the shell give their own properties (SHARED_NAMES).
 // Comments, and names that only resemble the id ('reading', `ReadingProvider`, `readings` as a
 // variable), do not count.
 
@@ -38,6 +39,14 @@ export interface LeakException {
   until: string
   why: string
 }
+
+/**
+ * Module ids that are also names the platform and the shell give properties of their own: the
+ * focus timer's `focus` is `element.focus()` and the panes' `focus(id)`. As a property's name they
+ * say nothing of the module, so for these only an import and a text (the id, a command, an
+ * address) count.
+ */
+export const SHARED_NAMES: readonly string[] = ['focus']
 
 /** The list of modules: the one file where a module's import belongs. */
 const MODULE_LIST = 'src/app/modules.ts'
@@ -141,7 +150,8 @@ export function findLeaks(file: string, text: string, modules: readonly GuardedM
       // The start of a template: '#/leituras/' in `#/leituras/${path}`.
       if (namesModule(node.text, modules)) add(node, node.text)
     } else if (ts.isIdentifier(node)) {
-      if (isPropertyName(node) && modules.some(({ id }) => id === node.text)) add(node, node.text)
+      const named = modules.some(({ id }) => id === node.text && !SHARED_NAMES.includes(id))
+      if (named && isPropertyName(node)) add(node, node.text)
     }
     ts.forEachChild(node, visit)
   }

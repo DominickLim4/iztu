@@ -8,7 +8,7 @@ import { registerCommands } from '@/kernel'
 import { createDeviceValue, studySessionKey, type DeviceValue } from './device-store'
 import { useLogVersion } from './events-host'
 import { useFilesHost } from './files-host'
-import { useFocusController } from './focus-host'
+import { useFocusTimer, useRunningFocus } from './focus-timer'
 import { loadReviewModule } from './review-host'
 import { appPlaceOf, moduleNotePath, navigate, routeOfPlace, useRoute, type Route } from './router'
 import { useAnnounce } from './shell/Announcer'
@@ -166,7 +166,7 @@ function useStudy(): { loaded: Loaded | null; state: StudyState | null; actions:
     () => store?.getSnapshot() ?? null,
   )
   const index = useVaultIndex()
-  const focus = useFocusController()
+  const focus = useFocusTimer()
   const announce = useAnnounce()
 
   const actions = useMemo<StudyActions>(() => {
@@ -181,7 +181,7 @@ function useStudy(): { loaded: Loaded | null; state: StudyState | null; actions:
     /** Stops the focus session this session started, if it still runs; never another one. */
     const finishFocus = async (state: StudyState) => {
       if (focus === null || loaded === null) return
-      if (loaded.module.ownsFocus(state, focus.getState().session?.id ?? null))
+      if (loaded.module.ownsFocus(state, focus.running()?.id ?? null))
         await focus.stop().catch(() => undefined)
     }
     const afterChange = async (next: StudyState) => {
@@ -202,15 +202,7 @@ function useStudy(): { loaded: Loaded | null; state: StudyState | null; actions:
         const now = Date.now()
         const before = (await reviewsToday(index)) ?? 0
         // The id of the focus session started here: the end stops that one only.
-        let focusId: string | null = null
-        if (focus !== null && focus.getState().session === null) {
-          try {
-            await focus.start(0, subjectOf(steps), { countUp: true })
-            focusId = focus.getState().session?.id ?? null
-          } catch {
-            focusId = null
-          }
-        }
+        const focusId = (await focus?.startCountingUp(subjectOf(steps))) ?? null
         const state = loaded.module.startStudy(steps, now, { reviewsBefore: before, focusId })
         await afterChange(state)
       },
@@ -282,11 +274,7 @@ export function StudyRoute({ headingRef }: { headingRef: Ref<HTMLHeadingElement>
   const [attempt, setAttempt] = useState(0)
   const [starting, setStarting] = useState(false)
   const { loaded, state, actions } = useStudy()
-  const focus = useFocusController()
-  const focusState = useSyncExternalStore(
-    (listener) => focus?.subscribe(listener) ?? (() => undefined),
-    () => focus?.getState() ?? null,
-  )
+  const focus = useRunningFocus()
   const logVersion = useLogVersion()
 
   useEffect(() => {
@@ -355,7 +343,7 @@ export function StudyRoute({ headingRef }: { headingRef: Ref<HTMLHeadingElement>
             ? { status: 'error' }
             : { status: 'loading' }
       }
-      focusRunning={focusState?.session != null}
+      focusRunning={focus !== null}
       starting={starting}
       onStart={() => {
         if (plan.status !== 'ready') return

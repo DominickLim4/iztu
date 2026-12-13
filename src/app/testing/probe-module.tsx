@@ -13,7 +13,7 @@ import {
   type AnyModule,
   type ModuleRoute,
 } from '@/kernel'
-import type { DayTasks, ModuleCount, ModuleDefinition } from '@/kernel'
+import type { DayTasks, ModuleCount, ModuleDefinition, SubjectSpec } from '@/kernel'
 import type { VaultIndex } from '@/vault'
 import { createProbeNotes, type ProbeNotes } from './probe-notes'
 import { probeFold } from './probe-fold'
@@ -127,6 +127,8 @@ export function createProbeModule(
     firstStep?: boolean
     /** Owns the kind of file '.ensaio'. */
     files?: boolean
+    /** What a focus session is about at its places and on its notes (peça 13), as given. */
+    subjects?: SubjectSpec<ProbeLocation>
     /**
      * Also declares, as it was, this id of a block that was Início's own (the app must hand it to
      * the probe: `ReservedNames.inheritedBlocks`), drawing its own frame, at 65.
@@ -348,6 +350,7 @@ export function createProbeModule(
         : []),
     ],
     folders: ['sonda'],
+    ...(options.subjects === undefined ? {} : { subjects: options.subjects }),
     ...(options.files === true
       ? {
           files: [

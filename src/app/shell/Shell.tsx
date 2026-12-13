@@ -21,7 +21,6 @@ import { useGlobalShortcuts } from '@/app/commands/useShortcuts'
 import { useFileCommands, usePaletteVault } from '@/app/files-host'
 import { useNotesCommands } from '@/app/notes-host'
 import { useReviewCommands } from '@/app/review-host'
-import { FocusSlot } from '@/app/focus-host'
 import { AttentionStripSlot, AttentionTopBarSlot, useAttention } from '@/app/attention-host'
 import { StudyStripSlot, useStudyCommands } from '@/app/study-host'
 import { useModuleCommands } from '@/app/module-commands'
@@ -53,7 +52,7 @@ import { MenuBarStandIn } from './MenuBarStandIn'
 import { NewMenu } from './NewMenu'
 import { BrandMark } from './BrandMark'
 import { PhoneMenu } from './PhoneMenu'
-import { ShellPieces } from './ShellPieces'
+import { ShellPieces, type OwnPiece } from './ShellPieces'
 import { SidebarFiles } from './SidebarFiles'
 import { DesktopShellHost, useDesktopTitleBar } from '@/app/desktop-shell/DesktopShellHost'
 import type { SidebarState } from './sidebar-state'
@@ -70,6 +69,14 @@ const LazyMenuBar = lazy<ComponentType<AppMenuBarProps>>(() =>
 )
 const PHONE_QUERY = '(max-width: 640px)'
 const NO_COUNTS = {}
+
+/**
+ * The app's own segment of the top bar among the modules': Atenção, at 20 (after Foco, at 10, and
+ * before the player, at 30).
+ */
+const TOP_BAR_OWN: readonly OwnPiece[] = [
+  { order: 20, key: 'attention', node: <AttentionTopBarSlot /> },
+]
 
 type SidebarMotion = 'none' | 'collapsing' | 'expanding'
 
@@ -341,11 +348,7 @@ export function Shell({ sidebar, apple }: ShellProps) {
           <UpdateNotice />
           <AppUpdateNotice />
           <DesktopShellHost />
-          <div className="app-module app-module-focus">
-            <FocusSlot />
-          </div>
-          <AttentionTopBarSlot />
-          <ShellPieces place="topbar" />
+          <ShellPieces place="topbar" own={TOP_BAR_OWN} />
           <GuideButton />
           <span className="app-phone-only">
             <PaneSwitcher />

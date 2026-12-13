@@ -10,7 +10,7 @@ import {
   type VaultIndex,
 } from '@/vault'
 import { recentKeyOf, recentKeyOfRoute, routeOf } from './commands/findables'
-import { topicOfRoute, type FocusCatalog } from './focus-host'
+import { topicOfRoute, type FocusCatalog } from './focus-subject'
 import { startingArea, tourIdFor, tourOf } from './guides/tours'
 import { startModules } from './modules'
 import { companionOf, companionShown, initialLayout, openBeside } from './panes/layout'
@@ -402,7 +402,7 @@ describe('the focus subject of a course', () => {
     lessons: [lesson],
   } as IndexedCourse
 
-  /** The typed notes once they are read: the course, its lesson, and where the lesson is. */
+  /** The typed notes once they are read: the titles of the course and of its lesson. */
   const known: FocusCatalog = {
     get: (path) =>
       pathKey(path) === pathKey(LESSON)
@@ -410,17 +410,17 @@ describe('the focus subject of a course', () => {
         : pathKey(path) === pathKey(COURSE)
           ? { type: 'course', title: 'Python' }
           : null,
-    lessonAt: (path) => (pathKey(path) === pathKey(LESSON) ? { course, lesson } : null),
-    lessonIn: (dir, target) =>
-      pathKey(dir) === pathKey(course.dir) && target === '01-a' ? { course, lesson } : null,
   }
-  const unread: FocusCatalog = { get: () => null, lessonAt: () => null, lessonIn: () => null }
-  const index = {
-    courses: () => Promise.resolve([course]),
-    problems: () => Promise.resolve([]),
-    note: (path: VaultPath) =>
-      Promise.resolve(pathKey(path) === pathKey(COURSE) ? { id: 'c-py' } : null),
-  } as unknown as VaultIndex
+  const unread: FocusCatalog = { get: () => null }
+  /** An index that knows the course (and, unless `lessons` says otherwise, its lesson). */
+  const indexOf = (lessons: IndexedLesson[] = [lesson]) =>
+    ({
+      courses: () => Promise.resolve([{ ...course, lessons }]),
+      problems: () => Promise.resolve([]),
+      note: (path: VaultPath) =>
+        Promise.resolve(pathKey(path) === pathKey(COURSE) ? { id: 'c-py' } : null),
+    }) as unknown as VaultIndex
+  const index = indexOf()
 
   it('is the lesson, by its note and its id, on its course’s screen, read or written', async () => {
     for (const address of ['#/courses/Py%203/01-a', '#/courses/Py%203/01-a?escrever']) {
@@ -441,7 +441,7 @@ describe('the focus subject of a course', () => {
   })
 
   it('is the course while the lesson is not known, named by its file until its title is', async () => {
-    expect(await topicOfRoute(parseHash('#/courses/Py%203/01-a'), unread, index)).toEqual({
+    expect(await topicOfRoute(parseHash('#/courses/Py%203/01-a'), unread, indexOf([]))).toEqual({
       subject: { kind: 'course', id: 'c-py', path: COURSE },
       label: 'course',
     })

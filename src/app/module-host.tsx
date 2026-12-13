@@ -18,18 +18,21 @@ import {
   type OpenPanes,
 } from '@/kernel'
 import type { LocalStore } from '@/platform/types'
-import { useOpenVault } from '@/session'
+import { useOpenVault, useSession } from '@/session'
 import { findByShortcut } from './commands/shortcuts'
 import { useEventsHost } from './events-host'
 import { FILE_CHROME } from './file-chrome'
 import { useFilesHost } from './files-host'
+import { subjectLabel, topicOfRoute } from './focus-subject'
 import { createModuleTrash, type TrashPort } from './module-trash'
 import { NOTE_VIEWS, NoteViewsAppleContext } from './note-views'
 import { useNotesHost } from './notes-host'
 import { OfflineHint } from './offline/OfflineContext'
+import { usePanes } from './panes/panes-host'
 import { useAnnounce } from './shell/Announcer'
 import { useThemeController } from './theme/ThemeContext'
 import { builtInThemeOf } from './theme/theme'
+import { useTypedNotes } from './typed-notes-host'
 
 // The app's side of the module host port (src/kernel/host.ts): a module's screen announces on the
 // app's status line, records through the app's event log, shows the app's offline notice, keeps
@@ -37,7 +40,9 @@ import { builtInThemeOf } from './theme/theme'
 // its scheme), draws a note with the notes' reader and writer (whose code it may ask for ahead),
 // sees the panes open now (each lends itself here, `useLentPane`), lets the app's shortcuts answer
 // in an editor that takes the keys, shows a file of its own with the notes' menu and rename field,
-// and moves a folder of its own to the trash. The trash is the
+// learns this device's id in the log and what a focus session started now would be about (the
+// focused pane's subject, as its module says), and moves a folder of its own to the trash. The
+// trash is the
 // module's own: `ModuleScope` lends it with the module's folders around its screen and its
 // provider; anywhere else it moves nothing.
 
@@ -124,6 +129,9 @@ export function AppModuleHost({
   const events = useEventsHost()
   const theme = useThemeController()
   const { fs } = useOpenVault()
+  const session = useSession()
+  const panes = usePanes()
+  const catalog = useTypedNotes()
   const { actions } = useFilesHost()
   // Read when a screen asks, so a new notes host never makes a new host for the screens.
   const { ensure } = useNotesHost()
@@ -166,6 +174,14 @@ export function AppModuleHost({
           return true
         },
         files: FILE_CHROME,
+        device: () => events.device(),
+        subjectHere: () => {
+          const layout = panes.store.getSnapshot()
+          const route = layout.panes.find((pane) => pane.id === layout.focused)?.route
+          if (route === undefined) return Promise.resolve(null)
+          return topicOfRoute(route, catalog, session.index())
+        },
+        subjectLabel: (subject) => subjectLabel(subject, catalog),
       },
       port: {
         fs,
@@ -174,7 +190,7 @@ export function AppModuleHost({
         trash: (path, label) => actions.trash(path, 'dir', { label }),
       },
     }),
-    [actions, announce, apple, events, fs, local, openPanes, theme],
+    [actions, announce, apple, catalog, events, fs, local, openPanes, panes.store, session, theme],
   )
   return (
     <HostPartsContext value={parts}>

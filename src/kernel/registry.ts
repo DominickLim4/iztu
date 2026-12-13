@@ -43,6 +43,8 @@ export interface ReservedNames {
   firstSteps?: readonly string[]
   /** The extensions of the files the app opens itself ('.md'); none when absent. */
   extensions?: readonly string[]
+  /** The kinds of focus subject the app gives itself ('note'); none when absent. */
+  subjects?: readonly string[]
 }
 
 const NOTHING_RESERVED: ReservedNames = { slugs: [], areas: [] }
@@ -224,6 +226,47 @@ function checkFileKind(
   if (create !== undefined && (create.here.trim() === '' || create.failed.trim() === '')) {
     refuse(definition, `${name} needs the texts of its item to create one`)
   }
+}
+
+/**
+ * The kinds of focus subject a module gives (its `subjects` and the `subject` of its kinds of
+ * file): each of the rule, none the app gives itself nor another module gives; and its subjects
+ * asked somewhere it has (`at` with a route, `note` with folders).
+ */
+function checkSubjects(
+  definition: AnyModule,
+  taken: ReadonlyMap<string, AnyModule>,
+  reserved: readonly string[],
+): readonly string[] {
+  const spec = definition.subjects
+  const kinds: string[] = []
+  if (spec !== undefined) {
+    if (spec.kinds.length === 0) refuse(definition, 'its subjects need a kind')
+    if (spec.at === undefined && spec.note === undefined) {
+      refuse(definition, 'its subjects need `at` or `note`')
+    }
+    if (spec.at !== undefined && definition.route === undefined) {
+      refuse(definition, 'its subjects `at` need a route')
+    }
+    if (spec.note !== undefined && (definition.folders ?? []).length === 0) {
+      refuse(definition, 'its subjects `note` need folders')
+    }
+    for (const kind of spec.kinds) {
+      if (kinds.includes(kind)) refuse(definition, `the subject kind "${kind}" is declared twice`)
+      kinds.push(kind)
+    }
+  }
+  for (const file of definition.files ?? []) {
+    if (file.subject !== undefined && !kinds.includes(file.subject)) kinds.push(file.subject)
+  }
+  for (const kind of kinds) {
+    const name = `the subject kind "${kind}"`
+    if (!NAME.test(kind)) refuse(definition, `${name} must match ${NAME.source}`)
+    if (reserved.includes(kind)) refuse(definition, `${name} is the app’s`)
+    const holder = taken.get(kind)
+    if (holder !== undefined) refuse(definition, `${name} belongs to "${holder.id}"`)
+  }
+  return kinds
 }
 
 /** The extension of the last name of `path`, in lower case ('.excalidraw'); '' without a dot. */
@@ -435,6 +478,8 @@ export function createModuleRegistry(
   const kindByExtension = new Map<string, ModuleFileKind>()
   /** The guides of screens, by id: their ids share the namespace of the areas. */
   const tourIds = new Map<string, AnyModule>()
+  /** The kinds of focus subject, by the module that gives them. */
+  const subjectOwners = new Map<string, AnyModule>()
 
   for (const definition of definitions) {
     const { id } = definition
@@ -579,6 +624,10 @@ export function createModuleRegistry(
       const entry = { module: definition, kind }
       kindByExtension.set(kind.extension, entry)
       files.push(entry)
+    }
+
+    for (const kind of checkSubjects(definition, subjectOwners, reserved.subjects ?? [])) {
+      subjectOwners.set(kind, definition)
     }
   }
 

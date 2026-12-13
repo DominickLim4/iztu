@@ -1,7 +1,7 @@
 import { PenTool } from 'lucide-react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { recentKeyOfRoute } from './commands/findables'
-import { topicOfRoute, type FocusCatalog } from './focus-host'
+import { topicOfRoute, type FocusCatalog } from './focus-subject'
 import { startModules } from './modules'
 import { companionOf, initialLayout, isNotesArea, openBeside } from './panes/layout'
 import { fallbackAfterRemoval } from './panes/removal'
@@ -34,11 +34,7 @@ afterEach(() => {
 /** The address the app writes for what `hash` opens. */
 const written = (hash: string): string => routeHref(parseHash(hash))
 
-const NO_CATALOG: FocusCatalog = {
-  get: () => null,
-  lessonAt: () => null,
-  lessonIn: () => null,
-}
+const NO_CATALOG: FocusCatalog = { get: () => null }
 
 describe('the addresses of a drawing', () => {
   it('writes a drawing’s address the way it reads it', () => {

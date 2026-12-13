@@ -1,6 +1,7 @@
 import { ArrowUpFromDot, Pause, Play, Square, Timer, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { Button, Popover, PopoverContent, PopoverTrigger, Tooltip } from '@/ui'
+import type { SubjectTopic } from '@/kernel'
 import type { FocusSubject } from '@/vault'
 import {
   FOCUS_DEFAULT_MIN,
@@ -13,12 +14,8 @@ import {
 import { focusStrings as text } from './strings'
 import './focus.css'
 
-/** What a session would be about, as the app sees the focused pane. */
-export interface FocusTopic {
-  subject: FocusSubject
-  /** How to name it: a note's title, a problem's. */
-  label: string
-}
+/** What a session would be about, as the app sees the focused pane, and how to name it. */
+export type FocusTopic = SubjectTopic
 
 export interface FocusTimerProps {
   controller: FocusController

@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import type { VaultPath } from '@/platform/types'
-import type { FrontmatterValue, IndexedTask } from '@/vault'
+import type { FocusSubject, FrontmatterValue, IndexedTask } from '@/vault'
 import type { Place } from './places'
 
 // Slots: places where one part of the app shows what another part gives, without the two knowing
@@ -130,6 +130,54 @@ export interface DayTasks {
  * no block "Para hoje" nor capture, as with the area hidden, and the strip ticks nothing.
  */
 export const dayTasksSlot: Slot<DayTasks> = defineSlot('day-tasks')
+
+// ---- the focus timer ---------------------------------------------------------------------------
+
+/** A focus session running now, as the parts of the app outside the timer see it. */
+export interface RunningFocus {
+  /** The session's id: Estudar agora ends only the session it started. */
+  id: string
+  /** Focused time so far, pauses left out. */
+  elapsedMs: number
+  /** Time left to its planned end. */
+  remainingMs: number
+  plannedMs: number
+  /** Counts up, with no planned end. */
+  countUp: boolean
+  paused: boolean
+}
+
+/**
+ * The focus timer, for what other parts of the app do with it: Estudar agora starts a session
+ * that counts up and ends it; the strip of the Atenção mode shows its clock.
+ *
+ * The value lives in the module's definition, so it is stable: it reaches the module's timer
+ * through a store of the module, and has nothing running while the module's provider is not
+ * mounted or the timer's code has not come.
+ */
+export interface FocusTimer {
+  /**
+   * The session running now, as of the timer's last tick or change: the same object until it
+   * changes. Null when none runs, and until the timer's code has come.
+   */
+  running(): RunningFocus | null
+  /** Calls back when `running` may have changed (each tick while a session runs). */
+  subscribe(listener: () => void): () => void
+  /**
+   * Starts a session that counts up (no planned end) about `subject`, when none runs: the id of
+   * the session started, or null when one runs already, the timer's code has not come, or it
+   * could not start.
+   */
+  startCountingUp(subject?: FocusSubject): Promise<string | null>
+  /** Ends the session running now: recorded when long enough, discarded otherwise. */
+  stop(): Promise<void>
+}
+
+/**
+ * The focus timer, under the key `timer`. Without it, Estudar agora starts no session and the
+ * strip of the Atenção mode shows no clock.
+ */
+export const focusTimerSlot: Slot<FocusTimer> = defineSlot('focus-timer')
 
 // ---- Tela enxuta -------------------------------------------------------------------------------
 

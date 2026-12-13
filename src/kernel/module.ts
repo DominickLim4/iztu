@@ -285,6 +285,34 @@ export interface ModuleDefinition<L = unknown> {
    * hidden with Notas.
    */
   files?: readonly FileKindSpec<L>[]
+  /**
+   * What a focus session started on one of the module's things is about (a problem, a lesson): at
+   * its places, and on the notes of its `folders` shown in the notes.
+   */
+  subjects?: SubjectSpec<L>
+}
+
+/**
+ * What a focus session is about when the pane in focus shows one of a module's things, as the log
+ * keeps it: a kind of the module's own, and the thing's id, else its path. The app asks it when a
+ * session starts (from the top bar or the palette) and names the subject by its note's title, else
+ * its file's name. A plain note, and a place the module gives no subject, are the app's: the note
+ * the place is about (`pathOf`), as a note.
+ */
+export interface SubjectSpec<L> {
+  /**
+   * The kinds it gives, of its own: none the app gives itself ('note'), none another module gives
+   * (the `subject` of one of its `files` counts as its module's). A subject of another kind it
+   * answers is dropped, as if it had answered none.
+   */
+  kinds: readonly FocusSubject['kind'][]
+  /**
+   * At one of its locations; null for none of its own. `index` is the open vault's, null while it
+   * is not ready. A failure counts as none.
+   */
+  at?(location: L, index: VaultIndex | null): Promise<FocusSubject | null>
+  /** A note of one of its `folders`, shown in the notes; null when it is a plain note. */
+  note?(path: VaultPath, index: VaultIndex | null): Promise<FocusSubject | null>
 }
 
 /** What a note shows of an embedded file a module draws (a drawing's picture). */
@@ -326,7 +354,8 @@ export interface FileKindSpec<L> {
   preview?(path: VaultPath, label: string): FilePreview | null
   /**
    * The focus timer's subject for a file of this kind in the focused pane, as the log keeps it
-   * ('drawing'); without it, a session there has no subject.
+   * ('drawing'): a kind of the module's own, as its `subjects` are. Without it, a session there has
+   * no subject.
    */
   subject?: FocusSubject['kind']
 }

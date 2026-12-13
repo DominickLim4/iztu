@@ -2,6 +2,7 @@ import { createContext, createElement, useContext, type ComponentType, type Reac
 import type { LocalStore, VaultPath } from '@/platform/types'
 import type { ThemeId } from '@/ui/themes'
 import type {
+  FocusSubject,
   WritableEvent,
   RecordResult,
   newActivityEvent,
@@ -114,6 +115,22 @@ export interface ModuleHost {
   shortcut: (event: KeyboardEvent) => boolean
   /** What the notes show around a file on its own screen: its menu and the field that renames it. */
   files: FileChrome
+  /** This device's id in the event log. */
+  device: () => Promise<string>
+  /**
+   * What a focus session started now would be about: what the pane in focus shows, as its module
+   * says (`ModuleDefinition.subjects`, the `subject` of a kind of file) or else as a note, with the
+   * name it goes by. Null when the pane shows nothing that is a subject (a list, Início).
+   */
+  subjectHere: () => Promise<SubjectTopic | null>
+  /** The name a subject goes by: its note's title, else its file's name, else its id. */
+  subjectLabel: (subject: FocusSubject) => string
+}
+
+/** What a focus session is about, and the name it goes by. */
+export interface SubjectTopic {
+  subject: FocusSubject
+  label: string
 }
 
 /** Light or dark, as shown now, and a call when it changes (for `useSyncExternalStore`). */

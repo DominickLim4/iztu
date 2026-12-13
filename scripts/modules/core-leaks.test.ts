@@ -96,13 +96,6 @@ const EXCEPTIONS: readonly LeakException[] = [
     why: 'the titles of the problems’ statements, read from the index',
   },
   {
-    file: 'src/app/focus-host.tsx',
-    token: 'problems',
-    count: 1,
-    until: 'B2',
-    why: 'a focus session on a problem names it by its id, read from the index',
-  },
-  {
     file: 'src/app/study-host.tsx',
     token: 'problems',
     count: 1,
@@ -247,13 +240,6 @@ const EXCEPTIONS: readonly LeakException[] = [
     why: 'the lessons and courses of the catalog, read from the index (the palette, the focus timer)',
   },
   {
-    file: 'src/app/focus-host.tsx',
-    token: 'courses',
-    count: 1,
-    until: 'B2',
-    why: 'the focus timer names the course studied, read from the index',
-  },
-  {
     file: 'src/app/study-host.tsx',
     token: 'courses',
     count: 3,
@@ -313,6 +299,7 @@ describe('the core of the app and the modules of the registry', () => {
     expect(guarded.map((module) => module.id)).toContain('courses')
     expect(guarded.map((module) => module.id)).toContain('decks')
     expect(guarded.map((module) => module.id)).toContain('day-close')
+    expect(guarded.map((module) => module.id)).toContain('focus')
     const leaks = findCoreLeaks(ts.sys.getCurrentDirectory(), guarded)
     expect(checkLeaks(leaks, EXCEPTIONS)).toEqual({ unlisted: [], leftover: [] })
   })
@@ -382,6 +369,19 @@ describe('what counts as naming a module', () => {
     const file = 'src/app/modules.ts'
     expect(tokens("import { readingsModule } from '@/features/readings'", file)).toEqual([])
     expect(tokens("const AREAS = ['readings']", file)).toEqual(['readings'])
+  })
+
+  it('a module whose id the platform and the shell use as a property: no property counts', () => {
+    const focus: GuardedModule[] = [{ id: 'focus', slug: null }]
+    const found = (text: string) => findLeaks('src/app/x.ts', text, focus).map((leak) => leak.token)
+    expect(found('title.current?.focus({ preventScroll: true }); panes.focus(id)')).toEqual([])
+    expect(found('const a = { focus: 1 }; interface B { focus: string }; strings.focus')).toEqual(
+      [],
+    )
+    expect(found("import { a } from '@/features/focus/module'")).toEqual([
+      '@/features/focus/module',
+    ])
+    expect(found("run('focus.start'); const a = 'focus'")).toEqual(['focus.start', 'focus'])
   })
 
   it('in a module without an address, only its id and commands', () => {

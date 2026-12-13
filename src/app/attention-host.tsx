@@ -18,7 +18,7 @@ import type { IndexedTask, VaultIndex } from '@/vault'
 import { loadAttention, type AttentionModule } from './attention-loader'
 import type { AttentionState } from './attention-state'
 import { registerCommands, useModules } from '@/kernel'
-import { useFocusClock } from './focus-host'
+import { useRunningFocus } from './focus-timer'
 import { useNavMode } from './NavModeContext'
 import { useNotesHost } from './notes-host'
 import { usePanes } from './panes/panes-host'
@@ -349,7 +349,7 @@ function AttentionHostInner({
 
 // ---- the top bar ------------------------------------------------------------------------------
 
-/** "Atenção" in the top bar, between Foco and Música; only when shown in Configurações. */
+/** "Atenção" in the top bar, between Foco (10) and Música (30); only when shown in Configurações. */
 export function AttentionTopBarSlot() {
   const { prefs, toggle } = useAttention()
   if (!prefs.shown) return null
@@ -403,7 +403,7 @@ function StripWiring({
   pickRequest: number
 }) {
   const vault = useOpenVault()
-  const focus = useFocusClock()
+  const focus = useRunningFocus()
   const route = useRoute()
   const types = useTypedTitles()
   const panes = usePanes()

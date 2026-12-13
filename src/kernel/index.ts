@@ -44,6 +44,7 @@ export {
   type SettingsRowSpec,
   type SettingsSectionId,
   type SettingsSectionSpec,
+  type SubjectSpec,
   type TourStep,
 } from './module'
 export {
@@ -73,6 +74,7 @@ export {
   contribute,
   dayTasksSlot,
   defineSlot,
+  focusTimerSlot,
   fencedBlockSlot,
   leanFoldSlot,
   noteAccessorySlot,
@@ -82,8 +84,10 @@ export {
   type DayTasks,
   type FencedBlockProps,
   type FencedBlockSource,
+  type FocusTimer,
   type LeanFold,
   type NoteAccessoryProps,
+  type RunningFocus,
   type ShellPiece,
   type ShellPlace,
   type Slot,
@@ -129,6 +133,7 @@ export {
   type OpenPanes,
   type PaneNotes,
   type ShownScheme,
+  type SubjectTopic,
   type TrashOutcome,
 } from './host'
 export type {
