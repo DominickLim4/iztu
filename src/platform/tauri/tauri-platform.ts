@@ -119,6 +119,8 @@ export function createTauriPlatform(): Platform {
           detail: 'on the computer a vault is staged in a folder the person picks',
         }),
       ),
+    // One vault folder at a time on the computer, for now (B4, T-B4-4).
+    workspaces: null,
     recovery: (vaultId) =>
       (recoveryPage ??= createWebRecoveryPage({ namespace: NAMESPACE })).recovery(vaultId),
     storage: {

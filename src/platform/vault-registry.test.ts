@@ -2,10 +2,14 @@ import { ulid } from 'ulid'
 import { describe, expect, it } from 'vitest'
 import { createMemoryVaultFS } from '@/platform/memory/memory'
 import {
+  addToRegistry,
   EMPTY_REGISTRY,
+  keptWithVaultId,
   needsVaultId,
   parseRegistry,
   readVaultId,
+  readVaultInfo,
+  removeFromRegistry,
   replaceInRegistry,
   serializeRegistry,
   settleRegistry,
@@ -154,5 +158,40 @@ describe('vault registry', () => {
       JSON.stringify({ schemaVersion: 1, vaultId: V, createdAt: '2026-12-13T10:00:00.000Z' }),
     )
     expect(await readVaultId(fs)).toBe(V)
+  })
+
+  it('adds a vault once, removes one, and finds the vault kept under a vaultId', () => {
+    const one: VaultRegistry = { v: 1, vaults: [{ id: A, vaultId: V }] }
+
+    const two = addToRegistry(one, B, null, 7)
+    expect(two).toEqual({
+      v: 1,
+      vaults: [
+        { id: A, vaultId: V },
+        { id: B, vaultId: null, since: 7 },
+      ],
+    })
+    expect(addToRegistry(two, B, V, 8).vaults.map((entry) => entry.id)).toEqual([A, B])
+    expect(parseRegistry(serializeRegistry(two)).status).toBe('ok')
+
+    expect(keptWithVaultId(two, V)).toEqual({ id: A, vaultId: V })
+    expect(keptWithVaultId(two, V, new Set([A]))).toBeUndefined()
+    // A vault without a vaultId yet matches nothing, not even another without one.
+    expect(keptWithVaultId(two, null)).toBeUndefined()
+    expect(keptWithVaultId(two, ulid())).toBeUndefined()
+
+    expect(removeFromRegistry(two, A)).toEqual({
+      v: 1,
+      vaults: [{ id: B, vaultId: null, since: 7 }],
+    })
+    expect(removeFromRegistry(two, C)).toEqual(two)
+  })
+
+  it('reads the whole vault.json for the list of vaults', async () => {
+    const fs = createMemoryVaultFS()
+    expect(await readVaultInfo(fs)).toBeNull()
+    const info = { schemaVersion: 1, vaultId: V, createdAt: '2026-12-13T10:00:00.000Z' }
+    await fs.write('.studydom/vault.json', JSON.stringify(info))
+    expect(await readVaultInfo(fs)).toEqual(info)
   })
 })

@@ -79,6 +79,99 @@ export interface StagedVault {
 }
 
 /**
+ * Why a change to the vaults kept on this device was refused. Nothing changed when it is thrown.
+ * - 'already-kept': a vault with the same vaultId (the one in its vault.json) is already kept
+ *   here; `folder` names it. Two folders with one vaultId would share what the device keeps by
+ *   vaultId (index cache, recent files, recovery drafts), so a second copy is never added.
+ * - 'active': the active vault cannot be forgotten.
+ * - 'not-kept': no vault kept here has that folder.
+ * - 'registry-unreadable': the registry of the vaults kept does not read well (a later version's,
+ *   or damaged), so nothing is written over it.
+ */
+export type WorkspacesRefusal = 'already-kept' | 'active' | 'not-kept' | 'registry-unreadable'
+
+export class WorkspacesError extends Error {
+  readonly code: WorkspacesRefusal
+  /** The vault folder the refusal is about. */
+  readonly folder: string | undefined
+  /** The vaultId that is already kept ('already-kept'). */
+  readonly vaultId: string | undefined
+
+  constructor(code: WorkspacesRefusal, details: { folder?: string; vaultId?: string } = {}) {
+    super(`${code}${details.folder === undefined ? '' : ` (${details.folder})`}`)
+    this.name = 'WorkspacesError'
+    this.code = code
+    this.folder = details.folder
+    this.vaultId = details.vaultId
+  }
+}
+
+export function isWorkspacesError(
+  error: unknown,
+  code?: WorkspacesRefusal,
+): error is WorkspacesError {
+  return error instanceof WorkspacesError && (code === undefined || error.code === code)
+}
+
+/** A vault kept on this device, as `Workspaces.list()` describes it. */
+export interface KeptVault {
+  /** Its folder: stable for as long as the vault is kept, and how the other operations name it. */
+  readonly id: string
+  /** The vaultId in its vault.json; null when it has none yet or it does not read well. */
+  readonly vaultId: string | null
+  /** When it was created, from its vault.json; null as for vaultId. */
+  readonly createdAt: string | null
+  /** Whether it is the vault this device opens (the active one). */
+  readonly active: boolean
+}
+
+/**
+ * The vaults a platform keeps itself (the browser), each in a folder of its own: one active, the
+ * one every tab opens, and the others kept as they are until the person switches to one or
+ * forgets it. Switching is one step for every tab: each tab's vault is told [''] (as when it is
+ * replaced) and opens again, now on the new active vault; a write that tab had started either
+ * finishes in the vault it was made for or fails with VaultFsError('unavailable'), never landing in
+ * another vault.
+ *
+ * Refusals are WorkspacesError (nothing changed); storage failures are VaultFsError.
+ */
+export interface Workspaces {
+  /** The vaults kept, the active one included, in the order they were registered. */
+  list(): Promise<KeptVault[]>
+  /** The folder of the active vault: the one a tab opening now opens. */
+  active(): Promise<string>
+  /**
+   * The folder behind a vault handle this platform made (restoreVault, open, a staged vault):
+   * the vault a tab has open, which may no longer be the active one. null for any other handle.
+   */
+  folderOf(fs: VaultFS): string | null
+  /**
+   * The vault in folder `id`, opened as it is: without following the active pointer and without
+   * collecting anything. Writes go through only while it is the active vault (else
+   * VaultFsError('unavailable')). Rejects VaultFsError('unavailable') when there is no such folder,
+   * and never opens another one instead.
+   */
+  open(id: string): Promise<VaultFS>
+  /** A new vault (its vault.json written, nothing else), kept and not active. */
+  create(): Promise<KeptVault>
+  /**
+   * An empty folder to build a vault in (an import as a new vault). Its commit() keeps it and
+   * makes it the active vault, keeping the one active before. A vault whose vaultId is already
+   * kept is refused with WorkspacesError('already-kept'), and its folder is removed then and there.
+   * If the commit fails after keeping it but before switching to it, the vault stays kept (and
+   * discard() leaves it): nothing kept is ever removed by a failure.
+   */
+  stageNew(): Promise<StagedVault>
+  /** Makes the kept vault `id` the active one and tells every tab; nothing if it already is. */
+  switchTo(id: string): Promise<void>
+  /**
+   * Removes the kept vault `id` and its folder for good. Refuses the active vault. Resolves when it
+   * is already gone. The caller asks the person first: nothing here can bring it back.
+   */
+  forget(id: string): Promise<void>
+}
+
+/**
  * A small device-local store of text not saved to the vault yet: what was typed a moment before
  * the page closed. Synchronous, so it can be written while the page goes away. Never inside the
  * vault. Each page (browser tab) owns its entries; when a page is gone (closed, reloaded,
@@ -285,9 +378,13 @@ export interface Platform {
   restoreVault(): Promise<VaultFS | null>
   /**
    * An empty area to build a new vault in; commit() switches the active vault at once and deletes
-   * the old one (taking it out of the registry and listing the new one first, on the web).
+   * the old one (taking it out of the registry and listing the new one first, on the web). On the
+   * web, a vault whose vaultId another kept vault already has is refused with
+   * WorkspacesError('already-kept'), and its folder is removed then and there.
    */
   stageVault(): Promise<StagedVault>
+  /** Several vaults kept side by side (web); null where the platform keeps one (desktop, for now). */
+  workspaces: Workspaces | null
   /** This page's recovery store for the vault `vaultId`; device state, never in the vault. */
   recovery(vaultId: string): RecoveryStore
   storage: {

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createMemoryPlatform, createMemoryVaultFS } from '@/platform/memory/memory'
 import { expectVaultFsError, rejectionOf } from '@/platform/testing/vaultfs-contract'
 import {
+  isWorkspacesError,
   VaultFsError,
   type Platform,
   type StagedVault,
@@ -18,6 +19,7 @@ import {
   importVault,
   inspectArchive,
   replaceVault,
+  addVault,
   type ArchiveLimits,
   type ArchiveProblem,
 } from './archive'
@@ -495,4 +497,55 @@ async function activeContentsFs(platform: Platform): Promise<VaultFS> {
   const active = await platform.restoreVault()
   if (active === null) throw new Error('memory platform always has a vault')
   return active
+}
+
+describe('addVault', () => {
+  async function workspacesWithVault() {
+    const platform = createMemoryPlatform()
+    const active = await platform.restoreVault()
+    if (active === null || platform.workspaces === null) throw new Error('memory keeps vaults')
+    const { info } = await createVault(active, now)
+    await active.write('notes/minha-nota.md', 'conteúdo que não pode sumir\n')
+    return { platform, workspaces: platform.workspaces, active, vaultId: info.vaultId }
+  }
+
+  it('adds the archive as a new active vault, keeping the one active before', async () => {
+    const { platform, workspaces, active } = await workspacesWithVault()
+    const source = await sampleVault()
+
+    const vault = await addVault(workspaces, await exportVault(source))
+
+    expect(await contents(vault.fs)).toEqual(await contents(source))
+    expect(await activeContents(platform)).toEqual(await contents(source))
+    expect((await active.readText('notes/minha-nota.md')).text).toBe(
+      'conteúdo que não pode sumir\n',
+    )
+    expect((await workspaces.list()).map((kept) => kept.active)).toEqual([false, true])
+  })
+
+  it('refuses the archive of a vault already kept, leaving nothing behind', async () => {
+    const { workspaces, active, vaultId } = await workspacesWithVault()
+    const before = await workspaces.list()
+
+    const error = await rejectionOf(addVault(workspaces, await exportVault(active)))
+
+    expect(isWorkspacesError(error, 'already-kept')).toBe(true)
+    expect(error).toMatchObject({ vaultId })
+    expect(await workspaces.list()).toEqual(before)
+  })
+
+  it('leaves the vaults kept as they were when the archive is refused', async () => {
+    const { workspaces } = await workspacesWithVault()
+    const before = await workspaces.list()
+
+    expect(await rejectionOf(addVault(workspaces, strToU8('nope')))).toBeInstanceOf(ArchiveError)
+
+    expect(await workspaces.list()).toEqual(before)
+  })
+})
+
+async function activeContents(platform: Platform) {
+  const active = await platform.restoreVault()
+  if (active === null) throw new Error('memory platform always has a vault')
+  return contents(active)
 }

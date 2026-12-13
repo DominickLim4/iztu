@@ -27,6 +27,25 @@ interface Setup {
   platform: Platform
   fs: VaultFS
   vaultId: string
+  /** The vault's folder, which the page names to the worker. */
+  folder: string
+}
+
+async function namespaceDir(namespace: string): Promise<FileSystemDirectoryHandle> {
+  return (await navigator.storage.getDirectory()).getDirectoryHandle(namespace)
+}
+
+async function vaultFolders(namespace: string): Promise<string[]> {
+  const vaults = await (await namespaceDir(namespace)).getDirectoryHandle('vaults')
+  const names: string[] = []
+  for await (const name of vaults.keys()) names.push(name)
+  return names.sort()
+}
+
+/** The active vault's folder, as storage holds it. */
+async function pointer(namespace: string): Promise<string> {
+  const file = await (await (await namespaceDir(namespace)).getFileHandle('current')).getFile()
+  return (await file.text()).trim()
 }
 
 async function setup(files: Record<VaultPath, string>): Promise<Setup> {
@@ -37,7 +56,7 @@ async function setup(files: Record<VaultPath, string>): Promise<Setup> {
   if (fs === null) throw new Error('no vault')
   const { info } = await createVault(fs)
   for (const [path, text] of Object.entries(files)) await fs.write(path, text)
-  return { namespace, platform, fs, vaultId: info.vaultId }
+  return { namespace, platform, fs, vaultId: info.vaultId, folder: await pointer(namespace) }
 }
 
 function client(options: Parameters<typeof createIndexClient>[0]): VaultIndexHandle {
@@ -71,8 +90,8 @@ const NOTES = {
 
 describe('vault index in a dedicated worker', { timeout: 60_000 }, () => {
   it('indexes the vault and follows what the page writes', async () => {
-    const { namespace, fs, vaultId } = await setup(NOTES)
-    const index = client({ vaultId, namespace })
+    const { namespace, fs, vaultId, folder } = await setup(NOTES)
+    const index = client({ vaultId, folder, namespace })
     await ready(index)
 
     expect((await index.tree()).map((entry) => entry.path)).toEqual([
@@ -109,11 +128,11 @@ describe('vault index in a dedicated worker', { timeout: 60_000 }, () => {
         rating: 3,
       })
     })
-    const { namespace, vaultId } = await setup({
+    const { namespace, vaultId, folder } = await setup({
       ...NOTES,
       '.studydom/log/mac-a1/2026-11.jsonl': `${reviews.join('\n')}\n`,
     })
-    const index = client({ vaultId, namespace })
+    const index = client({ vaultId, folder, namespace })
     await ready(index)
     const profile = await index.profile('2026-11-30T20:00:00.000Z', 'America/Sao_Paulo')
     expect(profile.totals).toMatchObject({ reviews: 30, points: 60, studyDays: 30 })
@@ -127,8 +146,8 @@ describe('vault index in a dedicated worker', { timeout: 60_000 }, () => {
   })
 
   it('keeps its cache in IndexedDB and answers the same from it after a restart', async () => {
-    const { namespace, vaultId } = await setup(NOTES)
-    const first = client({ vaultId, namespace })
+    const { namespace, vaultId, folder } = await setup(NOTES)
+    const first = client({ vaultId, folder, namespace })
     await ready(first)
     const notes = await first.notes()
     const cache = createIndexedDbIndexCache(createIndexCacheName(namespace))
@@ -139,15 +158,15 @@ describe('vault index in a dedicated worker', { timeout: 60_000 }, () => {
     ])
     first.dispose()
 
-    const second = client({ vaultId, namespace })
+    const second = client({ vaultId, folder, namespace })
     await ready(second)
 
     expect(await second.notes()).toEqual(notes)
   })
 
   it('fails as unavailable when the vault is replaced, so its owner can start a new one', async () => {
-    const { namespace, platform, vaultId } = await setup(NOTES)
-    const index = client({ vaultId, namespace })
+    const { namespace, platform, vaultId, folder } = await setup(NOTES)
+    const index = client({ vaultId, folder, namespace })
     await ready(index)
     const failed = nextEvent(index, (event) => event.status.phase === 'error')
 
@@ -160,8 +179,8 @@ describe('vault index in a dedicated worker', { timeout: 60_000 }, () => {
   })
 
   it('refuses to index a vault other than the one asked for', async () => {
-    const { namespace } = await setup(NOTES)
-    const index = client({ vaultId: '01JE5Z1AXRQ2N4V6B8D0F2H4K6', namespace })
+    const { namespace, folder } = await setup(NOTES)
+    const index = client({ vaultId: '01JE5Z1AXRQ2N4V6B8D0F2H4K6', folder, namespace })
 
     await expect
       .poll(async () => (await index.status()).errorCode, { timeout: 20_000 })
@@ -169,9 +188,66 @@ describe('vault index in a dedicated worker', { timeout: 60_000 }, () => {
     await expectVaultFsError(index.tree(), 'unavailable')
   })
 
+  it('fails when the folder it is asked for does not exist, and never opens another', async () => {
+    const { namespace, vaultId } = await setup(NOTES)
+    const index = client({ vaultId, folder: ulid(), namespace })
+
+    await expect
+      .poll(async () => (await index.status()).errorCode, { timeout: 20_000 })
+      .toBe('unavailable')
+    await expectVaultFsError(index.tree(), 'unavailable')
+  })
+
+  it('opens the folder it is asked for, without collecting the other vaults kept', async () => {
+    const { namespace, vaultId, folder } = await setup(NOTES)
+    const vaults = await (await namespaceDir(namespace)).getDirectoryHandle('vaults')
+    const [kept, leftover] = [ulid(), ulid()]
+    for (const id of [kept, leftover]) await vaults.getDirectoryHandle(id, { create: true })
+    // Only `folder` and `kept` are registered: a restore would collect `leftover`.
+    const registry = await (
+      await (await namespaceDir(namespace)).getFileHandle('vaults.json')
+    ).createWritable()
+    await registry.write(
+      JSON.stringify({
+        v: 1,
+        vaults: [
+          { id: folder, vaultId },
+          { id: kept, vaultId: ulid() },
+        ],
+      }),
+    )
+    await registry.close()
+
+    const index = client({ vaultId, folder, namespace })
+    await ready(index)
+
+    expect((await index.notes()).map((note) => note.path)).toContain('notes/Grafos.md')
+    expect(await vaultFolders(namespace)).toEqual([folder, kept, leftover].sort())
+  })
+
+  it('opens the vault of its page even after another tab made another vault the active one', async () => {
+    const { namespace, vaultId, folder } = await setup(NOTES)
+    // Another vault becomes the active one (as Workspaces.switchTo does): the pointer moves.
+    const app = await namespaceDir(namespace)
+    const next = ulid()
+    await (await app.getDirectoryHandle('vaults')).getDirectoryHandle(next, { create: true })
+    const current = await (await app.getFileHandle('current')).createWritable()
+    await current.write(next)
+    await current.close()
+
+    // An index made for the page's vault meanwhile (its owner retrying) still opens that vault.
+    const index = client({ vaultId, folder, namespace })
+    await ready(index)
+
+    expect((await index.search('revisao')).map((hit) => hit.path)).toEqual(['notes/Árvores.md'])
+    expect(await pointer(namespace)).toBe(next)
+    expect(await vaultFolders(namespace)).toEqual([folder, next].sort())
+  })
+
   it('reports a worker script that cannot load as a worker error', async () => {
     const index = client({
       vaultId: '01JE5Z1AXRQ2N4V6B8D0F2H4K6',
+      folder: '01JE5Z1AXRQ2N4V6B8D0F2H4K7',
       createWorker: () => new Worker(new URL('./nao-existe.js', location.href), { type: 'module' }),
     })
 
@@ -182,8 +258,8 @@ describe('vault index in a dedicated worker', { timeout: 60_000 }, () => {
   })
 
   it('rejects what is pending when disposed', async () => {
-    const { namespace, vaultId } = await setup(NOTES)
-    const index = client({ vaultId, namespace })
+    const { namespace, vaultId, folder } = await setup(NOTES)
+    const index = client({ vaultId, folder, namespace })
     const pending = index.notes()
 
     index.dispose()

@@ -4,6 +4,7 @@ import {
   type Platform,
   type VaultFS,
   type VaultPath,
+  type Workspaces,
 } from '@/platform/types'
 import {
   MAX_VAULT_INFO_BYTES,
@@ -228,6 +229,28 @@ export async function replaceVault(
   limits: ArchiveLimits = ARCHIVE_LIMITS,
 ): Promise<Vault> {
   const staged = await platform.stageVault()
+  try {
+    const info = await importVault(staged.fs, zip, limits)
+    await staged.commit()
+    return { fs: staged.fs, info }
+  } catch (error) {
+    await staged.discard().catch(() => undefined)
+    throw error
+  }
+}
+
+/**
+ * Adds the archive as a new vault kept on this device and makes it the active one; the vault
+ * active before stays kept as it is. If anything fails, the staged copy is discarded and the
+ * vaults kept are left as they were. A vault already kept here (same vaultId) is refused with
+ * WorkspacesError('already-kept').
+ */
+export async function addVault(
+  workspaces: Workspaces,
+  zip: Uint8Array,
+  limits: ArchiveLimits = ARCHIVE_LIMITS,
+): Promise<Vault> {
+  const staged = await workspaces.stageNew()
   try {
     const info = await importVault(staged.fs, zip, limits)
     await staged.commit()

@@ -43,6 +43,8 @@ export interface WorkerLike {
 export interface IndexClientOptions {
   /** The id in the vault's vault.json; the worker refuses to index another vault. */
   vaultId: string
+  /** The folder of the vault the page has open (Workspaces.folderOf); the worker opens that one. */
+  folder: string
   /** The OPFS namespace the page's platform uses (tests use their own). */
   namespace?: string
   createWorker?: () => WorkerLike
@@ -116,7 +118,7 @@ class IndexClient implements VaultIndexHandle {
     this.worker.addEventListener('messageerror', () => {
       this.crash('a message from the index worker could not be read')
     })
-    const init: IndexRequest = { kind: 'init', vaultId: options.vaultId }
+    const init: IndexRequest = { kind: 'init', vaultId: options.vaultId, folder: options.folder }
     if (options.namespace !== undefined) init.namespace = options.namespace
     this.worker.postMessage(init)
     this.pingTimer = setInterval(() => {

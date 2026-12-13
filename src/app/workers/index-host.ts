@@ -48,6 +48,8 @@ export interface Endpoint {
 
 export interface IndexInit {
   vaultId: string
+  /** The folder of the vault the page has open. */
+  folder: string
   namespace?: string
 }
 
@@ -144,7 +146,7 @@ export function serveIndex(endpoint: Endpoint, openIndex: OpenIndex): () => void
         return
       case 'init': {
         if (index !== null) return
-        const init: IndexInit = { vaultId: request.vaultId }
+        const init: IndexInit = { vaultId: request.vaultId, folder: request.folder }
         if (request.namespace !== undefined) init.namespace = request.namespace
         index = openIndex(init).then((opened) => {
           if (stopped) {

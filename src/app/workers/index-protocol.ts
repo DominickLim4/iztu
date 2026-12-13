@@ -143,6 +143,8 @@ export const requestSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('init'),
     vaultId: z.string().regex(ulid),
+    /** The folder of the page's vault: the worker opens that folder, never the active pointer's. */
+    folder: z.string().regex(ulid),
     namespace: z.string().min(1).max(200).optional(),
   }),
   z.object({

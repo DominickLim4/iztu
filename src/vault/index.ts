@@ -835,6 +835,7 @@ export {
   type TrashPlacement,
 } from './trash'
 export {
+  addVault,
   ARCHIVE_LIMITS,
   ArchiveError,
   exportFileName,

@@ -4,20 +4,28 @@ import { ChangeListeners } from '@/platform/change-listeners'
 import { decodeText, encodeData } from '@/platform/text'
 import {
   VaultFsError,
+  WorkspacesError,
   type Entry,
+  type KeptVault,
   type Platform,
   type StagedVault,
   type Stat,
   type VaultFS,
   type VaultPath,
+  type Workspaces,
   type WriteOptions,
 } from '@/platform/types'
 import { isValidName, normalizeNewPath, normalizePath, pathKey } from '@/vault/paths'
+import { createVault } from '@/vault/vault'
 import {
+  addToRegistry,
   EMPTY_REGISTRY,
+  keptWithVaultId,
   needsVaultId,
   parseRegistry,
   readVaultId,
+  readVaultInfo,
+  removeFromRegistry,
   replaceInRegistry,
   sameRegistry,
   serializeRegistry,
@@ -42,9 +50,10 @@ import { holdLock, ifLockFree, withLock, withLocks, type LockMode, type LockRequ
 // Layout inside the origin private file system:
 //   <namespace>/current          id of the active vault (written atomically, so switching is one step)
 //   <namespace>/vaults.json      the registry of the vault folders kept (see platform/vault-registry)
-//   <namespace>/vaults/<id>/     one folder per vault; a restore collects only folders nobody
-//                                registered (left by an interrupted import), and only when the
-//                                registry reads well
+//   <namespace>/vaults/<id>/     one folder per vault: the active one and the others kept beside it
+//                                (Workspaces); a restore collects only folders nobody registered
+//                                (left by an interrupted import), and only when the registry reads
+//                                well
 // GitHub Pages shares one origin between all of a user's sites, hence the namespace folder.
 
 export interface OpfsOptions {
@@ -415,6 +424,44 @@ class OpfsStore {
     }
   }
 
+  /** A handle on the vault in folder `id`; its writes go through only while it is the active one. */
+  handle(id: string): OpfsVaultFS {
+    return new OpfsVaultFS(this, id, () => this.assertActive(id), false)
+  }
+
+  /**
+   * Under the pointer lock, for an operation that writes the registry: the registry brought in
+   * line with storage as a restore would (settleRegistry), with the folders in storage. `stored`
+   * tells whether storage already holds exactly that registry. A registry that does not read well
+   * is refused: it may list vaults a later version keeps, and nothing is written over it.
+   */
+  async settled(
+    active: string,
+  ): Promise<{ registry: VaultRegistry; stored: boolean; present: Set<string> }> {
+    const read = await this.readRegistry()
+    if (read.status === 'unreadable') throw new WorkspacesError('registry-unreadable')
+    const base = read.status === 'ok' ? read.registry : EMPTY_REGISTRY
+    const vaultId = needsVaultId(base, active) ? await readVaultId(this.handle(active)) : null
+    const present = await this.folderIds()
+    const registry = settleRegistry(base, active, present, vaultId, Date.now())
+    return {
+      registry,
+      stored: read.status === 'ok' && sameRegistry(registry, read.registry),
+      present,
+    }
+  }
+
+  /** Removes the vault folder `id`, under its exclusive vault lock; one already gone is fine. */
+  async removeFolder(id: string): Promise<void> {
+    await withLock(this.lock('vault', id), 'exclusive', async () => {
+      try {
+        await (await this.vaultsDir()).removeEntry(id, { recursive: true })
+      } catch (error) {
+        if (!isMissingError(error)) throw toVaultFsError(error, undefined, 'write')
+      }
+    })
+  }
+
   async assertActive(id: string): Promise<void> {
     if ((await this.readPointer()) !== id) {
       throw new VaultFsError('unavailable', undefined, { detail: 'this vault was replaced' })
@@ -448,7 +495,7 @@ class OpfsVaultFS implements VaultFS {
   private readonly statLimit = new Limit(LIST_STAT_CONCURRENCY)
 
   constructor(
-    private readonly store: OpfsStore,
+    readonly store: OpfsStore,
     readonly id: string,
     private readonly guard: () => Promise<void>,
     isPrivate: boolean,
@@ -909,26 +956,27 @@ function snapshotKey(entries: Entry[]): string {
 class OpfsVaults {
   constructor(private readonly store: OpfsStore) {}
 
-  private activeHandle(id: string): OpfsVaultFS {
-    return new OpfsVaultFS(this.store, id, () => this.store.assertActive(id), false)
-  }
-
   restore(): Promise<VaultFS> {
     return withLock(this.store.lock('pointer'), 'exclusive', async () => {
       const id = await this.store.ensureActive()
-      const handle = this.activeHandle(id)
+      const handle = this.store.handle(id)
       // Housekeeping: a failure here (storage refusing a write) keeps everything and still opens.
       await this.store.keepRegistered(id, handle).catch(() => undefined)
       return handle
     })
   }
 
-  async stage(): Promise<StagedVault> {
+  /**
+   * An empty folder to build a vault in. 'replace': its commit makes it the active vault and
+   * removes the one active before. 'add' (Workspaces.stageNew): its commit keeps it beside the
+   * others and makes it the active vault.
+   */
+  async stage(mode: 'replace' | 'add'): Promise<StagedVault> {
     const store = this.store
     const id = ulid()
     // Held for the whole staging session: tells other tabs this folder is not an orphan.
     const release = await holdLock(store.lock('stage', id))
-    let base: { id: string; snapshot: string }
+    let base: { id: string; snapshot: string } | null
     try {
       base = await withLock(store.lock('pointer'), 'exclusive', async () => {
         const baseId = await store.ensureActive()
@@ -938,13 +986,15 @@ class OpfsVaults {
         } catch (error) {
           throw toVaultFsError(error, undefined, 'write')
         }
+        // Adding removes nothing, so it has nothing to compare at its commit.
+        if (mode === 'add') return null
         // Taken without locks: a write closing meanwhile shows the old stat, its final one early,
         // or (WebKit) a stat no finished version has. The commit lists again under the exclusive
         // vault lock, with no write in flight, so it can refuse needlessly but never miss a write
         // that finished after this.
         return {
           id: baseId,
-          snapshot: snapshotKey(await this.activeHandle(baseId).list('', { recursive: true })),
+          snapshot: snapshotKey(await store.handle(baseId).list('', { recursive: true })),
         }
       })
     } catch (error) {
@@ -953,6 +1003,11 @@ class OpfsVaults {
     }
 
     let state: 'staging' | 'committed' | 'discarded' = 'staging'
+    /**
+     * An 'add' commit got as far as writing a registry that keeps this vault: from then on it is
+     * one of the person's vaults, and a discard leaves it unless the registry says otherwise.
+     */
+    let kept = false
     const fs = new OpfsVaultFS(
       store,
       id,
@@ -965,18 +1020,23 @@ class OpfsVaults {
       true,
     )
 
-    const runCommit = async (): Promise<void> => {
-      if (state === 'committed') return
-      if (state === 'discarded') {
-        throw new VaultFsError('unavailable', undefined, { detail: 'staged vault discarded' })
-      }
+    /** Under the pointer lock: refuses the commit for good, removing the staged folder. */
+    const refuse = async (error: WorkspacesError): Promise<never> => {
+      state = 'discarded'
+      await store.removeFolder(id).catch(() => undefined)
+      release()
+      fs.retire()
+      throw error
+    }
+
+    const replace = async (from: { id: string; snapshot: string }): Promise<void> => {
       await withLock(store.lock('pointer'), 'exclusive', () =>
-        withLock(store.lock('vault', base.id), 'exclusive', async () => {
-          if ((await store.readPointer()) !== base.id) {
+        withLock(store.lock('vault', from.id), 'exclusive', async () => {
+          if ((await store.readPointer()) !== from.id) {
             throw new VaultFsError('changed', undefined, { detail: 'another vault became active' })
           }
-          const now = snapshotKey(await this.activeHandle(base.id).list('', { recursive: true }))
-          if (now !== base.snapshot) {
+          const now = snapshotKey(await store.handle(from.id).list('', { recursive: true }))
+          if (now !== from.snapshot) {
             throw new VaultFsError('changed', undefined, {
               detail: 'the active vault changed meanwhile',
             })
@@ -987,22 +1047,23 @@ class OpfsVaults {
           // is left as it is (see keepRegistered).
           const toVaultId = await readVaultId(fs)
           const read = await store.readRegistry()
-          const registry =
+          const settled =
             read.status === 'unreadable'
               ? null
-              : replaceInRegistry(
-                  settleRegistry(
-                    read.status === 'ok' ? read.registry : EMPTY_REGISTRY,
-                    base.id,
-                    await store.folderIds(),
-                    null,
-                    Date.now(),
-                  ),
-                  base.id,
-                  id,
-                  toVaultId,
+              : settleRegistry(
+                  read.status === 'ok' ? read.registry : EMPTY_REGISTRY,
+                  from.id,
+                  await store.folderIds(),
+                  null,
                   Date.now(),
                 )
+          // The vault replaced may have this vaultId (the same vault imported again); another
+          // kept vault may not.
+          const twin =
+            settled === null ? undefined : keptWithVaultId(settled, toVaultId, new Set([from.id]))
+          if (twin !== undefined) await refuse(alreadyKept(twin.id, toVaultId))
+          const registry =
+            settled === null ? null : replaceInRegistry(settled, from.id, id, toVaultId, Date.now())
           if (registry !== null) await store.writeRegistry(registry.during)
           await withLock(store.lock('vault', id), 'exclusive', () => store.writePointer(id))
           state = 'committed'
@@ -1020,12 +1081,41 @@ class OpfsVaults {
             await (
               await store.vaultsDir()
             )
-              .removeEntry(base.id, { recursive: true })
+              .removeEntry(from.id, { recursive: true })
               .catch(() => undefined)
           }
-          store.announce(base.id, [''])
+          store.announce(from.id, [''])
         }),
       )
+    }
+
+    const add = async (): Promise<void> => {
+      await withLock(store.lock('pointer'), 'exclusive', async () => {
+        const from = await store.ensureActive()
+        const { registry } = await store.settled(from)
+        const toVaultId = await readVaultId(fs)
+        const twin = keptWithVaultId(registry, toVaultId)
+        if (twin !== undefined) await refuse(alreadyKept(twin.id, toVaultId))
+        // Kept first, then active: stopped in between, the new vault is one more vault kept, and
+        // the one active before still is.
+        kept = true
+        await store.writeRegistry(addToRegistry(registry, id, toVaultId, Date.now()))
+        // Writes to the vault active before finish first; later ones find it no longer active.
+        await withLock(store.lock('vault', from), 'exclusive', () =>
+          withLock(store.lock('vault', id), 'exclusive', () => store.writePointer(id)),
+        )
+        state = 'committed'
+        fs.share()
+        store.announce(from, [''])
+      })
+    }
+
+    const runCommit = async (): Promise<void> => {
+      if (state === 'committed') return
+      if (state === 'discarded') {
+        throw new VaultFsError('unavailable', undefined, { detail: 'staged vault discarded' })
+      }
+      await (base === null ? add() : replace(base))
       release()
     }
     // Concurrent calls share one attempt; after a failure a new call tries again.
@@ -1044,10 +1134,16 @@ class OpfsVaults {
       try {
         // Under the pointer lock, so the pointer read is the one in force: a staged vault the
         // pointer names (a commit whose pointer write did land, though it reported a failure) is
-        // the active vault and is never removed here.
+        // the active vault and is never removed here; nor is one an 'add' commit already kept.
         await withLock(store.lock('pointer'), 'exclusive', () =>
           withLock(store.lock('vault', id), 'exclusive', async () => {
             if ((await store.readPointer()) === id) return
+            if (kept) {
+              const read = await store.readRegistry()
+              if (read.status !== 'ok' || read.registry.vaults.some((entry) => entry.id === id)) {
+                return
+              }
+            }
             await (await store.vaultsDir()).removeEntry(id, { recursive: true })
           }),
         )
@@ -1061,6 +1157,127 @@ class OpfsVaults {
 
     return { fs, commit, discard }
   }
+
+  /** Workspaces.list: the vaults kept, as the registry and their vault.json say. */
+  list(): Promise<KeptVault[]> {
+    const store = this.store
+    return withLock(store.lock('pointer'), 'exclusive', async () => {
+      const active = await store.ensureActive()
+      const { registry } = await store.settled(active)
+      return Promise.all(
+        registry.vaults.map(async (entry): Promise<KeptVault> => {
+          const info = await readVaultInfo(store.handle(entry.id))
+          return {
+            id: entry.id,
+            vaultId: info?.vaultId ?? entry.vaultId,
+            createdAt: info?.createdAt ?? null,
+            active: entry.id === active,
+          }
+        }),
+      )
+    })
+  }
+
+  active(): Promise<string> {
+    return withLock(this.store.lock('pointer'), 'exclusive', () => this.store.ensureActive())
+  }
+
+  async create(): Promise<KeptVault> {
+    const store = this.store
+    const id = ulid()
+    // A restore elsewhere must not collect the folder before the registry keeps it.
+    const release = await holdLock(store.lock('stage', id))
+    try {
+      return await withLock(store.lock('pointer'), 'exclusive', async () => {
+        const active = await store.ensureActive()
+        const { registry } = await store.settled(active)
+        const vaults = await store.vaultsDir()
+        try {
+          await vaults.getDirectoryHandle(id, { create: true })
+        } catch (error) {
+          throw toVaultFsError(error, undefined, 'write')
+        }
+        try {
+          const own = new OpfsVaultFS(store, id, () => Promise.resolve(), true)
+          const { info } = await createVault(own)
+          await store.writeRegistry(addToRegistry(registry, id, info.vaultId, Date.now()))
+          return { id, vaultId: info.vaultId, createdAt: info.createdAt, active: false }
+        } catch (error) {
+          // Not kept: nothing of the person's is in it yet.
+          await vaults.removeEntry(id, { recursive: true }).catch(() => undefined)
+          throw error
+        }
+      })
+    } finally {
+      release()
+    }
+  }
+
+  async switchTo(id: string): Promise<void> {
+    const store = this.store
+    if (!VAULT_ID.test(id)) throw new WorkspacesError('not-kept', { folder: id })
+    await withLock(store.lock('pointer'), 'exclusive', async () => {
+      const from = await store.ensureActive()
+      if (from === id) return
+      // The vault active now is kept before the pointer leaves it, or a restore would collect it.
+      const { registry, stored } = await store.settled(from)
+      if (!registry.vaults.some((entry) => entry.id === id)) {
+        throw new WorkspacesError('not-kept', { folder: id })
+      }
+      if (!stored) await store.writeRegistry(registry)
+      // Writes to the vault active now finish first; later ones find it no longer active.
+      await withLock(store.lock('vault', from), 'exclusive', () => store.writePointer(id))
+      store.announce(from, [''])
+    })
+  }
+
+  async forget(id: string): Promise<void> {
+    const store = this.store
+    // The target is vaults/<id>: only the name of a vault folder, one level below this namespace's
+    // vaults folder, kept in the registry read under the pointer lock, and not the active vault.
+    if (!VAULT_ID.test(id)) throw new WorkspacesError('not-kept', { folder: id })
+    await withLock(store.lock('pointer'), 'exclusive', async () => {
+      const active = await store.ensureActive()
+      if (id === active) throw new WorkspacesError('active', { folder: id })
+      const { registry, stored, present } = await store.settled(active)
+      const entry = registry.vaults.find((kept) => kept.id === id)
+      if (entry === undefined) {
+        // Not kept: a folder still there is not this call's to remove (an import running, or one
+        // left for a restore to collect); one already gone was forgotten before.
+        if (present.has(id)) throw new WorkspacesError('not-kept', { folder: id })
+        if (!stored) await store.writeRegistry(registry)
+        return
+      }
+      // Its vault.json must still be the vault the registry kept there.
+      const found = entry.vaultId === null ? null : await readVaultId(store.handle(id))
+      if (found !== null && found !== entry.vaultId) {
+        throw new WorkspacesError('not-kept', { folder: id })
+      }
+      // Out of the registry first: stopped before the removal, the folder is left for a restore
+      // to collect, never kept but missing.
+      await store.writeRegistry(removeFromRegistry(registry, id))
+      await store.removeFolder(id)
+      store.announce(id, [''])
+    })
+  }
+
+  folderOf(fs: VaultFS): string | null {
+    return fs instanceof OpfsVaultFS && fs.store.namespace === this.store.namespace ? fs.id : null
+  }
+}
+
+function alreadyKept(folder: string, vaultId: string | null): WorkspacesError {
+  return new WorkspacesError('already-kept', { folder, ...(vaultId === null ? {} : { vaultId }) })
+}
+
+/** Opens the vault in folder `id` as it is; see Workspaces.open. */
+async function openFolder(store: OpfsStore, id: string): Promise<VaultFS> {
+  if (!VAULT_ID.test(id)) {
+    throw new VaultFsError('unavailable', undefined, { detail: 'not a vault folder' })
+  }
+  // Rejects 'unavailable' when the folder is gone; never creates it.
+  await store.vaultRoot(id)
+  return store.handle(id)
 }
 
 async function orFallback<T>(operation: () => Promise<T> | undefined, fallback: T): Promise<T> {
@@ -1071,12 +1288,26 @@ async function orFallback<T>(operation: () => Promise<T> | undefined, fallback: 
   }
 }
 
-export function createOpfsPlatform(options: OpfsOptions = {}): Platform {
+function storageOf(options: OpfsOptions): OpfsOptions['storage'] {
+  return 'storage' in options
+    ? options.storage
+    : (globalThis as { navigator?: { storage?: StorageManager } }).navigator?.storage
+}
+
+/**
+ * The vault in folder `id`, opened as it is, without the rest of the platform: what the vault
+ * index worker opens for its page (Workspaces.open). It neither follows the active pointer nor
+ * collects anything, and rejects VaultFsError('unavailable') when the folder is gone.
+ */
+export function openOpfsVault(id: string, options: OpfsOptions = {}): Promise<VaultFS> {
+  return openFolder(new OpfsStore(options.namespace ?? DEFAULT_NAMESPACE, storageOf(options)), id)
+}
+
+export function createOpfsPlatform(
+  options: OpfsOptions = {},
+): Platform & { workspaces: Workspaces } {
   const namespace = options.namespace ?? DEFAULT_NAMESPACE
-  const storage =
-    'storage' in options
-      ? options.storage
-      : (globalThis as { navigator?: { storage?: StorageManager } }).navigator?.storage
+  const storage = storageOf(options)
   const store = new OpfsStore(namespace, storage)
   const vaults = new OpfsVaults(store)
   // Created on first use: a worker that only reads the vault never holds a page lock.
@@ -1091,7 +1322,17 @@ export function createOpfsPlatform(options: OpfsOptions = {}): Platform {
     updates: null,
     desktop: null,
     restoreVault: () => vaults.restore(),
-    stageVault: () => vaults.stage(),
+    stageVault: () => vaults.stage('replace'),
+    workspaces: {
+      list: () => vaults.list(),
+      active: () => vaults.active(),
+      folderOf: (fs) => vaults.folderOf(fs),
+      open: (id) => openFolder(store, id),
+      create: () => vaults.create(),
+      stageNew: () => vaults.stage('add'),
+      switchTo: (id) => vaults.switchTo(id),
+      forget: (id) => vaults.forget(id),
+    },
     recovery: (vaultId) =>
       (recoveryPage ??= createWebRecoveryPage({ namespace })).recovery(vaultId),
     storage: {

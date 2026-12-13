@@ -408,6 +408,39 @@ describe('importing', () => {
   })
 })
 
+describe('switching vaults in another tab', () => {
+  it('reopens on the vault another tab switched to, and opens the one left again later', async () => {
+    const platform = createMemoryPlatform()
+    const { session } = setup(platform)
+    await session.open()
+    await session.create()
+    const first = session.getSnapshot().state
+    if (first.status !== 'ready' || platform.workspaces === null) throw new Error('not ready')
+    const before = await platform.workspaces.active()
+    const created = await platform.workspaces.create()
+
+    await platform.workspaces.switchTo(created.id)
+
+    await until(
+      session,
+      ({ state }) => state.status === 'ready' && state.vault.info.vaultId === created.vaultId,
+    )
+    // A write the tab makes now goes to the vault it reopened on.
+    const fs = session.vaultFs()
+    if (fs === null) throw new Error('no vault open')
+    await fs.write('notes/depois.md', 'no cofre novo\n')
+    expect(platform.workspaces.folderOf(fs)).toBe(created.id)
+
+    await platform.workspaces.switchTo(before)
+    await until(
+      session,
+      ({ state }) =>
+        state.status === 'ready' && state.vault.info.vaultId === first.vault.info.vaultId,
+    )
+    expect((await platform.workspaces.list()).map((kept) => kept.id)).toEqual([before, created.id])
+  })
+})
+
 describe('exporting', () => {
   it('hands the archive to save, under the dated file name, and remembers the date', async () => {
     const platform = createMemoryPlatform()

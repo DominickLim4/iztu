@@ -158,9 +158,12 @@ const api: HarnessApi = {
     attempt(async () => {
       const opened = await openVault(await vault())
       if (opened.status !== 'ok') throw new Error(`no vault to index: ${opened.status}`)
+      const folder = platform.workspaces.folderOf(opened.vault.fs)
+      if (folder === null) throw new Error('the vault to index is not one this platform keeps')
       index?.dispose()
       index = createIndexClient({
         vaultId: opened.vault.info.vaultId,
+        folder,
         ...(namespace === null ? {} : { namespace }),
       })
       index.subscribe((event) => indexChanges.push(...event.changed))

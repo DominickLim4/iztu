@@ -3,6 +3,7 @@ import { APP_MODULES } from '@/app/modules'
 import { isVaultFsError, VaultFsError } from '@/platform/types'
 import {
   fromWireError,
+  requestSchema,
   resultSchemas,
   statusSchema,
   toWireError,
@@ -11,6 +12,18 @@ import {
 
 // The worker's answers are checked for shape before the page uses them: an answer the schema does
 // not know is refused, and the page acts as if the worker had failed.
+
+describe('the request to open the index', () => {
+  const vaultId = '01JE5Z1AXRQ2N4V6B8D0F2H4K6'
+
+  it('names the folder of the vault to open, always, as a vault folder id', () => {
+    expect(requestSchema.safeParse({ kind: 'init', vaultId, folder: vaultId }).success).toBe(true)
+    for (const folder of [undefined, '', '../current', 'vaults/x', `${vaultId}/..`]) {
+      const request = { kind: 'init', vaultId, ...(folder === undefined ? {} : { folder }) }
+      expect(requestSchema.safeParse(request).success, String(folder)).toBe(false)
+    }
+  })
+})
 
 describe('the catalog answer', () => {
   it('takes every kind the app’s modules list, and a kind of a module the page does not know', () => {

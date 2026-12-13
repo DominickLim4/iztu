@@ -17,10 +17,18 @@ export async function createAppEnvironment(): Promise<AppEnvironment> {
     const { createDesktopEnvironment } = await import('./desktop')
     return createDesktopEnvironment()
   }
+  // The web build keeps the vault in the browser's origin private file system.
+  const platform = createOpfsPlatform()
   return {
-    // The web build keeps the vault in the browser's origin private file system.
-    platform: createOpfsPlatform(),
-    createIndex: (vault) => createIndexClient({ vaultId: vault.info.vaultId }),
+    platform,
+    createIndex: (vault) => {
+      // The worker opens the folder of the vault this tab has open, by its id: another tab may
+      // have made another vault the active one meanwhile. Every vault the session opens comes
+      // from this platform's restoreVault, so it always has one.
+      const folder = platform.workspaces.folderOf(vault.fs)
+      if (folder === null) throw new Error('the vault to index is not one this browser keeps')
+      return createIndexClient({ vaultId: vault.info.vaultId, folder })
+    },
     offline: import.meta.env.PROD,
   }
 }

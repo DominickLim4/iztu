@@ -117,6 +117,8 @@ async function coldOpen(
     createIndex: (vault) =>
       createIndexClient({
         vaultId: vault.info.vaultId,
+        // The worker here is in-process and opens nothing by folder.
+        folder: '01JE5Z1AXRQ2N4V6B8D0F2H4K7',
         createWorker: () =>
           channelWorker(() => {
             const options = { progressIntervalMs: 0, readConcurrency: 1 }

@@ -13,6 +13,7 @@ import {
   type WrittenVersion,
 } from '@/platform/testing/read-observations'
 import { expectVaultFsError, vaultFsContract } from '@/platform/testing/vaultfs-contract'
+import { workspacesContract } from '@/platform/testing/workspaces-contract'
 import { VaultFsError, type Platform, type VaultFS, type VaultPath } from '@/platform/types'
 import { explainWriteFailure, toVaultFsError } from './errors'
 import { createOpfsPlatform, LIST_STAT_CONCURRENCY, type OpfsOptions } from './opfs'
@@ -96,6 +97,15 @@ function keptVaults(namespace: string): KeptVaults {
 }
 
 platformContract('opfs', () => {
+  const namespace = freshNamespace()
+  return Promise.resolve({
+    platform: createOpfsPlatform({ namespace }),
+    storage: keptVaults(namespace),
+    another: () => createOpfsPlatform({ namespace }),
+  })
+})
+
+workspacesContract('opfs', () => {
   const namespace = freshNamespace()
   return Promise.resolve({
     platform: createOpfsPlatform({ namespace }),
@@ -442,6 +452,126 @@ describe('OPFS adapter', { timeout: 30_000 }, () => {
       v: 1,
       vaults: [{ id: oldId, vaultId: null }],
     })
+  })
+
+  /** A tab whose writes of `current` or `vaults.json` fail while `armed.on` and `fail` say so. */
+  async function failingTab(fail: (name: string) => boolean) {
+    const namespace = freshNamespace()
+    const armed = { on: false }
+    const tab = createOpfsPlatform({
+      namespace,
+      storage: failingWrites(namespace, (name) => armed.on && fail(name)),
+    })
+    const fs = await restore(tab)
+    await fs.write(
+      '.studydom/vault.json',
+      JSON.stringify({
+        schemaVersion: 1,
+        vaultId: ulid(),
+        createdAt: '2026-12-13T10:00:00.000Z',
+      }),
+    )
+    await fs.write('old.md', 'old')
+    const oldId = (await keptVaults(namespace).pointer()) ?? ''
+    return { namespace, armed, tab, fs, oldId, spaces: tab.workspaces }
+  }
+
+  for (const failing of ['current', 'vaults.json']) {
+    it(`keeps both vaults and the pointer where it was when a switch fails writing ${failing}`, async () => {
+      const { namespace, armed, fs, oldId, spaces } = await failingTab((name) => name === failing)
+      const created = await spaces.create()
+      // The registry has the active vault without its vaultId, so the switch writes it first.
+      await keptVaults(namespace).writeRegistry(
+        JSON.stringify({
+          v: 1,
+          vaults: [
+            { id: oldId, vaultId: null },
+            { id: created.id, vaultId: created.vaultId },
+          ],
+        }),
+      )
+
+      armed.on = true
+      await expect(spaces.switchTo(created.id)).rejects.toBeInstanceOf(VaultFsError)
+      armed.on = false
+
+      expect(await keptVaults(namespace).pointer()).toBe(oldId)
+      await restore(createOpfsPlatform({ namespace }))
+      expect(await vaultFolders(namespace)).toEqual([oldId, created.id].sort())
+      expect((await registryOnDisk(namespace))?.vaults.map((entry) => entry.id).sort()).toEqual(
+        [oldId, created.id].sort(),
+      )
+      await fs.write('old.md', 'still the active vault')
+      await spaces.switchTo(created.id)
+      expect(await keptVaults(namespace).pointer()).toBe(created.id)
+    })
+  }
+
+  it('leaves no vault behind when an add stops before keeping it', async () => {
+    const { namespace, armed, oldId, spaces } = await failingTab((name) => name === 'vaults.json')
+    const staged = await spaces.stageNew()
+    await staged.fs.write('new.md', 'new')
+
+    armed.on = true
+    await expect(staged.commit()).rejects.toBeInstanceOf(VaultFsError)
+    armed.on = false
+
+    expect(await keptVaults(namespace).pointer()).toBe(oldId)
+    // Another tab opens meanwhile: the import still running is not collected.
+    await restore(createOpfsPlatform({ namespace }))
+    expect(await vaultFolders(namespace)).toHaveLength(2)
+    await staged.discard()
+    expect(await vaultFolders(namespace)).toEqual([oldId])
+    expect((await registryOnDisk(namespace))?.vaults.map((entry) => entry.id)).toEqual([oldId])
+  })
+
+  it('keeps the vault an add already kept when it stops before switching to it', async () => {
+    const { namespace, armed, fs, oldId, spaces } = await failingTab((name) => name === 'current')
+    const staged = await spaces.stageNew()
+    await staged.fs.write('new.md', 'new')
+
+    armed.on = true
+    await expect(staged.commit()).rejects.toBeInstanceOf(VaultFsError)
+    armed.on = false
+    await staged.discard()
+
+    // The pointer still names the vault active before, which still takes writes; the new vault is
+    // one more vault kept, and survives the restores of every tab.
+    expect(await keptVaults(namespace).pointer()).toBe(oldId)
+    await fs.write('old.md', 'still the active vault')
+    await restore(createOpfsPlatform({ namespace }))
+    const folders = await vaultFolders(namespace)
+    expect(folders).toHaveLength(2)
+    const [newId] = folders.filter((id) => id !== oldId)
+    expect((await spaces.list()).map((kept) => [kept.id, kept.active])).toEqual([
+      [oldId, true],
+      [newId, false],
+    ])
+    expect((await (await spaces.open(newId ?? '')).readText('new.md')).text).toBe('new')
+  })
+
+  it('keeps a vault when forgetting it fails writing the registry', async () => {
+    const { namespace, armed, spaces } = await failingTab((name) => name === 'vaults.json')
+    const created = await spaces.create()
+
+    armed.on = true
+    await expect(spaces.forget(created.id)).rejects.toBeInstanceOf(VaultFsError)
+    armed.on = false
+
+    await restore(createOpfsPlatform({ namespace }))
+    expect(await vaultFolders(namespace)).toContain(created.id)
+    expect((await spaces.list()).map((kept) => kept.id)).toContain(created.id)
+  })
+
+  it('leaves no folder behind when creating a vault fails writing the registry', async () => {
+    const { namespace, armed, oldId, spaces } = await failingTab((name) => name === 'vaults.json')
+
+    armed.on = true
+    await expect(spaces.create()).rejects.toBeInstanceOf(VaultFsError)
+    armed.on = false
+
+    expect(await vaultFolders(namespace)).toEqual([oldId])
+    expect((await spaces.list()).map((kept) => kept.id)).toEqual([oldId])
   })
 
   it('never removes a staged vault the pointer names when it is discarded', async () => {

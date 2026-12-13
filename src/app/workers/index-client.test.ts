@@ -23,9 +23,10 @@ import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
 import { seedDeckSample } from '@/vault/testing/deck-sample'
 import { fullSnapshot } from '@/vault/testing/index-helpers'
 import { IndexWorkerError, createIndexClient, type WorkerLike } from './index-client'
-import { serveIndex, type OpenIndex } from './index-host'
+import { serveIndex, type IndexInit, type OpenIndex } from './index-host'
 
 const VAULT_ID = '01JE5Z1AXRQ2N4V6B8D0F2H4K6'
+const FOLDER = '01JE5Z1AXRQ2N4V6B8D0F2H4K7'
 
 const cleanup: (() => void)[] = []
 afterEach(() => {
@@ -97,7 +98,7 @@ function client(
   createWorker: () => WorkerLike,
   options: { pingIntervalMs?: number; unresponsiveAfterMs?: number } = {},
 ): VaultIndexHandle {
-  const index = createIndexClient({ vaultId: VAULT_ID, createWorker, ...options })
+  const index = createIndexClient({ vaultId: VAULT_ID, folder: FOLDER, createWorker, ...options })
   cleanup.push(() => {
     index.dispose()
   })
@@ -188,6 +189,19 @@ describe('index client and worker host', () => {
     ])
   })
 
+  it('names to the worker the folder of the page’s vault, which is the one it opens', async () => {
+    const inits: IndexInit[] = []
+    const index = client(() =>
+      inProcessWorker((init) => {
+        inits.push(init)
+        return Promise.resolve(coreOn(createMemoryVaultFS()))
+      }),
+    )
+
+    await expect.poll(async () => (await index.status()).phase).toBe('ready')
+    expect(inits).toEqual([{ vaultId: VAULT_ID, folder: FOLDER }])
+  })
+
   it('keeps the code, path and message of a storage error across the boundary', async () => {
     const base = coreOn(createMemoryVaultFS())
     const failing: VaultIndexHandle = {
@@ -253,8 +267,10 @@ describe('index client and worker host', () => {
     })
 
     channel.port1.postMessage({ kind: 'call', id: 1, method: 'notes', args: [] })
-    channel.port1.postMessage({ kind: 'init', vaultId: 'não é um ulid' })
+    channel.port1.postMessage({ kind: 'init', vaultId: 'não é um ulid', folder: FOLDER })
     channel.port1.postMessage({ kind: 'init', vaultId: VAULT_ID })
+    channel.port1.postMessage({ kind: 'init', vaultId: VAULT_ID, folder: '../current' })
+    channel.port1.postMessage({ kind: 'init', vaultId: VAULT_ID, folder: FOLDER })
     channel.port1.postMessage({ kind: 'call', id: 2, method: 'note', args: [42] })
     channel.port1.postMessage({ kind: 'call', id: 3, method: 'apagarTudo', args: [] })
     channel.port1.postMessage({ algo: 'estranho' })

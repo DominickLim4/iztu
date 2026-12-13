@@ -57,6 +57,8 @@ describe.runIf(import.meta.env['VITE_INDEX_BENCH'] === '1')(
       const fs = await platform.restoreVault()
       if (fs === null) throw new Error('no vault')
       const { info } = await createVault(fs)
+      const folder = platform.workspaces.folderOf(fs)
+      if (folder === null) throw new Error('no folder')
       const files = Object.entries(vault.files)
 
       let started = performance.now()
@@ -75,7 +77,7 @@ describe.runIf(import.meta.env['VITE_INDEX_BENCH'] === '1')(
       const usageBefore = await usage()
 
       started = performance.now()
-      const cold = createIndexClient({ vaultId: info.vaultId, namespace })
+      const cold = createIndexClient({ vaultId: info.vaultId, folder, namespace })
       const coldTimes = await timeUntilReady(cold, started)
 
       const searchTimes: number[] = []
@@ -123,7 +125,7 @@ describe.runIf(import.meta.env['VITE_INDEX_BENCH'] === '1')(
       cold.dispose()
 
       started = performance.now()
-      const warm = createIndexClient({ vaultId: info.vaultId, namespace })
+      const warm = createIndexClient({ vaultId: info.vaultId, folder, namespace })
       const warmTimes = await timeUntilReady(warm, started)
       started = performance.now()
       await warm.search('grafos')

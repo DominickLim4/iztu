@@ -1,14 +1,19 @@
 import { z } from 'zod'
 import type { VaultFS } from '@/platform/types'
-import { MAX_VAULT_INFO_BYTES, parseVaultInfo, VAULT_INFO_PATH } from '@/vault/vault'
+import {
+  MAX_VAULT_INFO_BYTES,
+  parseVaultInfo,
+  VAULT_INFO_PATH,
+  type VaultInfo,
+} from '@/vault/vault'
 
 // The registry of the vaults a platform keeps itself (browser, memory): which vault folders are
 // the person's, so that only folders nobody registered are ever collected. It sits next to the
 // active vault pointer and changes only under the same lock as the pointer.
 //
-// Until there is a way to keep a second vault (B4, T-B4-2) it lists one vault, the active one.
-// Its job in this version is to protect: a version that keeps several vaults can rely on this one
-// never collecting them.
+// Since B4 (T-B4-2) it lists every vault kept side by side (platform Workspaces), the active one
+// among them. Its first job is to protect: a version that keeps several vaults relies on every
+// version since the registry (v0.31.0) never collecting them.
 
 /** The id of a vault folder (a ULID), the same pattern the pointer holds. */
 export const VAULT_FOLDER_ID = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/
@@ -140,22 +145,56 @@ export function replaceInRegistry(
   return { during, after }
 }
 
+/** `registry` with the vault in folder `id` kept too (a new vault, or one added by an import). */
+export function addToRegistry(
+  registry: VaultRegistry,
+  id: string,
+  vaultId: string | null,
+  now: number,
+): VaultRegistry {
+  const others = registry.vaults.filter((entry) => entry.id !== id)
+  return { v: 1, vaults: [...others, { id, vaultId, since: now }] }
+}
+
+/** `registry` without the vault in folder `id` (a vault forgotten). */
+export function removeFromRegistry(registry: VaultRegistry, id: string): VaultRegistry {
+  return { v: 1, vaults: registry.vaults.filter((entry) => entry.id !== id) }
+}
+
+/**
+ * The kept vault, other than the folders in `except`, whose vaultId is `vaultId`: two folders with
+ * one vaultId would share what the device keeps by vaultId, so a vault is never added twice.
+ */
+export function keptWithVaultId(
+  registry: VaultRegistry,
+  vaultId: string | null,
+  except: ReadonlySet<string> = new Set(),
+): VaultRegistryEntry | undefined {
+  if (vaultId === null) return undefined
+  return registry.vaults.find((entry) => entry.vaultId === vaultId && !except.has(entry.id))
+}
+
 /** The folders a collection must leave alone: every registered one and the active one. */
 export function sparedFolders(registry: VaultRegistry, active: string): Set<string> {
   return new Set([active, ...registry.vaults.map((entry) => entry.id)])
 }
 
 /**
- * The vaultId in the vault.json of `fs`, or null when there is none yet or it does not read well.
- * Never throws: the registry records it when it can and fills it in at a later opening.
+ * The vault.json of `fs`, or null when there is none yet or it does not read well. Never throws:
+ * the registry records the vaultId when it can and fills it in at a later opening.
  */
-export async function readVaultId(fs: VaultFS): Promise<string | null> {
+export async function readVaultInfo(fs: VaultFS): Promise<VaultInfo | null> {
   try {
     const stat = await fs.stat(VAULT_INFO_PATH)
     if (stat === null || stat.size > MAX_VAULT_INFO_BYTES) return null
     const parsed = parseVaultInfo((await fs.readText(VAULT_INFO_PATH)).text)
-    return parsed.status === 'ok' ? parsed.info.vaultId : null
+    return parsed.status === 'ok' ? parsed.info : null
   } catch {
     return null
   }
+}
+
+/** The vaultId in the vault.json of `fs`; null as for readVaultInfo. */
+export async function readVaultId(fs: VaultFS): Promise<string | null> {
+  return (await readVaultInfo(fs))?.vaultId ?? null
 }

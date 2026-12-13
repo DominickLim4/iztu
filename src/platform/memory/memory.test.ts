@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { platformContract } from '@/platform/testing/platform-contract'
 import { recoveryStoreContract } from '@/platform/testing/recovery-contract'
+import { workspacesContract } from '@/platform/testing/workspaces-contract'
 import { expectVaultFsError, vaultFsContract } from '@/platform/testing/vaultfs-contract'
 import type { VaultPath } from '@/platform/types'
 import {
@@ -13,6 +14,15 @@ import {
 vaultFsContract('memory', () => Promise.resolve(createMemoryVaultFS()))
 
 platformContract('memory', () => {
+  const storage = createMemoryVaultStorage()
+  return Promise.resolve({
+    platform: createMemoryPlatform({ vaultStorage: storage }),
+    storage,
+    another: () => createMemoryPlatform({ vaultStorage: storage }),
+  })
+})
+
+workspacesContract('memory', () => {
   const storage = createMemoryVaultStorage()
   return Promise.resolve({
     platform: createMemoryPlatform({ vaultStorage: storage }),
