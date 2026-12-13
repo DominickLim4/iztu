@@ -155,6 +155,25 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
+/**
+ * A newer worker is installing or waiting, or has just taken over from `controller`. A page then
+ * sends the running worker nothing of its own accord: it would keep every cache anyway (see
+ * newerWorkerPending in the worker), and when the person accepts the update Chromium lets the new
+ * worker take over by stopping the running one, which a message reaching it in that instant starts
+ * again; the new version then waits until it stops by itself (up to five minutes with DevTools
+ * attached), the tabs showing "Salvando e atualizando…" all the while.
+ */
+function newerWorkerPending(
+  registration: ServiceWorkerRegistration,
+  controller: ServiceWorker,
+): boolean {
+  return (
+    registration.installing !== null ||
+    registration.waiting !== null ||
+    navigator.serviceWorker.controller !== controller
+  )
+}
+
 function activated(worker: ServiceWorker): Promise<void> {
   if (worker.state === 'activated') return Promise.resolve()
   return new Promise((resolve) => {
@@ -521,7 +540,9 @@ export function startOffline(options: OfflineOptions): OfflineController {
       else if (hello !== null) {
         await delay(CLEANUP_DELAY_MS)
         const others = await otherTabsEntries()
-        if (others.every((other) => other === entry)) await ask(controller, { type: 'cleanup' })
+        if (others.every((other) => other === entry) && !newerWorkerPending(current, controller)) {
+          await ask(controller, { type: 'cleanup' })
+        }
       }
     } else {
       await joinActiveWorker(current)
