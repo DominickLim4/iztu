@@ -312,6 +312,8 @@ export const notesStrings = {
           return 'O armazenamento do navegador não está disponível agora.'
         case 'io':
           return 'O navegador falhou ao gravar o arquivo.'
+        case 'read-only':
+          return 'Este conteúdo veio da sua turma e só pode ser lido aqui; nada nele é alterado.'
         default:
           return 'Algo inesperado impediu a gravação.'
       }

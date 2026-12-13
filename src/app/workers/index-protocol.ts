@@ -30,15 +30,22 @@ export type CoreIndexMethod = Exclude<IndexMethod, 'contribution'>
 export type MethodArgs<M extends IndexMethod> = Parameters<VaultIndex[M]>
 export type MethodResult<M extends IndexMethod> = Awaited<ReturnType<VaultIndex[M]>>
 
-const VAULT_FS_ERROR_CODES = [
-  'not-found',
-  'exists',
-  'changed',
-  'invalid-path',
-  'unavailable',
-  'quota',
-  'io',
-] as const satisfies readonly VaultFsErrorCode[]
+// Every code, so that each crosses the boundary: a code left out would turn a worker's error into
+// a message the page refuses. A record, so the compiler names a code the type gained and this missed.
+const VAULT_FS_ERROR_CODE_SET: Record<VaultFsErrorCode, null> = {
+  'not-found': null,
+  exists: null,
+  changed: null,
+  'invalid-path': null,
+  unavailable: null,
+  quota: null,
+  io: null,
+  'read-only': null,
+}
+const VAULT_FS_ERROR_CODES = Object.keys(VAULT_FS_ERROR_CODE_SET) as [
+  VaultFsErrorCode,
+  ...VaultFsErrorCode[],
+]
 
 /**
  * The most arguments a call carries: a module's query takes its module and its name, then at most

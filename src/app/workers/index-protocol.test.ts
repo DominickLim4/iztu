@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { APP_MODULES } from '@/app/modules'
-import { resultSchemas } from './index-protocol'
+import { isVaultFsError, VaultFsError } from '@/platform/types'
+import {
+  fromWireError,
+  resultSchemas,
+  statusSchema,
+  toWireError,
+  wireErrorSchema,
+} from './index-protocol'
 
 // The worker's answers are checked for shape before the page uses them: an answer the schema does
 // not know is refused, and the page acts as if the worker had failed.
@@ -23,6 +30,30 @@ describe('the catalog answer', () => {
       { kind: 'problem', path: 'x.md' },
     ]) {
       expect(resultSchemas.catalog.safeParse([entry]).success, JSON.stringify(entry)).toBe(false)
+    }
+  })
+})
+
+describe('errors across the boundary', () => {
+  it('keeps every VaultFsError code, read-only included, from the worker to the page', () => {
+    for (const code of [
+      'not-found',
+      'exists',
+      'changed',
+      'invalid-path',
+      'unavailable',
+      'quota',
+      'io',
+      'read-only',
+    ] as const) {
+      const wire = wireErrorSchema.parse(
+        toWireError(new VaultFsError(code, 'courses/turma/course.md')),
+      )
+      const back = fromWireError(wire)
+      expect(isVaultFsError(back, code), code).toBe(true)
+      expect(back).toMatchObject({ code, path: 'courses/turma/course.md' })
+      const status = { phase: 'error', indexed: 0, total: 0, errorCode: code }
+      expect(statusSchema.safeParse(status).success, code).toBe(true)
     }
   })
 })

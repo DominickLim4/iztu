@@ -38,6 +38,11 @@ export {
   type MemoryBackupFolders,
 } from './backup-folders'
 export type { MemoryVaultFolders } from './vault-folders'
+export {
+  createMemoryMountDevice,
+  createMemoryMountStore,
+  type MemoryMountDevice,
+} from '@/platform/mounts/memory-mount-store'
 
 export interface MemoryOptions {
   /** Clock used for mtimes; tests freeze it to prove writes still get distinct stats. */

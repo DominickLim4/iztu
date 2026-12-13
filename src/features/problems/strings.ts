@@ -219,7 +219,9 @@ export const problemsStrings = {
     errorDetail: (code: SaveErrorCode) =>
       code === 'quota'
         ? 'Sem espaço no armazenamento do navegador. O texto continua aqui.'
-        : 'O armazenamento recusou a gravação. O texto continua aqui; a próxima edição tenta de novo.',
+        : code === 'read-only'
+          ? 'Este conteúdo veio da sua turma e só pode ser lido aqui. O texto continua neste painel, mas não é gravado.'
+          : 'O armazenamento recusou a gravação. O texto continua aqui; a próxima edição tenta de novo.',
     draftFailed: 'Sem cópia no dispositivo: feche esta aba só depois de salvar.',
     draftTooLarge: 'Grande demais para a cópia no dispositivo: depende da gravação ao sair.',
   },

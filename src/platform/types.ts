@@ -12,8 +12,9 @@ export interface Entry extends Stat {
   kind: 'file' | 'dir'
 }
 
+/** 'read-only': the path holds content mounted from elsewhere (a class's), which is never written. */
 export type VaultFsErrorCode =
-  'not-found' | 'exists' | 'changed' | 'invalid-path' | 'unavailable' | 'quota' | 'io'
+  'not-found' | 'exists' | 'changed' | 'invalid-path' | 'unavailable' | 'quota' | 'io' | 'read-only'
 
 export class VaultFsError extends Error {
   code: VaultFsErrorCode
