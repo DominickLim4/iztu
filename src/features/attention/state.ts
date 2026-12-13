@@ -4,7 +4,7 @@ import {
   parseAttentionPrefs,
   patchAttentionPrefs,
   type AttentionPrefs,
-} from '@/features/attention/prefs'
+} from './prefs'
 import type { LocalStore } from '@/platform/types'
 
 // The attention mode's preferences on this device: read before the first render, saved before

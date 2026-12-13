@@ -1,3 +1,4 @@
+import { attentionModule } from '@/features/attention/module'
 import { blogModule } from '@/features/blog'
 import { coursesModule } from '@/features/courses/module'
 import { dayCloseModule } from '@/features/day-close'
@@ -27,8 +28,11 @@ import { CORE_AREAS, CORE_FOLDERS } from './shell/nav-model'
 // is the palette's: the modules' commands come in one block, module by module.
 
 export const APP_MODULES: readonly AnyModule[] = [
-  // First, so its provider is outermost, where the player's was before it moved (its commands are
-  // the provider's: they follow its state).
+  // First, so its provider is outermost, where its host was before it moved (outside every module's
+  // provider): its commands are the provider's, follow its state and come after theirs, as before.
+  attentionModule,
+  // Next, so its provider is the outermost after Atenção's, where the player's was before it moved
+  // (its commands are the provider's: they follow its state).
   musicModule,
   // Its provider makes the timer, outside the others, where its host was before it moved; its
   // commands are the provider's and come when the timer's code arrives, as before.

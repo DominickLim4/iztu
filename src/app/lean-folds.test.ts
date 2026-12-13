@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { contribute, defineModule, getModules, leanFoldSlot, type LeanFold } from '@/kernel'
 import { provideTopics, topicsFold } from '@/features/courses/folds'
-import { leanFoldsOf } from './lean-folds'
+import { leanFoldsOf } from '@/features/attention/folds'
 import { APP_MODULES, startModules } from './modules'
 import { probeFold } from './testing/probe-fold'
 import { createProbeModule } from './testing/probe-module'

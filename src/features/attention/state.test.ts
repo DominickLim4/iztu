@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_ATTENTION } from '@/features/attention/prefs'
+import { DEFAULT_ATTENTION } from './prefs'
 import { createMemoryPlatform } from '@/platform/memory/memory'
 import type { LocalStore } from '@/platform/types'
-import { createAttentionState, loadAttentionPrefs } from './attention-state'
+import { createAttentionState, loadAttentionPrefs } from './state'
 
 describe('the attention preferences on the device', () => {
   it('reads the defaults until something is saved, and applies only once saved', async () => {

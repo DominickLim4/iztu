@@ -1,8 +1,6 @@
-import { DEFAULT_ATTENTION, type AttentionPrefs } from '@/features/attention/prefs'
 import { DEFAULT_READING, type ReadingPrefs } from '@/features/settings/reading'
 import { getModules, readModuleStarts, type AnyModule, type ModuleReads } from '@/kernel'
 import type { LocalStore } from '@/platform/types'
-import { loadAttentionPrefs } from './attention-state'
 import { DEFAULT_NOTE_FACES, loadNoteFaces, type NoteFaces } from './note-faces'
 import { loadReadingPrefs } from './reading-state'
 import { loadNavMode, type NavMode } from './shell/nav-mode'
@@ -24,8 +22,6 @@ export interface DevicePreferences {
   navMode: NavMode
   /** The faces of notes that do not pick their own, and of the greeting. */
   noteFaces: NoteFaces
-  /** The attention mode: its button, whether it is on, and its parts. */
-  attention: AttentionPrefs
   /** Leitura e visão: text size, spacing, measure, motion, contrast, targets, celebrations. */
   reading: ReadingPrefs
   /** What the modules' starts read from the device (see '@/kernel' start); none when not read. */
@@ -38,7 +34,6 @@ export const DEFAULT_PREFERENCES: DevicePreferences = {
   sidebarCollapsed: false,
   navMode: 'menubar',
   noteFaces: DEFAULT_NOTE_FACES,
-  attention: DEFAULT_ATTENTION,
   reading: DEFAULT_READING,
   modules: new Map(),
 }
@@ -56,32 +51,22 @@ export async function loadDevicePreferences(
   local: LocalStore,
   modules: readonly AnyModule[] = getModules().modules,
 ): Promise<DevicePreferences> {
-  const [
-    theme,
-    customThemes,
-    sidebarCollapsed,
-    navMode,
-    noteFaces,
-    attention,
-    reading,
-    moduleReads,
-  ] = await Promise.all([
-    loadThemeSetting(local),
-    loadCustomThemeCache(local),
-    loadSidebarCollapsed(local),
-    loadNavMode(local),
-    loadNoteFaces(local),
-    loadAttentionPrefs(local),
-    loadReadingPrefs(local),
-    readModuleStarts(modules, local),
-  ])
+  const [theme, customThemes, sidebarCollapsed, navMode, noteFaces, reading, moduleReads] =
+    await Promise.all([
+      loadThemeSetting(local),
+      loadCustomThemeCache(local),
+      loadSidebarCollapsed(local),
+      loadNavMode(local),
+      loadNoteFaces(local),
+      loadReadingPrefs(local),
+      readModuleStarts(modules, local),
+    ])
   return {
     theme,
     customThemes,
     sidebarCollapsed,
     navMode,
     noteFaces,
-    attention,
     reading,
     modules: moduleReads,
   }

@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react'
 import {
@@ -28,11 +29,14 @@ import { useFilesHost } from './files-host'
 import { subjectLabel, topicOfRoute } from './focus-subject'
 import { createModuleTrash, type TrashPort } from './module-trash'
 import { NOTE_VIEWS, NoteViewsAppleContext } from './note-views'
+import { useNavModeState } from './NavModeContext'
 import { useNotesHost } from './notes-host'
 import { OfflineHint } from './offline/OfflineContext'
 import { usePanes } from './panes/panes-host'
 import { useReadingState } from './ReadingContext'
 import { useAnnounce, useAnnouncementHold } from './shell/Announcer'
+import type { SidebarState } from './shell/sidebar-state'
+import { createShellPort, ShellQuietProvider } from './shell-port'
 import { useThemeController } from './theme/ThemeContext'
 import { builtInThemeOf } from './theme/theme'
 import { useTypedNotes } from './typed-notes-host'
@@ -44,12 +48,11 @@ import { useTypedNotes } from './typed-notes-host'
 // sees the panes open now (each lends itself here, `useLentPane`), lets the app's shortcuts answer
 // in an editor that takes the keys, shows a file of its own with the notes' menu and rename field,
 // learns this device's id in the log, when the log changed (`logChanges`), whether this device
-// celebrates and whether news is held now (Atenção), and what a focus session
-// started now would be about (the focused pane's subject, as its module says), and moves a folder
-// of its own to the trash. The
-// trash is the
-// module's own: `ModuleScope` lends it with the module's folders around its screen and its
-// provider; anywhere else it moves nothing.
+// celebrates and whether news is held now, and what a focus session started now would be about
+// (the focused pane's subject, as its module says), changes the window's arrangement for a while
+// and asks the frame to keep quiet (`shell`: no numbers, no menu bar row, news held until a break),
+// and moves a folder of its own to the trash. The trash is the module's own: `ModuleScope` lends
+// it with the module's folders around its screen and its provider; anywhere else it moves nothing.
 
 type Reader = (markdown: string) => MarkdownNode
 
@@ -168,11 +171,14 @@ const NO_FOLDERS: readonly string[] = []
 export function AppModuleHost({
   local,
   apple,
+  sidebar,
   children,
 }: {
   local: LocalStore
   /** ⌘ instead of Ctrl in the shortcut hints of the notes' views. */
   apple: boolean
+  /** The sidebar's state on this device, which `shell` reads and arranges. */
+  sidebar: SidebarState
   children: ReactNode
 }) {
   const announce = useAnnounce()
@@ -184,7 +190,7 @@ export function AppModuleHost({
   const catalog = useTypedNotes()
   const { actions } = useFilesHost()
   // Read when a screen asks, so a new notes host never makes a new host for the screens.
-  const { ensure } = useNotesHost()
+  const { ensure, loaded, types } = useNotesHost()
   const ensureNotes = useRef(ensure)
   useLayoutEffect(() => {
     ensureNotes.current = ensure
@@ -197,10 +203,23 @@ export function AppModuleHost({
   }, [logChanges, logVersion])
   const reading = useReadingState()
   const [newsHold] = useState(createNewsHold)
-  const { holding, breaks } = useAnnouncementHold()
+  const { holding, breaks, setHolding } = useAnnouncementHold()
   useLayoutEffect(() => {
     newsHold.set(holding, breaks)
   }, [newsHold, holding, breaks])
+  // The window's arrangement and the frame's quiet, lent as `shell`; fed what lives here.
+  const [shellPort] = useState(() => createShellPort(sidebar))
+  const navMode = useNavModeState()
+  const panels = loaded?.runtime.panels ?? null
+  useLayoutEffect(
+    () => shellPort.feed({ panes: panes.store, room: panes.capacity, panels, navMode, types }),
+    [navMode, panels, panes.capacity, panes.store, shellPort, types],
+  )
+  const quiet = useSyncExternalStore(shellPort.subscribeQuiet, shellPort.quietNow)
+  // News that is not an error waits for the next break while a module holds it.
+  useEffect(() => {
+    setHolding(quiet.news)
+  }, [quiet.news, setHolding])
   const parts = useMemo<HostParts>(
     () => ({
       shared: {
@@ -253,6 +272,7 @@ export function AppModuleHost({
         // Read when asked, so turning Comemorações on or off never makes a new host.
         celebrations: () => reading.getSnapshot().prefs.celebrations,
         newsHold: newsHold.view,
+        shell: shellPort.port,
       },
       port: {
         fs,
@@ -275,6 +295,7 @@ export function AppModuleHost({
       panes.store,
       reading,
       session,
+      shellPort,
       theme,
     ],
   )
@@ -282,7 +303,9 @@ export function AppModuleHost({
     <HostPartsContext value={parts}>
       <LendPaneContext value={openPanes.lend}>
         <NoteViewsAppleContext value={apple}>
-          <ModuleScope folders={NO_FOLDERS}>{children}</ModuleScope>
+          <ShellQuietProvider value={quiet}>
+            <ModuleScope folders={NO_FOLDERS}>{children}</ModuleScope>
+          </ShellQuietProvider>
         </NoteViewsAppleContext>
       </LendPaneContext>
     </HostPartsContext>

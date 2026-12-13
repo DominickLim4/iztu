@@ -20,10 +20,10 @@ export interface SettingsScreenProps {
   /** Sobre: the installed app's updates (on the computer); without them, the web's. */
   appUpdates?: AppUpdateControls | null
   /**
-   * Acessibilidade: the attention mode's settings, from the attention feature, and Leitura e
-   * visão's choices on this device.
+   * Acessibilidade: Leitura e visão's choices on this device and the guides' (the attention mode's
+   * row is its module's, among `extraRows`).
    */
-  accessibility?: { attention: ReactNode; reading?: ReactNode; guides?: ReactNode }
+  accessibility?: { reading?: ReactNode; guides?: ReactNode }
   /**
    * The tabs, in order: the app's sections and the ones modules add (whose rows all come in
    * `extraRows`); without it, the app's own.
@@ -82,18 +82,6 @@ export function SettingsScreen({
       break
     case 'acessibilidade':
       if (accessibility === undefined) break
-      own.push({
-        key: 'attention',
-        order: 10,
-        node: (
-          <SettingRow
-            title={settingsStrings.accessibility.attentionTitle}
-            text={settingsStrings.accessibility.attentionText}
-          >
-            {accessibility.attention}
-          </SettingRow>
-        ),
-      })
       if (accessibility.reading !== undefined) {
         own.push({
           key: 'reading',

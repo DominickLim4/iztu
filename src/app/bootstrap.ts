@@ -3,8 +3,6 @@ import type { Platform } from '@/platform/types'
 import { createFolderBackup, createSession, type SessionOptions } from '@/session'
 import { isApplePlatform } from './commands/shortcuts'
 import { downloadFile } from '@/ui/download'
-import { loadAttention } from './attention-loader'
-import { createAttentionState } from './attention-state'
 import { applyNoteFacesToDocument, createNoteFacesState } from './note-faces'
 import { setOpeningShown } from './guides/guides'
 import { loadOpeningCode } from './opening/opening-host'
@@ -90,8 +88,6 @@ export async function bootstrap(
   )
   // The menu bar's code is apart from the first load; fetched now when it is the one shown.
   if (preferences.navMode === 'menubar') void loadMenuBar().catch(() => undefined)
-  // So is the attention mode's, when its button is in the top bar.
-  if (preferences.attention.shown) void loadAttention().catch(() => undefined)
   return {
     platform,
     session,
@@ -99,7 +95,6 @@ export async function bootstrap(
     theme,
     sidebar: createSidebarState(platform.local, preferences.sidebarCollapsed),
     navMode: createNavModeState(platform.local, preferences.navMode),
-    attention: createAttentionState(platform.local, preferences.attention),
     reading,
     starts,
     noteFaces,

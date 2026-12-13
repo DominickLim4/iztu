@@ -120,6 +120,11 @@ const COMMAND_IDS_AFTER_OPENING = [
   'courses.topics',
   'problems.run',
   'problems.conclude',
+  // Atenção's, by its module since T43: registered whether or not the mode is shown (before, only
+  // with the preferences the app gave its host, which this test did not).
+  'attention.toggle',
+  'attention.step',
+  'attention.menubar',
   'notes.daily',
   'files.new-folder',
   'files.view',

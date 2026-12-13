@@ -26,7 +26,6 @@ import { HealthRoute } from './health-host'
 import { setHomeEditing, useHomeEditing, useHomeLayout } from './home-host'
 import { useDayTasks } from './day-tasks'
 import { useSettingsTabs } from './settings-tabs'
-import { AttentionSettingsSlot } from './attention-host'
 import { ReadingSettingsSlot } from './reading-host'
 import { GuidesSettingsSlot } from './guides/guides-host'
 import { DiagnosticsSettingsSlot } from './diagnostics-host'
@@ -128,7 +127,6 @@ export function RouteView({ route, headingRef, apple, paneChrome }: RouteViewPro
           appUpdates={appUpdates}
           sections={settingsTabs}
           accessibility={{
-            attention: <AttentionSettingsSlot />,
             reading: <ReadingSettingsSlot />,
             guides: <GuidesSettingsSlot />,
           }}

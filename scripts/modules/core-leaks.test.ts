@@ -62,14 +62,6 @@ const EXCEPTIONS: readonly LeakException[] = [
     until: 'B2',
     why: 'the sample problems handed to the sample history',
   },
-  // Tarefas: Início's greeting and the Atenção strip ask its query of the index (B2).
-  {
-    file: 'src/app/attention-host.tsx',
-    token: '@/vault/contrib/tasks-queries',
-    count: 1,
-    until: 'B2',
-    why: 'the strip of the Atenção mode asks Tarefas’ query for its steps',
-  },
   // Cursos: the sample vault (development only) writes courses and the lessons done of its history.
   {
     file: 'src/app/samples/history.ts',
@@ -160,6 +152,7 @@ describe('the core of the app and the modules of the registry', () => {
     expect(guarded.map((module) => module.id)).toContain('focus')
     expect(guarded.map((module) => module.id)).toContain('study')
     expect(guarded.map((module) => module.id)).toContain('profile')
+    expect(guarded.map((module) => module.id)).toContain('attention')
     const leaks = findCoreLeaks(ts.sys.getCurrentDirectory(), guarded)
     expect(checkLeaks(leaks, [...EXCEPTIONS, ...CORE_OWN])).toEqual({ unlisted: [], leftover: [] })
   })

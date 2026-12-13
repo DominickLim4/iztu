@@ -147,6 +147,82 @@ export interface ModuleHost {
    * ever held.
    */
   newsHold?: NewsHold
+  /**
+   * The window's arrangement, lent to a module that changes it for a while and gives it back (the
+   * Atenção mode's Tela enxuta), and the quiet it may ask of the frame. Absent: the module leaves
+   * the window as it is.
+   */
+  shell?: ShellPort
+}
+
+/**
+ * The shell's own parts a module may change for a while: it reads how the window is arranged,
+ * arranges it, asks the frame to keep quiet, and gives the keyboard back to the work. The shell
+ * keeps every choice where it keeps it (the sidebar's on the device, the panes in their layout);
+ * the module only says what to put where, and remembers by itself how it was.
+ */
+export interface ShellPort {
+  /** How the window is arranged now: read when asked, a new object at each call. */
+  read: () => ShellLayout
+  /** Calls back when `read` may answer otherwise (a part arranged, the page in focus, a part known). */
+  subscribe: (listener: () => void) => () => void
+  /**
+   * Arranges the parts given, each where the shell keeps it, and resolves once each is kept (the
+   * sidebar's choice is saved on the device first). A part the window cannot take now is left as it
+   * is: a maximized pane that is not the focused one among two or more open, the notes' backlinks
+   * before the notes area is there.
+   */
+  arrange: (change: ShellLayoutChange) => Promise<void>
+  /**
+   * Asks the frame to keep quiet until the returned function is called (calling it again changes
+   * nothing). The frame is quiet in each way while any module asks it so; a module that changes
+   * what it asks takes the new quiet before letting go of the old, in one step, and the frame never
+   * stops being quiet in between. Letting go of the last hold on news is a break: what was held
+   * comes out once.
+   */
+  quiet: (request: ShellQuiet) => () => void
+  /** Puts the keyboard back in the focused pane: where it was there last, else its title. */
+  focusPane: () => void
+}
+
+/** The window's arrangement, as `ShellPort.read` tells it. */
+export interface ShellLayout {
+  sidebarCollapsed: boolean
+  /** The notes' backlinks panel open; null until the notes area's code is there. */
+  backlinksOpen: boolean | null
+  /** The pane that fills the sheet; null when none. */
+  maximized: string | null
+  /** The focused pane's id. */
+  focused: string
+  /** The open panes' ids, in arrangement order. */
+  panes: readonly string[]
+  /** How many panes the window has room for side by side. */
+  room: number
+  /** The sidebar, or the menu bar across the top. */
+  navigation: 'sidebar' | 'menubar'
+  /** What the focused pane shows: a key that changes with it (its address), and its title. */
+  page: { key: string; title: string }
+}
+
+/** The parts of the window a module may arrange; a part not given is left as it is. */
+export interface ShellLayoutChange {
+  sidebarCollapsed?: boolean
+  backlinksOpen?: boolean
+  /** The pane to fill the sheet with, or null for none. */
+  maximized?: string | null
+}
+
+/** What a module asks the frame to keep quiet. */
+export interface ShellQuiet {
+  /** No numbers beside the areas (sidebar, menu bar, phone menu) nor the profile's level. */
+  counts?: boolean
+  /** The menu bar's row put away (with the menu bar's navigation). */
+  menuBar?: boolean
+  /**
+   * News that is not the result of what the person just did waits for the next break (errors and
+   * what offers an action never wait); `newsHold` tells it.
+   */
+  news?: boolean
 }
 
 /** Whether news is held now and how many breaks came so far, and a call when either changes. */

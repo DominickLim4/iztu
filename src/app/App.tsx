@@ -25,11 +25,9 @@ import type { NoteFacesState } from './note-faces'
 import { OfflineProvider } from './offline/OfflineContext'
 import { AppUpdateProvider } from './updates/AppUpdateContext'
 import type { AppUpdateController } from './updates/controller'
-import { AttentionHostProvider } from './attention-host'
 import { GuidesHostProvider } from './guides/guides-host'
 import { AppModuleHost } from './module-host'
 import { ModuleProviders } from './module-providers'
-import type { AttentionState } from './attention-state'
 import { ReadingProvider } from './ReadingContext'
 import { VaultOpening } from './opening/opening-host'
 import type { ReadingState } from './reading-state'
@@ -63,8 +61,6 @@ export interface AppProps {
   noteFaces?: NoteFacesState
   /** Sidebar or menu bar on this device; without it, the sidebar. */
   navMode?: NavModeState
-  /** The attention mode on this device; without it, no button and no mode. */
-  attention?: AttentionState
   /** Leitura e visão on this device; without it, the defaults. */
   reading?: ReadingState
 }
@@ -81,7 +77,6 @@ export function App({
   starts: madeStarts,
   noteFaces,
   navMode,
-  attention,
   reading,
 }: AppProps) {
   const [starts] = useState(
@@ -115,19 +110,17 @@ export function App({
                                 <FilesHostProvider local={platform.local}>
                                   <OfflineProvider controller={offline ?? inactiveOffline}>
                                     <AppUpdateProvider controller={appUpdates ?? null}>
-                                      <AttentionHostProvider
-                                        state={attention}
-                                        sidebar={sidebar}
-                                        local={platform.local}
-                                      >
-                                        <GuidesHostProvider local={platform.local}>
-                                          <AppModuleHost local={platform.local} apple={apple}>
-                                            <ModuleProviders starts={starts}>
-                                              <Shell sidebar={sidebar} apple={apple} />
-                                            </ModuleProviders>
-                                          </AppModuleHost>
-                                        </GuidesHostProvider>
-                                      </AttentionHostProvider>
+                                      <GuidesHostProvider local={platform.local}>
+                                        <AppModuleHost
+                                          local={platform.local}
+                                          apple={apple}
+                                          sidebar={sidebar}
+                                        >
+                                          <ModuleProviders starts={starts}>
+                                            <Shell sidebar={sidebar} apple={apple} />
+                                          </ModuleProviders>
+                                        </AppModuleHost>
+                                      </GuidesHostProvider>
                                       {/* After the shell, so its commands come first in the palette. */}
                                       <ThemeCommands />
                                       <CustomThemesSync />

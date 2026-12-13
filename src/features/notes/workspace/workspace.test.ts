@@ -370,9 +370,9 @@ describe('recovering edits a closed page left unsaved (G5)', () => {
     cleanup.push(() => {
       next.dispose()
     })
-    const { attention } = await next.start()
+    const { needsYou } = await next.start()
 
-    expect(attention).toBe('notes/a.md')
+    expect(needsYou).toBe('notes/a.md')
     const buffer = await bufferOf(next, 'notes/a.md')
     expect(buffer.getState().status.kind).toBe('conflict')
     expect(buffer.mine()).toBe('Minha versão\n')

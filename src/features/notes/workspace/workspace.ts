@@ -187,20 +187,20 @@ export class NotesWorkspace {
    * Reads the remembered tabs and recovers unsaved edits left by pages that closed. Returns the
    * note that needs a decision first (a recovered edit that met a change), if any.
    */
-  async start(): Promise<{ attention: VaultPath | null }> {
+  async start(): Promise<{ needsYou: VaultPath | null }> {
     let saved: unknown
     try {
       saved = await this.options.local.get<unknown>(TABS_KEY(this.options.vaultId))
     } catch {
       saved = undefined
     }
-    if (this.isDisposed()) return { attention: null }
+    if (this.isDisposed()) return { needsYou: null }
     for (const [id, stored] of storedGroups(saved)) this.restoreGroup(id, stored)
     const last = isRecord(saved) ? saved['last'] : undefined
     if (typeof last === 'string' && this.groups.has(last)) this.last = last
     this.restored = true
     this.changed(false)
-    return { attention: await this.recover() }
+    return { needsYou: await this.recover() }
   }
 
   /**

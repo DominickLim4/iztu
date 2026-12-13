@@ -19,7 +19,6 @@ describe('device preferences', () => {
       sidebarCollapsed: true,
       navMode: 'menubar',
       noteFaces: { title: 'jost', text: 'jost' },
-      attention: DEFAULT_PREFERENCES.attention,
       reading: DEFAULT_PREFERENCES.reading,
       modules: new Map(),
     })

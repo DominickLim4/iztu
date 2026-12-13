@@ -1,11 +1,11 @@
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
+import { getModules, makeModuleStarts, readModuleStarts } from '@/kernel'
 import { createMemoryPlatform } from '@/platform/memory/memory'
 import { createSession } from '@/session'
 import { createIndex, createMemoryIndexCache } from '@/vault'
 import { App } from './App'
-import { createAttentionState, loadAttentionPrefs, type AttentionState } from './attention-state'
 import { GUIDES_KEY } from './guides/guides'
 import { APP_MODULES, startModules } from './modules'
 import { createSidebarState } from './shell/sidebar-state'
@@ -53,11 +53,14 @@ async function mount(folded: boolean | null = false) {
     },
     DEFAULT_THEME_SETTING,
   )
-  const attention = createAttentionState(platform.local, {
-    ...(await loadAttentionPrefs(platform.local)),
-    shown: true,
-    lean: true,
-  })
+  // The mode's button shown, as Configurações leaves it, read before the first render.
+  await platform.local.set('attention', { shown: true, lean: true })
+  const { modules } = getModules()
+  const starts = makeModuleStarts(
+    modules,
+    { local: platform.local, desktop: null, flush: () => session.flushPending() },
+    { reads: await readModuleStarts(modules, platform.local) },
+  )
   const container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
@@ -69,14 +72,14 @@ async function mount(folded: boolean | null = false) {
       theme={theme}
       sidebar={createSidebarState(platform.local, false)}
       apple={false}
-      attention={attention}
+      starts={starts}
     />,
   )
   await userEvent.click(page.getByRole('button', { name: 'Começar' }))
   await expect.element(page.getByRole('navigation', { name: 'Principal' })).toBeVisible()
   location.hash = '#/sonda'
   await expect.element(page.getByText('Nenhum item, aba resumo')).toBeVisible()
-  return { attention, local: platform.local }
+  return { local: platform.local }
 }
 
 // Tela enxuta in the real app, over a module's side list (the probe's, in the leanFoldSlot):
@@ -85,17 +88,19 @@ async function mount(folded: boolean | null = false) {
 
 const said = (text: string) => page.getByText(text, { exact: true })
 
-/** Turns the mode on or off, as its button does, and waits for the device to keep the change. */
-async function turn(attention: AttentionState, on: boolean) {
-  await attention.update({ on })
+/** Turns the mode on or off by its button, and waits for it to say so. */
+async function turn(on: boolean) {
+  const button = page.getByRole('button', { name: 'Atenção', exact: true })
+  await userEvent.click(button)
+  await expect.element(button).toHaveAttribute('aria-pressed', String(on))
 }
 
 describe('Tela enxuta over a module’s side list', () => {
   it('folds it when turned on and gives it back when turned off', async () => {
-    const { attention, local } = await mount()
+    const { local } = await mount()
     await expect.element(said('Lista da sonda aberta')).toBeVisible()
 
-    await turn(attention, true)
+    await turn(true)
     await expect.element(said('Lista da sonda recolhida')).toBeVisible()
     await expect
       .poll(() => local.get('attention-layout'))
@@ -106,28 +111,28 @@ describe('Tela enxuta over a module’s side list', () => {
         },
       })
 
-    await turn(attention, false)
+    await turn(false)
     await expect.element(said('Lista da sonda aberta')).toBeVisible()
     await expect.poll(() => local.get('attention-layout')).toBeUndefined()
   })
 
   it('keeps it as the person left it when they changed it during the mode', async () => {
-    const { attention, local } = await mount(true)
-    await turn(attention, true)
+    const { local } = await mount(true)
+    await turn(true)
     await expect.poll(() => local.get('attention-layout')).toBeDefined()
     await userEvent.click(page.getByRole('button', { name: 'Mudar a lista da sonda' }))
     await expect.element(said('Lista da sonda aberta')).toBeVisible()
 
-    await turn(attention, false)
+    await turn(false)
     await expect.poll(() => local.get('attention-layout')).toBeUndefined()
     // It was folded before the mode; the person opened it during it: it stays open.
     await expect.element(said('Lista da sonda aberta')).toBeVisible()
   })
 
   it('leaves alone a list it could not read when the mode began', async () => {
-    const { attention, local } = await mount(null)
+    const { local } = await mount(null)
     await expect.element(said('Lista da sonda sem leitura')).toBeVisible()
-    await turn(attention, true)
+    await turn(true)
     await expect
       .poll(() => local.get('attention-layout'))
       .toMatchObject({

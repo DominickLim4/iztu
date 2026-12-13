@@ -20,7 +20,6 @@ import { formatShortcut } from '@/app/commands/shortcuts'
 import { useGlobalShortcuts } from '@/app/commands/useShortcuts'
 import { useFileCommands, usePaletteVault } from '@/app/files-host'
 import { useNotesCommands } from '@/app/notes-host'
-import { AttentionStripSlot, AttentionTopBarSlot, useAttention } from '@/app/attention-host'
 import { useModuleCommands } from '@/app/module-commands'
 import { useHealthCommands } from '@/app/health-host'
 import { useHomeCommands } from '@/app/home-host'
@@ -37,6 +36,7 @@ import { AnnouncementLine, useAnnounce } from './Announcer'
 import { MoveDialogHost } from '@/features/notes/files'
 import { useFilesHost } from '@/app/files-host'
 import { useLogVersion } from '@/app/events-host'
+import { useShellQuiet } from '@/app/shell-port'
 import { useNavCounts } from './nav-counts'
 import { NavList, routeLabel } from './NavList'
 import { areaOf, hiddenCommands } from './nav-model'
@@ -50,7 +50,7 @@ import { MenuBarStandIn } from './MenuBarStandIn'
 import { NewMenu } from './NewMenu'
 import { BrandMark } from './BrandMark'
 import { PhoneMenu } from './PhoneMenu'
-import { ShellPieces, type OwnPiece } from './ShellPieces'
+import { ShellPieces } from './ShellPieces'
 import { SidebarFiles } from './SidebarFiles'
 import { DesktopShellHost, useDesktopTitleBar } from '@/app/desktop-shell/DesktopShellHost'
 import type { SidebarState } from './sidebar-state'
@@ -67,14 +67,6 @@ const LazyMenuBar = lazy<ComponentType<AppMenuBarProps>>(() =>
 )
 const PHONE_QUERY = '(max-width: 640px)'
 const NO_COUNTS = {}
-
-/**
- * The app's own segment of the top bar among the modules': Atenção, at 20 (after Foco, at 10, and
- * before the player, at 30).
- */
-const TOP_BAR_OWN: readonly OwnPiece[] = [
-  { order: 20, key: 'attention', node: <AttentionTopBarSlot /> },
-]
 
 type SidebarMotion = 'none' | 'collapsing' | 'expanding'
 
@@ -244,10 +236,10 @@ export function Shell({ sidebar, apple }: ShellProps) {
   const { actions } = useFilesHost()
   const today = useToday()
   const allCounts = useNavCounts(today, useLogVersion())
-  const attention = useAttention()
-  // Tela enxuta hides the quiet numbers of the navigation.
-  const counts = attention.lean ? NO_COUNTS : allCounts
-  const menuBarRow = menubar && !attention.menuBarHidden
+  // A module may ask the frame to keep quiet (Tela enxuta): no numbers, no menu bar row.
+  const quiet = useShellQuiet()
+  const counts = quiet.counts ? NO_COUNTS : allCounts
+  const menuBarRow = menubar && !quiet.menuBar
   const layout = useNavLayout()
   const areaActions = useAreaActions()
   // A module's way in outside the groups (Perfil), when one has it.
@@ -266,7 +258,7 @@ export function Shell({ sidebar, apple }: ShellProps) {
       data-nav={navMode}
       data-nav-sidebar={sidebarHidden ? 'hidden' : 'shown'}
       data-menubar-row={menubar && !menuBarRow ? 'hidden' : undefined}
-      data-lean={attention.lean ? '' : undefined}
+      data-lean={quiet.counts ? '' : undefined}
       {...titleBar}
     >
       <aside className="app-sidebar" id={sidebarId} inert={collapsed || sidebarHidden}>
@@ -346,7 +338,7 @@ export function Shell({ sidebar, apple }: ShellProps) {
           <UpdateNotice />
           <AppUpdateNotice />
           <DesktopShellHost />
-          <ShellPieces place="topbar" own={TOP_BAR_OWN} />
+          <ShellPieces place="topbar" />
           <GuideButton />
           <span className="app-phone-only">
             <PaneSwitcher />
@@ -384,7 +376,6 @@ export function Shell({ sidebar, apple }: ShellProps) {
       ) : null}
 
       <main className="app-sheet" data-route={route.name === 'module' ? route.module : route.name}>
-        <AttentionStripSlot />
         <ShellPieces place="strip" />
         <Workspace apple={apple} />
       </main>

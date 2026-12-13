@@ -3,7 +3,9 @@
 // mode's button is shown or Configurações › Acessibilidade opens. Its preferences (prefs.ts) are
 // read before the first render and imported on their own.
 export { AttentionSettings, type AttentionSettingsProps } from './AttentionSettings'
+export { settingsRowOf } from './settings-row'
 export { AttentionStrip, findTask, taskChoices, type AttentionStripProps } from './AttentionStrip'
+export { AttentionStripWiring } from './strip-wiring'
 export {
   GentleNudge,
   NextStepRow,
@@ -27,6 +29,8 @@ export {
   type LeanLayout,
   type LeanMemory,
 } from './lean'
+export { adoptLeanBacklinks, followLean, type LeanShell } from './lean-shell'
+export { createLayoutMemory, type LayoutMemory, type StoredLayout } from './layout-memory'
 export { makeStep, parseStep, stepKey, type Step, type StepSource } from './steps'
 export { usePresence, type PresenceOptions } from './use-presence'
 export { attentionStrings } from './strings'

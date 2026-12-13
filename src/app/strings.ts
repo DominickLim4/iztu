@@ -101,19 +101,7 @@ export const strings = {
     loadFailed: 'Não foi possível carregar esta parte. Recarregue a página e tente de novo.',
   },
 
-  attention: {
-    button: 'Atenção',
-    onTip: 'Modo Atenção: ligado',
-    offTip: 'Modo Atenção: desligado',
-  },
-
   commands: {
-    attention: {
-      turnOn: 'Ligar o modo Atenção',
-      turnOff: 'Desligar o modo Atenção',
-      setStep: 'Definir o próximo passo',
-      showMenuBar: 'Mostrar a barra de menus',
-    },
     groups: {
       navigation: 'Navegação',
       appearance: 'Aparência',
@@ -121,7 +109,6 @@ export const strings = {
       notes: 'Notas',
       panes: 'Painéis',
       home: 'Início',
-      attention: 'Atenção',
       help: 'Ajuda',
     },
     panes: {

@@ -62,7 +62,11 @@ describe('Estudar agora as a module (since T40)', () => {
       getModules()
         .shell('strip')
         .map(({ module, key }) => [module.id, key]),
-    ).toEqual([['study', 'study']])
+    ).toEqual([
+      // Atenção's strip comes first (order 5), as when the shell drew it (since T43).
+      ['attention', 'attention-strip'],
+      ['study', 'study'],
+    ])
     const block = getModules().home.find(({ block: given }) => given.id === 'study-now')
     expect(block?.module.id).toBe('study')
     expect(block?.block.order).toBe(10)

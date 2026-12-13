@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { contribute, defineModule, installModules, shellSlot } from '@/kernel'
 import { ShellPieces } from './ShellPieces'
 
-// The app's own pieces of a place of the shell stand among the modules' at their orders: Atenção,
-// the app's, sits at 20 in the top bar, between Foco (10) and the player (30).
+// The pieces of a place of the shell, by their orders there, each with the look the shell gives
+// the place: in the top bar, Foco (10), Atenção (20) and the player (30), all modules since T43.
 
 let undo: () => void = () => undefined
 afterEach(() => {
@@ -24,30 +24,19 @@ const at = (id: string, order: number) =>
   })
 
 describe('the pieces of a place of the shell', () => {
-  it('draws the app’s own among the modules’ by order, the app’s first on a tie', () => {
-    undo = installModules([at('tocador', 30), at('cronometro', 10), at('lista', 40)], {
-      slugs: [],
-      areas: [],
-    })
-    const html = renderToString(
-      <ShellPieces
-        place="topbar"
-        own={[
-          { order: 20, key: 'atencao', node: <b>atencao</b> },
-          { order: 40, key: 'empate', node: <b>empate</b> },
-        ]}
-      />,
+  it('draws the modules’ pieces by order, with the look of the place', () => {
+    undo = installModules(
+      [at('tocador', 30), at('cronometro', 10), at('atencao', 20), at('lista', 40)],
+      { slugs: [], areas: [] },
     )
-    expect(html).toBe(
-      '<i class="app-module">cronometro</i><b>atencao</b><i class="app-module">tocador</i>' +
-        '<b>empate</b><i class="app-module">lista</i>',
+    expect(renderToString(<ShellPieces place="topbar" />)).toBe(
+      '<i class="app-module">cronometro</i><i class="app-module">atencao</i>' +
+        '<i class="app-module">tocador</i><i class="app-module">lista</i>',
     )
   })
 
-  it('draws only the modules’ without pieces of its own', () => {
+  it('draws nothing where no module has a piece', () => {
     undo = installModules([at('cronometro', 10)], { slugs: [], areas: [] })
-    expect(renderToString(<ShellPieces place="topbar" />)).toBe(
-      '<i class="app-module">cronometro</i>',
-    )
+    expect(renderToString(<ShellPieces place="dock" />)).toBe('')
   })
 })

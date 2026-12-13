@@ -116,9 +116,6 @@ export const settingsStrings = {
   },
 
   accessibility: {
-    attentionTitle: 'Apoio à atenção (TDAH)',
-    attentionText:
-      'Um modo para manter o foco numa coisa de cada vez: menos distrações, o tempo à vista e o próximo passo claro. É para quem quiser, e liga e desliga na hora.',
     readingTitle: 'Leitura e visão',
     readingText:
       'Texto, espaço, movimento e contraste do jeito que fica melhor para ler. Vale com ou sem o modo de atenção, só neste aparelho.',

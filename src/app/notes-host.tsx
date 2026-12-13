@@ -141,8 +141,8 @@ export function NotesHostProvider({ local, children }: { local: LocalStore; chil
         if (notice.kind === 'kept')
           announce(strings.status.keptOpen(titleOf(notice.path)), 'negative')
       })
-      const { attention } = await runtime.workspace.start()
-      if (attention !== null) navigate({ name: 'note', path: attention })
+      const { needsYou } = await runtime.workspace.start()
+      if (needsYou !== null) navigate({ name: 'note', path: needsYou })
       return { module, runtime }
     })
     pending.current = { vault, promise }
@@ -191,8 +191,8 @@ export function NotesHostProvider({ local, children }: { local: LocalStore; chil
       const result = await ensure()
       if (isCancelled()) return
       if (adopted.length > 0) {
-        const attention = await result.runtime.workspace.recover()
-        if (attention !== null && !isCancelled()) navigate({ name: 'note', path: attention })
+        const needsYou = await result.runtime.workspace.recover()
+        if (needsYou !== null && !isCancelled()) navigate({ name: 'note', path: needsYou })
       }
     }
     void check()

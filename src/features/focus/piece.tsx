@@ -2,7 +2,7 @@ import { useCallback, useSyncExternalStore } from 'react'
 import { useModuleHost } from '@/kernel'
 import { loadedTimer, subscribeTimer } from './timer'
 
-// The focus timer's segment in the top bar: first of the modules' segments (Atenção, the app's, is
+// The focus timer's segment in the top bar: first of the modules' segments (Atenção is
 // at 20, the player at 30). Drawn at once, empty; the timer fills it when its code arrives.
 
 export function FocusTopBarPiece({ className }: { className?: string }) {
