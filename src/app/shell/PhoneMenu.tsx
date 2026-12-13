@@ -1,12 +1,13 @@
 import { Menu as MenuIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { useModules } from '@/kernel'
 import { Dialog, DialogContent, DialogTrigger, IconButton } from '@/ui'
 import type { Route } from '@/app/router'
 import { strings } from '@/app/strings'
-import { ProfileEntry } from '@/app/profile-host'
 import { BrandMark } from './BrandMark'
-import { areaOf, type NavGroup } from './nav-model'
+import type { NavGroup } from './nav-model'
 import { NavList, type NavCounts } from './NavList'
+import { OutsideEntry } from './OutsideEntry'
 import { SidebarFiles } from './SidebarFiles'
 
 /** On a phone the sidebar folds into this full-screen sheet behind the menu button. */
@@ -26,6 +27,8 @@ export function PhoneMenu({
   files: boolean
 }) {
   const [open, setOpen] = useState(false)
+  // A module's way in outside the groups (Perfil), when one has it.
+  const outside = useModules().entry !== null
   const navigated = useRef(false)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -72,14 +75,16 @@ export function PhoneMenu({
               navigated.current = event.currentTarget.getAttribute('aria-current') !== 'page'
               setOpen(false)
             }}
-            profile={
-              <ProfileEntry
-                current={areaOf(route) === 'profile'}
-                onNavigate={(event) => {
-                  navigated.current = event.currentTarget.getAttribute('aria-current') !== 'page'
-                  setOpen(false)
-                }}
-              />
+            entry={
+              outside ? (
+                <OutsideEntry
+                  route={route}
+                  onNavigate={(event) => {
+                    navigated.current = event.currentTarget.getAttribute('aria-current') !== 'page'
+                    setOpen(false)
+                  }}
+                />
+              ) : undefined
             }
             between={
               files ? (

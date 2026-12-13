@@ -10,7 +10,7 @@ describe('pane layout on the device', () => {
     const store = createPaneStore(local, 'v1', initialLayout({ name: 'home' }))
     const listener = vi.fn()
     store.subscribe(listener)
-    store.update((layout) => openBeside(layout, { name: 'profile' }))
+    store.update((layout) => openBeside(layout, { name: 'health' }))
     store.update((layout) => layout)
     expect(listener).toHaveBeenCalledTimes(1)
     await vi.waitFor(async () => {
@@ -24,7 +24,7 @@ describe('pane layout on the device', () => {
     vi.useFakeTimers()
     try {
       const { local: memory } = createMemoryPlatform()
-      const saved = openBeside(initialLayout({ name: 'home' }), { name: 'profile' })
+      const saved = openBeside(initialLayout({ name: 'home' }), { name: 'health' })
       await memory.set(layoutKey('v1'), serializeLayout(saved))
       // A device store under load: IndexedDB in Firefox answered in up to 900 ms in the e2e runs.
       const slow: LocalStore = {

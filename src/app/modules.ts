@@ -7,6 +7,7 @@ import { focusModule } from '@/features/focus/module'
 import { HOME_BLOCKS } from '@/features/home/blocks'
 import { musicModule } from '@/features/music'
 import { problemsModule } from '@/features/problems'
+import { profileModule } from '@/features/profile/module'
 import { questionsModule } from '@/features/questions'
 import { readingsModule } from '@/features/readings'
 import { reviewModule } from '@/features/review/module'
@@ -32,8 +33,12 @@ export const APP_MODULES: readonly AnyModule[] = [
   // Its provider makes the timer, outside the others, where its host was before it moved; its
   // commands are the provider's and come when the timer's code arrives, as before.
   focusModule,
-  // Its command comes first of the declared ones, where the shell registered it before it moved
-  // (right before the modules' block). No place in the navigation: it belongs to Início.
+  // Its provider is next, the outermost after those two (its host was outside every module's before
+  // it moved); its command comes first of the declared ones, under "Navegação" right after Notas',
+  // as before. No place in the navigation: its way in is the one outside the groups (its chip).
+  profileModule,
+  // Its command comes right after Perfil's, where the shell registered it before it moved (right
+  // before the modules' block). No place in the navigation: it belongs to Início.
   studyModule,
   // Its commands come right after Estudar agora's, as before. Its area stands in Hoje by its order.
   reviewModule,

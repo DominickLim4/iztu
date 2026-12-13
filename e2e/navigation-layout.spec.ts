@@ -191,7 +191,7 @@ async function barClashes(page: Page): Promise<string[]> {
     const edge = row.getBoundingClientRect()
     const items = [
       ...row.querySelectorAll<HTMLElement>(
-        '.ui-menubar-trigger:not([data-overflow]), .app-menubar-profile .app-nav-item',
+        '.ui-menubar-trigger:not([data-overflow]), .app-menubar-entry .app-nav-item',
       ),
     ].map((element) => ({
       name: element.getAttribute('aria-label') ?? element.innerText.replace(/\s+/gu, ' ').trim(),

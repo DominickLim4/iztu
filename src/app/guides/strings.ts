@@ -112,27 +112,5 @@ export const guidesStrings = {
         text: 'Tudo o que você cria fica guardado neste navegador. Faça uma cópia de segurança de vez em quando: com ela, você leva tudo para outro aparelho.',
       },
     ],
-    profile: [
-      {
-        title: 'Seu perfil',
-        text: 'Seu nível, seus pontos e os dias seguidos de estudo. O anel enche até o próximo nível.',
-      },
-      {
-        title: 'Seu banner',
-        text: 'Coloque uma imagem no alto do perfil e escolha a parte que fica à vista. Sem imagem, aparece um desenho com as cores do tema.',
-      },
-      {
-        title: 'Editar perfil',
-        text: 'Coloque seu nome, uma foto e uma frase sobre você.',
-      },
-      {
-        title: 'Próximas conquistas',
-        text: 'As conquistas mais perto de sair. Ao lado, como ganhar pontos: estudar, revisar, concluir aulas e mais.',
-      },
-      {
-        title: 'Seu ano de estudo',
-        text: 'Cada quadradinho é um dia; quanto mais forte a cor, mais você estudou naquele dia.',
-      },
-    ],
   } satisfies Record<string, readonly StepText[]>,
 }

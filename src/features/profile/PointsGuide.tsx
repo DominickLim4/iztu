@@ -11,7 +11,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { PointsRule } from '@/vault'
-import { POINTS_RULES_V1 } from '@/session/profile'
+import { POINTS_RULES_V1 } from './session'
 import { pointsGuide } from './model'
 import { profileStrings as text } from './strings'
 

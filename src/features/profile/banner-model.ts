@@ -1,4 +1,4 @@
-import { PROFILE_LIMITS, type BannerFocus } from '@/session/profile'
+import { PROFILE_LIMITS, type BannerFocus } from './session'
 import { deckMediaType, hasDeckMediaSignature, type DeckMediaType } from '@/vault/deck-format'
 import { HUES, type Hue } from '@/vault/hues'
 

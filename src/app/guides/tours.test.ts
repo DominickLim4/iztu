@@ -17,7 +17,7 @@ describe('the guides of the areas', () => {
     stop()
   })
 
-  it('cover every area of the navigation, Configurações and Perfil', () => {
+  it('cover every area of the navigation and Configurações', () => {
     // The app's own guides are its own areas'; a module's (and its screens') are its own.
     expect([...TOUR_IDS].sort()).toEqual([...CORE_AREAS].sort())
     expect(isTourId('courses')).toBe(false)

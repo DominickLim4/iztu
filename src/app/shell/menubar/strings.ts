@@ -6,7 +6,6 @@ export const menubarStrings = {
   seeAll: (n: number) => `Ver todos (${n.toLocaleString('pt-BR')})…`,
   home: 'Início',
   daily: 'Nota de hoje',
-  profile: 'Perfil',
   myNotes: 'Minhas notas',
   recent: 'Recentes',
   allNotes: 'Todas as notas recentes',

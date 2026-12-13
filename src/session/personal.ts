@@ -34,7 +34,8 @@ import type { Session } from './session'
 // the importance marker of a note, written after the editor saved that note.
 //
 // Folder appearances come with the index's tree (TreeEntry.appearance) and are written with
-// writeFolderAppearance(useOpenVault().fs, …); the banner is in '@/session/profile'.
+// writeFolderAppearance(useOpenVault().fs, …); the banner is Perfil's
+// (src/features/profile/session.ts).
 
 export interface SettingsStore<T> {
   get: () => Measured<T>

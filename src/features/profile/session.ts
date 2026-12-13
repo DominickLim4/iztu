@@ -22,13 +22,15 @@ import {
   type BannerProblem,
 } from '@/vault/profile/banner'
 import { SETTINGS_PATH } from '@/vault/settings'
-import { imageUrl, revokeImageUrl } from './image-urls'
-import { useIndexData, useOpenVault, useVaultIndex, type Measured } from './react'
+import { useIndexData, useOpenVault, useVaultIndex, type Measured } from '@/session'
+// By its own path, not the barrel: re-exported there, it would be in the first load for the sake of
+// a part of Perfil loaded after it.
+import { imageUrl, revokeImageUrl } from '@/session/image-urls'
 
-// The profile of the open vault for its screen: the numbers (computed in the index worker, never
-// here), the history a page at a time, and the identity (name, bio, avatar) read and written in
-// the vault. Imported as '@/session/profile' from code loaded on demand only, so none of it is in
-// the first load.
+// The profile of the open vault for its screen and its chip: the numbers (computed in the index
+// worker, never here), the history a page at a time, and the identity (name, bio, avatar) and the
+// banner read and written in the vault. Imported from Perfil's code loaded on demand only (its
+// chip, its screen), so none of it is in the first load.
 //
 // The index does not report every change to the log: pass the app's log version (bumped whenever
 // this device writes an event) so the numbers are read again after each one.

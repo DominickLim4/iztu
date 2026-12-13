@@ -47,8 +47,10 @@ describe('Estudar agora as a module (since T40)', () => {
 
   it('declares "Estudar agora" first of the modules’ commands, where the shell registered it', () => {
     const commands = getModules().commands.map(({ command }) => command.id)
-    expect(commands.slice(0, 3)).toEqual(['nav.study', 'nav.review', 'review.start'])
-    const study = getModules().commands[0]
+    // Perfil's (since T42) goes before it, under "Navegação", a group already listed by then.
+    expect(commands.slice(0, 4)).toEqual(['nav.profile', 'nav.study', 'nav.review', 'review.start'])
+    expect(getModules().commands[0]?.command.group).toBe('navigation')
+    const study = getModules().commands[1]
     expect(study?.command.title).toBe('Estudar agora')
     // Under its own name in the palette, the group "Estudar agora" of before.
     expect(study?.command.group).toBeUndefined()

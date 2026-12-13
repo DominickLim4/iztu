@@ -97,7 +97,25 @@ function homeEntries(context: MenuContext): MenuBarEntry[] {
           } as const,
         ]
       : []),
-    placeItem(context, 'home-profile', text.profile, { name: 'profile' }),
+    ...outsideEntryItem(context),
+  ]
+}
+
+/**
+ * A module's way in outside the navigation's groups (Perfil), last in Início's menu: its own item
+ * ('home-<module>'), named as the module, to the module's first place.
+ */
+function outsideEntryItem(context: MenuContext): Item[] {
+  const entry = getModules().entry
+  if (entry === null) return []
+  const { module } = entry
+  return [
+    placeItem(
+      context,
+      `home-${module.id}`,
+      module.label,
+      routeOfPlace({ name: 'module', module: module.id }),
+    ),
   ]
 }
 

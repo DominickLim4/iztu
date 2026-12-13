@@ -1,14 +1,16 @@
-import { useEffect, useRef, type MouseEvent } from 'react'
+import { useCallback, useEffect, useRef, useSyncExternalStore, type MouseEvent } from 'react'
+import { useModuleHost, type LogChanges, type NewsHold } from '@/kernel'
 import type { LocalStore } from '@/platform/types'
-import { useProfile, useProfileStats } from '@/session/profile'
+import { useOpenVault } from '@/session'
+import { useProfile, useProfileStats } from './session'
 import { Avatar } from './Avatar'
 import { celebrationOf, readSeen, seenOf } from './model'
 import { profileStrings as text } from './strings'
 import './chip.css'
 
 // The profile's small parts that live in the shell from the start (loaded right after the first
-// screen, apart from the profile screen): the avatar-and-name chip, and the watcher that notices
-// a new level or badge while the app is open.
+// screen, apart from the profile screen): the avatar-and-name chip, and what notices a new level or
+// badge while the app is open, says it and lights the chip.
 
 export interface ProfileChipProps {
   href: string
@@ -109,4 +111,71 @@ export function CelebrationWatcher({
   }, [announce, local, onCelebrate, onLevel, summary, vaultId])
 
   return null
+}
+
+const NO_LOG: LogChanges = { version: () => 0, subscribe: () => () => undefined }
+const NEVER_HELD: NewsHold = {
+  holding: () => false,
+  breaks: () => 0,
+  subscribe: () => () => undefined,
+}
+
+export interface ProfileLiveProps {
+  /** The level, each time it is read. */
+  onLevel: (level: number) => void
+  /** Something to celebrate: the chip lights up once. */
+  onCelebrate: () => void
+}
+
+/**
+ * The watcher over the app's module host: the numbers are read again after each event this page
+ * records; a new level or badge is said on the status line (waiting for the message there to end)
+ * and lights the chip, unless this device has Comemorações off, when it is simply there. While the
+ * Atenção mode holds news, the glow waits for the next break as well. Renders nothing.
+ */
+export function ProfileLive({ onLevel, onCelebrate }: ProfileLiveProps) {
+  const host = useModuleHost()
+  const { announce, local } = host
+  const vault = useOpenVault()
+  const changes = host.logChanges ?? NO_LOG
+  const logVersion = useSyncExternalStore(changes.subscribe, changes.version, changes.version)
+
+  const celebrations = host.celebrations
+  const celebrating = useCallback(() => celebrations?.() ?? true, [celebrations])
+  const sayCelebration = useCallback(
+    (message: string) => {
+      if (celebrating()) announce(message, 'positive', { wait: true })
+    },
+    [announce, celebrating],
+  )
+  const hold = host.newsHold ?? NEVER_HELD
+  const holding = useSyncExternalStore(hold.subscribe, hold.holding, hold.holding)
+  const breaks = useSyncExternalStore(hold.subscribe, hold.breaks, hold.breaks)
+  const holdingNow = useRef(holding)
+  const glowLater = useRef(false)
+  const seenBreaks = useRef(breaks)
+  const celebrate = useCallback(() => {
+    if (!celebrating()) return
+    if (holdingNow.current) glowLater.current = true
+    else onCelebrate()
+  }, [celebrating, onCelebrate])
+  useEffect(() => {
+    holdingNow.current = holding
+    const broke = breaks !== seenBreaks.current
+    seenBreaks.current = breaks
+    if (!glowLater.current || (holding && !broke)) return
+    glowLater.current = false
+    onCelebrate()
+  }, [breaks, holding, onCelebrate])
+
+  return (
+    <CelebrationWatcher
+      logVersion={logVersion}
+      local={local}
+      vaultId={vault.info.vaultId}
+      announce={sayCelebration}
+      onLevel={onLevel}
+      onCelebrate={celebrate}
+    />
+  )
 }

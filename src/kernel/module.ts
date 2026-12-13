@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode, Ref } from 'react'
+import type { ComponentType, MouseEvent, ReactNode, Ref } from 'react'
 import type { VaultFS, VaultPath } from '@/platform/types'
 import type { FocusSubject, VaultIndex } from '@/vault'
 import type { MenuBarEntry, MenuBarItem } from '@/ui/menu-bar-entries'
@@ -330,6 +330,37 @@ export interface ModuleDefinition<L = unknown> {
    * no navigation lists.
    */
   parent?: string
+  /**
+   * Its way in outside the navigation's groups, for a module with no place in the navigation (no
+   * `nav`): one link the shell draws at the foot of the sidebar, at the end of the menu bar's row
+   * and at the foot of the phone's menu, leading to the module's first place. One module of the set
+   * at most has one.
+   */
+  entry?: EntrySpec
+}
+
+/**
+ * A module's way in outside the navigation's groups (Perfil's chip). The shell says where it leads
+ * and whether the module's place is the one shown; the entry draws the link with them.
+ */
+export interface EntrySpec {
+  /**
+   * The link, drawn by the shell from the first screen on: light, imported with the definition (what
+   * is heavy comes later, inside it). Rendered inside the module's provider, when it has one.
+   */
+  Entry: ComponentType<EntryProps>
+}
+
+export interface EntryProps {
+  /** The address of the module's first place. */
+  href: string
+  /**
+   * Whether the pane in focus shows one of the module's places: the link is then the page shown
+   * (`aria-current="page"`).
+   */
+  current: boolean
+  /** Told on a click, before the link is followed (the phone's menu closes). */
+  onNavigate?: (event: MouseEvent<HTMLAnchorElement>) => void
 }
 
 /**

@@ -15,6 +15,7 @@ import {
   type LogChanges,
   type MarkdownNode,
   type ModuleHost,
+  type NewsHold,
   type ModulePane,
   type OpenPanes,
 } from '@/kernel'
@@ -30,7 +31,8 @@ import { NOTE_VIEWS, NoteViewsAppleContext } from './note-views'
 import { useNotesHost } from './notes-host'
 import { OfflineHint } from './offline/OfflineContext'
 import { usePanes } from './panes/panes-host'
-import { useAnnounce } from './shell/Announcer'
+import { useReadingState } from './ReadingContext'
+import { useAnnounce, useAnnouncementHold } from './shell/Announcer'
 import { useThemeController } from './theme/ThemeContext'
 import { builtInThemeOf } from './theme/theme'
 import { useTypedNotes } from './typed-notes-host'
@@ -41,7 +43,8 @@ import { useTypedNotes } from './typed-notes-host'
 // its scheme), draws a note with the notes' reader and writer (whose code it may ask for ahead),
 // sees the panes open now (each lends itself here, `useLentPane`), lets the app's shortcuts answer
 // in an editor that takes the keys, shows a file of its own with the notes' menu and rename field,
-// learns this device's id in the log, when the log changed (`logChanges`) and what a focus session
+// learns this device's id in the log, when the log changed (`logChanges`), whether this device
+// celebrates and whether news is held now (Atenção), and what a focus session
 // started now would be about (the focused pane's subject, as its module says), and moves a folder
 // of its own to the trash. The
 // trash is the
@@ -117,6 +120,29 @@ function createLogChanges(): { view: LogChanges; set: (version: number) => void 
   }
 }
 
+/** The news held now and the breaks so far as a store: a module follows them without a new host. */
+function createNewsHold(): { view: NewsHold; set: (holding: boolean, breaks: number) => void } {
+  let now = { holding: false, breaks: 0 }
+  const listeners = new Set<() => void>()
+  return {
+    view: {
+      holding: () => now.holding,
+      breaks: () => now.breaks,
+      subscribe: (listener) => {
+        listeners.add(listener)
+        return () => {
+          listeners.delete(listener)
+        }
+      },
+    },
+    set: (holding, breaks) => {
+      if (holding === now.holding && breaks === now.breaks) return
+      now = { holding, breaks }
+      for (const listener of [...listeners]) listener()
+    },
+  }
+}
+
 const LendPaneContext = createContext<((pane: ModulePane) => () => void) | null>(null)
 
 /**
@@ -169,6 +195,12 @@ export function AppModuleHost({
   useLayoutEffect(() => {
     logChanges.set(logVersion)
   }, [logChanges, logVersion])
+  const reading = useReadingState()
+  const [newsHold] = useState(createNewsHold)
+  const { holding, breaks } = useAnnouncementHold()
+  useLayoutEffect(() => {
+    newsHold.set(holding, breaks)
+  }, [newsHold, holding, breaks])
   const parts = useMemo<HostParts>(
     () => ({
       shared: {
@@ -218,6 +250,9 @@ export function AppModuleHost({
             : { name: 'lesson', course: found.course.dir, lesson: found.lesson.target }
         },
         logChanges: logChanges.view,
+        // Read when asked, so turning Comemorações on or off never makes a new host.
+        celebrations: () => reading.getSnapshot().prefs.celebrations,
+        newsHold: newsHold.view,
       },
       port: {
         fs,
@@ -235,8 +270,10 @@ export function AppModuleHost({
       fs,
       local,
       logChanges,
+      newsHold,
       openPanes,
       panes.store,
+      reading,
       session,
       theme,
     ],

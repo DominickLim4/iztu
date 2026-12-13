@@ -539,7 +539,8 @@ export {
   type StudyTotals,
 } from './activity-summary'
 // The profile: types only here; its code runs in the index worker. The screens reach the
-// identity (name, bio, avatar) through '@/session/profile', loaded on demand.
+// identity (name, bio, avatar) through Perfil's own hooks (src/features/profile/session.ts),
+// loaded on demand.
 export type { Award, Level, PointsByRule, PointsRule } from './profile/points'
 export type { BadgeState, BadgeTier, BadgeTierState } from './profile/badges'
 export type { DayStats, ItemDetail, ItemKind, ProfileTotals } from './profile/model'

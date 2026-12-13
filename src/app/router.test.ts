@@ -331,10 +331,14 @@ describe('hash routes', () => {
     )
   })
 
-  it('reads Perfil and writes it back', () => {
-    expect(parseHash('#/perfil')).toEqual({ name: 'profile' })
-    expect(parseHash('#/perfil/')).toEqual({ name: 'profile' })
-    expect(routeHref({ name: 'profile' })).toBe('#/perfil')
+  it('reads Perfil and writes it back, a module since T42 at the address it had', () => {
+    const profile = { name: 'module', module: 'profile', path: [], query: '' }
+    expect(parseHash('#/perfil')).toEqual(profile)
+    expect(parseHash('#/perfil/')).toEqual(profile)
+    expect(routeHref(parseHash('#/perfil'))).toBe('#/perfil')
+    // Before, anything after its segment went to Início; now it is Perfil, written back plain.
+    expect(parseHash('#/perfil/x?y=1')).toEqual(profile)
+    expect(routeHref(parseHash('#/perfil/x?y=1'))).toBe('#/perfil')
   })
 })
 
@@ -535,7 +539,7 @@ describe('module routes', () => {
 
   it('leaves the app’s own routes as they were', () => {
     expect(parseHash('#/notes/notes/a.md')).toEqual({ name: 'note', path: 'notes/a.md' })
-    expect(parseHash('#/perfil')).toEqual({ name: 'profile' })
+    expect(parseHash('#/saude')).toEqual({ name: 'health' })
     expect(parseHash('#/')).toEqual({ name: 'home' })
   })
 })
@@ -610,7 +614,7 @@ describe('places', () => {
     expect(
       placeOfRoute({ name: 'module', module: 'sonda', path: ['item', 'B'], query: '' }),
     ).toEqual({ name: 'module', module: 'sonda', path: ['item', 'B'], query: '' })
-    expect(placeOfRoute({ name: 'profile' })).toBeNull()
+    expect(placeOfRoute({ name: 'health' })).toBeNull()
     expect(placeOfRoute({ name: 'settings', section: 'dados' })).toBeNull()
   })
 

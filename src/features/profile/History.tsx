@@ -10,7 +10,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { HistoryEntry, HistoryItem, ItemKind } from '@/vault'
-import type { ProfileHistory } from '@/session/profile'
+import type { ProfileHistory } from './session'
 import { Button, Spinner } from '@/ui'
 import { historyDay } from './model'
 import { profileStrings as text } from './strings'

@@ -18,7 +18,6 @@ import { useIndexData, useToday } from '@/session'
 import type { VaultIndex } from '@/vault'
 import { Button, Spinner } from '@/ui'
 import { reviewSlot, useModules, type GreetingPart } from '@/kernel'
-import { ProfileRoute } from './profile-host'
 import { useLogVersion } from './events-host'
 import { ModuleRoute } from './module-route'
 import { useModuleSettingsRows } from './module-settings'
@@ -100,8 +99,6 @@ export function RouteView({ route, headingRef, apple, paneChrome }: RouteViewPro
       )
     case 'health':
       return <HealthRoute headingRef={headingRef} />
-    case 'profile':
-      return <ProfileRoute headingRef={headingRef} />
     case 'module': {
       const definition = modules.byId(route.module)
       // A module no longer installed (its route's address is already Início's).

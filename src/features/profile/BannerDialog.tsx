@@ -15,7 +15,7 @@ import {
   type BannerFocus,
   type BannerImage,
   type ProfileBannerState,
-} from '@/session/profile'
+} from './session'
 import { imageUrl, revokeImageUrl } from '@/session/image-urls'
 import { Button, Dialog, DialogContent } from '@/ui'
 import { isSettingsUnreadableError } from '@/vault'

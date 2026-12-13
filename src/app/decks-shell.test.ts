@@ -6,8 +6,8 @@ import { startingArea, tourIdFor, tourOf } from './guides/tours'
 import { startModules } from './modules'
 import { openingBalloons } from './opening/Opening'
 import { paneTitle } from './panes/Workspace'
-import { historyRoute } from './profile-host'
-import { parseHash, routeForFile, routeHref, type Route } from './router'
+import { historyPlace } from '@/features/profile/history-place'
+import { parseHash, routeForFile, routeHref, routeOfPlace, type Route } from './router'
 import {
   areaCommands,
   areaIcon,
@@ -39,6 +39,12 @@ afterEach(() => {
 const written = (hash: string): string => routeHref(parseHash(hash))
 
 const hrefOf = (route: Route | null): string | null => (route === null ? null : routeHref(route))
+
+/** Where an item of Perfil's history opens, as a route of the app. */
+const routeOfHistory = (item: Parameters<typeof historyPlace>[0]): Route | null => {
+  const place = historyPlace(item)
+  return place === null ? null : routeOfPlace(place)
+}
 
 describe('the addresses of Flashcards', () => {
   it('writes each place the way it reads it', () => {
@@ -190,15 +196,15 @@ describe('the palette and Perfil', () => {
 
   it('send Perfil’s history to a pack, from its folder or from a card of its deck.md', () => {
     expect(
-      hrefOf(historyRoute({ kind: 'deck', path: 'flashcards/Idiomas/Verbos', title: 'Verbos' })),
+      hrefOf(routeOfHistory({ kind: 'deck', path: 'flashcards/Idiomas/Verbos', title: 'Verbos' })),
     ).toBe('#/flashcards/p/Idiomas/Verbos')
     expect(
       hrefOf(
-        historyRoute({ kind: 'card', path: 'flashcards/Idiomas/Verbos/deck.md', title: 'go' }),
+        routeOfHistory({ kind: 'card', path: 'flashcards/Idiomas/Verbos/deck.md', title: 'go' }),
       ),
     ).toBe('#/flashcards/p/Idiomas/Verbos')
     // A card written in a note opens the note.
-    expect(hrefOf(historyRoute({ kind: 'card', path: 'notes/Inglês.md', title: 'go' }))).toBe(
+    expect(hrefOf(routeOfHistory({ kind: 'card', path: 'notes/Inglês.md', title: 'go' }))).toBe(
       '#/notes/notes/Ingl%C3%AAs.md',
     )
   })

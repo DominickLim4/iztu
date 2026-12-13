@@ -64,7 +64,6 @@ const TARGETS: Record<CoreTourId, Targets> = {
     'settings-tab-acessibilidade',
     'settings-tab-dados',
   ],
-  profile: ['profile-head', 'profile-banner', 'profile-edit', 'profile-goals', 'profile-grid'],
 }
 
 /** The app's own guides. */
@@ -196,7 +195,6 @@ export function startingArea(route: Route): TourId | null {
     }
     case 'home':
     case 'settings':
-    case 'profile':
       return route.name
     case 'notes':
       return 'notes'

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { historyPlace } from '@/features/profile/history-place'
+import { placeHref } from '@/kernel'
 import { startModules } from './modules'
-import { historyRoute } from './profile-host'
-import { routeHref } from './router'
 
 // Where an item of Perfil's history opens, by its address.
 
@@ -13,9 +13,9 @@ afterEach(() => {
   stop()
 })
 
-const href = (item: Parameters<typeof historyRoute>[0]) => {
-  const route = historyRoute(item)
-  return route === null ? null : routeHref(route)
+const href = (item: Parameters<typeof historyPlace>[0]) => {
+  const place = historyPlace(item)
+  return place === null ? null : placeHref(place)
 }
 
 describe('the history of Perfil', () => {
@@ -35,5 +35,9 @@ describe('the history of Perfil', () => {
     expect(href({ kind: 'note', path: 'notes/Árvore.md', title: 'Árvore' })).toBe(
       '#/notes/notes/%C3%81rvore.md',
     )
+  })
+
+  it('opens nothing for an item without a path', () => {
+    expect(historyPlace({ kind: 'note', title: 'Sem caminho' })).toBeNull()
   })
 })

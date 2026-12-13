@@ -78,7 +78,7 @@ describe('the example content', () => {
       pacotes: 7,
       posts: 3,
     })
-    expect(report.profile).toBe(true)
+    expect(report.identity).toBe(true)
     expect(report.events).toBeGreaterThan(300)
     expect(describeReport(report)).toMatch(/^Conteúdo de exemplo carregado: 13 notas, /u)
 
@@ -214,7 +214,7 @@ describe('the example content', () => {
     const before = await snapshot(fs)
     const later = new Date(NOW.getTime() + 40 * 86_400_000)
     const second = await seedSampleContent(fs, later)
-    expect(second).toMatchObject({ added: {}, events: 0, profile: false })
+    expect(second).toMatchObject({ added: {}, events: 0, identity: false })
     expect(describeReport(second)).toBe(
       'O conteúdo de exemplo já estava no vault; nada foi alterado.',
     )

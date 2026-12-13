@@ -1,6 +1,6 @@
 import { UserRound } from 'lucide-react'
 import { useState } from 'react'
-import type { AvatarImage } from '@/session/profile'
+import type { AvatarImage } from './session'
 import { initials } from './model'
 import './avatar.css'
 

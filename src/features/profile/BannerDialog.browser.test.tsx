@@ -1,7 +1,7 @@
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import type { BannerFocus, ProfileBannerState } from '@/session/profile'
+import type { BannerFocus, ProfileBannerState } from './session'
 import { TooltipProvider } from '@/ui'
 import { PNG, SVG } from '@/vault/testing/deck-sample'
 import { BannerDialog } from './BannerDialog'

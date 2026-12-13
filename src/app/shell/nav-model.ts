@@ -25,7 +25,7 @@ import { strings } from '@/app/strings'
 
 /**
  * An area: one of the app's or the id of a module. Where a function says so, also 'settings'
- * (Configurações, apart at the bottom) and 'profile' (Perfil), which are not in the groups.
+ * (Configurações, apart at the bottom), which is not in the groups.
  */
 export type AreaId = string
 
@@ -89,11 +89,10 @@ const APP_AREA_BY_ID: ReadonlyMap<string, AppArea> = new Map(
   APP_AREAS.map((area) => [area.id, area]),
 )
 
-/** The areas of the app itself: its own areas, Configurações and Perfil. */
-export const CORE_AREAS: readonly (AppAreaId | 'settings' | 'profile')[] = [
+/** The areas of the app itself: its own areas and Configurações. */
+export const CORE_AREAS: readonly (AppAreaId | 'settings')[] = [
   ...APP_AREAS.map((area) => area.id),
   'settings',
-  'profile',
 ]
 
 /** The areas in use and what is made of them, kept for as long as the registry is in use. */
@@ -181,7 +180,7 @@ export function areaRoute(id: AreaId): Route {
   return APP_AREA_BY_ID.get(id)?.route ?? routeOfPlace({ name: 'module', module: id })
 }
 
-/** The area a route belongs to: one of the app's, a module's, 'settings' or 'profile'. */
+/** The area a route belongs to: one of the app's, a module's or 'settings'. */
 export type RouteArea = AreaId
 
 /**
@@ -231,7 +230,6 @@ export function areaOf(route: Route): RouteArea {
 /** The name of an area; a module's is its label, even without a place in the navigation. */
 export function areaLabel(id: RouteArea): string {
   if (id === 'settings') return strings.nav.settings
-  if (id === 'profile') return strings.nav.profile
   return current().areas.get(id)?.label ?? getModules().byId(id)?.label ?? id
 }
 
@@ -349,6 +347,6 @@ export function hiddenCommands(layout: NavLayout): ReadonlySet<string> {
 /** The hidden area a route belongs to; null when its area is shown (or is not one that hides). */
 export function hiddenAreaOf(layout: NavLayout, route: Route): AreaId | null {
   const area = areaOf(route)
-  if (area === 'settings' || area === 'profile') return null
+  if (area === 'settings') return null
   return layout.hidden.has(area) ? area : null
 }

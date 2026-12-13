@@ -6,7 +6,6 @@ export const strings = {
     home: 'Início',
     notes: 'Notas',
     settings: 'Configurações',
-    profile: 'Perfil',
     groups: { today: 'Hoje', library: 'Biblioteca', practice: 'Prática', writing: 'Escrita' },
     hide: (area: string) => `Ocultar ${area}`,
     organize: 'Organizar áreas…',
@@ -146,7 +145,6 @@ export const strings = {
     },
     goHome: 'Ir para Início',
     goSettings: 'Ir para Configurações',
-    goProfile: 'Ir para Perfil',
     showShortcuts: 'Ver atalhos de teclado',
     toggleTheme: 'Alternar tema',
     useTheme: (name: string) => `Usar o tema ${name}`,
@@ -194,11 +192,6 @@ export const strings = {
     loadFailed: 'Não foi possível abrir a saúde dos dados.',
     created: (title: string) => `Nota criada: ${title}.`,
     createFailed: 'Não foi possível criar a nota do link.',
-  },
-
-  profile: {
-    loading: 'Carregando o perfil…',
-    loadFailed: 'Não foi possível carregar o perfil.',
   },
 
   events: {

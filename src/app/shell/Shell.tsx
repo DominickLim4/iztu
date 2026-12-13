@@ -15,7 +15,7 @@ import { IconButton, Kbd } from '@/ui'
 import { reducedMotion } from '@/ui/motion'
 import { useSession, useToday } from '@/session'
 import { CommandPalette } from '@/app/commands/CommandPalette'
-import { registerCommands } from '@/kernel'
+import { registerCommands, useModules } from '@/kernel'
 import { formatShortcut } from '@/app/commands/shortcuts'
 import { useGlobalShortcuts } from '@/app/commands/useShortcuts'
 import { useFileCommands, usePaletteVault } from '@/app/files-host'
@@ -41,7 +41,7 @@ import { useNavCounts } from './nav-counts'
 import { NavList, routeLabel } from './NavList'
 import { areaOf, hiddenCommands } from './nav-model'
 import { useAreaActions, useNavLayout } from './nav-layout'
-import { ProfileEntry } from '@/app/profile-host'
+import { OutsideEntry } from './OutsideEntry'
 import { openShortcuts, ShortcutsHost } from '@/app/reading-host'
 import { useNavMode, useNavModeState } from '@/app/NavModeContext'
 import { loadMenuBar } from './menubar-loader'
@@ -250,6 +250,8 @@ export function Shell({ sidebar, apple }: ShellProps) {
   const menuBarRow = menubar && !attention.menuBarHidden
   const layout = useNavLayout()
   const areaActions = useAreaActions()
+  // A module's way in outside the groups (Perfil), when one has it.
+  const outside = useModules().entry !== null
   const hidden = useMemo(() => hiddenCommands(layout), [layout])
   // "Minhas notas" is the notes' own tree: it goes with Notas.
   const filesShown = !layout.hidden.has('notes')
@@ -279,7 +281,7 @@ export function Shell({ sidebar, apple }: ShellProps) {
             areaActions={areaActions}
             counts={counts}
             between={beside || !filesShown ? null : <SidebarFiles route={route} apple={apple} />}
-            profile={<ProfileEntry current={areaOf(route) === 'profile'} />}
+            entry={outside ? <OutsideEntry route={route} /> : undefined}
           />
         </nav>
       </aside>
@@ -377,9 +379,7 @@ export function Shell({ sidebar, apple }: ShellProps) {
               showSidebar={showSidebar}
             />
           </Suspense>
-          <div className="app-menubar-profile">
-            <ProfileEntry current={areaOf(route) === 'profile'} />
-          </div>
+          <OutsideEntry route={route} className="app-menubar-entry" />
         </div>
       ) : null}
 

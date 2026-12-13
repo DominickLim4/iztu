@@ -7,7 +7,7 @@ import {
   useProfileBanner,
   useProfileHistory,
   useProfileStats,
-} from '@/session/profile'
+} from './session'
 import { Button, Panel, Spinner } from '@/ui'
 import { ActivityGrid } from './ActivityGrid'
 import { Avatar } from './Avatar'

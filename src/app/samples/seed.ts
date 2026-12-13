@@ -22,7 +22,7 @@ export interface SampleReport {
   /** Events of the study history written now. */
   events: number
   /** Whether the profile's name or bio was filled in (only when empty). */
-  profile: boolean
+  identity: boolean
   /** Items left alone because something was already at their path. */
   kept: number
 }
@@ -54,7 +54,7 @@ export async function seedSampleContent(
   const marks = await writeRoadmaps(writer, courses)
   const deckCards = await writeDecks(writer)
   await writeBlog(writer)
-  const profile = await writeIdentity(fs)
+  const identity = await writeIdentity(fs)
   const lessonCards = ['c-py-aula-tipos', 'c-py-aula-listas', 'c-git-aula-status']
   const events = await writeHistory(writer, {
     problems,
@@ -62,7 +62,7 @@ export async function seedSampleContent(
     cards: [...deckCards, ...lessonCards.filter((id) => writer.owned.has(id))],
     marks,
   })
-  return { added: Object.fromEntries(writer.added), events, profile, kept: writer.kept.length }
+  return { added: Object.fromEntries(writer.added), events, identity, kept: writer.kept.length }
 }
 
 const LABELS: Record<SampleKind, [string, string]> = {
@@ -84,13 +84,13 @@ export function describeReport(report: SampleReport): string {
     return count === 0 ? [] : [`${String(count)} ${count === 1 ? one : many}`]
   })
   if (report.events > 0) parts.push(`${String(report.events)} eventos de histórico`)
-  if (parts.length === 0 && !report.profile) {
+  if (parts.length === 0 && !report.identity) {
     return 'O conteúdo de exemplo já estava no vault; nada foi alterado.'
   }
   const list =
     parts.length <= 1 ? parts.join('') : `${parts.slice(0, -1).join(', ')} e ${parts.at(-1) ?? ''}`
-  const profile = report.profile ? ' O perfil ganhou nome e bio de exemplo.' : ''
+  const named = report.identity ? ' O perfil ganhou nome e bio de exemplo.' : ''
   return parts.length === 0
-    ? `Conteúdo de exemplo carregado.${profile}`
-    : `Conteúdo de exemplo carregado: ${list}.${profile}`
+    ? `Conteúdo de exemplo carregado.${named}`
+    : `Conteúdo de exemplo carregado: ${list}.${named}`
 }

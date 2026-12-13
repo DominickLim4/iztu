@@ -1,7 +1,7 @@
 import { ImageUp, Trash2 } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react'
 import { imageUrl, revokeImageUrl } from '@/session/image-urls'
-import { PROFILE_LIMITS, isProfileInputError, type ProfileIdentityState } from '@/session/profile'
+import { PROFILE_LIMITS, isProfileInputError, type ProfileIdentityState } from './session'
 import { Button, Dialog, DialogContent } from '@/ui'
 import { isSettingsUnreadableError } from '@/vault'
 import { deckMediaType, hasDeckMediaSignature } from '@/vault/deck-format'

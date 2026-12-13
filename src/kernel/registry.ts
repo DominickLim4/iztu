@@ -4,6 +4,7 @@ import {
   SETTINGS_SECTION_IDS,
   type AnyModule,
   type CommandSpec,
+  type EntrySpec,
   type FileKindSpec,
   type FirstStepSpec,
   type GreetingPartSpec,
@@ -91,6 +92,14 @@ export interface ModuleRegistry {
   bySlug(slug: string): AnyModule | undefined
   /** The module that owns this top folder of the vault (compared in lower case). */
   byFolder(top: string): AnyModule | undefined
+  /** The way in outside the navigation's groups, with its module; null when no module has one. */
+  readonly entry: ModuleEntry | null
+}
+
+/** A module's way in outside the navigation's groups, with the module that declared it. */
+export interface ModuleEntry {
+  module: AnyModule
+  entry: EntrySpec
 }
 
 /** A module's provider with the module that declared it. */
@@ -487,6 +496,23 @@ function checkParent(
   }
 }
 
+/**
+ * A way in outside the navigation's groups: the only one of the set (`before`, the module that had
+ * one already), of a module with no place in the navigation nor an area it belongs to (the link
+ * would never be the page shown), leading to its screen.
+ */
+function checkEntry(definition: AnyModule, before: ModuleEntry | null): void {
+  const name = 'its entry outside the groups'
+  if (before !== null) refuse(definition, `${name} is a second one, after "${before.module.id}"’s`)
+  if (definition.nav !== undefined) {
+    refuse(definition, 'a module with a place in the navigation has no entry outside the groups')
+  }
+  if (definition.parent !== undefined) {
+    refuse(definition, 'a module with an entry outside the groups has no parent area')
+  }
+  if (definition.route === undefined) refuse(definition, `${name} needs a route`)
+}
+
 /** A value a module put in a slot, with the module. */
 export interface SlotEntry<T> {
   module: AnyModule
@@ -550,6 +576,7 @@ export function createModuleRegistry(
   const tourIds = new Map<string, AnyModule>()
   /** The kinds of focus subject, by the module that gives them. */
   const subjectOwners = new Map<string, AnyModule>()
+  let entry: ModuleEntry | null = null
 
   for (const definition of definitions) {
     const { id } = definition
@@ -706,6 +733,11 @@ export function createModuleRegistry(
     for (const kind of checkSubjects(definition, subjectOwners, reserved.subjects ?? [])) {
       subjectOwners.set(kind, definition)
     }
+
+    if (definition.entry !== undefined) {
+      checkEntry(definition, entry)
+      entry = { module: definition, entry: definition.entry }
+    }
   }
 
   for (const definition of definitions) checkParent(definition, byId, reserved.parentAreas ?? [])
@@ -738,6 +770,7 @@ export function createModuleRegistry(
     byId: (id) => byId.get(id),
     bySlug: (slug) => bySlug.get(slug),
     byFolder: (top) => byFolder.get(top.toLowerCase()),
+    entry,
   }
 }
 

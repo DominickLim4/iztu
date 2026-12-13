@@ -81,7 +81,9 @@ describe('the app’s modules', () => {
 
   it('cannot take an area of the app, nor the id of one of its guides', () => {
     for (const area of CORE_AREAS) expect(RESERVED_NAMES.areas).toContain(area)
-    expect(CORE_AREAS).toEqual(expect.arrayContaining(['home', 'settings', 'profile']))
+    expect(CORE_AREAS).toEqual(expect.arrayContaining(['home', 'settings']))
+    // Perfil's id is its module's since T42.
+    expect(RESERVED_NAMES.areas).not.toContain('profile')
     expect(() => createModuleRegistry([routed('home', 'outra')], RESERVED_NAMES)).toThrow(/area/)
     expect(() => createModuleRegistry([routed('notes', 'outra')], RESERVED_NAMES)).toThrow(/area/)
   })

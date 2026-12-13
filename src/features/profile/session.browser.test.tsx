@@ -7,9 +7,8 @@ import type { VaultFS } from '@/platform/types'
 import { LOG_DIR, createIndex, createMemoryIndexCache, createVault } from '@/vault'
 import { PROFILE_LIMITS } from '@/vault/profile/identity'
 import { PNG, SVG } from '@/vault/testing/deck-sample'
-import { useProfile, useProfileBanner, useProfileHistory, useProfileStats } from './profile'
-import { SessionProvider } from './react'
-import { createSession } from './session'
+import { SessionProvider, createSession } from '@/session'
+import { useProfile, useProfileBanner, useProfileHistory, useProfileStats } from './session'
 
 // The profile hooks over a real session and an in-process index: the numbers and the history as
 // the index computes them, and the name, bio and avatar read and written in the vault.

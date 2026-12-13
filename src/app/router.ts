@@ -32,8 +32,6 @@ export type Route =
   | { name: 'file'; path: VaultPath }
   /** Saúde dos dados: what to tidy in the vault (broken links, orphan notes, broken cards…). */
   | { name: 'health' }
-  /** Perfil: who, the numbers, the year of study, badges, points and history. */
-  | { name: 'profile' }
   /**
    * A module's screen ('#/<slug>/<path>?<query>'): its path, decoded, and the part after '?', both
    * as the module's own `format` writes them (see moduleRoute).
@@ -46,7 +44,6 @@ const RECENT_QUERY = '?recentes'
 const TRASH_QUERY = '?lixeira'
 const FILES_PATH = '/arquivos'
 const HEALTH_PATH = '/saude'
-const PROFILE_PATH = '/perfil'
 
 /** The first segments of the app's own routes: no module may take one (see src/app/modules.ts). */
 export const CORE_SLUGS: readonly string[] = [
@@ -54,7 +51,6 @@ export const CORE_SLUGS: readonly string[] = [
   NOTES_PATH,
   FILES_PATH,
   HEALTH_PATH,
-  PROFILE_PATH,
 ].map((path) => path.slice(1))
 
 /** One of the app's sections of Configurações, or one an installed module adds. */
@@ -166,7 +162,6 @@ export function parseHash(hash: string): Route {
     return path === null ? { name: 'notes', resume: true } : { name: 'note', path }
   }
   const path = (decode(raw) ?? '').replace(/\/+$/, '')
-  if (path === PROFILE_PATH) return { name: 'profile' }
   if (path === SETTINGS_PATH) return { name: 'settings', section: 'aparencia' }
   if (path.startsWith(`${SETTINGS_PATH}/`)) {
     const section = path.slice(SETTINGS_PATH.length + 1)
@@ -191,8 +186,6 @@ export function routeHref(route: Route): string {
       return `#${FILES_PATH}/${encodePath(route.path)}`
     case 'health':
       return `#${HEALTH_PATH}`
-    case 'profile':
-      return `#${PROFILE_PATH}`
     case 'module': {
       // A module no longer installed has no address: its route is Início's.
       const definition = getModules().byId(route.module)

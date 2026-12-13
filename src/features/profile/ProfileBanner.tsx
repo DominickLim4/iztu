@@ -1,6 +1,6 @@
 import { ImagePlus } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import type { BannerFocus, BannerImage } from '@/session/profile'
+import type { BannerFocus, BannerImage } from './session'
 import { Button } from '@/ui'
 import { PATTERN_BOX, bannerPattern, objectPosition } from './banner-model'
 import { profileStrings } from './strings'

@@ -136,6 +136,24 @@ export interface ModuleHost {
    * facts reads them again on it. Absent: the module reads them again when the index changes only.
    */
   logChanges?: LogChanges
+  /**
+   * Whether this device says and shows what is worth celebrating (a new level, a badge):
+   * Comemorações, in Leitura e visão. Read when asked. Absent: it does.
+   */
+  celebrations?: () => boolean
+  /**
+   * News the app holds for now: the Atenção mode holds what is not the result of what the person
+   * just did until the next break. What waits for a break (a glow) waits with it. Absent: none is
+   * ever held.
+   */
+  newsHold?: NewsHold
+}
+
+/** Whether news is held now and how many breaks came so far, and a call when either changes. */
+export interface NewsHold {
+  holding: () => boolean
+  breaks: () => number
+  subscribe: (listener: () => void) => () => void
 }
 
 /** A number that changes when the event log may have changed, and a call when it does. */

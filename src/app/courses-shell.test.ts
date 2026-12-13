@@ -16,7 +16,7 @@ import { startModules } from './modules'
 import { companionOf, companionShown, initialLayout, openBeside } from './panes/layout'
 import { fallbackAfterRemoval } from './panes/removal'
 import { paneTitle, screenOf } from './panes/Workspace'
-import { historyRoute } from './profile-host'
+import { historyPlace } from '@/features/profile/history-place'
 import {
   appNavigation,
   parseHash,
@@ -60,6 +60,12 @@ afterEach(() => {
 const written = (hash: string): string => routeHref(parseHash(hash))
 
 const hrefOf = (route: Route | null): string | null => (route === null ? null : routeHref(route))
+
+/** Where an item of Perfil's history opens, as a route of the app. */
+const routeOfHistory = (item: Parameters<typeof historyPlace>[0]): Route | null => {
+  const place = historyPlace(item)
+  return place === null ? null : routeOfPlace(place)
+}
 
 describe('the addresses of Cursos', () => {
   it('writes each place the way it reads it', () => {
@@ -363,12 +369,12 @@ describe('the places of a course for the other areas', () => {
   })
 
   it('send Perfil’s history to the course, from its folder or from its course.md', () => {
-    const open = (path: VaultPath) => hrefOf(historyRoute({ kind: 'course', path, title: 'Py' }))
+    const open = (path: VaultPath) => hrefOf(routeOfHistory({ kind: 'course', path, title: 'Py' }))
     expect(open('courses/Py 3')).toBe('#/courses/Py%203')
     expect(open('courses/Py 3/course.md')).toBe('#/courses/Py%203')
     // A lesson of the history is a note (which leads to its course once it is known as one).
     expect(
-      hrefOf(historyRoute({ kind: 'lesson', path: 'courses/Py 3/01-a.md', title: 'Variáveis' })),
+      hrefOf(routeOfHistory({ kind: 'lesson', path: 'courses/Py 3/01-a.md', title: 'Variáveis' })),
     ).toBe('#/notes/courses/Py%203/01-a.md')
   })
 })

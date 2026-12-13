@@ -55,7 +55,6 @@ const COMMAND_IDS_AFTER_OPENING = [
   'notes.face.text.quicksand',
   'notes.face.text.cormorant',
   'notes.face.text.eb-garamond',
-  'nav.profile',
   'panes.new',
   'panes.close',
   'panes.maximize',
@@ -68,6 +67,10 @@ const COMMAND_IDS_AFTER_OPENING = [
   'panes.move.right',
   'panes.move.up',
   'panes.move.down',
+  // Perfil's command, declared by its module since T42: first of the modules' block (before, its
+  // host registered it right before the panes' commands). Under "Navegação" it still comes right
+  // after Notas' and before Revisão's: the palette without a search lists it where it was.
+  'nav.profile',
   'nav.study',
   // Revisão's commands, declared by its module since T39: first of the modules' block, right after
   // Estudar agora's (before, the shell registered them right before it).

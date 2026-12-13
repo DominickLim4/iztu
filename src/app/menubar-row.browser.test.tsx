@@ -125,7 +125,7 @@ async function mount(width: number, textScale: ReadingPrefs['textScale']) {
 
 const row = () => document.querySelector<HTMLElement>('.app-menubar-row')
 const bar = () => row()?.querySelector<HTMLElement>('[role="menubar"]') ?? null
-const chip = () => row()?.querySelector<HTMLElement>('.app-menubar-profile .pf-chip') ?? null
+const chip = () => row()?.querySelector<HTMLElement>('.app-menubar-entry .pf-chip') ?? null
 const level = () => chip()?.dataset['level']
 
 /** How the bar fits now: its way, and how many areas are in "Mais". */
@@ -142,7 +142,7 @@ function clashes(): string[] {
   const edge = element.getBoundingClientRect()
   const items = [
     ...element.querySelectorAll<HTMLElement>(
-      '.ui-menubar-trigger:not([data-overflow]), .app-menubar-profile .app-nav-item',
+      '.ui-menubar-trigger:not([data-overflow]), .app-menubar-entry .app-nav-item',
     ),
   ].map((item) => ({
     name: item.getAttribute('aria-label') ?? item.innerText.replace(/\s+/gu, ' ').trim(),

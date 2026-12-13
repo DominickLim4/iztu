@@ -20,7 +20,7 @@ import {
   sortBadges,
   streakHint,
 } from './model'
-import { POINTS_RULES_V1, levelOf } from '@/session/profile'
+import { POINTS_RULES_V1, levelOf } from './session'
 
 function stats(date: string, fields: Partial<DayStats>): DayStats {
   return {

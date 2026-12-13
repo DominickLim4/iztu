@@ -95,6 +95,37 @@ const EXCEPTIONS: readonly LeakException[] = [
   },
 ]
 
+/**
+ * Names of the core's own that are also a module's id, for good: not exceptions to remove, but the
+ * core's index (src/app/workers) answering for Perfil's numbers with methods of its own (`profile`,
+ * which Fechar o dia and Revisão read too, as `profileHistory` and `activity`): the index's methods
+ * stay the core's (see docs/plans/2026-12-10-b1-modulos-interface.md, T42). Each with its count, as
+ * the exceptions; a place more or less fails the same way.
+ */
+const CORE_OWN: readonly LeakException[] = [
+  {
+    file: 'src/app/workers/index-protocol.ts',
+    token: 'profile',
+    count: 2,
+    until: 'core',
+    why: 'the index’s method for the profile’s numbers, and the shape of its answer',
+  },
+  {
+    file: 'src/app/workers/index-host.ts',
+    token: 'profile',
+    count: 5,
+    until: 'core',
+    why: 'the index’s method for the profile’s numbers',
+  },
+  {
+    file: 'src/app/workers/index-client.ts',
+    token: 'profile',
+    count: 3,
+    until: 'core',
+    why: 'the index’s method for the profile’s numbers',
+  },
+]
+
 const guarded: GuardedModule[] = APP_MODULES.map((definition) => ({
   id: definition.id,
   slug: moduleSlug(definition),
@@ -128,14 +159,15 @@ describe('the core of the app and the modules of the registry', () => {
     expect(guarded.map((module) => module.id)).toContain('day-close')
     expect(guarded.map((module) => module.id)).toContain('focus')
     expect(guarded.map((module) => module.id)).toContain('study')
+    expect(guarded.map((module) => module.id)).toContain('profile')
     const leaks = findCoreLeaks(ts.sys.getCurrentDirectory(), guarded)
-    expect(checkLeaks(leaks, EXCEPTIONS)).toEqual({ unlisted: [], leftover: [] })
+    expect(checkLeaks(leaks, [...EXCEPTIONS, ...CORE_OWN])).toEqual({ unlisted: [], leftover: [] })
   })
 
   it('names no module among the methods of the index: every area asks its module’s queries', () => {
     // Each area's method left INDEX_METHODS for a query of its module (index.contribution) in
-    // T-B2-2 and T-B2-3; what is left are the core's own.
-    const ids = new Set(guarded.map((module) => module.id))
+    // T-B2-2 and T-B2-3; what is left are the core's own, Perfil's numbers among them (CORE_OWN).
+    const ids = new Set(guarded.map((module) => module.id).filter((id) => id !== 'profile'))
     const named = INDEX_METHODS.filter((method) => ids.has(method))
     for (const moved of [
       'readings',
@@ -152,8 +184,18 @@ describe('the core of the app and the modules of the registry', () => {
     expect(named).toEqual([])
   })
 
+  it('keeps the index’s method for the profile’s numbers among the core’s own', () => {
+    expect(INDEX_METHODS).toContain('profile')
+    expect(INDEX_METHODS).toContain('profileHistory')
+    expect(INDEX_METHODS).toContain('activity')
+    for (const entry of CORE_OWN) {
+      expect(entry.file).toMatch(/^src\/app\/workers\/index-(protocol|host|client)\.ts$/u)
+      expect(entry.until).toBe('core')
+    }
+  })
+
   it('lists each exception once, with the task that removes it', () => {
-    const keys = EXCEPTIONS.map((entry) => `${entry.file} ${entry.token}`)
+    const keys = [...EXCEPTIONS, ...CORE_OWN].map((entry) => `${entry.file} ${entry.token}`)
     expect(new Set(keys).size).toBe(keys.length)
     for (const entry of EXCEPTIONS) {
       expect(entry.until).toMatch(/^(T\d+|B\d+)$/u)
