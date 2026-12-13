@@ -34,7 +34,8 @@
     "e2e",
     "dev/vite.config.ts",
     "build",
-    "scripts/perf"
+    "scripts/perf",
+    "scripts/compat/round-trip.ts"
   ],
   "exclude": ["e2e/harness/main.ts"]
 }

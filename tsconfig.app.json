@@ -44,5 +44,5 @@
     "scripts/modules",
     "scripts/compat"
   ],
-  "exclude": ["src/service-worker/sw.ts"]
+  "exclude": ["src/service-worker/sw.ts", "scripts/compat/round-trip.ts"]
 }

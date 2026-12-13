@@ -1,0 +1,40 @@
+name: Compat
+
+# The round trip between versions, layer B (scripts/compat/round-trip.ts): the current code uses a
+# copy of the example vault of the last release, and the release's own code, in a worktree of its
+# tag, reads it back. Layer A (src/vault/compat.test.ts) runs with the unit tests in CI. This one
+# installs the release's dependencies too, so it runs only when what it checks can change: the
+# vault's domain code, these scripts and the dependencies. Also by hand before a release.
+on:
+  push:
+    paths:
+      - 'src/vault/**'
+      - 'scripts/compat/**'
+      - 'package-lock.json'
+      - '.github/workflows/compat.yml'
+  pull_request:
+    paths:
+      - 'src/vault/**'
+      - 'scripts/compat/**'
+      - 'package-lock.json'
+      - '.github/workflows/compat.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  round-trip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # The whole history with its tags: the script makes a worktree of the release's tag.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run compat:round-trip
