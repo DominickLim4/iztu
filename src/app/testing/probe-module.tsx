@@ -66,6 +66,8 @@ const loadSettingRow = () =>
 /** The content of the probe's block on Início, loaded as a module's block is. */
 const loadHomeBlock = () =>
   import('./probe-home').then((module) => ({ Block: module.ProbeHomeBlock }))
+const loadOldBlock = () =>
+  import('./probe-home').then((module) => ({ Block: module.ProbeOldBlock }))
 
 /** The places of a course as the probe shows them: a course is an item, its lesson the item's tab. */
 const coursePlaces: Pick<ModuleRoute<ProbeLocation>['location'], 'ofPlace' | 'placeOf'> = {
@@ -105,6 +107,11 @@ export function createProbeModule(
     section?: boolean
     shell?: boolean
     firstStep?: boolean
+    /**
+     * Also declares, as it was, this id of a block that was Início's own (the app must hand it to
+     * the probe: `ReservedNames.inheritedBlocks`), drawing its own frame, at 65.
+     */
+    inheritedBlock?: string
   } = {},
 ): AnyModule {
   const notes = options.notes ?? createProbeNotes()
@@ -270,7 +277,21 @@ export function createProbeModule(
         load: loadSettingRow,
       },
     ],
-    home: [{ id: 'sonda-resumo', label: 'Resumo da sonda', order: 35, load: loadHomeBlock }],
+    home: [
+      { id: 'sonda-resumo', label: 'Resumo da sonda', order: 35, load: loadHomeBlock },
+      ...(options.inheritedBlock === undefined
+        ? []
+        : [
+            {
+              id: options.inheritedBlock,
+              label: 'Resumo antigo',
+              description: 'Era do Início; agora vem da sonda.',
+              order: 65,
+              bare: true,
+              load: loadOldBlock,
+            },
+          ]),
+    ],
     slots: [
       contribute(noteAccessorySlot, PROBE_ID, ProbeAccessory),
       contribute(fencedBlockSlot, PROBE_ID, ProbeFencedBlock),

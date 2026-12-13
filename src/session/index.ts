@@ -39,6 +39,7 @@ export {
 } from './react'
 export { clearSessionDraft, sessionDraft, setSessionDraft, useSessionDraft } from './drafts'
 export { useDeviceDraft } from './device-draft'
+export { createDeviceDraft, type DeviceDraft } from './device-text'
 export { deviceValue, type DeviceValue } from './device-value'
 export {
   rememberSearch,

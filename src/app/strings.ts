@@ -202,14 +202,7 @@ export const strings = {
     resumeFocus: 'Retomar foco',
     stopFocus: 'Encerrar foco',
     health: 'Saúde dos dados',
-    closeDay: 'Fechar o dia',
     arrangeHome: 'Organizar Início',
-  },
-
-  dayClose: {
-    closed: 'Dia fechado. O resumo está na nota de hoje.',
-    openDaily: 'Abrir a nota de hoje',
-    loadFailed: 'Não foi possível abrir o fechamento do dia.',
   },
 
   homeLayout: {

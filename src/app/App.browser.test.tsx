@@ -100,7 +100,7 @@ const COMMAND_IDS_AFTER_OPENING = [
   'courses.import',
   'vault.health',
   'home.arrange',
-  'day.close',
+  'day-close.open',
   'courses.conclude',
   'courses.write',
   'courses.read',

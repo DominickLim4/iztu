@@ -28,6 +28,12 @@ export interface ReservedNames {
   areas: readonly string[]
   /** The ids of Início's own blocks (what the vault keeps in home.blocks); none when absent. */
   blocks?: readonly string[]
+  /**
+   * Ids of blocks that were Início's own before a module took them over, each with the id of the
+   * module it goes to: only that module declares it, as it was (arrangements saved before keep it),
+   * without the '<module>-' of a new block. None when absent.
+   */
+  inheritedBlocks?: Readonly<Record<string, string>>
   /** The keys the app fills itself, by slot id; none when absent. */
   slotKeys?: Readonly<Record<string, readonly string[]>>
   /** The top folders of the vault the app's own areas keep; none when absent. */
@@ -230,17 +236,41 @@ export interface ModuleHomeBlock {
 /** The rule the vault keeps for an id in home.blocks (see '@/vault/home-layout'). */
 const BLOCK_ID = /^[a-z0-9][a-z0-9-]{0,39}$/
 
+/**
+ * The blocks the app hands over, each to one module: in the rule the vault keeps, and none of them
+ * still one of Início's own. Throws (naming no module: the app's lists disagree) otherwise.
+ */
+function checkInheritedBlocks(reserved: ReservedNames): ReadonlyMap<string, string> {
+  const inherited = new Map(Object.entries(reserved.inheritedBlocks ?? {}))
+  for (const block of inherited.keys()) {
+    if (!BLOCK_ID.test(block)) {
+      throw new Error(`the inherited block "${block}" must match ${BLOCK_ID.source}`)
+    }
+    if ((reserved.blocks ?? []).includes(block)) {
+      throw new Error(`the block "${block}" cannot be both one of Início’s own and inherited`)
+    }
+  }
+  return inherited
+}
+
 function checkHomeBlock(
   definition: AnyModule,
   block: HomeBlockSpec,
   taken: ReadonlySet<string>,
   reserved: readonly string[],
+  inherited: ReadonlyMap<string, string>,
 ): void {
   const { id } = definition
   const name = `the block "${block.id}"`
   if (!BLOCK_ID.test(block.id)) refuse(definition, `${name} must match ${BLOCK_ID.source}`)
+  const heir = inherited.get(block.id)
+  if (heir !== undefined && heir !== id) {
+    refuse(definition, `${name} was Início’s own and goes to "${heir}"`)
+  }
   const owned =
-    block.id === id || (block.id.startsWith(`${id}-`) && block.id.length > id.length + 1)
+    heir === id ||
+    block.id === id ||
+    (block.id.startsWith(`${id}-`) && block.id.length > id.length + 1)
   if (!owned) refuse(definition, `${name} must be "${id}" or "${id}-<name>"`)
   if (reserved.includes(block.id)) refuse(definition, `${name} is one of Início’s own`)
   if (taken.has(block.id)) refuse(definition, `${name} is declared twice`)
@@ -248,6 +278,7 @@ function checkHomeBlock(
     refuse(definition, `${name} needs a finite order`)
   }
   if (block.label.trim() === '') refuse(definition, `${name} needs a label`)
+  if (block.description?.trim() === '') refuse(definition, `${name} has an empty description`)
 }
 
 /** Each module a provider reads is mounted outside it: one with a provider, earlier in the list. */
@@ -341,6 +372,7 @@ export function createModuleRegistry(
   const shellOrders = new Map<string, AnyModule>()
   const shellEntries: ShellEntry[] = []
   const blockIds = new Set<string>()
+  const inheritedBlocks = checkInheritedBlocks(reserved)
   const slots = new Map<string, Map<string, SlotEntry<unknown>>>()
   const home: ModuleHomeBlock[] = []
   const firstSteps: ModuleFirstStep[] = []
@@ -445,7 +477,7 @@ export function createModuleRegistry(
     }
 
     for (const block of definition.home ?? []) {
-      checkHomeBlock(definition, block, blockIds, reserved.blocks ?? [])
+      checkHomeBlock(definition, block, blockIds, reserved.blocks ?? [], inheritedBlocks)
       blockIds.add(block.id)
       home.push({ module: definition, block })
     }

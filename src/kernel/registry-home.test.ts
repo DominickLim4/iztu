@@ -101,6 +101,77 @@ describe('Início blocks in the registry', () => {
   })
 })
 
+describe('blocks of Início a module inherits from the app', () => {
+  // `close-day` was one of Início's own blocks; the vault keeps it in home.blocks, so the module
+  // that took the block over declares it as it was, without the '<module>-' of a new block.
+  const INHERITED = { ...NONE, inheritedBlocks: { 'close-day': 'day-close' } }
+
+  it('lets the module the app names declare the id it inherits, as it was', () => {
+    const heir = withHome('day-close', [homeBlock('close-day'), homeBlock('day-close-extra')])
+
+    const registry = createModuleRegistry([heir], INHERITED)
+
+    expect(registry.home.map(({ module, block }) => [module.id, block.id])).toEqual([
+      ['day-close', 'close-day'],
+      ['day-close', 'day-close-extra'],
+    ])
+  })
+
+  it('refuses the inherited id to any other module, even one whose own ids it would fit', () => {
+    for (const id of ['blog', 'close']) {
+      expect(() =>
+        createModuleRegistry([withHome(id, [homeBlock('close-day')])], INHERITED),
+      ).toThrow(`module "${id}": the block "close-day" was Início’s own and goes to "day-close"`)
+    }
+  })
+
+  it('still refuses an id the app does not hand over', () => {
+    expect(() =>
+      createModuleRegistry([withHome('day-close', [homeBlock('weather')])], INHERITED),
+    ).toThrow('module "day-close": the block "weather" must be "day-close" or "day-close-<name>"')
+  })
+
+  it('refuses the inherited id declared twice by its heir', () => {
+    expect(() =>
+      createModuleRegistry(
+        [withHome('day-close', [homeBlock('close-day'), homeBlock('close-day')])],
+        INHERITED,
+      ),
+    ).toThrow('module "day-close": the block "close-day" is declared twice')
+  })
+
+  it('needs no heir installed: the entry stays in the vault, and nothing shows', () => {
+    expect(
+      createModuleRegistry([withHome('blog', [homeBlock('blog')])], INHERITED).home,
+    ).toHaveLength(1)
+  })
+
+  it('refuses a list that keeps an id for the app and hands it over too, or one outside the rule', () => {
+    expect(() =>
+      createModuleRegistry([], { ...INHERITED, blocks: ['today', 'close-day'] }),
+    ).toThrow('the block "close-day" cannot be both one of Início’s own and inherited')
+    expect(() =>
+      createModuleRegistry([], { ...NONE, inheritedBlocks: { Fechar: 'day-close' } }),
+    ).toThrow('the inherited block "Fechar" must match ^[a-z0-9][a-z0-9-]{0,39}$')
+  })
+})
+
+describe('what a block says of itself', () => {
+  it('keeps the line under its name and whether it draws its own frame', () => {
+    const block = homeBlock('blog', { description: 'Os posts da semana.', bare: true })
+    const [entry] = createModuleRegistry([withHome('blog', [block])], NONE).home
+    expect(entry?.block).toMatchObject({ description: 'Os posts da semana.', bare: true })
+  })
+
+  it('refuses an empty line under its name', () => {
+    for (const description of ['', '  ']) {
+      expect(() =>
+        createModuleRegistry([withHome('blog', [homeBlock('blog', { description })])], NONE),
+      ).toThrow('module "blog": the block "blog" has an empty description')
+    }
+  })
+})
+
 describe('loadHomeBlock', () => {
   it('loads a block once and keeps the result', async () => {
     const load = vi.fn(() => Promise.resolve({ Block }))

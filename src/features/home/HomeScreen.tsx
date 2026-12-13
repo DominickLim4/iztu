@@ -1,11 +1,10 @@
-import { LayoutList, Moon, Play } from 'lucide-react'
+import { LayoutList, Play } from 'lucide-react'
 import {
   Fragment,
   lazy,
   Suspense,
   useCallback,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
@@ -30,7 +29,6 @@ import {
 import { RetentionLine } from './RetentionLine'
 import { FolderCopyNotice } from './FolderCopyNotice'
 import {
-  closeDayEmphasis,
   defaultBlockOrder,
   homeRows,
   isHomeBlock,
@@ -141,10 +139,6 @@ export interface HomeScreenProps {
   /** "Organizar Início" is open (by its button or by the palette). */
   editing?: boolean
   onEditingChange?: (editing: boolean) => void
-  /** Opens "Fechar o dia"; without it the block is not offered. */
-  onCloseDay?: () => void
-  /** Whether today's daily note has a closing; null while it is read. */
-  dayClosed?: boolean | null
   /** Says the outcome of an action of Início (the automatic copy) in the app's status line. */
   announce: (message: string, tone: 'positive' | 'negative') => void
   /**
@@ -210,8 +204,6 @@ export function HomeScreen({
   onArrange,
   editing = false,
   onEditingChange,
-  onCloseDay,
-  dayClosed = null,
   announce,
   hiddenAreas: navHidden = NO_AREAS,
   extraBlocks = NO_EXTRA_BLOCKS,
@@ -296,7 +288,8 @@ export function HomeScreen({
     (shownIds.has('retention') && activity.status === 'loading') ||
     (shownIds.has('today') && taskCounts === null) ||
     (shownIds.has('continue') &&
-      ((reviewShown && reviews === null) || (notesShown && notes.status === 'loading')))
+      ((reviewShown && reviews === null) || (notesShown && notes.status === 'loading'))) ||
+    extraBlocks.some((block) => block.pending === true && shownIds.has(block.id))
   const settled = useFirstReading(reading)
   // After "Organizar Início" was used, the blocks come back sliding in, not dealt again.
   const [arrangedOnce, setArrangedOnce] = useState(false)
@@ -413,10 +406,6 @@ export function HomeScreen({
         ) : null}
       </Panel>
     ),
-    'close-day': () =>
-      onCloseDay === undefined ? null : (
-        <CloseDayBlock emphasis={closeDayEmphasis(now)} closed={dayClosed} onOpen={onCloseDay} />
-      ),
   }
 
   return (
@@ -510,53 +499,17 @@ export function HomeScreen({
   )
 }
 
-/** A module's block: a panel with its name, like Início's own, holding what the module draws. */
+/**
+ * A module's block: a panel with its name, like Início's own, holding what the module draws; or,
+ * for a block that draws its own frame, what it draws, as it is.
+ */
 function ExtraBlock({ block }: { block: HomeExtraBlock | undefined }) {
   if (block === undefined) return null
+  if (block.bare === true) return block.content
   return (
     <Panel title={block.label} className="home-module">
       {block.content}
     </Panel>
-  )
-}
-
-/**
- * "Fechar o dia" on Início: before 18 h a quiet line with the action; from 18 h, a band of its own
- * with a sentence and the button. Once the day was closed, it says so (closing again stays open).
- */
-function CloseDayBlock({
-  emphasis,
-  closed,
-  onOpen,
-}: {
-  emphasis: boolean
-  closed: boolean | null
-  onOpen: () => void
-}) {
-  const id = useId()
-  const sentence =
-    closed === true ? text.closeDay.closed : emphasis ? text.closeDay.evening : text.closeDay.early
-  return (
-    <section
-      className="home-close"
-      aria-labelledby={id}
-      data-emphasis={emphasis && closed !== true ? '' : undefined}
-    >
-      <h2 id={id} className="ui-visually-hidden">
-        {text.closeDay.title}
-      </h2>
-      {emphasis && closed !== true ? <Moon className="home-close-icon" aria-hidden="true" /> : null}
-      <p className="home-close-text">{sentence}</p>
-      <button
-        type="button"
-        className={emphasis && closed !== true ? 'ui-button ui-press' : 'home-quiet-action'}
-        data-variant={emphasis && closed !== true ? 'secondary' : undefined}
-        data-size={emphasis && closed !== true ? 'sm' : undefined}
-        onClick={onOpen}
-      >
-        <span className="ui-button-label">{text.closeDay.action}</span>
-      </button>
-    </section>
   )
 }
 

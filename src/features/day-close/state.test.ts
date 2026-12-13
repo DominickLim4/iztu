@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createMemoryVaultFS } from '@/platform/memory/memory'
 import { VaultFsError, type VaultFS } from '@/platform/types'
 import type { DayCloseFacts } from '@/vault'
-import { closeDay, dayCloseDraftKey, parseDayCloseDraft } from './day-close-state'
+import { closeDay, dayCloseDraftKey, parseDayCloseDraft } from './state'
 
 const NOW = new Date(2026, 11, 6, 20, 0)
 const DAILY = 'daily/2026-12-06.md'

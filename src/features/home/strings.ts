@@ -59,10 +59,6 @@ export const homeStrings = {
       name: 'Continuar',
       description: 'As revisões que esperam e as notas mexidas por último.',
     },
-    'close-day': {
-      name: 'Fechar o dia',
-      description: 'O resumo do dia e um espaço para dizer como foi; aparece mais à noite.',
-    },
   },
   arrange: {
     open: 'Organizar Início',
@@ -79,12 +75,5 @@ export const homeStrings = {
       'As configurações dos seus dados não puderam ser lidas, então a ordem do Início não pode ser salva agora. O Início continua no padrão.',
     nothingShown:
       'Todos os blocos estão escondidos. Use “Organizar Início” para mostrar algum de novo.',
-  },
-  closeDay: {
-    title: 'Fechar o dia',
-    early: 'Quando terminar de estudar, feche o dia com um resumo na nota de hoje.',
-    evening: 'O dia está acabando. Veja o que você estudou e escreva como foi, na nota de hoje.',
-    closed: 'Você já fechou o dia hoje. Dá para fechar de novo; o fechamento anterior fica.',
-    action: 'Fechar o dia',
   },
 } as const

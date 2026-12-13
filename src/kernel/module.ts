@@ -349,10 +349,25 @@ export interface SettingsRowSpec {
 
 /** A block a module adds to Início, which "Organizar Início" shows, hides and orders. */
 export interface HomeBlockSpec {
-  /** What the vault keeps in home.blocks: '<module>' or '<module>-<name>'. Never changes once released. */
+  /**
+   * What the vault keeps in home.blocks: '<module>' or '<module>-<name>', or an id of one of
+   * Início's own blocks the app hands to this module (`ReservedNames.inheritedBlocks`: a block that
+   * was the app's before the module took it over, kept as it was in the arrangements saved).
+   * Never changes once released.
+   */
   id: string
   /** Its name in "Organizar Início". */
   label: string
+  /**
+   * The line under its name in "Organizar Início": what it shows. Without it, where it comes from
+   * ("Vem de <módulo>.").
+   */
+  description?: string
+  /**
+   * Whether it draws its own frame and its own heading (a line, a band): Início puts it in its row
+   * as it is, without the panel with its name around it.
+   */
+  bare?: boolean
   /** Its place among Início's blocks by default; the app's own are at 10, 20, … */
   order: number
   /** Loaded when Início shows it, never with the definition. */

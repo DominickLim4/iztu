@@ -13,9 +13,14 @@ export interface ModulePieceProps {
   /** Said when the load failed: what did not load, and what to do. */
   failed: string
   className?: string
+  /**
+   * Once loaded, the piece stands by itself, without the box around it (a block that draws its own
+   * frame); the box holds only the spinner and the failure.
+   */
+  bare?: boolean
 }
 
-export function ModulePiece({ load, failed, className }: ModulePieceProps) {
+export function ModulePiece({ load, failed, className, bare = false }: ModulePieceProps) {
   const [loaded, setLoaded] = useState<{ load: unknown; Piece: ComponentType } | null>(null)
   const [failedLoad, setFailedLoad] = useState<unknown>(null)
   const [attempt, setAttempt] = useState(0)
@@ -45,6 +50,7 @@ export function ModulePiece({ load, failed, className }: ModulePieceProps) {
   }, [])
 
   const Piece = loaded?.load === load ? loaded.Piece : null
+  if (bare && Piece !== null) return <Piece />
   let content
   if (Piece !== null) content = <Piece />
   else if (failedLoad === load) {

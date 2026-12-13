@@ -1,13 +1,13 @@
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import type { AnyModule } from '@/kernel'
+import type { AnyModule, ReservedNames } from '@/kernel'
 import { createMemoryPlatform } from '@/platform/memory/memory'
 import { createSession, type Session } from '@/session'
 import { SETTINGS_PATH, createIndex, createMemoryIndexCache } from '@/vault'
 import { App } from './App'
 import { GUIDES_KEY } from './guides/guides'
-import { APP_MODULES, startModules } from './modules'
+import { APP_MODULES, RESERVED_NAMES, startModules } from './modules'
 import { createSidebarState } from './shell/sidebar-state'
 import { applyThemeToDocument } from './theme/ThemeContext'
 import { DEFAULT_THEME_SETTING, createThemeController } from './theme/theme'
@@ -34,8 +34,11 @@ afterEach(() => {
   delete document.documentElement.dataset['motion']
 })
 
-async function mount(modules: readonly AnyModule[] = APP_MODULES): Promise<Session> {
-  stop = startModules(modules)
+async function mount(
+  modules: readonly AnyModule[] = APP_MODULES,
+  options: { reserved?: ReservedNames; settings?: unknown } = {},
+): Promise<Session> {
+  stop = startModules(modules, options.reserved)
   const platform = createMemoryPlatform()
   await platform.local.set(GUIDES_KEY, 'off')
   const session = createSession(platform, {
@@ -65,6 +68,9 @@ async function mount(modules: readonly AnyModule[] = APP_MODULES): Promise<Sessi
   )
   await userEvent.click(page.getByRole('button', { name: 'Começar' }))
   await expect.element(page.getByRole('navigation', { name: 'Principal' })).toBeVisible()
+  if (options.settings !== undefined) {
+    await session.vaultFs()?.write(SETTINGS_PATH, JSON.stringify(options.settings))
+  }
   return session
 }
 
@@ -269,5 +275,76 @@ describe('Início with a module that adds a block', () => {
     expect(tries).toBe(2)
     // The keyboard stays in the block instead of falling back to the start of the page.
     expect(probeBlock().element().contains(document.activeElement)).toBe(true)
+  })
+})
+
+describe('Início with a block a module inherits from the app', () => {
+  // As "Fechar o dia" (`close-day`): a block that was Início's own, kept by its old id in the
+  // arrangements saved, and drawn by the module that took it over.
+  const OLD = 'resumo-antigo'
+  const reserved: ReservedNames = {
+    ...RESERVED_NAMES,
+    inheritedBlocks: { ...RESERVED_NAMES.inheritedBlocks, [OLD]: 'sonda' },
+  }
+
+  it('stands where a saved arrangement put its old id, drawing its own frame', async () => {
+    const session = await mount([...APP_MODULES, createProbeModule({ inheritedBlock: OLD })], {
+      reserved,
+      settings: {
+        home: {
+          blocks: [
+            { id: OLD },
+            { id: 'study-now' },
+            { id: 'first-steps' },
+            { id: 'retention' },
+            { id: 'sonda-resumo' },
+            { id: 'today' },
+            { id: 'continue' },
+            { id: 'close-day', hidden: true },
+          ],
+        },
+      },
+    })
+
+    await expect
+      .element(page.getByRole('region', { name: 'Resumo antigo' }))
+      .toHaveTextContent('O resumo antigo, agora da sonda.')
+    await expect
+      .poll(blockRows)
+      .toEqual([
+        ['probe-old'],
+        ['home-study-now'],
+        ['first-steps'],
+        ['home-study'],
+        ['ui-panel home-module'],
+        ['ui-panel home-today', 'ui-panel home-continue'],
+      ])
+
+    // "Organizar Início" names it, with the line it declares, and keeps its old id when it moves.
+    const panel = await openArranger()
+    await expect.element(panel.getByText('Era do Início; agora vem da sonda.')).toBeVisible()
+    await moveUp(panel, /^Estudar agora, 2 de 8: mover/u, 1)
+    await expect.element(panel.getByText('Estudar agora agora é 1 de 8.')).toBeInTheDocument()
+    await expect
+      .poll(() => storedBlocks(session))
+      .toEqual([
+        { id: 'study-now' },
+        { id: OLD },
+        { id: 'first-steps' },
+        { id: 'retention' },
+        { id: 'sonda-resumo' },
+        { id: 'today' },
+        { id: 'continue' },
+        { id: 'close-day', hidden: true },
+      ])
+  })
+
+  it('is refused to the probe unless the app hands its old id over', () => {
+    expect(() =>
+      startModules([...APP_MODULES, createProbeModule({ inheritedBlock: OLD })]),
+    ).toThrow('module "sonda": the block "resumo-antigo" must be "sonda" or "sonda-<name>"')
+    expect(() =>
+      startModules([...APP_MODULES, createProbeModule({ inheritedBlock: 'close-day' })]),
+    ).toThrow('module "sonda": the block "close-day" was Início’s own and goes to "day-close"')
   })
 })

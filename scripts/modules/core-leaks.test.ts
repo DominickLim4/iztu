@@ -203,13 +203,6 @@ const EXCEPTIONS: readonly LeakException[] = [
     why: 'the index’s method for the tasks of every note',
   },
   {
-    file: 'src/app/day-close-host.tsx',
-    token: 'tasks',
-    count: 1,
-    until: 'B2',
-    why: 'Fechar o dia reads the day’s tasks from the index',
-  },
-  {
     file: 'src/app/attention-host.tsx',
     token: 'tasks',
     count: 1,
@@ -319,6 +312,7 @@ describe('the core of the app and the modules of the registry', () => {
     expect(guarded.map((module) => module.id)).toContain('tasks')
     expect(guarded.map((module) => module.id)).toContain('courses')
     expect(guarded.map((module) => module.id)).toContain('decks')
+    expect(guarded.map((module) => module.id)).toContain('day-close')
     const leaks = findCoreLeaks(ts.sys.getCurrentDirectory(), guarded)
     expect(checkLeaks(leaks, EXCEPTIONS)).toEqual({ unlisted: [], leftover: [] })
   })

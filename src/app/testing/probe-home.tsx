@@ -24,3 +24,15 @@ export function ProbeHomeBlock() {
     </>
   )
 }
+
+/**
+ * The probe's other block, which draws its own frame: a block it inherits from the app (an id of
+ * Início's own that a test hands to the probe), as a module that took over one of Início's blocks.
+ */
+export function ProbeOldBlock() {
+  return (
+    <section className="probe-old" aria-label="Resumo antigo">
+      <p>O resumo antigo, agora da sonda.</p>
+    </section>
+  )
+}

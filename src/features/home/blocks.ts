@@ -6,15 +6,11 @@ import type { ArrangedBlock } from '@/vault'
 // keep (`home.blocks`, see '@/vault/home-layout'), so they never change once released; a new
 // block is a new id, which a list saved before it does not name, so it shows at its place here.
 
-/** Every block, in the default order: Início as it was before it could be arranged, then the day's closing. */
-export const HOME_BLOCKS = [
-  'study-now',
-  'first-steps',
-  'retention',
-  'today',
-  'continue',
-  'close-day',
-] as const
+/**
+ * Início's own blocks, in the default order: Início as it was before it could be arranged. The
+ * day's closing (`close-day`, at 60) was one of them until its module took it over.
+ */
+export const HOME_BLOCKS = ['study-now', 'first-steps', 'retention', 'today', 'continue'] as const
 
 export type HomeBlockId = (typeof HOME_BLOCKS)[number]
 
@@ -34,6 +30,16 @@ export interface HomeExtraBlock {
   order: number
   /** The area whose hiding from the navigation takes the block away; null: it always shows. */
   area: string | null
+  /**
+   * It draws its own frame and heading: Início puts `content` in its row as it is, without the
+   * panel with its name.
+   */
+  bare?: boolean
+  /**
+   * Its content is still on its way: Início waits for it, as for its own readings, before it shows
+   * what comes under the greeting, so nothing moves once drawn.
+   */
+  pending?: boolean
   content: ReactNode
 }
 
@@ -116,11 +122,4 @@ export function moveBlock<T>(blocks: readonly T[], from: number, to: number): T[
   const [moved] = next.splice(from, 1)
   if (moved !== undefined) next.splice(to, 0, moved)
   return next
-}
-
-/** "Fechar o dia" stands out from this hour (local time) until midnight. */
-export const CLOSE_DAY_HOUR = 18
-
-export function closeDayEmphasis(now: Date): boolean {
-  return now.getHours() >= CLOSE_DAY_HOUR
 }

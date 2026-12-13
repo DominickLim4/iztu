@@ -1,5 +1,6 @@
 import { blogModule } from '@/features/blog'
 import { coursesModule } from '@/features/courses/module'
+import { dayCloseModule } from '@/features/day-close'
 import { decksModule } from '@/features/decks/module'
 import { HOME_BLOCKS } from '@/features/home/blocks'
 import { musicModule } from '@/features/music'
@@ -34,19 +35,25 @@ export const APP_MODULES: readonly AnyModule[] = [
   problemsModule,
   // Its commands come right after Problemas', the nearest to where they were before it moved.
   tasksModule,
-  // Last: its commands come after Tarefas', where the module block ends.
+  // Its commands come after Tarefas', where the module block ends.
   coursesModule,
+  // Last, so its provider is innermost: its command registers right after the shell's own, under
+  // Início with "Organizar Início", where it was before it moved.
+  dayCloseModule,
 ]
 
 /**
  * What the app keeps for itself: the first segments of its own URLs, the ids of its own areas and
  * guides (a module's id is also its area's and its guide's), the ids of Início's own blocks and
- * first steps, and the keys the app fills itself in the notes' slots.
+ * first steps, and the keys the app fills itself in the notes' slots. Also the blocks that were
+ * Início's own before a module took them over, each with the module it goes to: arrangements
+ * saved in the vault keep them by these ids.
  */
 export const RESERVED_NAMES: ReservedNames = {
   slugs: CORE_SLUGS,
   areas: [...new Set<string>([...CORE_AREAS, ...TOUR_IDS])],
   blocks: HOME_BLOCKS,
+  inheritedBlocks: { 'close-day': dayCloseModule.id },
   slotKeys: APP_SLOT_KEYS,
   folders: CORE_FOLDERS,
   firstSteps: APP_FIRST_STEP_IDS,
@@ -56,8 +63,11 @@ export const RESERVED_NAMES: ReservedNames = {
  * Installs the modules (checked against what the app reserves) and the navigation they move by,
  * before the first render; the returned function takes both away again (tests).
  */
-export function startModules(modules: readonly AnyModule[] = APP_MODULES): () => void {
-  const undoModules = installModules(modules, RESERVED_NAMES)
+export function startModules(
+  modules: readonly AnyModule[] = APP_MODULES,
+  reserved: ReservedNames = RESERVED_NAMES,
+): () => void {
+  const undoModules = installModules(modules, reserved)
   const undoNavigation = installNavigation(appNavigation)
   return () => {
     undoNavigation()

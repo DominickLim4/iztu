@@ -31,7 +31,6 @@ import { useModuleSettingsRows } from './module-settings'
 import { useModuleHomeBlocks } from './module-home'
 import { HealthRoute } from './health-host'
 import { setHomeEditing, useHomeEditing, useHomeLayout } from './home-host'
-import { openDayClose, useDayClosed } from './day-close-host'
 import { useDayTasks } from './day-tasks'
 import { useSettingsTabs } from './settings-tabs'
 import { AttentionSettingsSlot } from './attention-host'
@@ -236,7 +235,6 @@ function HomeRoute({ headingRef }: { headingRef: Ref<HTMLHeadingElement> }) {
   const hiddenAreas = useNavLayout().hidden
   const moduleBlocks = useModuleHomeBlocks()
   const editing = useHomeEditing()
-  const dayClosed = useDayClosed(today)
   const announce = useAnnounce()
   const firstSteps = useFirstStepsStored(local)
   const taskCounts = useMemo(
@@ -277,8 +275,6 @@ function HomeRoute({ headingRef }: { headingRef: Ref<HTMLHeadingElement> }) {
       onArrange={arrange}
       editing={editing}
       onEditingChange={setHomeEditing}
-      onCloseDay={openDayClose}
-      dayClosed={dayClosed}
       announce={announce}
       hiddenAreas={hiddenAreas}
       extraBlocks={moduleBlocks}

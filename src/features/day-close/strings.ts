@@ -39,4 +39,12 @@ export const dayCloseStrings = {
   unsaved:
     'A nota de hoje tem alterações que ainda não foram salvas. Salve a nota e tente de novo.',
   failed: 'Não foi possível escrever na nota de hoje. Nada foi alterado.',
+  /** Its block on Início: a quiet line by day, a band of its own from 18 h. */
+  block: {
+    title: 'Fechar o dia',
+    early: 'Quando terminar de estudar, feche o dia com um resumo na nota de hoje.',
+    evening: 'O dia está acabando. Veja o que você estudou e escreva como foi, na nota de hoje.',
+    closed: 'Você já fechou o dia hoje. Dá para fechar de novo; o fechamento anterior fica.',
+    action: 'Fechar o dia',
+  },
 } as const

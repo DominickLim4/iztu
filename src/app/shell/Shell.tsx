@@ -28,7 +28,6 @@ import { StudyStripSlot, useStudyCommands } from '@/app/study-host'
 import { useModuleCommands } from '@/app/module-commands'
 import { useHealthCommands } from '@/app/health-host'
 import { useHomeCommands } from '@/app/home-host'
-import { DayCloseSlot, useDayCloseCommands } from '@/app/day-close-host'
 import { usePaneCommands, usePaneNotes } from '@/app/panes/commands'
 import { useCompanion } from '@/app/panes/panes-host'
 import { PaneSwitcher, Workspace } from '@/app/panes/Workspace'
@@ -240,7 +239,6 @@ export function Shell({ sidebar, apple }: ShellProps) {
   useModuleCommands()
   useHealthCommands()
   useHomeCommands()
-  useDayCloseCommands()
   const paletteVault = usePaletteVault()
   const { actions } = useFilesHost()
   const today = useToday()
@@ -406,7 +404,6 @@ export function Shell({ sidebar, apple }: ShellProps) {
       {/* Mounted once, here, so no navigation, pane change or theme change ever remounts them. */}
       <ShellPieces place="dock" />
       <MoveDialogHost actions={actions} />
-      <DayCloseSlot />
       <ShellPieces place="overlay" />
       <ShortcutsHost apple={apple} />
     </div>
