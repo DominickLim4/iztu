@@ -204,7 +204,7 @@ jobs:
             return delivered;
           }
 
-          main("DominickLim4/study-dom").catch((error) => {
+          main("DominickLim4/iztu").catch((error) => {
             console.error(error.message);
             process.exitCode = 1;
           });
