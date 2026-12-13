@@ -2,7 +2,6 @@ import { ChevronRight, ImagePlus, X } from 'lucide-react'
 import { useId, useRef, useState, type SyntheticEvent, type ReactNode } from 'react'
 import { isVaultFsError, type VaultPath } from '@/platform/types'
 import { useOpenVault, useSession } from '@/session'
-import { useDeckLibrary } from '@/session/decks'
 import { Button, Dialog, DialogContent } from '@/ui'
 import {
   DECK_COLORS,
@@ -14,7 +13,14 @@ import {
   type IndexedDeck,
 } from '@/vault'
 import { DeckInputError, createDeck, moveDeck, storeDeckImage, updateDeckInfo } from '@/vault/lazy'
-import { allCategories, categoryText, namesOf, packHue, parseCategoryPath } from './data'
+import {
+  allCategories,
+  categoryText,
+  namesOf,
+  packHue,
+  parseCategoryPath,
+  useDeckLibrary,
+} from './data'
 import { PackImage } from './media'
 import { COLOR_NAMES, decksStrings as text } from './strings'
 

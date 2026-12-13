@@ -1,6 +1,6 @@
 import { ImageOff } from 'lucide-react'
 import type { VaultPath } from '@/platform/types'
-import { useDeckImage } from '@/session/decks'
+import { useCardImage } from '@/session/card-media'
 import { Spinner } from '@/ui'
 import type { DeckMedia } from '@/vault'
 import { decksStrings as text } from './strings'
@@ -24,7 +24,7 @@ export interface PackImageProps {
 export function PackImage({ dir, media, alt, className, quiet = false }: PackImageProps) {
   const known = typeof media === 'string' ? null : (media.problem ?? null)
   const ref = typeof media === 'string' ? media : media.ref
-  const image = useDeckImage(dir, known === null ? ref : null)
+  const image = useCardImage(dir, known === null ? ref : null)
   const classes = ['dk-image', className].filter(Boolean).join(' ')
   const problem = known ?? (image.status === 'problem' ? image.problem : null)
   if (problem !== null || image.status === 'error') {

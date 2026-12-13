@@ -1,5 +1,5 @@
 import type { VaultPath } from '@/platform/types'
-import type { CourseEditor } from '@/session/course-edit'
+import type { CourseEditor } from '@/features/courses/session'
 import { COURSE_MEDIA_LIMITS } from '@/vault'
 import { writerStrings } from './strings'
 

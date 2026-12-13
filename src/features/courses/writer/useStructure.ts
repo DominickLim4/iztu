@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import type { Stat, VaultPath } from '@/platform/types'
 import { useOpenVault } from '@/session'
-import { useCourseEditor } from '@/session/course-edit'
+import { useCourseEditor } from '@/features/courses/session'
 import {
   moveToTrash,
   type CourseEditFailure,

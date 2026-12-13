@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { VaultPath } from '@/platform/types'
+import { useOpenVault, useSession, type Session } from '@/session'
+// By its own path, not the barrel: re-exported there, it would be in the first load (with the
+// vault's course media checks) for the sake of a screen loaded on demand.
+import {
+  createSharedImageUrls,
+  imageUrl,
+  revokeImageUrl,
+  type ImageUrls,
+  type SharedImageUrls,
+} from '@/session/image-urls'
 import {
   COURSE_FILE,
   addCourseLesson,
@@ -28,21 +38,12 @@ import {
   type RemovedLessonFile,
   type StoredCourseImage,
 } from '@/vault'
-import {
-  createSharedImageUrls,
-  imageUrl,
-  revokeImageUrl,
-  type ImageUrls,
-  type SharedImageUrls,
-} from './image-urls'
-import { useOpenVault, useSession } from './react'
-import type { Session } from './session'
 
 // Editing a course's structure and its lesson images from the course screen, bound to the open
 // vault. Every operation first saves what an open editor holds for the files it writes (course.md,
 // and the lesson a rename or a removal touches) and stops ('unsaved') when that text could not be
-// saved, so an edit never races a buffer. Imported as '@/session/course-edit' from the course
-// screen, which is loaded on demand.
+// saved, so an edit never races a buffer. Imported by the course screen, which is loaded on
+// demand.
 
 export interface CourseEditor {
   addLesson(lesson: NewCourseLesson, options?: CourseEditOptions): Promise<AddLessonResult>

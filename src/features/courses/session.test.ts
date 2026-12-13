@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryVaultFS } from '@/platform/memory/memory'
 import type { VaultPath } from '@/platform/types'
-import { createCourseEditor, createCourseImageLoader } from './course-edit'
-import { createPendingWrites } from './pending'
+import { createPendingWrites } from '@/session/pending'
+import { createCourseEditor, createCourseImageLoader } from './session'
 
 const DIR = 'courses/Heaps'
 const COURSE = `${DIR}/course.md`

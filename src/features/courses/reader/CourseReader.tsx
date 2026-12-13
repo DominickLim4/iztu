@@ -73,7 +73,7 @@ import { storeLessonImage } from '@/features/courses/writer/lesson-image'
 import { writerStrings } from '@/features/courses/writer/strings'
 import { useCourseStructure, type StructureControls } from '@/features/courses/writer/useStructure'
 import { WriteOverview } from '@/features/courses/writer/WriteOverview'
-import { useCourseEditor, useCourseImageLoader } from '@/session/course-edit'
+import { useCourseEditor, useCourseImageLoader } from '@/features/courses/session'
 import './reader.css'
 import '@/features/courses/writer/writer.css'
 

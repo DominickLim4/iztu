@@ -1,7 +1,6 @@
 import { ChevronRight, FolderPlus, Plus, Search } from 'lucide-react'
 import { useId, useState, type MouseEvent, type Ref } from 'react'
 import type { VaultPath } from '@/platform/types'
-import { useDeckLibrary } from '@/session/decks'
 import { Button, EmptyState, MenuItem, MoreMenu, Spinner } from '@/ui'
 import { pathKey, type DeckCategory, type DeckLibrary } from '@/vault'
 import {
@@ -11,6 +10,7 @@ import {
   isRoot,
   packsBelow,
   searchPacks,
+  useDeckLibrary,
 } from './data'
 import { takeCollectionEntrance } from './motion'
 import { PackTile, hueStyle } from './pack-art'

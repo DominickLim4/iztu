@@ -1,14 +1,13 @@
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createMemoryPlatform } from '@/platform/memory/memory'
+import { SessionProvider, createSession } from '@/session'
 import { createIndex, createMemoryIndexCache, createVault } from '@/vault'
 import { SAMPLE_DECKS, seedDeckSample } from '@/vault/testing/deck-sample'
-import { useDeck, useDeckImage, useDeckLibrary } from './decks'
-import { SessionProvider } from './react'
-import { createSession } from './session'
+import { useDeck, useDeckLibrary } from './data'
 
 // The flashcard hooks over a real session and an in-process index: the library and one pack as
-// the index gives them, and a pack's image handed over as an object URL (or its problem).
+// the index gives them.
 
 const roots: Root[] = []
 
@@ -58,14 +57,6 @@ function Pack({ dir }: { dir: string }) {
   return <p data-testid="out">{deck.value === null ? 'none' : deck.value.cardList.length}</p>
 }
 
-function Image({ refPath }: { refPath: string }) {
-  const image = useDeckImage(SAMPLE_DECKS.python, refPath)
-  if (image.status === 'ready') {
-    return <img data-testid="out" src={image.url} data-type={image.type} alt="" />
-  }
-  return <p data-testid="out">{image.status === 'problem' ? image.problem.code : image.status}</p>
-}
-
 async function out(container: HTMLElement, done: (element: Element) => boolean) {
   await expect
     .poll(
@@ -97,25 +88,5 @@ describe('flashcard hooks', () => {
     expect((await out(container, (e) => /^\d+$/u.test(e.textContent))).textContent).toBe('4')
     const other = await mount(() => <Pack dir="flashcards/Nada" />)
     expect((await out(other, (e) => e.textContent === 'none')).textContent).toBe('none')
-  })
-
-  it('hands an image over as an object URL with its type, and a problem in words', async () => {
-    const container = await mount(() => <Image refPath="media/saida.png" />)
-    const image = await out(container, (e) => e.tagName === 'IMG')
-    expect(image.getAttribute('src')).toMatch(/^blob:/)
-    expect(image.getAttribute('data-type')).toBe('image/png')
-    const url = image.getAttribute('src') ?? ''
-    roots.pop()?.unmount()
-    // Gone with the screen: the URL no longer loads.
-    await expect(fetch(url)).rejects.toThrow()
-
-    const svg = await mount(() => <Image refPath="media/capa.svg" />)
-    expect((await out(svg, (e) => e.tagName === 'IMG')).getAttribute('data-type')).toBe(
-      'image/svg+xml',
-    )
-    const missing = await mount(() => <Image refPath="media/nada.png" />)
-    expect((await out(missing, (e) => e.textContent === 'missing')).textContent).toBe('missing')
-    const outside = await mount(() => <Image refPath="../fora.png" />)
-    expect((await out(outside, (e) => e.textContent === 'path')).textContent).toBe('path')
   })
 })

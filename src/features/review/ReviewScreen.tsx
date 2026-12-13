@@ -12,7 +12,7 @@ import {
 } from 'react'
 import type { VaultPath } from '@/platform/types'
 import { useIndexData } from '@/session'
-import { useDeckImage } from '@/session/decks'
+import { useCardImage } from '@/session/card-media'
 import { Button, InlineMarkdown, Kbd, Notice, Spinner } from '@/ui'
 import { playEntrance } from '@/ui/motion'
 import { Switch } from '@/ui/Switch'
@@ -92,7 +92,7 @@ const readFacets = (index: VaultIndex): Promise<ReadonlyMap<string, ProblemFacet
  * an <img> from an object URL; never as markup. A problem takes its place, in words.
  */
 function CardImage({ from, media, alt }: { from: VaultPath; media: DeckMedia; alt: string }) {
-  const image = useDeckImage(dirname(from), media.problem === undefined ? media.ref : null)
+  const image = useCardImage(dirname(from), media.problem === undefined ? media.ref : null)
   if (media.problem !== undefined || image.status === 'problem' || image.status === 'error') {
     return (
       <p className="rev-image" data-state="problem">

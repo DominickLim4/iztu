@@ -1,11 +1,10 @@
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createMemoryPlatform } from '@/platform/memory/memory'
+import { SessionProvider, createSession } from '@/session'
 import { createIndex, createMemoryIndexCache, createVault } from '@/vault'
 import { PNG } from '@/vault/testing/deck-sample'
-import { useCourseImage } from './course-edit'
-import { SessionProvider } from './react'
-import { createSession } from './session'
+import { useCourseImage } from './session'
 
 // A course image handed over as an object URL of its checked bytes, or its problem.
 

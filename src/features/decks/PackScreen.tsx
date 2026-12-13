@@ -12,7 +12,6 @@ import {
 } from 'lucide-react'
 import { useId, useState, type Ref } from 'react'
 import type { VaultPath } from '@/platform/types'
-import { useDeck } from '@/session/decks'
 import {
   Button,
   ConfirmDialog,
@@ -31,7 +30,7 @@ import {
 } from '@/ui'
 import { dirname, type DeckDetail, type DeckStudyOrder, type IndexedDeckCard } from '@/vault'
 import { CardEditor } from './CardEditor'
-import { categoryText, plainText } from './data'
+import { categoryText, plainText, useDeck } from './data'
 import { DeckInfoDialog, MoveDeckDialog } from './dialogs'
 import { Breadcrumbs, stepsOf } from './LibraryScreen'
 import { PackImage } from './media'
