@@ -1,6 +1,6 @@
 ---
 /**
- * Funcionalidades: the index of every feature page, in the registry's order. Each row is the
+ * Funcionalidades: the index of every feature page, in the registry's order. Each entry is the
  * page's name as a large link, its one-sentence summary and a real crop of the screen it is about,
  * on a plate of the page's own tint.
  */
@@ -16,7 +16,7 @@ const pictures: Record<
   string,
   { file: string; natural?: boolean; region?: [number, number, number, number] }
 > = {
-  notas: { file: 'notas-editor--light.png' },
+  notas: { file: 'notas-editor--dobra.png' },
   // Cut above the list of cases, whose third row is half hidden by the panel below it.
   problemas: { file: 'recorte-codigo-e-testes--light.png', natural: true, region: [0, 0, 1, 0.652] },
   questoes: { file: 'questoes-pratica--light.png', region: [0.25, 0.13, 0.5, 0.67] },
@@ -38,7 +38,7 @@ const pictures: Record<
   path="funcionalidades/"
   current="funcionalidades"
 >
-  <section class="index-hero wrap grid" aria-labelledby="index-titulo">
+  <section class="index-hero wrap" aria-labelledby="index-titulo">
     <h1 id="index-titulo" class="t-head">Recursos do Iztu</h1>
     <p class="index-hero__side t-lead">
       Da primeira anotação à revisão do dia, explore o que você pode fazer no seu aparelho.
@@ -50,25 +50,25 @@ const pictures: Record<
       features.map((f) => {
         const picture = pictures[f.slug]
         return (
-          <li class="index__row grid" data-reveal>
+          <li class="index__row" data-reveal>
             <div class="index__head">
               <h2 class="index__name t-head">{f.title}</h2>
             </div>
             <div class="index__summary">
               <p>{f.summary}</p>
               <a class="index__open text-link" href={href(`funcionalidades/${f.slug}/`)}>
-                Explorar<span class="sr-only">: {f.name}</span>
+                Explorar <span aria-hidden="true">→</span><span class="sr-only">: {f.name}</span>
               </a>
             </div>
             {picture && (
               <Plate class="index__picture" tint={f.tint}>
                 <Shot
                   file={picture.file}
-                  dark={darkOf(picture.file)}
+                  dark={f.slug === 'notas' ? 'notas-editor--dobra-noturna.png' : darkOf(picture.file)}
                   natural={picture.natural}
                   region={picture.region}
-                  sizes={picture.region ? '(min-width: 64rem) 60vw, 225vw' : '(min-width: 64rem) 24vw, 90vw'}
-                  widths={[480, 720, 960, 1280]}
+                  sizes={picture.region ? '(min-width: 48rem) 112vw, 225vw' : '(min-width: 48rem) 43vw, 90vw'}
+                  widths={[480, 720, 960, 1280, 1920]}
                 />
               </Plate>
             )}
@@ -80,111 +80,27 @@ const pictures: Record<
 </Base>
 
 <style>
-  .index-hero {
-    padding-top: clamp(2.5rem, 6vw, 5.5rem);
-    padding-bottom: clamp(4rem, 8vw, 7rem);
-    row-gap: 2rem;
-    align-items: end;
-  }
-
-  .index-hero h1 {
-    grid-column: 1 / -1;
-    font-size: min(var(--step-display), 8.4vw);
-    font-weight: 620;
-    letter-spacing: -0.045em;
-    line-height: 0.95;
-    max-width: 13ch;
-  }
-
-  .index-hero__side {
-    grid-column: 1 / span 6;
-    max-width: 36ch;
-  }
-
+  .index-hero { text-align: center; padding-block: clamp(3.5rem, 6vw, 6rem); }
+  .index-hero h1 { font-size: clamp(2.6rem, 5.5vw, 5.5rem); letter-spacing: -.06em; }
+  .index-hero__side { max-width: 46ch; margin: 1.25rem auto 0; text-wrap: balance; }
   .index {
     list-style: none;
     display: grid;
-    gap: clamp(4rem, 8vw, 6.5rem);
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    gap: clamp(3rem,5vw,5rem) clamp(1.5rem,3vw,3rem);
     padding-bottom: var(--section);
   }
-
-  /* Room for the large name's glyphs above its tight line box. */
-  .index__row {
-    padding-block: .75rem;
-    row-gap: 1.25rem;
-    align-items: start;
+  .index__row { position: relative; display: flex; flex-direction: column; gap: .95rem; }
+  .index__picture { order: -1; aspect-ratio: 1.65; margin-bottom: .6rem; }
+  .index__name { font-size: clamp(1.875rem,2.5vw,2.5rem); line-height: 1.12; }
+  .index__summary { display: grid; gap: 1rem; justify-items: start; }
+  .index__summary .index__open { position: static; }
+  .index__open::after { content: ""; position: absolute; inset: 0; }
+  .index__summary p { max-width: 49ch; }
+  .index__row:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 6px; }
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) {
+    .index__picture :global(.shot) { transition: translate .32s var(--ease-out); }
+    .index__row:hover .index__picture :global(.shot) { translate: 0 -.45rem; }
   }
-
-  .index__head {
-    grid-column: 1 / span 6;
-  }
-
-  .index__name {
-    font-size: min(var(--step-head), 3.4rem);
-    line-height: 1.04;
-    max-width: 16ch;
-  }
-
-  .index__name {
-    text-decoration: underline;
-    text-decoration-color: transparent;
-    text-decoration-thickness: 0.06em;
-    text-underline-offset: 0.12em;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .index__row:has(.index__open:hover) .index__name {
-      text-decoration-color: currentColor;
-    }
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .index__name {
-      transition: text-decoration-color var(--t-hover) var(--ease-out);
-    }
-  }
-
-  .index__summary {
-    display: grid;
-    gap: 0.75rem;
-    justify-items: start;
-    grid-column: 7 / span 3;
-    max-width: 32ch;
-    padding-top: 0.5rem;
-  }
-
-  .index__picture {
-    grid-column: 10 / -1;
-  }
-
-  @media (max-width: 63.99rem) {
-    .index-hero h1,
-    .index-hero__side {
-      grid-column: 1 / -1;
-    }
-
-    .index__head {
-      grid-column: 1 / -1;
-    }
-
-    .index__summary {
-      grid-column: 1 / span 7;
-      padding-top: 0;
-    }
-
-    .index__picture {
-      grid-column: 8 / -1;
-    }
-  }
-
-  @media (max-width: 39.99rem) {
-    .index__summary,
-    .index__picture {
-      grid-column: 1 / -1;
-    }
-
-    .index__picture {
-      max-width: 22rem;
-    }
-  }
+  @media (max-width: 47.99rem) { .index { grid-template-columns: 1fr; } }
 </style>

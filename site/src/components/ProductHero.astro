@@ -1,0 +1,97 @@
+---
+import { APP_URL, href } from '@/config'
+import Shot from './Shot.astro'
+import Horizon from './Horizon.astro'
+---
+
+<section class="product wrap" aria-labelledby="hero-title">
+  <div class="pitch">
+    <h1 id="hero-title">Tudo o que você estuda,<br /> em <span>um só lugar.<svg viewBox="0 0 300 19" preserveAspectRatio="none" aria-hidden="true"><path d="M2 12Q126 -5 284 6L299 11Q155 6 5 18Z" fill="var(--gold)"/></svg></span></h1>
+    <p>Organize suas notas, pratique com questões e transforme o que aprendeu em cartões de revisão.</p>
+    <div class="actions">
+      <a href={APP_URL} class="button">Começar grátis
+        <svg viewBox="0 0 24 24" width="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+      </a>
+      <a class="download" href={href('baixar/')}>
+        <svg viewBox="0 0 24 24" width="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+        Baixar o app
+      </a>
+    </div>
+  </div>
+  <div class="scene">
+    <Horizon />
+    <div class="window">
+      <Shot
+        file="notas-editor--dobra.png"
+        dark="notas-editor--dobra-noturna.png"
+        mobile={{ file: 'celular-nota--dobra.png', dark: 'celular-nota--dobra-noturna.png', sizes: 'min(70vw, 336px)' }}
+        alt="Nota sobre índices no PostgreSQL aberta no editor do Iztu."
+        priority
+        widths={[960, 1280, 1920, 2560]}
+        sizes="(max-width: 92rem) 70vw, 1022px"
+      />
+    </div>
+  </div>
+</section>
+<style>
+  .pitch {
+    text-align: center;
+    padding: clamp(3.6rem, 5.1vw, 5.3rem) 0 clamp(2.7rem, 3.6vw, 4.2rem);
+  }
+  h1 {
+    font-size: clamp(3.4rem, 5.8vw, 5.65rem);
+    font-weight: 640;
+    letter-spacing: -.065em;
+    line-height: 1.01;
+    text-wrap: balance;
+  }
+  h1 span { white-space: nowrap; position: relative; }
+  h1 svg { position: absolute; left: 0; bottom: -.035em; width: 99%; height: .165em; }
+  .pitch p {
+    margin: 1.65rem auto 0; max-width: 49ch; font-size: clamp(1.125rem, 1.5vw, 1.36rem);
+    line-height: 1.42; letter-spacing: -.024em; text-wrap: balance;
+  }
+  .actions { display: flex; justify-content: center; gap: .75rem; margin-top: 1.7rem; }
+  .actions a {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 3.25rem;
+    font-size: 1.075rem; font-weight: 620; letter-spacing: -.02em; gap: .55em;
+    border-radius: .65rem; padding: .9em 1.38em; line-height: 1.1;
+    text-decoration: none;
+  }
+  .download { border: 1px solid color-mix(in srgb, var(--ink) 23%, transparent); }
+  .download:hover { background: var(--field-2); }
+  .scene {
+    isolation: isolate; overflow: hidden; position: relative;
+    aspect-ratio: 2.05; border-radius: clamp(1rem, 1.65vw, 1.65rem);
+    max-width: 90rem; margin: 0 auto; background: var(--primary);
+  }
+  .window {
+    position: absolute; width: 76%; left: 12%; top: 10.5%;
+    box-shadow: 0 4px 10px #06132118, 0 14px 48px #06132130;
+    border-radius: 1vw; overflow: hidden;
+  }
+  .window :global(img) { width: 100%; border-radius: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .pitch h1 { animation: line-in 420ms var(--ease-out); }
+    h1 svg { animation: underline 540ms 190ms var(--ease-out) backwards; }
+    .window { animation: sheet-in 640ms var(--ease-out) backwards; }
+    .actions svg { transition: transform 200ms var(--ease-out); }
+    .actions .button:hover svg { transform: translateX(3px); }
+    .download:hover svg { transform: translateY(2px); }
+    @keyframes line-in { from { translate: 0 10px; opacity: .76; } }
+    @keyframes underline { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+    @keyframes sheet-in { from { translate: 0 1.4rem; } }
+  }
+  @media (max-width: 44rem) {
+    .product { padding-inline: 4%; }
+    .pitch { padding-block: 3.3rem 2.35rem; }
+    h1 { font-size: clamp(2.54rem, 10.75vw, 3.5rem); line-height: 1.04; letter-spacing: -.058em; }
+    h1 br { display: none; }
+    .pitch p { margin-top: 1.45rem; font-size: 1.0625rem; max-width: 35ch; }
+    .actions { margin-top: 1.45rem; gap: .5rem; }
+    .actions a { min-height: 3rem; font-size: clamp(.91rem, 4vw, 1.05rem); padding: .9em 1em; gap: .35em; }
+    .scene { aspect-ratio: .92; max-height: 32rem; }
+    .window { width: min(76%, 21rem); left: 50%; margin-left: max(-38%, -10.5rem); top: 15%; border-radius: 1.12rem; }
+  }
+  @media(max-width: 22rem) { .actions a { padding-inline: .68em; } }
+</style>

@@ -1639,6 +1639,14 @@ const writing: Shot[] = [
 
 const narrow = { width: 390, height: 844 }
 const phone: Shot[] = [
+  ...['dobra', 'dobra-noturna'].map((theme) => ({
+    file: `celular-nota--${theme}.png`,
+    screen: 'Notas (tela estreita)',
+    theme,
+    hash: NOTE,
+    viewport: narrow,
+    description: 'Nota sobre índices no PostgreSQL aberta no celular.',
+  })),
   {
     file: 'celular-inicio--light.png',
     screen: 'Início (tela estreita)',

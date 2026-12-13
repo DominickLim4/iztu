@@ -14,6 +14,10 @@ try {
       if (target.protocol.startsWith('http') && target.origin !== origin) external.add(target.origin)
     })
     await page.goto(url)
+    const preview = page.locator('.window img')
+    assert.ok(await preview.isVisible(), 'A tela do app deve estar visível')
+    assert.ok((await preview.boundingBox()).y < 844, 'A tela precisa começar na primeira dobra')
+    assert.ok(await preview.evaluate((img) => img.decode().then(() => img.naturalWidth > 0)))
     const card = page.getByRole('button', { name: 'Mostrar resposta' })
     assert.equal(await card.count(), 1, 'A pergunta precisa de um botão para mostrar a resposta')
     await card.focus()
@@ -23,7 +27,7 @@ try {
     assert.ok(await page.getByText(/1, 6 e 14/).first().isVisible())
     assert.ok(await back.evaluate((button) => document.activeElement === button))
     const motion = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('.fan *, .curve path, .day__thumb, .day__shot, .folder g'))
+      Array.from(document.querySelectorAll('.product *, .fan *, .day__thumb, .day__shot, .folder g'))
         .filter((el) => getComputedStyle(el).animationName !== 'none')
         .map((el) => getComputedStyle(el).animationName),
     )

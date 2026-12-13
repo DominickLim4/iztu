@@ -29,14 +29,14 @@
 }
 
 :root {
-  --margin: max(4.65vw, (100vw - 108rem) / 2);
+  --margin: max(4.65vw, (100vw - 84rem) / 2);
   --gutter: clamp(.875rem, 1.4vw, 1.5rem);
   --section: clamp(4.5rem, 8.25vw, 9rem);
-  --radius-picture: 5px;
-  --radius-plate: 12px;
+  --radius-picture: 9px;
+  --radius-plate: 20px;
   --plate-pad: clamp(1rem, 2.6vw, 2.5rem);
-  --radius-control: 3px;
-  --header-height: clamp(4.5rem, 13svh, 7.625rem);
+  --radius-control: 9px;
+  --header-height: 4.875rem;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -541,9 +541,6 @@ summary {
   touch-action: manipulation;
 }
 
-.home .site-header {
-  background: var(--primary);
-}
 
 /* The clipped corner opens slightly toward the destination. */
 @media (prefers-reduced-motion: no-preference) and (hover: hover) {
@@ -569,7 +566,7 @@ summary {
 @media (max-width: 43.75rem) {
   :root {
     --margin: 5.5vw;
-    --header-height: clamp(4.25rem, 10.5svh, 6rem);
+    --header-height: 4.25rem;
   }
 }
 

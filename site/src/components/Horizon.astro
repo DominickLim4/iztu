@@ -1,0 +1,78 @@
+<svg class="horizon" viewBox="0 0 1400 680" preserveAspectRatio="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="air" x2="0" y2="1">
+      <stop stop-color="var(--high)" />
+      <stop offset=".64" stop-color="var(--low)" />
+    </linearGradient>
+    <linearGradient id="cliff" x2=".3" y2="1">
+      <stop stop-color="var(--far)" />
+      <stop offset="1" stop-color="var(--near)" />
+    </linearGradient>
+    <pattern id="grain" width="144" height="144" patternUnits="userSpaceOnUse">
+      <filter id="paper-grain">
+        <feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" stitchTiles="stitch" />
+      </filter>
+      <rect width="144" height="144" filter="url(#paper-grain)" opacity=".19"/>
+    </pattern>
+    <path id="pine" d="M0 0l-7 25 4-1-9 22 6-2-10 24 7-3-11 24 18-3v9h4V86l18 3L9 65l7 3L6 44l6 2-9-22 4 1Z"/>
+  </defs>
+  <rect width="1400" height="680" fill="url(#air)"/>
+  <circle cx="100" cy="144" r="61" fill="var(--sun)" />
+  <g fill="var(--cloud)">
+    <path d="M0 165q18-15 41-12 36-24 71 2l58 4 76 13H0Z"/>
+    <path d="M65 91q30-10 54-9 21-11 44-9 22-20 49-11l44 19 60 10Z" opacity=".85"/>
+    <path d="M1040 161q40-24 103-18 30-33 77-17 36-9 50 2 44 28 130 16v23Z" opacity=".88"/>
+    <path d="M1150 210l94-13q60-14 77 3 36-24 79-28v43Z"/>
+  </g>
+  <path fill="var(--distant)" d="M0 226 55 247 104 235 141 243 256 175 325 266 680 299 1114 170 1198 276 1240 253 1286 259 1388 215 1400 221V680H0Z"/>
+  <path fill="url(#cliff)" d="M0 260 49 284 90 311 125 299 185 331 231 303 358 457 1066 460 1192 327 1296 291 1351 285 1400 260V680H0Z"/>
+  <path fill="var(--shade)" d="M0 260l49 24 106 124L0 355ZM1400 260l-104 31-54 103Z"/>
+  <path fill="var(--plain)" d="M0 376q98-12 259 78l881-23 260-83V680H0Z"/>
+  <path fill="var(--sun)" d="M0 434q62 3 192 71l128 100 678-52q219-119 402-113v240H0Z"/>
+  <path fill="var(--crest)" d="M0 574q155-104 472-116l555 95q222 47 373-62V680H0Z"/>
+  <g fill="var(--pine)">
+    {Array.from({length:46},(_,i) => {
+      const x = i < 23 ? i*11-6 : 1404-(i-23)*11
+      const y = (i < 23 ? 594-x*.56 : 510+(1400-x)*.39)
+      const size = .18+(.5+.5*Math.sin(i*7.4))**2*1.04
+      return <use href="#pine" transform={`translate(${x} ${y-size*83}) scale(${size})`}/>
+    })}
+    <path d="M0 581 240 447 980 674 1170 587 1400 498V680H0Z"/>
+  </g>
+  <rect width="1400" height="680" fill="url(#grain)" style="mix-blend-mode:soft-light"/>
+</svg>
+<svg class="flight" viewBox="0 0 210 200" aria-hidden="true" fill="none">
+  <path class="trail" d="M-15 174Q55 172 113 130C157 92 96 83 101 123Q107 153 150 112Q189 73 134 44" stroke="var(--ink)" stroke-width="1.9" stroke-dasharray="6 7" stroke-linecap="round"/>
+  <g class="plane">
+    <path d="M43 8 158 30 115 44 107 65 94 42Z" fill="var(--paper)" stroke="var(--black)" stroke-linejoin="round" stroke-width="2.2"/>
+    <path d="M43 8 115 44 107 65 94 42Z" fill="var(--gold)" stroke="var(--black)" stroke-linejoin="round" stroke-width="2.2"/>
+    <path d="M43 8 104 49 107 65 88 48Z" fill="var(--black)"/>
+    <path d="M43 8 104 49 67 65Z" fill="var(--paper)" stroke="var(--black)" stroke-linejoin="round" stroke-width="2.2"/>
+  </g>
+</svg>
+<style>
+  .horizon {
+    --high: #9fcfe9; --low: var(--paper); --cloud: var(--paper); --sun: var(--gold);
+    --distant: #b3ccda; --far: #7facce; --shade: #588cbb; --near: #2c547b;
+    --plain: var(--sand); --crest: #406e8a; --pine: #14384e;
+    position: absolute; inset: 0; width: 100%; height: 100%;
+  }
+  @media (prefers-color-scheme: dark) {
+    .horizon {
+      --high: #122b45; --low: #477397; --cloud: #527393; --sun: var(--sand);
+      --distant: #355576; --far: #234260; --shade: #16324c; --near: #0d182b;
+      --plain: #496987; --crest: #223a51; --pine: var(--bg);
+    }
+  }
+  .flight { position: absolute; width: 14%; right: .5%; top: 6%; overflow: visible; }
+  @media (prefers-reduced-motion: no-preference) {
+    .plane { animation: glide 1050ms var(--ease-out) backwards; }
+    .trail { animation: air-trail 900ms linear backwards; }
+    @keyframes glide { from { translate: 25px 16px; opacity: 0; } }
+    @keyframes air-trail { from { stroke-dashoffset: 39; opacity: 0; } }
+  }
+  @media (max-width: 44rem) {
+    .horizon { width: 223%; max-width: none; left: -2%; }
+    .flight { width: 25%; top: 3%; }
+  }
+</style>

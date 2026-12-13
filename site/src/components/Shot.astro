@@ -15,6 +15,8 @@ interface Props {
   file: string
   /** The dark-theme capture of the same screen, shown when the system is dark. */
   dark?: string
+  /** A narrow capture of the same content. Only the matching screen is downloaded. */
+  mobile?: { file: string; dark: string; sizes: string }
   /** The `sizes` attribute: how wide the picture is on screen at each width. */
   sizes: string
   /** Widths (in device pixels) to generate; capped at the capture's own width. */
@@ -48,6 +50,7 @@ interface Props {
 const {
   file,
   dark,
+  mobile,
   sizes,
   widths = [640, 960, 1280, 1920, 2560],
   alt,
@@ -64,14 +67,14 @@ const {
 const light = shot(file)
 const darkShot = dark ? shot(dark) : null
 
-function widthsFor(image: ImageMetadata): number[] {
-  const usable = widths.filter((w) => w < image.width)
+function widthsFor(image: ImageMetadata, candidates: number[]): number[] {
+  const usable = candidates.filter((w) => w < image.width)
   usable.push(image.width)
   return [...new Set(usable)].sort((a, b) => a - b)
 }
 
-async function sources(image: ImageMetadata) {
-  const ws = widthsFor(image)
+async function sources(image: ImageMetadata, candidates = widths) {
+  const ws = widthsFor(image, candidates)
   const [avif, webp, fallback] = await Promise.all([
     getImage({ src: image, widths: ws, format: 'avif', quality: 62 }),
     getImage({ src: image, widths: ws, format: 'webp', quality: 82 }),
@@ -82,6 +85,14 @@ async function sources(image: ImageMetadata) {
 
 const lightSources = await sources(light.image)
 const darkSources = darkShot ? await sources(darkShot.image) : null
+const narrow = mobile ? await Promise.all([mobile.dark, mobile.file].map(async (file, i) => {
+  const { image } = shot(file)
+  return {
+    media: i === 0 ? '(max-width: 44rem) and (prefers-color-scheme: dark)' : '(max-width: 44rem)',
+    width: image.width, height: image.height, sizes: mobile.sizes,
+    ...await sources(image, [320, 640]),
+  }
+})) : []
 const altText = alt ?? light.alt
 const style = [ratio ? `aspect-ratio: ${ratio}` : '', position ? `object-position: ${position}` : '']
   .filter(Boolean)
@@ -102,6 +113,12 @@ const figureStyle = natural
   data-reveal-picture={reveal ? '' : undefined}
 >
   <picture class:list={[region && 'shot__region']} style={regionStyle}>
+    {narrow.map(({ avif, webp, media, width, height, sizes }) => (
+      <>
+        <source {media} {width} {height} {sizes} type="image/avif" srcset={avif} />
+        <source {media} {width} {height} {sizes} type="image/webp" srcset={webp} />
+      </>
+    ))}
     {
       darkSources && (
         <>

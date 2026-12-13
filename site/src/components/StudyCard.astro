@@ -67,7 +67,7 @@ const nodes = [
   .art { display: grid; place-items: center; grid-template-columns: 100%; }
   .fan {
     position: relative;
-    width: min(35.5vw, max(59svh, 28vw), 42.5rem);
+    width: min(65%, 23rem);
     aspect-ratio: 1 / 1.088;
     container-type: inline-size;
     transform: translate(2.4%,-1.8%);
@@ -149,9 +149,6 @@ const nodes = [
   .answer::before { content: ''; position: absolute; inset: 0; }
   .answer svg { width: 4.7cqw; height: 4.7cqw; }
   :global(html:not(.js)) .answer { display: none; }
-  @media (min-width: 43.76rem) and (max-width: 62rem) and (orientation: landscape) {
-    .fan { width: 35.5vw; }
-  }
   @media (prefers-reduced-motion: no-preference) {
     /* Open the stack once. The question stays readable throughout. */
     .ink { animation: spread 560ms var(--ease-out) backwards; }
@@ -189,11 +186,11 @@ const nodes = [
     }
   }
   @media (max-aspect-ratio: 1/1), (max-width: 43.75rem) {
-    .fan { width: min(65vw, max(33svh, 17rem), 34rem); transform: translate(4%,0); }
+    .fan { transform: translate(4%,0); }
     .topic, .answer { font-size: max(.875rem, 4.2cqw); }
   }
   @media (max-width: 43.75rem) {
-    .fan { width: min(71vw, max(36svh, 15rem)); }
+    .fan { width: min(72%, 21rem); }
     .topic, .answer { font-size: max(.8125rem, 4.8cqw); }
     .quiz { font-size: 8.1cqw; }
   }

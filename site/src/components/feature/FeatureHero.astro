@@ -2,7 +2,7 @@
 /**
  * The first screen of a feature page: the page's sentence (h1) and one supporting line on the left
  * five columns, the action under them, and the area's real screen on the right, large, on a plate
- * of the page's tint that runs to the right edge of the window (the screen runs off it). On a phone
+ * of the page's tint. On a phone
  * the screen comes after the action.
  *
  */
@@ -36,7 +36,7 @@ const { title, lead, shot, dark, note = 'Abre no navegador, sem conta e sem inst
       <p class="t-small t-muted">{note}</p>
     </div>
   </div>
-  <Plate class="f-hero__picture" bleed="right">
+  <Plate class="f-hero__picture">
     <Shot
       file={shot}
       dark={dark}
@@ -76,26 +76,10 @@ const { title, lead, shot, dark, note = 'Abre no navegador, sem conta e sem inst
     justify-items: start;
   }
 
-  /* The plate runs from its column to the window's right edge; the screen runs off it. */
-  .f-hero__picture {
-    grid-column: 6 / -1;
-    margin-right: calc(-1 * var(--margin));
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
-  }
-
+  .f-hero__picture { grid-column: 6 / -1; }
   @media (max-width: 63.99rem) {
-    .f-hero__text,
-    .f-hero__picture {
-      grid-column: 1 / -1;
-    }
-
-    .f-hero__text h1 {
-      max-width: 14ch;
-    }
-
-    .f-hero__picture {
-      margin-right: calc(-1 * var(--margin));
-    }
+    .f-hero__text, .f-hero__picture { grid-column: 1 / -1; }
+    .f-hero__text { justify-items: center; text-align: center; }
+    .f-hero__action { justify-items: center; }
   }
 </style>

@@ -9,6 +9,7 @@ interface Props {
 
 const { current } = Astro.props
 const links = [
+  { section: '', label: 'Como funciona' },
   { section: 'funcionalidades', label: 'Recursos' },
   { section: 'precos', label: 'Preços' },
   { section: 'baixar', label: 'Baixar' },
@@ -23,7 +24,7 @@ const isHome = Astro.url.pathname === home
   </a>
   <nav class="site-nav" aria-label="Principal">
     {links.map(({ section, label }) => (
-      <a href={href(section + '/')} aria-current={current === section ? 'page' : undefined}>
+      <a href={section ? href(section + '/') : home + '#como-funciona'} aria-current={current === section ? 'page' : undefined}>
         {label}
         {section === 'baixar' && (
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
@@ -33,6 +34,7 @@ const isHome = Astro.url.pathname === home
       </a>
     ))}
   </nav>
+  <a href={APP_URL} class="button enter">Abrir o Iztu <span aria-hidden="true">↗</span></a>
   <button type="button" id="abrir-menu" aria-label="Abrir menu" aria-haspopup="dialog" aria-controls="menu">
     <svg width="30" height="24" viewBox="0 0 30 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
       <path d="M2 8h26M2 16h26" />
@@ -51,7 +53,7 @@ const isHome = Astro.url.pathname === home
     </div>
     <nav aria-label="Seções">
       {links.map(({ section, label }) => (
-        <a href={href(section + '/')} aria-current={current === section ? 'page' : undefined}>
+        <a href={section ? href(section + '/') : home + '#como-funciona'} aria-current={current === section ? 'page' : undefined}>
           {label}<span aria-hidden="true">↗</span>
         </a>
       ))}
@@ -63,6 +65,7 @@ const isHome = Astro.url.pathname === home
 <script>
   const menu = document.querySelector<HTMLDialogElement>('#menu')!
   const trigger = document.querySelector<HTMLButtonElement>('#abrir-menu')!
+  menu.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => menu.close()))
   trigger.addEventListener('click', () => menu.showModal())
   matchMedia('(min-width: 43.76rem)').addEventListener('change', (e) => {
     if (e.matches) menu.close()
@@ -77,14 +80,21 @@ const isHome = Astro.url.pathname === home
     min-height: var(--header-height);
     line-height: 1;
   }
-  .wordmark { width: clamp(6.75rem, 9.45vw, 10.25rem); }
+  .wordmark { width: 6.55rem; }
   .site-nav {
     display: flex;
     align-items: center;
-    gap: 3.1vw;
+    gap: 2.2vw; flex: 1; margin-inline: 4vw 1.65rem;
     font-weight: 550;
     letter-spacing: -.02em;
-    font-size: clamp(1.0625rem, 1.34vw, 1.4375rem);
+    font-size: 1rem;
+  }
+  .site-nav > a:last-child { margin-left: auto; flex-direction: row-reverse; }
+  .enter { font-size: 1rem; padding: .8em 1.12em; min-height: 2.75rem; gap: .6em; }
+  .site-header { border-bottom: 1px solid color-mix(in srgb, var(--ink) 9%, transparent); }
+  @media(max-width: 52rem) {
+    .site-nav { margin-inline: 2vw; font-size: .92rem; }
+    .wordmark { width: 5.3rem; }
   }
   nav a {
     display: flex;
@@ -140,7 +150,10 @@ const isHome = Astro.url.pathname === home
     }
   }
   @media (max-width: 43.75rem) {
-    .wordmark { width: 6.15rem; }
+    .wordmark { width: 5.55rem; }
+    .enter { margin-left: auto; margin-right: 1rem; font-size: .925rem; }
+    :global(html:not(.js)) .enter { display: none; }
+    :global(html:not(.js)) .site-nav { flex-basis: 100%; margin: 0; flex-wrap: wrap; }
     :global(.js) .site-nav { display: none; }
     :global(.js) #abrir-menu { display: grid; }
     :global(html:not(.js)) .site-header { flex-wrap: wrap; padding-block: 1rem; }

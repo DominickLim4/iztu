@@ -520,6 +520,26 @@
     "crop": true
   },
   {
+    "file": "celular-nota--dobra.png",
+    "screen": "Notas (tela estreita)",
+    "theme": "dobra",
+    "width": 780,
+    "height": 1688,
+    "scale": 2,
+    "description": "Nota sobre índices no PostgreSQL aberta no celular.",
+    "crop": false
+  },
+  {
+    "file": "celular-nota--dobra-noturna.png",
+    "screen": "Notas (tela estreita)",
+    "theme": "dobra-noturna",
+    "width": 780,
+    "height": 1688,
+    "scale": 2,
+    "description": "Nota sobre índices no PostgreSQL aberta no celular.",
+    "crop": false
+  },
+  {
     "file": "celular-inicio--light.png",
     "screen": "Início (tela estreita)",
     "theme": "light",

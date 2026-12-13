@@ -24,8 +24,7 @@ const Heading = level
 >
   <div class="wrap">
     <Heading id="preco-titulo" class="price__sentence t-display">
-      <span class="price__line">O Iztu inteiro,</span>
-      <span class="price__line">por <span class="price__block nums">R$&nbsp;0</span></span>
+      O Iztu inteiro, por <span class="price__block nums">R$&nbsp;0</span>
     </Heading>
     {
       Astro.slots.has('default') ? (
@@ -57,86 +56,11 @@ const Heading = level
 </section>
 
 <style>
-  .price {
-    background: var(--primary);
-    padding-block: clamp(5rem, 10vw, 9rem);
-    min-height: min(80svh, 56rem);
-    display: flex;
-    align-items: center;
-  }
-
-  .price > .wrap {
-    width: 100%;
-  }
-
-  .price__sentence {
-    font-size: min(var(--step-display), 11vw);
-    max-width: none;
-  }
-
-  .price__line {
-    display: block;
-  }
-
-  /* Each half of the sentence holds its line where there is room; on a phone (or with wider
-     text spacing) it may wrap rather than run off the screen. */
-  @media (min-width: 40rem) {
-    .price__line {
-      white-space: nowrap;
-    }
-  }
-
-  /* The price as an object in the line: a filled block of the accent, exactly one line tall. */
-  .price__block {
-    display: inline-block;
-    padding: 0 0.15em;
-    margin-left: 0.05em;
-    background: var(--gold);
-    color: var(--black);
-    clip-path: polygon(0 0, 93% 0, 100% 18%, 100% 100%, 0 100%);
-    line-height: 1;
-    border-radius: 0.08em;
-  }
-
-  /* With the plans under it, the sentence stands on the page's ground and the plans carry colour. */
-  .price--plans {
-    background: var(--bg);
-    min-height: 0;
-  }
-
-  .price__plans {
-    margin-top: clamp(3rem, 6vw, 5rem);
-  }
-
-  .price__under {
-    margin-top: clamp(2.5rem, 5vw, 4rem);
-    row-gap: 2rem;
-    align-items: end;
-  }
-
-  .price__includes {
-    grid-column: 1 / span 6;
-    max-width: 36ch;
-  }
-
-  .price__action {
-    grid-column: 9 / -1;
-    display: grid;
-    justify-items: end;
-    gap: 1rem;
-  }
-
-  @media (max-width: 63.99rem) {
-    .price__includes,
-    .price__action {
-      grid-column: 1 / -1;
-      justify-items: start;
-    }
-  }
-
-  @media (max-width: 39.99rem) {
-    .price__action .button {
-      width: 100%;
-    }
-  }
+  .price { text-align: center; padding-top: clamp(3.5rem, 6vw, 6rem); }
+  .price__sentence { font-size: clamp(2.6rem, 5.5vw, 5.5rem); letter-spacing: -.06em; line-height: 1.2; }
+  .price__block { padding: 0 .2em; background: var(--gold); color: var(--black); border-radius: .15em; }
+  .price__under { display: flex; flex-direction: column; align-items: center; gap: 1.75rem; margin-top: 1.65rem; }
+  .price__includes { max-width: 44ch; text-wrap: balance; }
+  .price__action { display: grid; justify-items: center; gap: .85rem; }
+  .price__action p { font-size: var(--step-small); }
 </style>
