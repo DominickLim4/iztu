@@ -57,6 +57,8 @@ Thumbs.db
 
 # The vault domain module is source code, not user data
 !/src/vault/
+# Synthetic example vaults of released versions, for the compatibility test (src/vault/compat.test.ts)
+!/src/vault/testing/compat/*/tree/.studydom/
 
 # Test artifacts
 .vitest/

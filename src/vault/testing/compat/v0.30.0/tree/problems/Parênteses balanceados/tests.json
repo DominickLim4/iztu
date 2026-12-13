@@ -1,0 +1,46 @@
+{
+  "v": 1,
+  "entry": "balanceado",
+  "cases": [
+    {
+      "id": "c1",
+      "name": "simples",
+      "args": [
+        "()[]{}"
+      ],
+      "expected": true
+    },
+    {
+      "id": "c2",
+      "name": "tipos trocados",
+      "args": [
+        "(]"
+      ],
+      "expected": false
+    },
+    {
+      "id": "c3",
+      "name": "aninhado",
+      "args": [
+        "([{}])"
+      ],
+      "expected": true
+    },
+    {
+      "id": "c4",
+      "name": "sem fechar",
+      "args": [
+        "(("
+      ],
+      "expected": false
+    },
+    {
+      "id": "c5",
+      "name": "vazio",
+      "args": [
+        ""
+      ],
+      "expected": true
+    }
+  ]
+}

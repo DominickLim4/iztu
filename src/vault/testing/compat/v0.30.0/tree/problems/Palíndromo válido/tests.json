@@ -1,0 +1,38 @@
+{
+  "v": 1,
+  "entry": "ehPalindromo",
+  "cases": [
+    {
+      "id": "c1",
+      "name": "frase",
+      "args": [
+        "A man, a plan, a canal: Panama"
+      ],
+      "expected": true
+    },
+    {
+      "id": "c2",
+      "name": "não é",
+      "args": [
+        "race a car"
+      ],
+      "expected": false
+    },
+    {
+      "id": "c3",
+      "name": "vazio",
+      "args": [
+        " "
+      ],
+      "expected": true
+    },
+    {
+      "id": "c4",
+      "name": "acentos",
+      "args": [
+        "Socorram-me, subi no ônibus em Marrocos"
+      ],
+      "expected": true
+    }
+  ]
+}

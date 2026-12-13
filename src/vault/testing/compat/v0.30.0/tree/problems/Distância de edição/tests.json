@@ -1,0 +1,33 @@
+{
+  "v": 1,
+  "entry": "distancia",
+  "cases": [
+    {
+      "id": "c1",
+      "name": "horse",
+      "args": [
+        "horse",
+        "ros"
+      ],
+      "expected": 3
+    },
+    {
+      "id": "c2",
+      "name": "intention",
+      "args": [
+        "intention",
+        "execution"
+      ],
+      "expected": 5
+    },
+    {
+      "id": "c3",
+      "name": "vazia",
+      "args": [
+        "",
+        "abc"
+      ],
+      "expected": 3
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "v": 1,
+  "entry": "mediana",
+  "cases": [
+    {
+      "id": "c1",
+      "name": "ímpar",
+      "args": [
+        [
+          1,
+          3
+        ],
+        [
+          2
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "id": "c2",
+      "name": "par",
+      "args": [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "expected": 2.5
+    },
+    {
+      "id": "c3",
+      "name": "uma vazia",
+      "args": [
+        [],
+        [
+          1
+        ]
+      ],
+      "expected": 1
+    }
+  ]
+}

@@ -138,6 +138,8 @@ export default defineConfig(
   // The marketing site is a project of its own (Astro, its own package.json and checks: see
   // site/README.md); the app's rules and TypeScript projects do not cover it.
   { ignores: ['site/**'] },
+  // Example vaults of released versions: data (their solutions are a person's code), never linted.
+  { ignores: ['src/vault/testing/compat/*/tree/**'] },
 
   restrictImports(['src/**/*.{ts,tsx}'], []),
   restrictImports(['src/platform/**/*.{ts,tsx}'], [appShell], { node: true }),
@@ -206,6 +208,23 @@ export default defineConfig(
         message: 'src/vault is pure domain code and must not depend on React.',
       },
     ],
+  ),
+  // The compatibility test opens the example vaults of released versions from disk, as the MCP
+  // server does: it alone of the domain's tests also takes the Node folder adapter.
+  restrictImports(
+    ['src/vault/compat.test.ts'],
+    [
+      {
+        regex: '^@/(?!vault(/|$)|platform/(types|memory/memory|testing/[^/]+|node/folder)$)',
+        message:
+          'The compatibility test may also use the Node folder adapter, nothing else of the platform.',
+      },
+      {
+        regex: '^react(-dom)?(/|$)',
+        message: 'src/vault is pure domain code and must not depend on React.',
+      },
+    ],
+    { node: true },
   ),
   // The code runner is bundled into its sandbox: it may only borrow types from the vault, never
   // code. The rest of the app reaches it through its entry point.

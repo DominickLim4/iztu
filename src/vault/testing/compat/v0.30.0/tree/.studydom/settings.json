@@ -1,0 +1,119 @@
+{
+  "roadmaps": {
+    "categories": [
+      "Linguagens",
+      "Fundamentos",
+      "Carreira",
+      "Ferramentas"
+    ]
+  },
+  "profile": {
+    "name": "Lia Andrade",
+    "bio": "Estudante de Ciência da Computação. Python, algoritmos e um pouco de inglês todo dia."
+  },
+  "navigation": {
+    "items": [
+      {
+        "group": "today"
+      },
+      {
+        "area": "home"
+      },
+      {
+        "area": "tasks"
+      },
+      {
+        "area": "review"
+      },
+      {
+        "group": "practice"
+      },
+      {
+        "area": "problems"
+      },
+      {
+        "area": "questions"
+      },
+      {
+        "group": "library"
+      },
+      {
+        "area": "notes"
+      },
+      {
+        "area": "courses"
+      },
+      {
+        "area": "tracks"
+      },
+      {
+        "area": "decks"
+      },
+      {
+        "area": "readings",
+        "hidden": true
+      },
+      {
+        "group": "writing"
+      },
+      {
+        "area": "blog"
+      }
+    ]
+  },
+  "home": {
+    "blocks": [
+      {
+        "id": "today"
+      },
+      {
+        "id": "study-now"
+      },
+      {
+        "id": "continue"
+      },
+      {
+        "id": "retention",
+        "hidden": true
+      },
+      {
+        "id": "first-steps",
+        "hidden": true
+      },
+      {
+        "id": "close-day"
+      }
+    ]
+  },
+  "review": {
+    "newPerDay": 15,
+    "desiredRetention": 0.9
+  },
+  "notesTree": {
+    "sections": [
+      {
+        "id": "01M9G96Q60BPVYW0GZTQ36EK4Z",
+        "name": "Faculdade",
+        "folders": []
+      }
+    ],
+    "loose": []
+  },
+  "themes": {
+    "items": [
+      {
+        "id": "01M9G96Q6045EZAG7YREJ5W101",
+        "name": "Papel verde",
+        "scheme": "light",
+        "paper": "#f4f1e8",
+        "accent": "#2f6f4f",
+        "fonts": {
+          "interface": null,
+          "titles": null,
+          "text": null
+        },
+        "overrides": {}
+      }
+    ]
+  }
+}

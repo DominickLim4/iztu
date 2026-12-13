@@ -1,5 +1,7 @@
 package-lock.json
 # Round-trip corpus: byte-exact Markdown inputs, never reformatted
 src/features/notes/markdown/corpus/
+# Example vaults of released versions and their index's answers: byte-exact, never reformatted
+src/vault/testing/compat/
 # The marketing site is a project of its own, with its own checks (site/README.md)
 site/

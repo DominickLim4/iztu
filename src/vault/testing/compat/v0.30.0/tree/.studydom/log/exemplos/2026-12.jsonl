@@ -1,0 +1,43 @@
+{"v":1,"id":"01M8RHAA606BRNXBNNT5HBEAH4","at":"2026-12-01T10:10:00.000Z","device":"exemplos","type":"attempt","problem":"01KE70EHG0QVXZ16JBET8AREC6","solution":"solucao.js","lang":"js","passed":2,"total":4,"durationMs":720000}
+{"v":1,"id":"01M8SV151034JHFSNGA1VNN09F","at":"2026-12-01T22:49:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-12-01T22:19:00.000Z","durationMs":1800000}
+{"v":1,"id":"01M8SXACS0KQVAVB9T2AG2NKX9","at":"2026-12-01T23:49:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-12-01T22:59:00.000Z","durationMs":3000000}
+{"v":1,"id":"01M8T0R8D0BQ9F1NQ57R48VX9Y","at":"2026-12-02T00:49:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-12-01T23:59:00.000Z","durationMs":3000000}
+{"v":1,"id":"01M8V54T10K0PMJ99A0CF6QFEW","at":"2026-12-02T10:35:00.000Z","device":"exemplos","type":"attempt","problem":"01KE70EHG0QVXZ16JBET8AREC6","solution":"solucao.js","lang":"js","passed":3,"total":4,"durationMs":1140000}
+{"v":1,"id":"01M8WD2WF0T9YXF213X8PS0J9N","at":"2026-12-02T22:58:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-12-02T22:13:00.000Z","durationMs":2700000,"subject":{"kind":"note","id":"01KE70EHG074MFHDP70MHAJAS2","path":"notes/Exemplos/Git/Comandos do dia a dia.md"}}
+{"v":1,"id":"01M8YW77M0R69C4WJEYF44E2QM","at":"2026-12-03T22:16:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-12-03T21:16:00.000Z","durationMs":3600000,"subject":{"kind":"note","id":"01KE70EHG074MFHDP70MHAJAS2","path":"notes/Exemplos/Git/Comandos do dia a dia.md"}}
+{"v":1,"id":"01M8Z07D604K7TSRNHMYZJ6D86","at":"2026-12-03T23:56:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-12-03T22:26:00.000Z","durationMs":5400000}
+{"v":1,"id":"01M8Z5YGJ0PXZJ5JPP6D3XFRA5","at":"2026-12-04T00:56:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-12-04T00:06:00.000Z","durationMs":3000000,"subject":{"kind":"note","id":"01KE70EHG07F2KG6JYXAJ201EM","path":"notes/Exemplos/Algoritmos/Grafos.md"}}
+{"v":1,"id":"01M90BC0W0Z618R8VM7X3KE7KM","at":"2026-12-04T11:00:00.000Z","device":"exemplos","type":"attempt","problem":"01KE70EHG0DN6EDX2BJK7WT63T","solution":"solucao.js","lang":"js","passed":3,"total":3,"durationMs":1560000,"rating":"ok"}
+{"v":1,"id":"01M91DTAA02ATZB41HJJZ3ZP3J","at":"2026-12-04T21:27:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-12-04T21:02:00.000Z","durationMs":1500000}
+{"v":1,"id":"01M91FTD30Q67480Q43EV8HFZS","at":"2026-12-04T22:37:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-12-04T21:37:00.000Z","durationMs":3600000}
+{"v":1,"id":"01M91RJHY0R6SS2R8C1T1GDKC5","at":"2026-12-05T00:10:00.000Z","device":"exemplos","type":"roadmap-node","track":"01KE70EHG04B3T7WCVZBMHD54A","node":"grafos","status":"doing"}
+{"v":1,"id":"01M943H7R0GYMTSVJZ1ZD9GV90","at":"2026-12-05T22:25:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-12-05T22:00:00.000Z","durationMs":1500000}
+{"v":1,"id":"01M94585J0QRVS6YY6HV2JD3KY","at":"2026-12-05T22:30:00.000Z","device":"exemplos","type":"activity","activity":"q-ed-comp-1","lesson":"01KE70EHG01D5KBFAA826ZYHAX","kind":"quiz","correct":true}
+{"v":1,"id":"01M945A0501DM1KA8E7DC8DECN","at":"2026-12-05T22:31:00.000Z","device":"exemplos","type":"activity","activity":"q-ed-comp-2","lesson":"01KE70EHG01D5KBFAA826ZYHAX","kind":"quiz","correct":false}
+{"v":1,"id":"01M945TFG01CZX9AS08P65H3SE","at":"2026-12-05T22:40:00.000Z","device":"exemplos","type":"lesson-done","lesson":"01KE70EHG01D5KBFAA826ZYHAX","course":"01KE70EHG0162NNDT0RZ7SCV31"}
+{"v":1,"id":"01M94788B0NN1ZMV7X3RCYEBHQ","at":"2026-12-05T23:05:00.000Z","device":"exemplos","type":"review","item":"c-ex-cap-australia","kind":"card","rating":3}
+{"v":1,"id":"01M947A2Y0V4ZAAH6SA862CNXG","at":"2026-12-05T23:06:00.000Z","device":"exemplos","type":"review","item":"c-ex-hist-lovelace","kind":"card","rating":3}
+{"v":1,"id":"01M947BXH08VY8AMTMP9RQ2P0W","at":"2026-12-05T23:07:00.000Z","device":"exemplos","type":"review","item":"c-py-aula-listas","kind":"card","rating":3}
+{"v":1,"id":"01M947FJQ0S6W0CNA503Z809F5","at":"2026-12-05T23:09:00.000Z","device":"exemplos","type":"review","item":"c-js-const","kind":"card","rating":3}
+{"v":1,"id":"01M947HDA0K1F2HYKT2ANK240K","at":"2026-12-05T23:10:00.000Z","device":"exemplos","type":"review","item":"c-ex-en-write","kind":"card","rating":3}
+{"v":1,"id":"01M947K7X0TWRXXG6WW2CYDK9T","at":"2026-12-05T23:11:00.000Z","device":"exemplos","type":"review","item":"c-ex-git-amend","kind":"card","rating":3}
+{"v":1,"id":"01M947TJ90SZT89JZH8E1XDH98","at":"2026-12-05T23:15:00.000Z","device":"exemplos","type":"review","item":"c-ex-cap-australia","kind":"card","rating":3}
+{"v":1,"id":"01M947WCW0KYP49Y2W489QQ8BX","at":"2026-12-05T23:16:00.000Z","device":"exemplos","type":"review","item":"c-ex-hist-lovelace","kind":"card","rating":3}
+{"v":1,"id":"01M947Y7F0YXMPYMV3S216TF46","at":"2026-12-05T23:17:00.000Z","device":"exemplos","type":"review","item":"c-py-aula-listas","kind":"card","rating":3}
+{"v":1,"id":"01M9481WN0BK946P6ZSXZK9XPE","at":"2026-12-05T23:19:00.000Z","device":"exemplos","type":"review","item":"c-js-const","kind":"card","rating":3}
+{"v":1,"id":"01M9483Q80EM957CVET6K2EEF7","at":"2026-12-05T23:20:00.000Z","device":"exemplos","type":"review","item":"c-ex-en-write","kind":"card","rating":3}
+{"v":1,"id":"01M9485HV0M8Z1WAHY01WCKDQ0","at":"2026-12-05T23:21:00.000Z","device":"exemplos","type":"review","item":"c-ex-git-amend","kind":"card","rating":3}
+{"v":1,"id":"01M945HAH0CCMH5G08EKK5STZP","at":"2026-12-05T23:35:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-12-05T22:35:00.000Z","durationMs":3600000}
+{"v":1,"id":"01M96JHXQ0J17C5KXVZGR9G2T8","at":"2026-12-06T21:26:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-12-06T21:01:00.000Z","durationMs":1500000,"subject":{"kind":"note","id":"01KE70EHG07P4J33E0ES6RRAW0","path":"notes/Exemplos/Python/Listas e dicionários.md"}}
+{"v":1,"id":"01M96XBZY0J5Z6BQ2GQ9DZKS5B","at":"2026-12-07T00:10:00.000Z","device":"exemplos","type":"roadmap-node","track":"01KE70EHG0DJ9EZNJNV07926HW","node":"colecoes","status":"doing"}
+{"v":1,"id":"01M97ZPM605JRFHPVT4Q9XEBQH","at":"2026-12-07T10:10:00.000Z","device":"exemplos","type":"attempt","problem":"01KE70EHG0ZGYHBJT8H1V6MWHX","solution":"solucao.py","lang":"py","passed":3,"total":5,"durationMs":720000}
+{"v":1,"id":"01M9961E007N14P152MNQWZ7X7","at":"2026-12-07T21:50:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-12-07T21:20:00.000Z","durationMs":1800000}
+{"v":1,"id":"01M99FRPY0EMEPWMJGA3CW4K4C","at":"2026-12-08T00:10:00.000Z","device":"exemplos","type":"roadmap-node","track":"01KE70EHG0469HEK4V61JFX9B4","node":"escopo","status":"doing"}
+{"v":1,"id":"01M9AKH4108095EAHN3M9D2EN7","at":"2026-12-08T10:35:00.000Z","device":"exemplos","type":"attempt","problem":"01KE70EHG08MSESB8F0CE31PZB","solution":"solucao.py","lang":"py","passed":2,"total":3,"durationMs":1140000}
+{"v":1,"id":"01M9BY58C05AQGATYGMZKX97BN","at":"2026-12-08T23:50:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-12-08T23:00:00.000Z","durationMs":3000000}
+{"v":1,"id":"01M9C25DY0F07MVPYPBKJSWP91","at":"2026-12-09T00:10:00.000Z","device":"exemplos","type":"roadmap-node","track":"01KE70EHG0NP4MFDJD7AGD4651","node":"busca-e-pilhas","status":"doing"}
+{"v":1,"id":"01M9D5XV104A9R3Q41H1MZZACF","at":"2026-12-09T10:35:00.000Z","device":"exemplos","type":"attempt","problem":"01KE70EHG0ZGYHBJT8H1V6MWHX","solution":"solucao.py","lang":"py","passed":4,"total":5,"durationMs":1140000}
+{"v":1,"id":"01M9D7BKW02928A56XHRAHY2QV","at":"2026-12-09T11:00:00.000Z","device":"exemplos","type":"attempt","problem":"01KE70EHG0ZGYHBJT8H1V6MWHX","solution":"solucao.py","lang":"py","passed":5,"total":5,"durationMs":1560000,"rating":"ok"}
+{"v":1,"id":"01M9EMEFR0EWV83W5YHC3FNAX3","at":"2026-12-10T00:33:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-12-10T00:08:00.000Z","durationMs":1500000}
+{"v":1,"id":"01M9EP92R0HXTTGEBYY2D2G77C","at":"2026-12-10T00:40:00.000Z","device":"exemplos","type":"studied","note":"01KE70EHG0CQAJQDM6CG1Q5DNP"}
+{"v":1,"id":"01M9G6XFE0MSDH111NA9QT1WEP","at":"2026-12-10T15:15:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-12-10T14:50:00.000Z","durationMs":1500000}

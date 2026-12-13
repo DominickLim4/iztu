@@ -1,0 +1,48 @@
+{
+  "v": 1,
+  "entry": "agrupar",
+  "cases": [
+    {
+      "id": "c1",
+      "name": "exemplo",
+      "args": [
+        [
+          "eat",
+          "tea",
+          "tan",
+          "ate",
+          "nat",
+          "bat"
+        ]
+      ],
+      "expected": [
+        [
+          "ate",
+          "eat",
+          "tea"
+        ],
+        [
+          "bat"
+        ],
+        [
+          "nat",
+          "tan"
+        ]
+      ]
+    },
+    {
+      "id": "c2",
+      "name": "palavra vazia",
+      "args": [
+        [
+          ""
+        ]
+      ],
+      "expected": [
+        [
+          ""
+        ]
+      ]
+    }
+  ]
+}

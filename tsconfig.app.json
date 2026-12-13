@@ -41,7 +41,8 @@
     "dev/screens/profile-seed.ts",
     "e2e/harness/main.ts",
     "e2e/harness/harness-api.ts",
-    "scripts/modules"
+    "scripts/modules",
+    "scripts/compat"
   ],
   "exclude": ["src/service-worker/sw.ts"]
 }

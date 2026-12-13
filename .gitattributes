@@ -1,0 +1,2 @@
+# Example vaults of released versions: their bytes (and the sizes in expected.json) are the test
+src/vault/testing/compat/** -text

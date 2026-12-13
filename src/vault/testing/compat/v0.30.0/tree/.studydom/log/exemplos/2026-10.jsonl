@@ -1,0 +1,59 @@
+{"v":1,"id":"01M3TDDT20QGJGE8VNN6TXYJ8G","at":"2026-10-01T01:12:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-01T00:22:00.000Z","durationMs":3000000}
+{"v":1,"id":"01M3TGVNP0SMPTA475HGHSR31T","at":"2026-10-01T02:12:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-01T01:22:00.000Z","durationMs":3000000}
+{"v":1,"id":"01M3TM9HA0W8VWD83DSWF7JEFT","at":"2026-10-01T03:12:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-01T02:22:00.000Z","durationMs":3000000}
+{"v":1,"id":"01M3WNR8J01GTRRZGAR2VAG0TX","at":"2026-10-01T22:11:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-01T21:26:00.000Z","durationMs":2700000}
+{"v":1,"id":"01M3WRWZ7033GCGP7FCQ0HF9V0","at":"2026-10-01T23:06:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-01T22:21:00.000Z","durationMs":2700000}
+{"v":1,"id":"01M3WW1NW0S4A37DM2QTAGDGFQ","at":"2026-10-02T00:16:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-01T23:16:00.000Z","durationMs":3600000}
+{"v":1,"id":"01M3X0VFR0EZ0YYABSH414H4PX","at":"2026-10-02T00:40:00.000Z","device":"exemplos","type":"studied","note":"01KE70EHG0C1NPZDEH0MRF19ZZ"}
+{"v":1,"id":"01M3XXPB00YJD689MWZE5J7Z8Z","at":"2026-10-02T09:54:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-02T09:04:00.000Z","durationMs":3000000}
+{"v":1,"id":"01M3Y146M0W6HAR4PVE251MXM0","at":"2026-10-02T10:54:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-02T10:04:00.000Z","durationMs":3000000}
+{"v":1,"id":"01M3Y4J280F5KAEMN085V22ZV2","at":"2026-10-02T11:29:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-02T11:04:00.000Z","durationMs":1500000}
+{"v":1,"id":"01M3ZBT5J0M8FZ62HTSMS00VAC","at":"2026-10-02T22:30:00.000Z","device":"exemplos","type":"activity","activity":"q-git-repo-1","lesson":"01KE70EHG0CW8T0B6CKZK89E2J","kind":"quiz","correct":true}
+{"v":1,"id":"01M3ZCCFG04FC20G8CYTBMVM84","at":"2026-10-02T22:40:00.000Z","device":"exemplos","type":"lesson-done","lesson":"01KE70EHG0CW8T0B6CKZK89E2J","course":"01KE70EHG0X3WHJZ2BTNA36QS1"}
+{"v":1,"id":"01M471MCA0NWWKPD40YTS3PWCN","at":"2026-10-05T23:06:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-05T22:06:00.000Z","durationMs":3600000}
+{"v":1,"id":"01M4CEE5E0MHH6VT6PJQBSFHND","at":"2026-10-08T01:11:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-08T00:26:00.000Z","durationMs":2700000}
+{"v":1,"id":"01M4CHJW307G5H29ARDRK0K4KB","at":"2026-10-08T01:51:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-08T01:21:00.000Z","durationMs":1800000}
+{"v":1,"id":"01M4CKW3V08733GTH3K8363W28","at":"2026-10-08T03:01:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-08T02:01:00.000Z","durationMs":3600000,"subject":{"kind":"note","id":"01KE70EHG07F2KG6JYXAJ201EM","path":"notes/Exemplos/Algoritmos/Grafos.md"}}
+{"v":1,"id":"01M4ENYZM0BFTZRBECK41QER2V","at":"2026-10-08T21:41:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-08T21:16:00.000Z","durationMs":1500000}
+{"v":1,"id":"01M4ET6FJ04TR98PA9N44NVPAD","at":"2026-10-08T22:30:00.000Z","device":"exemplos","type":"activity","activity":"q-git-branch-1","lesson":"01KE70EHG094JN50AZ7EF00WNY","kind":"quiz","correct":true}
+{"v":1,"id":"01M4ET8A501BSSNJ67TC46CHQ8","at":"2026-10-08T22:31:00.000Z","device":"exemplos","type":"activity","activity":"q-git-branch-2","lesson":"01KE70EHG094JN50AZ7EF00WNY","kind":"quiz","correct":true}
+{"v":1,"id":"01M4ETRSG0JD992WBP88B79CM1","at":"2026-10-08T22:40:00.000Z","device":"exemplos","type":"lesson-done","lesson":"01KE70EHG094JN50AZ7EF00WNY","course":"01KE70EHG0X3WHJZ2BTNA36QS1"}
+{"v":1,"id":"01M4H89W100SJV2Y9BV2TEV32Q","at":"2026-10-09T21:40:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-09T21:15:00.000Z","durationMs":1500000}
+{"v":1,"id":"01M4HA9YT088JEPMZHVQP5TRRZ","at":"2026-10-09T22:20:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-09T21:50:00.000Z","durationMs":1800000,"subject":{"kind":"note","id":"01KE70EHG07F2KG6JYXAJ201EM","path":"notes/Exemplos/Algoritmos/Grafos.md"}}
+{"v":1,"id":"01M4M4Q0Y0BNSFMN3V5XX5AD6T","at":"2026-10-11T00:10:00.000Z","device":"exemplos","type":"roadmap-node","track":"01KE70EHG0469HEK4V61JFX9B4","node":"instalar-o-python","status":"done"}
+{"v":1,"id":"01M4N9X6W0FQAJNNS2SQJS7A73","at":"2026-10-11T11:00:00.000Z","device":"exemplos","type":"attempt","problem":"01KE70EHG0SN5NQQTZ1FRAAV49","solution":"solucao.py","lang":"py","passed":3,"total":3,"durationMs":1560000,"rating":"ok"}
+{"v":1,"id":"01M4PM0VW00GZGC8G1RC25SCN3","at":"2026-10-11T23:41:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-11T23:16:00.000Z","durationMs":1500000}
+{"v":1,"id":"01M4PQ3QY09YRB0JD6SHJWZ9KP","at":"2026-10-12T00:10:00.000Z","device":"exemplos","type":"roadmap-node","track":"01KE70EHG0469HEK4V61JFX9B4","node":"introducao","status":"done"}
+{"v":1,"id":"01M4PQ3QY0DFW2RNT97ZVWJV98","at":"2026-10-12T00:10:00.000Z","device":"exemplos","type":"roadmap-node","track":"01KE70EHG0469HEK4V61JFX9B4","node":"o-repl","status":"done"}
+{"v":1,"id":"01M4S2H2G0KJXSMDE0NCX85KB1","at":"2026-10-12T22:38:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-12T22:08:00.000Z","durationMs":1800000}
+{"v":1,"id":"01M4S9GEY0DS6YT777NXJ6J4DA","at":"2026-10-13T00:10:00.000Z","device":"exemplos","type":"roadmap-node","track":"01KE70EHG0469HEK4V61JFX9B4","node":"primeiro-script","status":"done"}
+{"v":1,"id":"01M4W33WR0H1PARQRQZRH5VCM2","at":"2026-10-14T02:41:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-14T02:16:00.000Z","durationMs":1500000}
+{"v":1,"id":"01M4W53ZH0ZGH701SZRPYMNF6Y","at":"2026-10-14T03:16:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-14T02:51:00.000Z","durationMs":1500000}
+{"v":1,"id":"01M4Y4XKJ0BEYEA20JXR9674MK","at":"2026-10-14T22:16:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-14T21:26:00.000Z","durationMs":3000000}
+{"v":1,"id":"01M4Y8JSJ0JTAPKWNDYT9E4CF7","at":"2026-10-14T22:30:00.000Z","device":"exemplos","type":"activity","activity":"q-git-pr-1","lesson":"01KE70EHG064P9YN2TD47AVPDS","kind":"quiz","correct":true}
+{"v":1,"id":"01M4Y8MM504ZYS1RDWMH1GQVKR","at":"2026-10-14T22:31:00.000Z","device":"exemplos","type":"activity","activity":"q-git-pr-2","lesson":"01KE70EHG064P9YN2TD47AVPDS","kind":"quiz","correct":true}
+{"v":1,"id":"01M4Y953G01K4XW3VF9EGG4ESM","at":"2026-10-14T22:40:00.000Z","device":"exemplos","type":"lesson-done","lesson":"01KE70EHG064P9YN2TD47AVPDS","course":"01KE70EHG0X3WHJZ2BTNA36QS1"}
+{"v":1,"id":"01M510DEZ07A6JP2ZQ105TDVY2","at":"2026-10-16T01:05:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-16T00:05:00.000Z","durationMs":3600000,"subject":{"kind":"note","id":"01KE70EHG07P4J33E0ES6RRAW0","path":"notes/Exemplos/Python/Listas e dicionários.md"}}
+{"v":1,"id":"01M514DMH0ZNBQV3TK373BXV4T","at":"2026-10-16T01:45:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-16T01:15:00.000Z","durationMs":1800000,"subject":{"kind":"note","id":"01KE70EHG07P4J33E0ES6RRAW0","path":"notes/Exemplos/Python/Listas e dicionários.md"}}
+{"v":1,"id":"01M516PW90AHTYP3K9KFXXYE62","at":"2026-10-16T02:40:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-16T01:55:00.000Z","durationMs":2700000}
+{"v":1,"id":"01M53SZ260HRS0XSQ14WBR1MV2","at":"2026-10-17T02:35:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-17T02:10:00.000Z","durationMs":1500000}
+{"v":1,"id":"01M53VZ4Z0MGEHX5H7M4Y6AYEW","at":"2026-10-17T04:15:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-17T02:45:00.000Z","durationMs":5400000}
+{"v":1,"id":"01M541P8B01C0AG8G7AXDBWK9R","at":"2026-10-17T04:55:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-17T04:25:00.000Z","durationMs":1800000}
+{"v":1,"id":"01M5AZDK403Z1SRSRRCNF2TE3W","at":"2026-10-19T21:45:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-19T21:00:00.000Z","durationMs":2700000,"subject":{"kind":"note","id":"01KE70EHG074MFHDP70MHAJAS2","path":"notes/Exemplos/Git/Comandos do dia a dia.md"}}
+{"v":1,"id":"01M5C8QKT0EY5J1RN8275P02S5","at":"2026-10-20T09:47:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-20T09:02:00.000Z","durationMs":2700000}
+{"v":1,"id":"01M5CBWAF0QK22Z3B5CEMNYY3T","at":"2026-10-20T11:27:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-20T09:57:00.000Z","durationMs":5400000}
+{"v":1,"id":"01M5G5FA60VPYBQYKNPWBD3RSW","at":"2026-10-21T22:12:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-21T21:22:00.000Z","durationMs":3000000,"subject":{"kind":"note","id":"01KE70EHG074MFHDP70MHAJAS2","path":"notes/Exemplos/Git/Comandos do dia a dia.md"}}
+{"v":1,"id":"01M5GGSVR0DX6VGECSZT38KX4B","at":"2026-10-22T00:40:00.000Z","device":"exemplos","type":"studied","note":"01KE70EHG04K3RYB4FBVZPX833"}
+{"v":1,"id":"01M5M08RC038SDS2HHJX1KB7FG","at":"2026-10-23T09:53:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-23T09:08:00.000Z","durationMs":2700000,"subject":{"kind":"note","id":"01KE70EHG07P4J33E0ES6RRAW0","path":"notes/Exemplos/Python/Listas e dicionários.md"}}
+{"v":1,"id":"01M5M3DF1042W34Y1V790ZSBJY","at":"2026-10-23T10:33:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-23T10:03:00.000Z","durationMs":1800000}
+{"v":1,"id":"01M5M5PPS0VD34APY7S8ATQ0ZY","at":"2026-10-23T11:33:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-23T10:43:00.000Z","durationMs":3000000}
+{"v":1,"id":"01M5QZ2C40RT7FH22HSGZV5QGY","at":"2026-10-24T22:49:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-24T22:04:00.000Z","durationMs":2700000,"subject":{"kind":"note","id":"01KE70EHG074MFHDP70MHAJAS2","path":"notes/Exemplos/Git/Comandos do dia a dia.md"}}
+{"v":1,"id":"01M5R272S0Z59BV6YCP7XHBRSP","at":"2026-10-24T23:59:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-24T22:59:00.000Z","durationMs":3600000,"subject":{"kind":"note","id":"01KE70EHG07P4J33E0ES6RRAW0","path":"notes/Exemplos/Python/Listas e dicionários.md"}}
+{"v":1,"id":"01M5X7DAY0ETWHP2PMG3ZGB4CF","at":"2026-10-26T23:56:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-26T23:06:00.000Z","durationMs":3000000}
+{"v":1,"id":"01M5XAV6J0T8ZGF7AXTG4FZ87F","at":"2026-10-27T00:31:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-27T00:06:00.000Z","durationMs":1500000}
+{"v":1,"id":"01M5ZZ65R0JSEV9S97RXYQEZ18","at":"2026-10-28T00:40:00.000Z","device":"exemplos","type":"studied","note":"01KE70EHG0GV565RP6C92KS793"}
+{"v":1,"id":"01M62PX5Z08W0K7Y9ZFZYFSJC2","at":"2026-10-29T03:13:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-29T02:13:00.000Z","durationMs":3600000}
+{"v":1,"id":"01M67B3KS0ASGZPQVYTSAZGM78","at":"2026-10-30T22:53:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-30T21:23:00.000Z","durationMs":5400000}
+{"v":1,"id":"01M67GTQ50CZ8XPJDWV0FKAVWG","at":"2026-10-30T23:28:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-30T23:03:00.000Z","durationMs":1500000}
+{"v":1,"id":"01M67JTSY09H5W4W4EKC3RQ23S","at":"2026-10-31T00:23:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-10-30T23:38:00.000Z","durationMs":2700000}
+{"v":1,"id":"01M68Q01603PB2D1320K8EYAC3","at":"2026-10-31T10:10:00.000Z","device":"exemplos","type":"attempt","problem":"01KE70EHG0DN6EDX2BJK7WT63T","solution":"solucao.js","lang":"js","passed":1,"total":3,"durationMs":720000}

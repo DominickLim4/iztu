@@ -1,0 +1,8 @@
+{"v":1,"id":"01KPC538H0PJ8BZ7D0BVEJ4SPQ","at":"2026-04-16T22:53:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-04-16T22:03:00.000Z","durationMs":3000000}
+{"v":1,"id":"01KPC8H450SEMP202G1B9XZW8W","at":"2026-04-17T00:03:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-04-16T23:03:00.000Z","durationMs":3600000}
+{"v":1,"id":"01KPM3HYY0HR4GSNAPAFS2BYDF","at":"2026-04-20T00:35:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-04-20T00:10:00.000Z","durationMs":1500000}
+{"v":1,"id":"01KPM5J1Q0960T0JCXE7WWXA64","at":"2026-04-20T02:15:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-04-20T00:45:00.000Z","durationMs":5400000}
+{"v":1,"id":"01KPS7WR60R7C8MNGAP08D3KXP","at":"2026-04-22T01:02:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-04-22T00:02:00.000Z","durationMs":3600000,"subject":{"kind":"note","id":"01KE70EHG07P4J33E0ES6RRAW0","path":"notes/Exemplos/Python/Listas e dicionários.md"}}
+{"v":1,"id":"01KPY787S0SAKKZSK98GZ9TX7Y","at":"2026-04-23T23:27:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-04-23T22:27:00.000Z","durationMs":3600000,"subject":{"kind":"note","id":"01KE70EHG07F2KG6JYXAJ201EM","path":"notes/Exemplos/Algoritmos/Grafos.md"}}
+{"v":1,"id":"01KPYB8DB0P2SBHKY3MF8TMYX9","at":"2026-04-24T00:22:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-04-23T23:37:00.000Z","durationMs":2700000}
+{"v":1,"id":"01KQB39NC0SG0SJNW2XCEM5N06","at":"2026-04-28T22:53:00.000Z","device":"exemplos","type":"focus","startedAt":"2026-04-28T22:28:00.000Z","durationMs":1500000,"subject":{"kind":"note","id":"01KE70EHG074MFHDP70MHAJAS2","path":"notes/Exemplos/Git/Comandos do dia a dia.md"}}
