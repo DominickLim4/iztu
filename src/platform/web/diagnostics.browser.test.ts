@@ -2,11 +2,12 @@ import { ulid } from 'ulid'
 import { afterEach, describe, expect, it } from 'vitest'
 import { server } from 'vitest/browser'
 import { DIAGNOSTIC_IDS, type DiagnosticResult } from '@/platform/types'
-import { createDeviceDiagnostics } from './diagnostics'
+import { ARGON2_SETS, createDeviceDiagnostics } from './diagnostics'
 
 // The device diagnostics in a real engine: every measure comes back, ok or with its error
 // described, and none rejects; the test key is read back by a second run as the same key; and
-// "Apagar dados do diagnóstico" leaves neither the database nor the folder behind.
+// "Apagar dados do diagnóstico" leaves neither the database nor the folder behind. The Argon2id
+// measure runs here with set A alone (the floor); B and C are timed by the e2e, in the built app.
 
 const names: string[] = []
 
@@ -18,10 +19,12 @@ afterEach(async () => {
   }
 })
 
+const floor = ARGON2_SETS.slice(0, 1)
+
 function fresh() {
   const name = `diag-test-${ulid()}`
   names.push(name)
-  return { name, diagnostics: createDeviceDiagnostics({ name }) }
+  return { name, diagnostics: createDeviceDiagnostics({ name, argon2: { sets: floor } }) }
 }
 
 async function folderExists(name: string): Promise<boolean> {
@@ -62,7 +65,28 @@ describe('device diagnostics', { timeout: 120_000 }, () => {
       value: { state: 'criada', extractable: false, exportRefused: true, decrypted: true },
     })
     expect(byId['pbkdf2']).toMatchObject({ ok: true, value: { runs: 3 } })
+    expect(byId['argon2']).toMatchObject({ ok: true, value: { runs: 3, a: 'm=19456 t=2 p=1' } })
+    expect(byId['argon2']?.value['aFirstMs']).toEqual(expect.any(Number))
+    expect(byId['argon2']?.value['aMs']).toEqual(expect.any(Number))
+    expect(byId['argon2']?.value['aError']).toBeUndefined()
     expect(byId['sw']).toMatchObject({ ok: true, value: { supported: true } })
+  })
+
+  it('describes a memory the engine refuses and goes on with the next set', async () => {
+    const result = await createDeviceDiagnostics({
+      name: `diag-test-${ulid()}`,
+      argon2: {
+        sets: [
+          { name: 'a', m: 64, t: 1, p: 1 },
+          // 4 GiB and a block more: past what a 32-bit WebAssembly memory can ever hold.
+          { name: 'x', m: 4_194_304, t: 1, p: 1 },
+          { name: 'b', m: 256, t: 1, p: 4 },
+        ],
+      },
+    }).run('argon2')
+    expect(result.ok).toBe(true)
+    expect(result.value['xError']).toMatch(/^RangeError: /)
+    expect(result.value['bMs']).toEqual(expect.any(Number))
   })
 
   it('reads the test key back, the same key, in a second run', async () => {

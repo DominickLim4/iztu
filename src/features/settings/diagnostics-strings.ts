@@ -3,8 +3,8 @@ export const diagnosticsStrings = {
   measure: 'Medir',
   measureAgain: 'Medir de novo',
   copy: 'Copiar resultado',
-  intro: 'Leva alguns segundos. Depois, “Copiar resultado” põe o texto na área de transferência.',
-  measuring: 'Medindo… leva alguns segundos.',
+  intro: 'Leva até um minuto. Depois, “Copiar resultado” põe o texto na área de transferência.',
+  measuring: 'Medindo… leva até um minuto.',
   measured: (when: string, failed: number) =>
     failed === 0
       ? `Medido em ${when}. Tudo funcionou.`

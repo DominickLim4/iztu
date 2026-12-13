@@ -1,8 +1,8 @@
 // The device diagnostics of Configurações › Sobre: what this browser offers the app, measured on
 // the device itself (a tablet, a phone, the installed app) for the plans that only real hardware
 // answers: persistent storage, the origin private file system, IndexedDB, the WebCrypto
-// primitives an account would use, a key that must survive a restart, the CPU's speed and the
-// service worker.
+// primitives an account would use, a key that must survive a restart, the CPU's speed, the time
+// and memory of Argon2id (the account's password) and the service worker.
 //
 // Rules: no network call, nothing in the vault. Everything kept lives under one name of its own,
 // outside the app's namespace folder: an IndexedDB database (the test key) and a folder at the
@@ -15,7 +15,9 @@ import type {
   DiagnosticId,
   DiagnosticResult,
   DiagnosticValue,
+  PasswordKeyParams,
 } from '@/platform/types'
+import { derivePasswordKey, type DerivePasswordKeyOptions } from './argon2'
 import type { SyncProbeReply, SyncProbeRequest } from './diagnostics-probe'
 
 /** The database and the folder the measures keep, both under this name. */
@@ -26,6 +28,31 @@ export type DiagnosticsStorage = Partial<
   Pick<StorageManager, 'persisted' | 'persist' | 'estimate' | 'getDirectory'>
 >
 
+/** The derivation the Argon2id measure times; tests give one of their own. */
+export type PasswordKeyDerivation = (
+  password: Uint8Array,
+  params: PasswordKeyParams,
+  options?: DerivePasswordKeyOptions,
+) => Promise<Uint8Array>
+
+/** One set of Argon2id costs to time: `m` in KiB. `name` prefixes its facts (aFirstMs, aMs, …). */
+export interface Argon2Set {
+  name: string
+  m: number
+  t: number
+  p: number
+}
+
+/**
+ * The sets the device is measured with (RFC 9106 §4 and the OWASP minimum): A, the floor the account
+ * never goes under; B, the centre; C, whether 256 MiB can be had on a phone at all.
+ */
+export const ARGON2_SETS: readonly Argon2Set[] = [
+  { name: 'a', m: 19_456, t: 2, p: 1 },
+  { name: 'b', m: 65_536, t: 3, p: 4 },
+  { name: 'c', m: 262_144, t: 2, p: 4 },
+]
+
 export interface DiagnosticsOptions {
   /** Defaults to navigator.storage; undefined: the browser has none. */
   storage?: DiagnosticsStorage | undefined
@@ -35,6 +62,13 @@ export interface DiagnosticsOptions {
   name?: string
   /** Milliseconds per measure, over the defaults. */
   deadlines?: Partial<Record<DiagnosticId, number>>
+  /** The Argon2id measure: smaller sets, a shorter deadline per call, a derivation of its own. */
+  argon2?: {
+    sets?: readonly Argon2Set[]
+    /** Milliseconds per derivation; a call past it is cancelled and its set described as failed. */
+    callDeadline?: number
+    derive?: PasswordKeyDerivation
+  }
 }
 
 const DEADLINES: Record<DiagnosticId, number> = {
@@ -48,6 +82,8 @@ const DEADLINES: Record<DiagnosticId, number> = {
   'crypto.primitives': 15_000,
   'crypto.key-kept': 10_000,
   pbkdf2: 60_000,
+  // Twelve derivations, up to 256 MiB each: seconds apiece on a phone.
+  argon2: 300_000,
   sw: 5_000,
 }
 
@@ -57,6 +93,12 @@ const SYNC_PROBE_DEADLINE = 8_000
 const PROBE_BYTES = 1024 * 1024
 const PBKDF2_COUNTS = [100_000, 600_000] as const
 const PBKDF2_RUNS = 3
+/** Timed runs per Argon2id set, after the first call (timed apart). */
+const ARGON2_RUNS = 3
+/** One Argon2id derivation; a set at 256 MiB can take seconds on a phone. */
+const ARGON2_CALL_DEADLINE = 60_000
+const ARGON2_SALT_BYTES = 16
+const ARGON2_KEY_BYTES = 32
 const KEY_RECORD = 'device-key'
 const PROBE_RECORD = 'probe'
 /** The only thing the test key ever encrypts. */
@@ -87,11 +129,18 @@ export function describeError(error: unknown): string {
   return named.length > 200 ? `${named.slice(0, 199)}…` : named
 }
 
-function withDeadline<T>(promise: Promise<T>, ms: number): Promise<T> {
+/** `promise`, or DeadlineError at `ms`; `controller`, when given, is aborted with that error. */
+function withDeadline<T>(
+  promise: Promise<T>,
+  ms: number,
+  controller?: AbortController,
+): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const deadline = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
-      reject(new DeadlineError(ms))
+      const error = new DeadlineError(ms)
+      controller?.abort(error)
+      reject(error)
     }, ms)
   })
   return Promise.race([promise, deadline]).finally(() => {
@@ -104,19 +153,24 @@ const elapsed = (since: number) => Math.round(now() - since)
 
 type Facts = Record<string, DiagnosticValue>
 
-/** Runs `body` within `ms`; whatever it throws, or the deadline, becomes the described error. */
+/**
+ * Runs `body` within `ms`; whatever it throws, or the deadline, becomes the described error. At
+ * the deadline `body`'s signal is aborted, for a body with work to cancel (a worker to end).
+ */
 async function measure(
   id: DiagnosticId,
   ms: number,
-  body: (facts: Facts) => Promise<void>,
+  body: (facts: Facts, signal: AbortSignal) => Promise<void>,
 ): Promise<DiagnosticResult> {
   const facts: Facts = {}
   const started = now()
+  const controller = new AbortController()
   try {
     // Started inside the promise chain, so a body that throws before its first await is caught.
     await withDeadline(
-      Promise.resolve().then(() => body(facts)),
+      Promise.resolve().then(() => body(facts, controller.signal)),
       ms,
+      controller,
     )
     return { id, ok: true, value: { ...facts }, ms: elapsed(started) }
   } catch (error) {
@@ -321,7 +375,38 @@ export function createDeviceDiagnostics(options: DiagnosticsOptions = {}): Devic
   const media = (query: string): boolean | null =>
     typeof global.matchMedia === 'function' ? global.matchMedia(query).matches : null
 
-  const bodies: Record<DiagnosticId, (facts: Facts) => Promise<void>> = {
+  const argon2Sets = options.argon2?.sets ?? ARGON2_SETS
+  const argon2CallDeadline = options.argon2?.callDeadline ?? ARGON2_CALL_DEADLINE
+  const derive = options.argon2?.derive ?? derivePasswordKey
+
+  /** One derivation's time, cut at its own deadline (the worker ended), or at the measure's. */
+  async function timedDerivation(set: Argon2Set, salt: Uint8Array, signal: AbortSignal) {
+    if (signal.aborted) throw signal.reason
+    const call = new AbortController()
+    const onAbort = () => {
+      call.abort(signal.reason)
+    }
+    signal.addEventListener('abort', onAbort, { once: true })
+    const started = now()
+    try {
+      const key = await withDeadline(
+        derive(
+          new TextEncoder().encode(TEST_TEXT),
+          { salt, m: set.m, t: set.t, p: set.p, length: ARGON2_KEY_BYTES },
+          { signal: call.signal },
+        ),
+        argon2CallDeadline,
+        call,
+      )
+      // The key of a fixed test password: nothing to keep.
+      key.fill(0)
+      return now() - started
+    } finally {
+      signal.removeEventListener('abort', onAbort)
+    }
+  }
+
+  const bodies: Record<DiagnosticId, (facts: Facts, signal: AbortSignal) => Promise<void>> = {
     env: async (facts) => {
       const navigator = global.navigator
       const data = navigator?.userAgentData
@@ -548,6 +633,40 @@ export function createDeviceDiagnostics(options: DiagnosticsOptions = {}): Devic
           times.push(now() - started)
         }
         facts[`it${String(iterations)}Ms`] = Math.round(median(times))
+      }
+    },
+
+    argon2: async (facts, signal) => {
+      // Chromium's rough figure in GB (0.25 to 8); Safari and Firefox say nothing.
+      const deviceMemory = (global.navigator as { deviceMemory?: unknown } | undefined)
+        ?.deviceMemory
+      facts['deviceMemory'] = typeof deviceMemory === 'number' ? deviceMemory : null
+      facts['runs'] = ARGON2_RUNS
+      const failed: string[] = []
+      for (const set of argon2Sets) {
+        facts[set.name] = `m=${String(set.m)} t=${String(set.t)} p=${String(set.p)}`
+        const salt = randomBytes(ARGON2_SALT_BYTES)
+        try {
+          // The first call apart: the worker's script, compiling the WebAssembly, the first
+          // allocation. Every call has a fresh worker, as the account's derivation will.
+          facts[`${set.name}FirstMs`] = Math.round(await timedDerivation(set, salt, signal))
+          const times: number[] = []
+          for (let run = 0; run < ARGON2_RUNS; run++) {
+            times.push(await timedDerivation(set, salt, signal))
+          }
+          facts[`${set.name}Ms`] = Math.round(median(times))
+        } catch (error) {
+          // The measure's own deadline ends it all; any other failure is this set's alone.
+          if (signal.aborted) throw error
+          facts[`${set.name}Error`] = describeError(error)
+          failed.push(set.name)
+        }
+      }
+      const floor = argon2Sets[0]
+      if (floor !== undefined && failed.includes(floor.name)) {
+        throw new MeasureError(
+          `o conjunto ${floor.name} não rodou: ${String(facts[`${floor.name}Error`])}`,
+        )
       }
     },
 

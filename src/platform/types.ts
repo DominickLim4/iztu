@@ -306,6 +306,7 @@ export const DIAGNOSTIC_IDS = [
   'crypto.primitives',
   'crypto.key-kept',
   'pbkdf2',
+  'argon2',
   'sw',
 ] as const
 
@@ -335,6 +336,19 @@ export type DiagnosticResult =
       readonly value: DiagnosticFacts
       readonly ms: number
     }
+
+/**
+ * The costs of turning a password into a key with Argon2id (version 0x13): `m` KiB of memory, `t`
+ * passes over it, `p` lanes, and a key of `length` bytes. The account (B5) keeps these, with the
+ * salt, in its envelope; the derivation itself is the platform's (src/platform/web/argon2.ts).
+ */
+export interface PasswordKeyParams {
+  readonly salt: Uint8Array
+  readonly m: number
+  readonly t: number
+  readonly p: number
+  readonly length: number
+}
 
 /** The device's measures. Nothing here ever rejects: every failure comes back described. */
 export interface DeviceDiagnostics {

@@ -44,8 +44,38 @@ describe('diagnosticsReport', () => {
       'crypto.primitives: não medido',
       'crypto.key-kept: não medido',
       'pbkdf2: não medido',
+      'argon2: não medido',
       'sw: não medido',
     ])
+  })
+
+  it('writes the Argon2id sets as their facts: costs, first call, median or the error', () => {
+    const report = diagnosticsReport({
+      version: '0.29.1',
+      measuredAt,
+      results: [
+        {
+          id: 'argon2',
+          ok: true,
+          value: {
+            deviceMemory: null,
+            runs: 3,
+            a: 'm=19456 t=2 p=1',
+            aFirstMs: 140,
+            aMs: 85,
+            c: 'm=262144 t=2 p=4',
+            cError: 'RangeError: Invalid typed array length: 268436480',
+          },
+          ms: 9_120,
+        },
+      ],
+    })
+    const lines = report.split('\n')
+    expect(lines[12]).toBe(
+      'argon2: ok 9120 ms; deviceMemory=null; runs=3; a="m=19456 t=2 p=1"; aFirstMs=140; aMs=85; c="m=262144 t=2 p=4"; cError="RangeError: Invalid typed array length: 268436480"',
+    )
+    expect(lines[11]).toBe('pbkdf2: não medido')
+    expect(lines[13]).toBe('sw: não medido')
   })
 
   it('keeps each measure on one line, whatever its texts hold', () => {
@@ -66,6 +96,6 @@ describe('diagnosticsReport', () => {
     expect(line).toBe(
       'idb: erro 3 ms; erro="UnknownError: linha um\\nlinha \\"dois\\""; note="a\\r\\nb"; odd=null',
     )
-    expect(report.split('\n')).toHaveLength(13)
+    expect(report.split('\n')).toHaveLength(14)
   })
 })

@@ -64,6 +64,7 @@
     "src/vault/packages.ts",
     "src/vault/questions.ts",
     "src/vault/activities.ts",
-    "node_modules/yaml/"
+    "node_modules/yaml/",
+    "node_modules/hash-wasm/"
   ]
 }

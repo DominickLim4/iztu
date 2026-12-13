@@ -15,6 +15,7 @@ export const diagnosticLabels: Record<DiagnosticId, string> = {
   'crypto.primitives': 'Criptografia',
   'crypto.key-kept': 'Chave de teste guardada',
   pbkdf2: 'Velocidade (PBKDF2)',
+  argon2: 'Chave da senha (Argon2id)',
   sw: 'Uso offline (service worker)',
 }
 
@@ -67,6 +68,20 @@ function capability(facts: DiagnosticFacts, name: string): string {
   if (value === true) return 'sim'
   if (typeof value === 'string') return 'não'
   return 'não medido'
+}
+
+/** "m=19456 t=2 p=1", as the Argon2id measure names a set; null when it is not that. */
+function argon2Set(value: string): { m: number; t: number; p: number } | null {
+  const found = /^m=(\d+) t=(\d+) p=(\d+)$/.exec(value)
+  if (found === null) return null
+  return { m: Number(found[1]), t: Number(found[2]), p: Number(found[3]) }
+}
+
+/** Why a set did not run, in words: the memory refused, the time out, or something else. */
+function argon2Failure(error: string): string {
+  if (error.startsWith('prazo de ')) return 'não terminou'
+  if (/RangeError|memory|memória/i.test(error)) return 'o navegador recusou a memória'
+  return 'não rodou'
 }
 
 const describers: Record<DiagnosticId, (facts: DiagnosticFacts) => ReadableResult> = {
@@ -207,6 +222,44 @@ const describers: Record<DiagnosticId, (facts: DiagnosticFacts) => ReadableResul
       `Mediana de ${integer.format(number(facts, 'runs') ?? 3)} medições`,
     ],
   }),
+
+  argon2: (facts) => {
+    const lines: string[] = []
+    const errors: string[] = []
+    for (const [name, value] of Object.entries(facts)) {
+      const set = /^[a-z]$/.test(name) && typeof value === 'string' ? argon2Set(value) : null
+      if (set === null) continue
+      const costs = `${integer.format(set.m / 1024)} MiB, ${integer.format(set.t)} ${
+        set.t === 1 ? 'passada' : 'passadas'
+      }, paralelismo ${integer.format(set.p)}`
+      const error = text(facts, `${name}Error`)
+      const median = number(facts, `${name}Ms`)
+      if (error !== null) {
+        lines.push(`${costs}: ${argon2Failure(error)}`)
+        errors.push(`${name}: ${error}`)
+      } else if (median !== null) {
+        const first = number(facts, `${name}FirstMs`)
+        lines.push(
+          first === null
+            ? `${costs}: ${ms(median)}`
+            : `${costs}: ${ms(median)} (a primeira levou ${ms(first)})`,
+        )
+      } else {
+        lines.push(`${costs}: não medido`)
+      }
+    }
+    if (lines.length === 0) lines.push('Nenhum conjunto medido')
+    const memory = number(facts, 'deviceMemory')
+    lines.push(
+      memory === null
+        ? 'Memória do aparelho: o navegador não informa'
+        : `Memória do aparelho: ${decimal.format(memory)} GB, segundo o navegador`,
+    )
+    lines.push(
+      `Mediana de ${integer.format(number(facts, 'runs') ?? 3)} medições, depois da primeira`,
+    )
+    return { failed: false, lines, ...(errors.length === 0 ? {} : { detail: errors.join('; ') }) }
+  },
 
   sw: (facts) => {
     if (flag(facts, 'supported') === false) {

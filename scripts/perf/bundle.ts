@@ -56,10 +56,29 @@ const capture: Plugin = {
   },
 }
 
+/**
+ * The chunks of the workers' own bundles (the index, the diagnostics, Argon2id), by file name.
+ * Vite builds each worker apart from the page, so the page's chunks never list what a worker
+ * imports; a worker is never part of the first load.
+ */
+const workerChunks = new Map<string, string[]>()
+
+const captureWorkers: Plugin = {
+  name: 'perf-capture-workers',
+  apply: 'build',
+  enforce: 'post',
+  generateBundle(_options, bundle) {
+    for (const item of Object.values(bundle)) {
+      if (item.type === 'chunk') workerChunks.set(item.fileName, Object.keys(item.modules))
+    }
+  },
+}
+
 await build({
   configFile: join(root, 'vite.config.ts'),
   root,
   plugins: [capture],
+  worker: { plugins: () => [captureWorkers] },
   logLevel: 'warn',
 })
 
@@ -229,11 +248,18 @@ function sourceOf(id: string): string {
 }
 
 /** Every chunk, whether the first load carries it, and its source modules (budget-check.ts). */
-const builtChunks = [...chunks.values()].map((chunk) => ({
-  file: chunk.fileName,
-  initial: initial.has(chunk.fileName),
-  modules: Object.keys(chunk.modules).map(sourceOf).sort(),
-}))
+const builtChunks = [
+  ...[...chunks.values()].map((chunk) => ({
+    file: chunk.fileName,
+    initial: initial.has(chunk.fileName),
+    modules: Object.keys(chunk.modules).map(sourceOf).sort(),
+  })),
+  ...[...workerChunks].map(([file, modules]) => ({
+    file,
+    initial: false,
+    modules: modules.map(sourceOf).sort(),
+  })),
+]
 
 mkdirSync(out, { recursive: true })
 writeFileSync(

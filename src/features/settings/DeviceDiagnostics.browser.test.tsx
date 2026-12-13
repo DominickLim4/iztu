@@ -82,6 +82,7 @@ describe('Diagnóstico do aparelho', () => {
       'crypto.primitives',
       'crypto.key-kept',
       'pbkdf2',
+      'argon2',
       'sw',
     ])
     const results = page.getByRole('group', { name: 'Resultado do diagnóstico' })
@@ -110,7 +111,7 @@ describe('Diagnóstico do aparelho', () => {
       'study-dom: diagnóstico do aparelho',
       `versão: ${__APP_VERSION__}`,
     ])
-    expect(lines).toHaveLength(13)
+    expect(lines).toHaveLength(14)
     expect(lines).toContain('storage.persist: erro 10002 ms; erro="prazo de 10000 ms esgotado"')
   })
 

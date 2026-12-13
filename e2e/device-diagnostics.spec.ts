@@ -2,7 +2,8 @@ import type { Page } from '@playwright/test'
 import { expect, test, vaultFiles } from './app/fixtures'
 
 // Configurações › Sobre › Diagnóstico do aparelho in the built app, at its address: "Medir" lists
-// every measure, asks nothing of any other origin and leaves the vault as it was; a second
+// every measure (Argon2id included: its worker and WebAssembly under the app's content policy),
+// asks nothing of any other origin and leaves the vault as it was; a second
 // measurement reads the test key back; "Copiar resultado" puts the fixed text on the clipboard
 // (Chromium grants it here; elsewhere the text may come selected instead); "Apagar dados do
 // diagnóstico" removes the test key's database and folder.
@@ -33,7 +34,8 @@ test.describe('diagnóstico do aparelho', () => {
     app,
     browserName,
   }) => {
-    test.setTimeout(120_000)
+    // Argon2id takes a few seconds per set, twice (A, B and C, each four times).
+    test.setTimeout(240_000)
     const { page } = app
     await app.open()
     await page.getByRole('button', { name: 'Começar' }).click()
@@ -49,7 +51,7 @@ test.describe('diagnóstico do aparelho', () => {
     page.on('request', (request) => origins.add(new URL(request.url()).origin))
     await row.getByRole('button', { name: 'Medir', exact: true }).click()
     const status = row.getByRole('status').filter({ hasText: /^Medido em/ })
-    await expect(status).toBeVisible({ timeout: 90_000 })
+    await expect(status).toBeVisible({ timeout: 180_000 })
 
     const results = row.getByRole('group', { name: 'Resultado do diagnóstico' })
     for (const label of [
@@ -59,12 +61,14 @@ test.describe('diagnóstico do aparelho', () => {
       'Banco do navegador (IndexedDB)',
       'Criptografia',
       'Velocidade (PBKDF2)',
+      'Chave da senha (Argon2id)',
       'Uso offline (service worker)',
     ]) {
       await expect(results.getByRole('term').filter({ hasText: label })).toBeVisible()
     }
     await expect(results).toContainText('Gravou e releu 1 MB')
     await expect(results).toContainText('Criada agora')
+    await expect(results).toContainText(/19 MiB, 2 passadas, paralelismo 1: [\d.]+ ms \(a primeira/)
     // Nothing asked of another origin, nothing written into the vault.
     expect([...origins].filter((origin) => origin !== app.server.origin)).toEqual([])
     expect(await vaultFiles(page)).toEqual(vaultBefore)
@@ -74,7 +78,7 @@ test.describe('diagnóstico do aparelho', () => {
     await page.reload()
     await expect(page.getByRole('heading', { level: 1, name: 'Sobre' })).toBeVisible()
     await row.getByRole('button', { name: 'Medir', exact: true }).click()
-    await expect(status).toBeVisible({ timeout: 90_000 })
+    await expect(status).toBeVisible({ timeout: 180_000 })
     await expect(results).toContainText('Relida; criada em')
     await expect(results).toContainText('Decifrou o texto de teste')
 
@@ -92,9 +96,12 @@ test.describe('diagnóstico do aparelho', () => {
       const lines = text.split('\n')
       expect(lines[0]).toBe('study-dom: diagnóstico do aparelho')
       expect(lines[1]).toMatch(/^versão: \d+\.\d+\.\d+/)
-      expect(lines).toHaveLength(13)
+      expect(lines).toHaveLength(14)
       expect(lines).toContainEqual(expect.stringMatching(/^opfs: ok \d+ ms; /))
       expect(lines).toContainEqual(expect.stringMatching(/^crypto\.key-kept: ok .*state="relida"/))
+      expect(lines).toContainEqual(
+        expect.stringMatching(/^argon2: ok \d+ ms; .*a="m=19456 t=2 p=1"; aFirstMs=\d+; aMs=\d+/),
+      )
     } else {
       await expect(copied.or(byHand)).toBeVisible()
     }
