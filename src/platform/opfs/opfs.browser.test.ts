@@ -3,7 +3,7 @@ import type {} from '@vitest/browser-playwright'
 import { ulid } from 'ulid'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cdp, server } from 'vitest/browser'
-import { platformContract } from '@/platform/testing/platform-contract'
+import { platformContract, type KeptVaults } from '@/platform/testing/platform-contract'
 import {
   observe,
   tornReads,
@@ -15,7 +15,7 @@ import {
 import { expectVaultFsError, vaultFsContract } from '@/platform/testing/vaultfs-contract'
 import { VaultFsError, type Platform, type VaultFS, type VaultPath } from '@/platform/types'
 import { explainWriteFailure, toVaultFsError } from './errors'
-import { createOpfsPlatform, LIST_STAT_CONCURRENCY } from './opfs'
+import { createOpfsPlatform, LIST_STAT_CONCURRENCY, type OpfsOptions } from './opfs'
 
 const namespaces: string[] = []
 
@@ -59,7 +59,112 @@ async function vaultFolders(namespace: string): Promise<string[]> {
 
 vaultFsContract('opfs', () => restore(createOpfsPlatform({ namespace: freshNamespace() })))
 
-platformContract('opfs', () => Promise.resolve(createOpfsPlatform({ namespace: freshNamespace() })))
+async function readFileText(dir: FileSystemDirectoryHandle, name: string): Promise<string | null> {
+  try {
+    return await (await (await dir.getFileHandle(name)).getFile()).text()
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'NotFoundError') return null
+    throw error
+  }
+}
+
+async function writeFileText(dir: FileSystemDirectoryHandle, name: string, text: string) {
+  const writable = await (await dir.getFileHandle(name, { create: true })).createWritable()
+  await writable.write(text)
+  await writable.close()
+}
+
+/** The namespace's storage as the platform contract reaches it, without the adapter's locks. */
+function keptVaults(namespace: string): KeptVaults {
+  return {
+    folders: () => vaultFolders(namespace),
+    pointer: async () =>
+      (await readFileText(await namespaceDir(namespace), 'current'))?.trim() ?? null,
+    readRegistry: async () => readFileText(await namespaceDir(namespace), 'vaults.json'),
+    async writeRegistry(text) {
+      const dir = await namespaceDir(namespace)
+      if (text === null) await dir.removeEntry('vaults.json')
+      else await writeFileText(dir, 'vaults.json', text)
+    },
+    async plantFolder() {
+      const id = ulid()
+      const vaults = await (await namespaceDir(namespace)).getDirectoryHandle('vaults')
+      await writeFileText(await vaults.getDirectoryHandle(id, { create: true }), 'kept.md', 'kept')
+      return id
+    },
+  }
+}
+
+platformContract('opfs', () => {
+  const namespace = freshNamespace()
+  return Promise.resolve({
+    platform: createOpfsPlatform({ namespace }),
+    storage: keptVaults(namespace),
+    another: () => createOpfsPlatform({ namespace }),
+  })
+})
+
+/**
+ * navigator.storage with the namespace's `current` and `vaults.json` writes going through `fail`:
+ * when it answers true the write fails as storage would, before anything is written. `written`
+ * lists the names written so far, in order.
+ */
+function failingWrites(
+  namespace: string,
+  fail: (name: string, written: readonly string[]) => boolean,
+): NonNullable<OpfsOptions['storage']> {
+  const written: string[] = []
+  const bound = <T extends object>(target: T, overrides: Partial<Record<keyof T, unknown>>): T =>
+    new Proxy(target, {
+      get(object, key) {
+        if (key in overrides) return overrides[key as keyof T]
+        const value: unknown = Reflect.get(object, key, object)
+        return typeof value === 'function'
+          ? (value as (...a: unknown[]) => unknown).bind(object)
+          : value
+      },
+    })
+  const file = (handle: FileSystemFileHandle): FileSystemFileHandle =>
+    bound(handle, {
+      createWritable: async (options?: FileSystemCreateWritableOptions) => {
+        if (fail(handle.name, written)) {
+          throw new DOMException('injected write failure', 'InvalidStateError')
+        }
+        written.push(handle.name)
+        return handle.createWritable(options)
+      },
+    })
+  const app = (dir: FileSystemDirectoryHandle): FileSystemDirectoryHandle =>
+    bound(dir, {
+      getFileHandle: async (name: string, options?: FileSystemGetFileOptions) =>
+        file(await dir.getFileHandle(name, options)),
+    })
+  return {
+    getDirectory: async () => {
+      const root = await navigator.storage.getDirectory()
+      return bound(root, {
+        getDirectoryHandle: async (name: string, options?: FileSystemGetDirectoryOptions) => {
+          const dir = await root.getDirectoryHandle(name, options)
+          return name === namespace ? app(dir) : dir
+        },
+      })
+    },
+    persisted: () => navigator.storage.persisted(),
+    persist: () => navigator.storage.persist(),
+    estimate: () => navigator.storage.estimate(),
+  }
+}
+
+interface RegistryOnDisk {
+  v: number
+  vaults: { id: string; vaultId: string | null }[]
+  replacing?: { from: string; to: string }
+}
+
+async function registryOnDisk(namespace: string): Promise<RegistryOnDisk | null> {
+  const text = await readFileText(await namespaceDir(namespace), 'vaults.json')
+  return text === null ? null : (JSON.parse(text) as RegistryOnDisk)
+}
 
 describe('OPFS adapter', { timeout: 30_000 }, () => {
   it('keeps the vault across a reload', async () => {
@@ -215,6 +320,145 @@ describe('OPFS adapter', { timeout: 30_000 }, () => {
     expect((await (await restore(tabB)).list('')).map((entry) => entry.path)).toEqual([
       'in-progress.md',
     ])
+  })
+
+  it('keeps a registered folder through the restores of every tab, collecting only unregistered ones', async () => {
+    const [tabA, tabB] = twoTabs()
+    const namespace = namespaces.at(-1) ?? ''
+    const storage = keptVaults(namespace)
+    await (await restore(tabA)).write('a.md', 'a')
+    const active = (await storage.pointer()) ?? ''
+    const kept = await storage.plantFolder()
+    const leftover = await storage.plantFolder()
+    await storage.writeRegistry(
+      JSON.stringify({
+        v: 1,
+        vaults: [
+          { id: active, vaultId: null },
+          { id: kept, vaultId: ulid() },
+        ],
+      }),
+    )
+
+    await restore(tabB)
+    await restore(createOpfsPlatform({ namespace }))
+
+    expect(await vaultFolders(namespace)).toEqual([active, kept].sort())
+    expect(await vaultFolders(namespace)).not.toContain(leftover)
+    const vaults = await (await namespaceDir(namespace)).getDirectoryHandle('vaults')
+    expect(await readFileText(await vaults.getDirectoryHandle(kept), 'kept.md')).toBe('kept')
+  })
+
+  it('leaves the registry coherent when a commit fails after writing the pointer', async () => {
+    const namespace = freshNamespace()
+    let armed = false
+    const tab = createOpfsPlatform({
+      namespace,
+      storage: failingWrites(
+        namespace,
+        (name, written) => armed && name === 'vaults.json' && written.at(-1) === 'current',
+      ),
+    })
+    const old = await restore(tab)
+    await old.write('old.md', 'old')
+    const oldId = (await keptVaults(namespace).pointer()) ?? ''
+    const staged = await tab.stageVault()
+    await staged.fs.write('new.md', 'new')
+
+    armed = true
+    await staged.commit()
+    armed = false
+
+    // Switched, and the old vault is kept until the registry stops listing it.
+    const newId = (await keptVaults(namespace).pointer()) ?? ''
+    expect(newId).not.toBe(oldId)
+    expect(await vaultFolders(namespace)).toEqual([oldId, newId].sort())
+    const stopped = await registryOnDisk(namespace)
+    expect(stopped?.vaults.map(({ id, vaultId }) => ({ id, vaultId }))).toEqual([
+      { id: oldId, vaultId: null },
+      { id: newId, vaultId: null },
+    ])
+    expect(stopped?.replacing).toEqual({ from: oldId, to: newId })
+
+    // The next opening, in any tab, finishes the switch.
+    const reopened = await restore(createOpfsPlatform({ namespace }))
+    expect((await reopened.list('')).map((entry) => entry.path)).toEqual(['new.md'])
+    expect(await vaultFolders(namespace)).toEqual([newId])
+    expect((await registryOnDisk(namespace))?.vaults.map((entry) => entry.id)).toEqual([newId])
+    expect((await registryOnDisk(namespace))?.replacing).toBeUndefined()
+  })
+
+  it('keeps the old vault active and registered when a commit fails writing the pointer', async () => {
+    const namespace = freshNamespace()
+    let armed = false
+    const tab = createOpfsPlatform({
+      namespace,
+      storage: failingWrites(namespace, (name) => armed && name === 'current'),
+    })
+    const old = await restore(tab)
+    await old.write('old.md', 'old')
+    const oldId = (await keptVaults(namespace).pointer()) ?? ''
+    const staged = await tab.stageVault()
+    await staged.fs.write('new.md', 'new')
+
+    armed = true
+    await expect(staged.commit()).rejects.toBeInstanceOf(VaultFsError)
+    armed = false
+
+    expect(await keptVaults(namespace).pointer()).toBe(oldId)
+    // Another tab opens meanwhile: the old vault stays, and so does the import still running.
+    const other = await restore(createOpfsPlatform({ namespace }))
+    expect((await other.readText('old.md')).text).toBe('old')
+    expect((await registryOnDisk(namespace))?.vaults.map((entry) => entry.id)).toEqual([oldId])
+    expect(await vaultFolders(namespace)).toHaveLength(2)
+
+    await staged.discard()
+    expect(await vaultFolders(namespace)).toEqual([oldId])
+    expect((await (await restore(tab)).readText('old.md')).text).toBe('old')
+  })
+
+  it('undoes a commit that stopped before switching the pointer, at the next opening', async () => {
+    const namespace = freshNamespace()
+    await (await restore(createOpfsPlatform({ namespace }))).write('old.md', 'old')
+    const storage = keptVaults(namespace)
+    const oldId = (await storage.pointer()) ?? ''
+    const stoppedId = await storage.plantFolder()
+    await storage.writeRegistry(
+      JSON.stringify({
+        v: 1,
+        vaults: [
+          { id: oldId, vaultId: null },
+          { id: stoppedId, vaultId: null },
+        ],
+        replacing: { from: oldId, to: stoppedId },
+      }),
+    )
+
+    const reopened = await restore(createOpfsPlatform({ namespace }))
+
+    expect((await reopened.readText('old.md')).text).toBe('old')
+    expect(await vaultFolders(namespace)).toEqual([oldId])
+    expect(await registryOnDisk(namespace)).toEqual({
+      v: 1,
+      vaults: [{ id: oldId, vaultId: null }],
+    })
+  })
+
+  it('never removes a staged vault the pointer names when it is discarded', async () => {
+    const namespace = freshNamespace()
+    const tab = createOpfsPlatform({ namespace })
+    await restore(tab)
+    const staged = await tab.stageVault()
+    await staged.fs.write('new.md', 'new')
+    const active = (await keptVaults(namespace).pointer()) ?? ''
+    const [stagedId] = (await vaultFolders(namespace)).filter((id) => id !== active)
+    if (stagedId === undefined) throw new Error('no staged folder')
+    // As if the pointer write had landed though it reported a failure.
+    await writeFileText(await namespaceDir(namespace), 'current', stagedId)
+
+    await staged.discard()
+
+    expect(await vaultFolders(namespace)).toContain(stagedId)
   })
 
   it('does not bring back a vault folder that disappeared', async () => {

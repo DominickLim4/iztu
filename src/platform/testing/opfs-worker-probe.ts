@@ -24,9 +24,24 @@ async function step<T>(name: string, results: Record<string, unknown>, run: () =
 }
 
 scope.addEventListener('message', (event) => {
-  const message = event.data as { kind: 'run'; namespace: string } | { kind: 'seen' }
+  const message = event.data as
+    { kind: 'run'; namespace: string } | { kind: 'restore'; namespace: string } | { kind: 'seen' }
   if (message.kind === 'seen') {
     scope.postMessage({ kind: 'seen', seen })
+    return
+  }
+  if (message.kind === 'restore') {
+    // What the vault index worker does first (app/workers/index.worker.ts): restore on its own
+    // adapter, which keeps the registry and collects what it does not list.
+    void createOpfsPlatform({ namespace: message.namespace })
+      .restoreVault()
+      .then(
+        async (fs) => ({ ok: true, paths: (await fs?.list(''))?.map((entry) => entry.path) }),
+        (error: unknown) => ({ ok: false, error: describe(error) }),
+      )
+      .then((result) => {
+        scope.postMessage({ kind: 'restored', result })
+      })
     return
   }
   void (async () => {

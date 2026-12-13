@@ -3,11 +3,23 @@ import { platformContract } from '@/platform/testing/platform-contract'
 import { recoveryStoreContract } from '@/platform/testing/recovery-contract'
 import { expectVaultFsError, vaultFsContract } from '@/platform/testing/vaultfs-contract'
 import type { VaultPath } from '@/platform/types'
-import { createMemoryPlatform, createMemoryRecoveryDevice, createMemoryVaultFS } from './memory'
+import {
+  createMemoryPlatform,
+  createMemoryRecoveryDevice,
+  createMemoryVaultFS,
+  createMemoryVaultStorage,
+} from './memory'
 
 vaultFsContract('memory', () => Promise.resolve(createMemoryVaultFS()))
 
-platformContract('memory', () => Promise.resolve(createMemoryPlatform()))
+platformContract('memory', () => {
+  const storage = createMemoryVaultStorage()
+  return Promise.resolve({
+    platform: createMemoryPlatform({ vaultStorage: storage }),
+    storage,
+    another: () => createMemoryPlatform({ vaultStorage: storage }),
+  })
+})
 
 recoveryStoreContract('memory', () => {
   const device = createMemoryRecoveryDevice()

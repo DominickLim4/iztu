@@ -14,9 +14,23 @@ import {
 } from '@/platform/types'
 import { isValidName, normalizeNewPath, normalizePath, pathKey } from '@/vault/paths'
 import {
+  EMPTY_REGISTRY,
+  needsVaultId,
+  parseRegistry,
+  readVaultId,
+  replaceInRegistry,
+  sameRegistry,
+  serializeRegistry,
+  settleRegistry,
+  sparedFolders,
+  type RegistryRead,
+  type VaultRegistry,
+} from '@/platform/vault-registry'
+import {
   changedWhileReading,
   explainWriteFailure,
   isMissingError,
+  isNotFoundError,
   toUnavailable,
   toVaultFsError,
 } from './errors'
@@ -27,7 +41,10 @@ import { holdLock, ifLockFree, withLock, withLocks, type LockMode, type LockRequ
 
 // Layout inside the origin private file system:
 //   <namespace>/current          id of the active vault (written atomically, so switching is one step)
-//   <namespace>/vaults/<id>/     one folder per vault; only the active one survives a restore
+//   <namespace>/vaults.json      the registry of the vault folders kept (see platform/vault-registry)
+//   <namespace>/vaults/<id>/     one folder per vault; a restore collects only folders nobody
+//                                registered (left by an interrupted import), and only when the
+//                                registry reads well
 // GitHub Pages shares one origin between all of a user's sites, hence the namespace folder.
 
 export interface OpfsOptions {
@@ -40,6 +57,9 @@ export interface OpfsOptions {
 const DEFAULT_NAMESPACE = 'study-dom'
 const VAULTS_DIR = 'vaults'
 const POINTER_FILE = 'current'
+const REGISTRY_FILE = 'vaults.json'
+/** Far above any registry the app writes (about 100 bytes a vault); larger is not one to parse. */
+const MAX_REGISTRY_BYTES = 1024 * 1024
 const VAULT_ID = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/
 const WRITE_SLICE = 1024 * 1024
 const directoryStat: Stat = { size: 0, mtime: 0 }
@@ -309,16 +329,88 @@ class OpfsStore {
     return id
   }
 
+  /** The registry of the vaults kept. Any doubt reads as 'unreadable', never as 'absent'. */
+  async readRegistry(): Promise<RegistryRead> {
+    const app = await this.appRoot()
+    let file: File
+    try {
+      file = await (await app.getFileHandle(REGISTRY_FILE)).getFile()
+    } catch (error) {
+      // Only a plain "no such entry" means there is none; a folder by that name, or any other
+      // failure, is a registry that could not be read.
+      if (isNotFoundError(error)) return { status: 'absent' }
+      return { status: 'unreadable', reason: 'the registry could not be opened' }
+    }
+    if (file.size > MAX_REGISTRY_BYTES) return { status: 'unreadable', reason: 'too large' }
+    try {
+      return parseRegistry(await file.text())
+    } catch {
+      return { status: 'unreadable', reason: 'the registry could not be read' }
+    }
+  }
+
+  /** Under the pointer lock. A failed write leaves the previous registry whole (replaced on close). */
+  async writeRegistry(registry: VaultRegistry): Promise<void> {
+    const app = await this.appRoot()
+    try {
+      await writeFile(
+        await app.getFileHandle(REGISTRY_FILE, { create: true }),
+        new TextEncoder().encode(serializeRegistry(registry)),
+      )
+    } catch (error) {
+      throw toVaultFsError(error, undefined, 'write')
+    }
+  }
+
+  /** The vault folders in storage, by id. */
+  async folderIds(): Promise<Set<string>> {
+    const children = await readChildren(await this.vaultsDir())
+    return new Set(
+      children
+        .filter(({ name, kind }) => kind === 'dir' && VAULT_ID.test(name))
+        .map(({ name }) => name),
+    )
+  }
+
   /**
-   * Under the pointer lock: removes vault folders left by an interrupted import or commit. A
-   * folder whose staging lock is held belongs to an import still running in some tab.
+   * Under the pointer lock, after ensureActive: lists the active vault in the registry and then
+   * collects the vault folders the registry does not list.
+   *
+   * When in doubt nothing is removed:
+   * - a registry that does not read well (not JSON, another version's, a field this version does
+   *   not know, an error reading it) is neither collected by nor rewritten: it may list vaults a
+   *   later version keeps;
+   * - no registry at all is an origin from before registries (the update to this version) or a new
+   *   one: it gets one with the active vault, and the folders it does not list are collected as
+   *   before registries, because until then the active vault was the only one an origin kept;
+   * - an empty registry is a first write that stopped before closing: it is written again, but
+   *   collection waits for an opening that reads it well;
+   * - nothing is collected unless the registry on storage already lists everything spared.
    */
-  async collectOrphans(activeId: string): Promise<void> {
+  async keepRegistered(activeId: string, active: VaultFS): Promise<void> {
+    const read = await this.readRegistry()
+    if (read.status === 'unreadable') return
+    const base = read.status === 'ok' ? read.registry : EMPTY_REGISTRY
+    const vaultId = needsVaultId(base, activeId) ? await readVaultId(active) : null
+    const next = settleRegistry(base, activeId, await this.folderIds(), vaultId, Date.now())
+    if (read.status !== 'ok' || !sameRegistry(next, read.registry)) await this.writeRegistry(next)
+    if (read.status === 'blank') return
+    await this.collectOrphans(sparedFolders(next, activeId))
+  }
+
+  /**
+   * Under the pointer lock, with the registry just read (and written when it changed): removes
+   * vault folders left by an interrupted import or commit. Only a direct child of this namespace's
+   * vaults folder whose name is a vault id, that is a folder, that is not in `spared` (the active
+   * vault and every registered one) and whose staging lock is free (an import still running in
+   * some tab holds it) is removed.
+   */
+  private async collectOrphans(spared: ReadonlySet<string>): Promise<void> {
     const vaults = await this.vaultsDir()
-    for (const { name, kind } of await readChildren(vaults)) {
-      if (name === activeId || kind !== 'dir' || !VAULT_ID.test(name)) continue
+    for (const { name, stored, kind } of await readChildren(vaults)) {
+      if (kind !== 'dir' || !VAULT_ID.test(name) || spared.has(name)) continue
       await ifLockFree(this.lock('stage', name), () =>
-        vaults.removeEntry(name, { recursive: true }),
+        vaults.removeEntry(stored, { recursive: true }),
       ).catch(() => false)
     }
   }
@@ -824,8 +916,10 @@ class OpfsVaults {
   restore(): Promise<VaultFS> {
     return withLock(this.store.lock('pointer'), 'exclusive', async () => {
       const id = await this.store.ensureActive()
-      await this.store.collectOrphans(id)
-      return this.activeHandle(id)
+      const handle = this.activeHandle(id)
+      // Housekeeping: a failure here (storage refusing a write) keeps everything and still opens.
+      await this.store.keepRegistered(id, handle).catch(() => undefined)
+      return handle
     })
   }
 
@@ -887,15 +981,48 @@ class OpfsVaults {
               detail: 'the active vault changed meanwhile',
             })
           }
+          // The registry changes around the switch: first both vaults with the switch marked, then
+          // only the new one. Stopped anywhere in between, the next restore reads the pointer to
+          // tell which one the person keeps (settleRegistry). A registry that does not read well
+          // is left as it is (see keepRegistered).
+          const toVaultId = await readVaultId(fs)
+          const read = await store.readRegistry()
+          const registry =
+            read.status === 'unreadable'
+              ? null
+              : replaceInRegistry(
+                  settleRegistry(
+                    read.status === 'ok' ? read.registry : EMPTY_REGISTRY,
+                    base.id,
+                    await store.folderIds(),
+                    null,
+                    Date.now(),
+                  ),
+                  base.id,
+                  id,
+                  toVaultId,
+                  Date.now(),
+                )
+          if (registry !== null) await store.writeRegistry(registry.during)
           await withLock(store.lock('vault', id), 'exclusive', () => store.writePointer(id))
           state = 'committed'
           fs.share()
-          // The switch is done; a failure to clean up only leaves an orphan for the next restore.
-          await (
-            await store.vaultsDir()
-          )
-            .removeEntry(base.id, { recursive: true })
-            .catch(() => undefined)
+          // The switch is done. The old vault goes only once the pointer and the registry no
+          // longer name it; if the registry could not be written, or the removal fails, the next
+          // restore finishes the switch and collects it.
+          const unlisted =
+            registry === null ||
+            (await store.writeRegistry(registry.after).then(
+              () => true,
+              () => false,
+            ))
+          if (unlisted) {
+            await (
+              await store.vaultsDir()
+            )
+              .removeEntry(base.id, { recursive: true })
+              .catch(() => undefined)
+          }
           store.announce(base.id, [''])
         }),
       )
@@ -915,9 +1042,15 @@ class OpfsVaults {
       if (state !== 'staging') return
       state = 'discarded'
       try {
-        await withLock(store.lock('vault', id), 'exclusive', async () => {
-          await (await store.vaultsDir()).removeEntry(id, { recursive: true })
-        })
+        // Under the pointer lock, so the pointer read is the one in force: a staged vault the
+        // pointer names (a commit whose pointer write did land, though it reported a failure) is
+        // the active vault and is never removed here.
+        await withLock(store.lock('pointer'), 'exclusive', () =>
+          withLock(store.lock('vault', id), 'exclusive', async () => {
+            if ((await store.readPointer()) === id) return
+            await (await store.vaultsDir()).removeEntry(id, { recursive: true })
+          }),
+        )
       } catch {
         // Left for the next restore to collect.
       } finally {

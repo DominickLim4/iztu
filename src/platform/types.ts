@@ -276,11 +276,16 @@ export interface Platform {
   /** The window and system of the installed app (desktop); null in a browser. */
   desktop: DesktopShell | null
   /**
-   * Web: always the vault kept in this browser. Desktop: the vault in the folder in use; null
+   * Web: always the vault kept in this browser. It lists that vault in the registry of the vaults
+   * kept (platform/vault-registry) and removes only vault folders the registry does not list, and
+   * none when the registry does not read well. Desktop: the vault in the folder in use; null
    * before one is chosen; VaultFsError('not-found') when that folder cannot be found.
    */
   restoreVault(): Promise<VaultFS | null>
-  /** An empty area to build a new vault in; commit() switches the active vault at once and deletes the old one. */
+  /**
+   * An empty area to build a new vault in; commit() switches the active vault at once and deletes
+   * the old one (taking it out of the registry and listing the new one first, on the web).
+   */
   stageVault(): Promise<StagedVault>
   /** This page's recovery store for the vault `vaultId`; device state, never in the vault. */
   recovery(vaultId: string): RecoveryStore

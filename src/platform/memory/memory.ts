@@ -1,3 +1,4 @@
+import { ulid } from 'ulid'
 import { ChangeListeners } from '@/platform/change-listeners'
 import { decodeText, encodeData } from '@/platform/text'
 import {
@@ -15,6 +16,18 @@ import {
   type VaultPath,
   type WriteOptions,
 } from '@/platform/types'
+import {
+  EMPTY_REGISTRY,
+  needsVaultId,
+  parseRegistry,
+  readVaultId,
+  replaceInRegistry,
+  sameRegistry,
+  serializeRegistry,
+  settleRegistry,
+  sparedFolders,
+  type RegistryRead,
+} from '@/platform/vault-registry'
 import { normalizeNewPath, normalizePath, pathKey } from '@/vault/paths'
 import { createMemoryVaultFolders as foldersOver, type MemoryVaultFolders } from './vault-folders'
 
@@ -31,6 +44,8 @@ export interface MemoryOptions {
   now?: () => number
   /** Recovery storage shared with other platforms, as the tabs of one browser share it. */
   recoveryDevice?: MemoryRecoveryDevice
+  /** Vault storage shared with other platforms, as the tabs of one browser share it. */
+  vaultStorage?: MemoryVaultStorage
   /** Folders for automatic copies; without them the platform cannot write to a folder. */
   backupFolders?: BackupFolders
   /** The vault as a folder of a pretend computer (the desktop flows); without it, kept here. */
@@ -368,32 +383,168 @@ export function createMemoryRecoveryDevice(): MemoryRecoveryDevice {
   }
 }
 
+/**
+ * The vaults of one pretend browser origin, shared by the platforms (tabs) given it: the vault
+ * folders, the active pointer and the registry of the vaults kept, as the browser adapter keeps
+ * them, so the same contract holds for both. The methods are what a test sees of the storage.
+ */
+export class MemoryVaultStorage {
+  /** Vault folders by id. A staged vault joins them only when committed. */
+  readonly vaults = new Map<string, MemoryVault>()
+  active: string | null = null
+  registry: string | null = null
+  private queue: Promise<unknown> = Promise.resolve()
+
+  constructor(readonly now: () => number = Date.now) {}
+
+  /** One task at a time, as the browser runs them under the pointer lock. */
+  exclusive<T>(task: () => Promise<T> | T): Promise<T> {
+    const result = this.queue.then(task)
+    this.queue = result.catch(() => undefined)
+    return result
+  }
+
+  /** The active vault id, creating an empty vault on first use. */
+  ensureActive(): string {
+    if (this.active !== null) return this.active
+    const id = ulid()
+    this.vaults.set(id, new MemoryVault(this.now))
+    this.active = id
+    return id
+  }
+
+  vault(id: string): MemoryVault {
+    const vault = this.vaults.get(id)
+    if (vault === undefined) {
+      throw new VaultFsError('io', undefined, { detail: 'the active vault folder is missing' })
+    }
+    return vault
+  }
+
+  readRegistryState(): RegistryRead {
+    return this.registry === null ? { status: 'absent' } : parseRegistry(this.registry)
+  }
+
+  /** Removes a vault folder; its handles stop answering. */
+  removeVault(id: string): void {
+    const vault = this.vaults.get(id)
+    if (vault === undefined) return
+    this.vaults.delete(id)
+    vault.retire()
+  }
+
+  folders(): Promise<string[]> {
+    return run(() => [...this.vaults.keys()].sort())
+  }
+
+  pointer(): Promise<string | null> {
+    return run(() => this.active)
+  }
+
+  readRegistry(): Promise<string | null> {
+    return run(() => this.registry)
+  }
+
+  writeRegistry(text: string | null): Promise<void> {
+    return run(() => {
+      this.registry = text
+    })
+  }
+
+  plantFolder(): Promise<string> {
+    return run(() => {
+      const id = ulid()
+      const vault = new MemoryVault(this.now)
+      vault.set('kept.md', { kind: 'file', bytes: new TextEncoder().encode('kept'), mtime: 1 })
+      this.vaults.set(id, vault)
+      return id
+    })
+  }
+}
+
+export function createMemoryVaultStorage(now?: () => number): MemoryVaultStorage {
+  return new MemoryVaultStorage(now)
+}
+
+/**
+ * The browser adapter's restore, on memory: lists the active vault in the registry and collects
+ * the folders it does not list. A registry that does not read well collects nothing and stays as
+ * it is; see OpfsStore.keepRegistered for the reasons, which are the same.
+ */
+async function restoreMemory(storage: MemoryVaultStorage): Promise<VaultFS> {
+  return storage.exclusive(async () => {
+    const id = storage.ensureActive()
+    const fs = new MemoryVaultFS(storage.vault(id))
+    const read = storage.readRegistryState()
+    if (read.status === 'unreadable') return fs
+    const base = read.status === 'ok' ? read.registry : EMPTY_REGISTRY
+    const vaultId = needsVaultId(base, id) ? await readVaultId(fs) : null
+    const next = settleRegistry(base, id, new Set(storage.vaults.keys()), vaultId, storage.now())
+    if (read.status !== 'ok' || !sameRegistry(next, read.registry)) {
+      storage.registry = serializeRegistry(next)
+    }
+    if (read.status === 'blank') return fs
+    const spared = sparedFolders(next, id)
+    for (const folder of [...storage.vaults.keys()]) {
+      if (!spared.has(folder)) storage.removeVault(folder)
+    }
+    return fs
+  })
+}
+
 /** A platform whose vault lives only as long as the page: for tests and demonstrations. */
 export function createMemoryPlatform(options: MemoryOptions = {}): Platform {
   const now = options.now ?? Date.now
-  let active = new MemoryVault(now)
+  const storage = options.vaultStorage ?? new MemoryVaultStorage(now)
   const recoveryPage = (options.recoveryDevice ?? createMemoryRecoveryDevice()).openPage()
 
   function stage(): StagedVault {
-    const base = active
+    const baseId = storage.ensureActive()
+    const base = storage.vault(baseId)
     const baseVersion = base.version
+    const id = ulid()
     const vault = new MemoryVault(now)
+    const fs = new MemoryVaultFS(vault)
     let state: 'staging' | 'committed' | 'discarded' = 'staging'
     return {
-      fs: new MemoryVaultFS(vault),
-      commit: () =>
-        run(() => {
+      fs,
+      commit: async () => {
+        if (state === 'committed') return
+        if (state === 'discarded') {
+          throw new VaultFsError('unavailable', undefined, { detail: 'staged vault discarded' })
+        }
+        const toVaultId = await readVaultId(fs)
+        await storage.exclusive(() => {
           if (state === 'committed') return
           if (state === 'discarded') {
             throw new VaultFsError('unavailable', undefined, { detail: 'staged vault discarded' })
           }
-          if (active !== base || base.version !== baseVersion) {
+          if (storage.active !== baseId || base.version !== baseVersion) {
             throw new VaultFsError('changed', undefined, { detail: 'the active vault changed' })
           }
-          active = vault
+          const read = storage.readRegistryState()
+          if (read.status !== 'unreadable') {
+            const settled = settleRegistry(
+              read.status === 'ok' ? read.registry : EMPTY_REGISTRY,
+              baseId,
+              new Set(storage.vaults.keys()),
+              null,
+              now(),
+            )
+            // In memory the switch cannot stop halfway, so the registry goes straight to `after`.
+            const { after } = replaceInRegistry(settled, baseId, id, toVaultId, now())
+            storage.vaults.set(id, vault)
+            storage.active = id
+            storage.registry = serializeRegistry(after)
+          } else {
+            // Unreadable: left as it is. The old vault still goes, as the person asked.
+            storage.vaults.set(id, vault)
+            storage.active = id
+          }
           state = 'committed'
-          base.retire()
-        }),
+          storage.removeVault(baseId)
+        })
+      },
       discard: () =>
         run(() => {
           if (state !== 'staging') return
@@ -411,9 +562,7 @@ export function createMemoryPlatform(options: MemoryOptions = {}): Platform {
     updates: options.updates ?? null,
     desktop: options.desktop ?? null,
     restoreVault: () =>
-      options.vaultFolders === undefined
-        ? run(() => new MemoryVaultFS(active))
-        : options.vaultFolders.restore(),
+      options.vaultFolders === undefined ? restoreMemory(storage) : options.vaultFolders.restore(),
     stageVault: () => run(stage),
     recovery: (vaultId) => recoveryPage.recovery(vaultId),
     storage: {

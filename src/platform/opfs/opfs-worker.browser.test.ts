@@ -87,4 +87,48 @@ describe('OPFS adapter in a dedicated worker', { timeout: 30_000 }, () => {
       worker.terminate()
     }
   })
+
+  it('restores in the worker as on the page: registered folders stay, unregistered ones go', async () => {
+    const namespace = `test-${ulid()}`
+    namespaces.push(namespace)
+    const fs = await createOpfsPlatform({ namespace }).restoreVault()
+    if (fs === null) throw new Error('no vault')
+    await fs.write('a.md', 'a')
+    const app = await (await navigator.storage.getDirectory()).getDirectoryHandle(namespace)
+    const vaults = await app.getDirectoryHandle('vaults')
+    const active = (await (await (await app.getFileHandle('current')).getFile()).text()).trim()
+    const [kept, leftover] = [ulid(), ulid()]
+    for (const id of [kept, leftover]) {
+      const dir = await vaults.getDirectoryHandle(id, { create: true })
+      const writable = await (await dir.getFileHandle('kept.md', { create: true })).createWritable()
+      await writable.write('kept')
+      await writable.close()
+    }
+    const registry = await (await app.getFileHandle('vaults.json')).createWritable()
+    await registry.write(
+      JSON.stringify({
+        v: 1,
+        vaults: [
+          { id: active, vaultId: null },
+          { id: kept, vaultId: ulid() },
+        ],
+      }),
+    )
+    await registry.close()
+
+    const worker = new Worker(new URL('../testing/opfs-worker-probe.ts', import.meta.url), {
+      type: 'module',
+    })
+    try {
+      const restored = next(worker, 'restored')
+      worker.postMessage({ kind: 'restore', namespace })
+      expect((await restored)['result']).toEqual({ ok: true, paths: ['a.md'] })
+    } finally {
+      worker.terminate()
+    }
+
+    const folders: string[] = []
+    for await (const name of vaults.keys()) folders.push(name)
+    expect(folders.sort()).toEqual([active, kept].sort())
+  })
 })

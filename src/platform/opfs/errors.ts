@@ -12,6 +12,11 @@ export function changedWhileReading(path: VaultPath, cause?: unknown): VaultFsEr
   return new VaultFsError('io', path, { detail: 'the file changed while being read', cause })
 }
 
+/** Nothing by that name: unlike isMissingError, an entry of the other kind does not count. */
+export function isNotFoundError(error: unknown): boolean {
+  return errorName(error) === 'NotFoundError'
+}
+
 export function isMissingError(error: unknown): boolean {
   const name = errorName(error)
   return name === 'NotFoundError' || name === 'TypeMismatchError'
