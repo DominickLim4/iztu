@@ -28,7 +28,7 @@ Nada de dado pessoal: a pessoa do cofre ("Marina") é inventada. Os oito problem
 
 ## Capturas
 
-A lista está em `shots.ts`: endereço, o que fazer na tela, recorte e a descrição em pt-BR, que vai para o manifesto como texto alternativo. Tudo sai com escala 2. Telas inteiras em 1440×900; as de telefone em 390×844.
+A lista está em `shots.ts`: endereço, o que fazer na tela, recorte e a descrição em pt-BR, que vai para o manifesto como texto alternativo. Telas inteiras de 1440 × 900 usam escala 2×. As de telefone de 390 × 844 usam 3× para manter o texto nítido em telas de alta densidade.
 
 - `run` que devolve um elemento fotografa só ele (`recorte-*`); que devolve um retângulo fotografa esse trecho da janela (`destaque-*`, recortes largos para os blocos grandes da página inicial, com pelo menos 1600 px de largura). Algumas usam uma janela maior ou menor (`viewport`) para caber o que interessa.
 - `undo` desfaz o que a captura escreveu no cofre (o "/" do menu de blocos, os arquivos de "saude-achados", as marcas de "curso-marcas", a aula e o item da lixeira de "claude-lixeira", as áreas ocultas de "configuracoes-areas", as respostas das práticas de "questoes-pratica" e "questoes-resultado"), para as seguintes verem o cofre como antes. As marcas são feitas pela interface (seleção, barra "Marca-texto", "Comentar") e moram só no log do aparelho: a captura guarda o log antes e o põe de volta depois.

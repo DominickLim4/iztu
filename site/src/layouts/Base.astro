@@ -76,7 +76,14 @@ const fontCss = `
     <meta name="twitter:image:alt" content={og.alt} />
 
     <script is:inline>
+      // Before first paint, respect an explicit choice even when storage is unavailable later.
       document.documentElement.classList.add('js')
+      try {
+        const saved = localStorage.getItem('iztu.site.theme')
+        if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved
+      } catch {
+        // Without storage the page follows the OS until a button press.
+      }
     </script>
     <slot name="head" />
   </head>
@@ -88,6 +95,7 @@ const fontCss = `
     </main>
     <Footer />
     <script>
+      import '@/scripts/theme'
       import '@/scripts/reveal'
     </script>
   </body>

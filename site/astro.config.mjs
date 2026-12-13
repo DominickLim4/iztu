@@ -35,6 +35,10 @@ export default defineConfig({
   prefetch: false,
   image: {
     // Screenshots are optimized at build time with sharp; nothing is fetched from elsewhere.
-    service: { entrypoint: 'astro/assets/services/sharp' },
+    service: {
+      entrypoint: 'astro/assets/services/sharp',
+      // Screenshots contain small type and coloured edges. Preserve every channel.
+      config: { webp: { lossless: true, effort: 4 } },
+    },
   },
 })

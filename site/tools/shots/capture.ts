@@ -96,7 +96,7 @@ async function take(demo: Demo, shot: Shot): Promise<Entry> {
     theme: shot.theme,
     width: size.width,
     height: size.height,
-    scale: 2,
+    scale: await page.evaluate(() => window.devicePixelRatio),
     description: shot.description,
     crop: target !== null && target !== undefined,
   }
@@ -116,22 +116,25 @@ try {
 
 const started = Date.now()
 const now = new Date()
-const demo = await openDemo({ width: 1440, height: 900 }, now, DEVICE_EXTRA)
 const failures: string[] = []
-try {
-  for (const shot of chosen) {
-    try {
-      const entry = await take(demo, shot)
-      manifest = manifest.filter((item) => item.file !== entry.file)
-      manifest.push(entry)
-      console.log(`ok   ${shot.file} ${String(entry.width)}×${String(entry.height)}`)
-    } catch (error) {
-      failures.push(shot.file)
-      console.log(`FAIL ${shot.file}: ${error instanceof Error ? error.message.split('\n')[0] : String(error)}`)
+// The scale belongs to the Chromium context, not to an individual screenshot.
+for (const [scale, group] of Map.groupBy(chosen, shot => (shot.viewport?.width ?? 1440) <= 480 ? 3 : 2)) {
+  const demo = await openDemo({ width: 1440, height: 900 }, now, DEVICE_EXTRA, scale)
+  try {
+    for (const shot of group) {
+      try {
+        const entry = await take(demo, shot)
+        manifest = manifest.filter((item) => item.file !== entry.file)
+        manifest.push(entry)
+        console.log(`ok   ${shot.file} ${String(entry.width)}×${String(entry.height)}`)
+      } catch (error) {
+        failures.push(shot.file)
+        console.log(`FAIL ${shot.file}: ${error instanceof Error ? error.message.split('\n')[0] : String(error)}`)
+      }
     }
+  } finally {
+    await demo.close()
   }
-} finally {
-  await demo.close()
 }
 const order = new Map(SHOTS.map((shot, index) => [shot.file, index]))
 manifest = manifest

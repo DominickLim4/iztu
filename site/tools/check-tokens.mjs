@@ -3,8 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const css = readFileSync(new URL('../../brand/tokens.css', import.meta.url), 'utf8')
-const [light, dark] = css.split('@media (prefers-color-scheme: dark)')
-assert.ok(dark, 'Falta a paleta escura')
+assert.ok(css.includes('light-dark('), 'Falta a paleta escura')
 const roles = ['ink', 'muted', 'success', 'warning', 'error', 'info', 'focus']
 const surfaces = ['bg', 'field', 'field-2', 'primary', 'secondary']
 
@@ -17,7 +16,8 @@ function luminance(hex) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
-for (const [name, source] of [['claro', light], ['escuro', light + dark]]) {
+for (const name of ['claro', 'escuro']) {
+  const source = css.replace(/light-dark\(([^,]+), (.+)\);/g, name === 'claro' ? '$1;' : '$2;')
   const tokens = new Map([...source.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, role, value]) => [role, value]))
   function resolve(role) {
     const value = tokens.get(role)

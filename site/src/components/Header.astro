@@ -34,6 +34,15 @@ const isHome = Astro.url.pathname === home
       </a>
     ))}
   </nav>
+  <button id="site-theme" type="button" aria-label="Modo escuro" aria-pressed="false" hidden>
+    <svg class="moon" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+      <path d="M20.8 14A9 9 0 0 1 10 3.2a8.9 8.9 0 1 0 10.8 10.8Z" />
+    </svg>
+    <svg class="sun" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <circle cx="12" cy="12" r="4.25" />
+      <path d="M12 1.5V4m0 16v2.5M1.5 12H4m16 0h2.5M4.58 4.58l1.77 1.77m11.3 11.3 1.77 1.77M4.58 19.42l1.77-1.77m11.3-11.3 1.77-1.77" />
+    </svg>
+  </button>
   <a href={APP_URL} class="button enter">Abrir o Iztu <span aria-hidden="true">↗</span></a>
   <button type="button" id="abrir-menu" aria-label="Abrir menu" aria-haspopup="dialog" aria-controls="menu">
     <svg width="30" height="24" viewBox="0 0 30 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
@@ -84,7 +93,7 @@ const isHome = Astro.url.pathname === home
   .site-nav {
     display: flex;
     align-items: center;
-    gap: 2.2vw; flex: 1; margin-inline: 4vw 1.65rem;
+    gap: 2.2vw; flex: 1; margin-inline: 4vw .85rem;
     font-weight: 550;
     letter-spacing: -.02em;
     font-size: 1rem;
@@ -114,6 +123,23 @@ const isHome = Astro.url.pathname === home
     padding: 0;
     margin-right: -.42rem;
     cursor: pointer;
+  }
+  #site-theme {
+    flex: none;
+    color: var(--ink);
+    border-radius: 50%;
+    margin: 0 .9rem 0 auto;
+  }
+  #site-theme[hidden] { visibility: hidden; }
+  :global(html:not(.js)) #site-theme { display: none; }
+  #site-theme:hover { background: var(--field-2); }
+  #site-theme svg { grid-area: 1 / 1; }
+  #site-theme[aria-pressed="true"] .moon,
+  #site-theme[aria-pressed="false"] .sun { opacity: 0; transform: rotate(-65deg) scale(.45); }
+  @media (prefers-reduced-motion: no-preference) {
+    #site-theme svg { transition: opacity 180ms ease, transform 360ms var(--ease-out); }
+    #site-theme { transition: background-color 180ms ease; }
+    #site-theme:active svg { scale: .92; }
   }
   #abrir-menu { display: none; }
   dialog {
@@ -151,11 +177,18 @@ const isHome = Astro.url.pathname === home
   }
   @media (max-width: 43.75rem) {
     .wordmark { width: 5.55rem; }
-    .enter { margin-left: auto; margin-right: 1rem; font-size: .925rem; }
+    #site-theme { margin-right: .4rem; }
+    .enter { margin-right: .5rem; font-size: .925rem; }
     :global(html:not(.js)) .enter { display: none; }
     :global(html:not(.js)) .site-nav { flex-basis: 100%; margin: 0; flex-wrap: wrap; }
     :global(.js) .site-nav { display: none; }
     :global(.js) #abrir-menu { display: grid; }
     :global(html:not(.js)) .site-header { flex-wrap: wrap; padding-block: 1rem; }
+  }
+  @media (max-width: 23rem) {
+    .enter span { display: none; }
+    .enter { padding-inline: .72em; margin-right: .25rem; }
+    .wordmark { width: 5rem; }
+    #site-theme { margin-right: .1rem; }
   }
 </style>

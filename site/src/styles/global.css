@@ -44,8 +44,8 @@
   --t-press: 140ms;
   --t-hover: 180ms;
   --t-ui: 240ms;
-  --t-reveal: 450ms;
-  --stagger: 50ms;
+  --t-reveal: 480ms;
+  --stagger: 32ms;
 }
 
 /* ---- Reset ----------------------------------------------------------------------------------- */
@@ -64,8 +64,13 @@ html {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html:focus-within {
+  html {
     scroll-behavior: smooth;
+  }
+
+  /* Keyboard users can jump straight past the navigation. */
+  html:has(.skip-link:focus) {
+    scroll-behavior: auto;
   }
 }
 
@@ -477,10 +482,10 @@ pre .c {
 /* ---- Motion: entrances, once, only with script and without reduced motion ------------------- */
 @media (prefers-reduced-motion: no-preference) {
   .js [data-reveal] > * {
-    opacity: 0;
+    opacity: .64;
     transform: translateY(8px);
     transition:
-      opacity 320ms var(--ease-out),
+      opacity 280ms ease-out,
       transform var(--t-reveal) var(--ease-expo);
     transition-delay: calc(var(--i, 0) * var(--stagger));
   }
@@ -492,34 +497,34 @@ pre .c {
   }
 
   .js [data-reveal-picture] {
-    clip-path: inset(0 0 12% 0);
-    opacity: 0;
-    transform: translateY(14px);
-    transition:
-      clip-path 520ms var(--ease-in-out),
-      opacity 600ms var(--ease-out),
-      transform 520ms var(--ease-expo);
+    opacity: .72;
+    transform: translateY(10px);
+    transition: opacity 320ms ease-out, transform var(--t-reveal) var(--ease-out);
   }
 
   .js [data-reveal-picture].is-in {
-    clip-path: inset(0);
     opacity: 1;
     transform: none;
   }
 
   /* A tile or a block that arrives on its own: it rises a little and fades in, once. */
   .js [data-rise] {
-    opacity: 0;
-    transform: translateY(12px);
+    opacity: .65;
+    transform: translateY(10px);
     transition:
-      opacity 320ms var(--ease-out),
+      opacity 280ms ease-out,
       transform 440ms var(--ease-expo);
     transition-delay: calc(var(--i, 0) * var(--stagger));
   }
 
+  .js [data-rise]:focus-within,
   .js [data-rise].is-in {
     opacity: 1;
     transform: none;
+  }
+
+  .js [data-reveal]:focus-within > *, .js [data-rise]:focus-within {
+    transition: none;
   }
 }
 
@@ -575,5 +580,16 @@ summary {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+:root[data-theme='dark'] { color-scheme: dark; }
+:root[data-theme='light'] { color-scheme: light; }
+
+/* The old and new pages occupy the same pixels. Keep text and screenshots sharp. */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root), ::view-transition-new(root) {
+    animation-duration: 240ms;
+    animation-timing-function: ease-in-out;
   }
 }

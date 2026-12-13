@@ -1,8 +1,8 @@
 ---
 /**
- * A screenshot of the app, served the modern way: AVIF and WebP at several widths, explicit
+ * A screenshot of the app, served as lossless WebP at several widths, explicit
  * width and height (no layout shift), lazy below the first screen. With `dark`, a dark-theme
- * capture of the same screen replaces it when the system is set to dark.
+ * capture of the same screen replaces it when the site is dark.
  *
  * Cropping is done with `ratio` (CSS aspect-ratio) and `position` (object-position): the picture
  * keeps its pixels, the frame decides what shows.
@@ -75,12 +75,8 @@ function widthsFor(image: ImageMetadata, candidates: number[]): number[] {
 
 async function sources(image: ImageMetadata, candidates = widths) {
   const ws = widthsFor(image, candidates)
-  const [avif, webp, fallback] = await Promise.all([
-    getImage({ src: image, widths: ws, format: 'avif', quality: 62 }),
-    getImage({ src: image, widths: ws, format: 'webp', quality: 82 }),
-    getImage({ src: image, width: Math.min(image.width, 1280), format: 'webp', quality: 82 }),
-  ])
-  return { avif: avif.srcSet.attribute, webp: webp.srcSet.attribute, src: fallback.src }
+  const webp = await getImage({ src: image, widths: ws, format: 'webp', quality: 100 })
+  return { srcset: webp.srcSet.attribute, src: webp.src }
 }
 
 const lightSources = await sources(light.image)
@@ -88,9 +84,8 @@ const darkSources = darkShot ? await sources(darkShot.image) : null
 const narrow = mobile ? await Promise.all([mobile.dark, mobile.file].map(async (file, i) => {
   const { image } = shot(file)
   return {
-    media: i === 0 ? '(max-width: 44rem) and (prefers-color-scheme: dark)' : '(max-width: 44rem)',
-    width: image.width, height: image.height, sizes: mobile.sizes,
-    ...await sources(image, [320, 640]),
+    dark: i === 0, width: image.width, height: image.height,
+    srcset: (await sources(image, [780])).srcset,
   }
 })) : []
 const altText = alt ?? light.alt
@@ -113,32 +108,17 @@ const figureStyle = natural
   data-reveal-picture={reveal ? '' : undefined}
 >
   <picture class:list={[region && 'shot__region']} style={regionStyle}>
-    {narrow.map(({ avif, webp, media, width, height, sizes }) => (
-      <>
-        <source {media} {width} {height} {sizes} type="image/avif" srcset={avif} />
-        <source {media} {width} {height} {sizes} type="image/webp" srcset={webp} />
-      </>
+    {narrow.map(({ dark, srcset, width, height }) => (
+      <source
+        data-dark={dark ? '(max-width: 44rem)' : undefined}
+        media={dark ? '(max-width: 44rem) and (prefers-color-scheme: dark)' : '(max-width: 44rem)'}
+        type="image/webp" {srcset} {width} {height} sizes={mobile?.sizes}
+      />
     ))}
-    {
-      darkSources && (
-        <>
-          <source
-            media="(prefers-color-scheme: dark)"
-            type="image/avif"
-            srcset={darkSources.avif}
-            sizes={sizes}
-          />
-          <source
-            media="(prefers-color-scheme: dark)"
-            type="image/webp"
-            srcset={darkSources.webp}
-            sizes={sizes}
-          />
-        </>
-      )
-    }
-    <source type="image/avif" srcset={lightSources.avif} sizes={sizes} />
-    <source type="image/webp" srcset={lightSources.webp} sizes={sizes} />
+    {darkSources && (
+      <source data-dark="" media="(prefers-color-scheme: dark)" type="image/webp" srcset={darkSources.srcset} sizes={sizes} />
+    )}
+    <source type="image/webp" srcset={lightSources.srcset} sizes={sizes} />
     <img
       src={lightSources.src}
       width={light.image.width}

@@ -31,8 +31,9 @@ export async function openDemo(
   viewport: { width: number; height: number },
   now: Date,
   extra: Record<string, unknown> = {},
+  scale = 2,
 ): Promise<Demo> {
-  const session = await startSession(viewport)
+  const session = await startSession(viewport, scale)
   const image = await planImage(session.page)
   await session.page.setViewportSize(viewport)
   const vault = await buildVault(now, image)

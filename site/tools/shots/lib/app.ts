@@ -21,7 +21,7 @@ export interface Session {
   close: () => Promise<void>
 }
 
-export async function startSession(viewport: { width: number; height: number }): Promise<Session> {
+export async function startSession(viewport: { width: number; height: number }, deviceScaleFactor = 2): Promise<Session> {
   const server = await startAppServer()
   // A short path: Chromium's storage fails under the long paths of worktrees (architecture,
   // "Desempenho").
@@ -29,7 +29,7 @@ export async function startSession(viewport: { width: number; height: number }):
   const context = await chromium.launchPersistentContext(profile, {
     headless: true,
     viewport,
-    deviceScaleFactor: 2,
+    deviceScaleFactor,
     locale: 'pt-BR',
     timezoneId: 'America/Sao_Paulo',
     colorScheme: 'light',

@@ -27,7 +27,7 @@ import Horizon from './Horizon.astro'
         mobile={{ file: 'celular-nota--dobra.png', dark: 'celular-nota--dobra-noturna.png', sizes: 'min(70vw, 336px)' }}
         alt="Nota sobre índices no PostgreSQL aberta no editor do Iztu."
         priority
-        widths={[960, 1280, 1920, 2560]}
+        widths={[1920]}
         sizes="(max-width: 92rem) 70vw, 1022px"
       />
     </div>
@@ -74,13 +74,13 @@ import Horizon from './Horizon.astro'
   @media (prefers-reduced-motion: no-preference) {
     .pitch h1 { animation: line-in 420ms var(--ease-out); }
     h1 svg { animation: underline 540ms 190ms var(--ease-out) backwards; }
-    .window { animation: sheet-in 640ms var(--ease-out) backwards; }
+    .window { animation: sheet-in 760ms var(--ease-out) backwards; }
     .actions svg { transition: transform 200ms var(--ease-out); }
     .actions .button:hover svg { transform: translateX(3px); }
     .download:hover svg { transform: translateY(2px); }
     @keyframes line-in { from { translate: 0 10px; opacity: .76; } }
     @keyframes underline { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-    @keyframes sheet-in { from { translate: 0 1.4rem; } }
+    @keyframes sheet-in { from { translate: 0 1.65rem; opacity: .7; } }
   }
   @media (max-width: 44rem) {
     .product { padding-inline: 4%; }

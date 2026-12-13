@@ -1,7 +1,7 @@
 /**
  * Entrances, once. Elements marked [data-reveal] bring their children in, one after the other;
- * [data-reveal-picture] opens a picture from its top edge; [data-rise] brings a tile in as a whole
- * (its --i, set in the markup, staggers the tiles of one row). The hidden state only exists under
+ * [data-reveal-picture] eases a picture into place; [data-rise] brings a tile in as a whole
+ * (its --i, set in the markup, staggers the tiles of one row). The starting style only exists under
  * html.js and prefers-reduced-motion: no-preference (global.css), so without this script, or with
  * reduced motion, everything is simply there.
  */
@@ -30,17 +30,18 @@ if (reduce.matches || !('IntersectionObserver' in window)) {
         observer.unobserve(entry.target)
       }
     },
-    { rootMargin: '0px 0px -10% 0px', threshold: 0.08 },
+    { rootMargin: '56px 0px', threshold: 0 },
   )
-  for (const target of targets) {
-    // Anything already on the first screen arrives at once, without waiting for a scroll.
-    const box = target.getBoundingClientRect()
-    if (box.top < window.innerHeight * 0.9 && box.bottom > 0) {
-      requestAnimationFrame(() => target.classList.add('is-in'))
-    } else {
-      observer.observe(target)
+  targets.forEach(target => observer.observe(target))
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) revealAll(targets)
+  })
+  reduce.addEventListener('change', () => {
+    if (reduce.matches) {
+      observer.disconnect()
+      revealAll(targets)
     }
-  }
+  })
   // A page restored from the back/forward cache, or printed, shows everything.
   window.addEventListener('beforeprint', () => revealAll(targets))
 }

@@ -5,7 +5,7 @@ import Plate from '@/components/Plate.astro'
 import ProductHero from '@/components/ProductHero.astro'
 import StudyCard from '@/components/StudyCard.astro'
 import { APP_URL, MACOS_AVAILABLE, href } from '@/config'
-import { darkOf } from '@/data/shots'
+import { darkOf, shot } from '@/data/shots'
 import { themes } from '@/data/themes'
 
 const stages: {
@@ -55,6 +55,16 @@ const stages: {
     narrow: [0.295, 0.35, 0.41, 0.385],
   },
 ]
+
+// Reserve the tallest frame before the lazy screenshots start loading.
+function frameRatio(key: 'region' | 'narrow') {
+  return Math.min(...stages.map(stage => {
+    const { image } = shot(stage.shot)
+    const [, , width, height] = stage[key]
+    return (width * image.width) / (height * image.height)
+  }))
+}
+const dayFrame = `--frame-wide:${frameRatio('region')};--frame-narrow:${frameRatio('narrow')}`
 
 /* Only show themes that have a real screenshot. */
 const captured = ['dobra', 'dobra-noturna', 'geada', 'light', 'aurora', 'dark', 'ardosia', 'madrugada', 'cerrado']
@@ -133,7 +143,7 @@ const themeCss =
         </div>
         <a class="text-link" href={href('funcionalidades/')}>Todos os recursos <span aria-hidden="true">→</span></a>
       </div>
-      <div class="day__screen">
+      <div class="day__screen" style={dayFrame}>
         {
           stages.map((stage) => (
             <Plate class="day__shot" tint="gelo" data-stage={stage.id}>
@@ -159,6 +169,18 @@ const themeCss =
       </div>
     </div>
   </section>
+
+  <script>
+    const track = document.querySelector('.day__track')!
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return
+        document.querySelector('.day__screen')?.classList.add('ready')
+        observer.disconnect()
+      }, { rootMargin: '240px' })
+      observer.observe(track)
+    }
+  </script>
 
   <section class="lesson section wrap grid" aria-labelledby="note-title">
     <div class="demo" data-rise><StudyCard /></div>
@@ -214,12 +236,6 @@ const themeCss =
       </div>
     </div>
   </section>
-
-  <script>
-    // Start the demo in a dark theme on dark devices, then leave the visitor's choice alone.
-    const night = document.querySelector<HTMLInputElement>('#tema-dobra-noturna')
-    if (night && matchMedia('(prefers-color-scheme: dark)').matches) night.checked = true
-  </script>
 
   <section class="local wrap section grid" aria-labelledby="local-title">
     <div class="files" data-reveal>
@@ -287,7 +303,13 @@ const themeCss =
   .day__body { row-gap: clamp(2rem, 4.5vw, 5rem); align-items: center; }
   .day__words { grid-column: 1 / span 5; }
   .day__stages, .day__screen { display: grid; }
-  .day__screen { grid-column: 6 / -1; }
+  .day__screen { grid-column: 6 / -1; --frame-ratio: var(--frame-wide); }
+  .day__screen::before {
+    content: '';
+    grid-area: 1 / 1;
+    margin: var(--plate-pad);
+    aspect-ratio: var(--frame-ratio);
+  }
   .day__stage, .day :global(.day__shot) { grid-area: 1 / 1; }
   .day__stage { align-self: center; }
   .day__text { margin-block: 1.5rem; max-width: 36ch; }
@@ -314,6 +336,9 @@ const themeCss =
     border-radius: .75rem;
   }
   .day__stop input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  @media (prefers-reduced-motion: no-preference) {
+    .day__stop { transition: color 180ms ease, background-color 180ms ease; }
+  }
   .day__stop:has(:checked) { color: var(--on-accent); background: var(--accent); font-weight: 640; }
   .day__thumb { position: absolute; bottom: 6px; left: 40%; width: 20%; height: 2px; }
   .day__stop:has(:checked) .day__thumb { background: currentColor; }
@@ -356,7 +381,8 @@ const themeCss =
       opacity: 0;
       visibility: hidden;
     }
-    /* Keep the other screenshots out of the first network load. */
+    /* Warm the other captures just before the controls reach the viewport. */
+    .day__screen.ready :global(.day__shot) { display: grid; }
     .day :global(.day__shot) { display: none; }
     .day:has(#etapa-hoje:checked) :global(.day__shot[data-stage='hoje']),
     .day:has(#etapa-aula:checked) :global(.day__shot[data-stage='aula']),
@@ -378,12 +404,12 @@ const themeCss =
         transition: transform 260ms var(--ease-out);
       }
       .day__stop:has(:checked) .day__thumb { transform: scaleX(1); }
-      .day :global(.day__shot) { animation: turn-page 280ms var(--ease-out); }
-      @keyframes turn-page { from { opacity: 0; translate: 0 .65rem; } }
+      .day :global(.day__shot) { transform: translateY(.65rem); }
       .day__stage,
       .day :global(.day__shot) {
         transition:
-          opacity 240ms var(--ease-out),
+          transform 350ms var(--ease-out),
+          opacity 240ms ease,
           visibility 0s linear 240ms;
       }
 
@@ -392,6 +418,7 @@ const themeCss =
       .day:has(#etapa-problema:checked) :global([data-stage='problema']),
       .day:has(#etapa-cartoes:checked) :global([data-stage='cartoes']) {
         transition-delay: 0s;
+        transform: none;
       }
 
     }
@@ -406,6 +433,7 @@ const themeCss =
       font-size: var(--step-small);
     }
 
+    .day__screen { --frame-ratio: var(--frame-narrow); }
     .day :global(.day__wide) {
       display: none;
     }

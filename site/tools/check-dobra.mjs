@@ -7,7 +7,7 @@ const { server, url, origin } = await serve()
 const browser = await chromium.launch({ channel: 'chrome' })
 try {
   for (const width of [390, 1440]) {
-    const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: 'reduce' })
+    const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: 'reduce', colorScheme: 'light' })
     const external = new Set()
     page.on('request', (request) => {
       const target = new URL(request.url())
@@ -18,6 +18,31 @@ try {
     assert.ok(await preview.isVisible(), 'A tela do app deve estar visível')
     assert.ok((await preview.boundingBox()).y < 844, 'A tela precisa começar na primeira dobra')
     assert.ok(await preview.evaluate((img) => img.decode().then(() => img.naturalWidth > 0)))
+    const mode = page.getByRole('button', { name: 'Modo escuro' })
+    const currentShot = () => preview.evaluate(async img => {
+      await img.decode()
+      return img.currentSrc
+    })
+    assert.equal(await mode.getAttribute('aria-pressed'), 'false')
+    const screen = width === 390 ? '/celular-nota--dobra.' : '/notas-editor--dobra.'
+    assert.ok((await currentShot()).includes(screen))
+    await mode.focus()
+    await page.keyboard.press('Enter')
+    assert.equal(await mode.getAttribute('aria-pressed'), 'true')
+    assert.ok(await mode.evaluate(el => document.activeElement === el))
+    assert.match(await currentShot(), /--dobra-noturna\./)
+    assert.ok(await page.locator('#tema-dobra-noturna').isChecked())
+    await page.goto(url + 'precos/')
+    assert.equal(await mode.getAttribute('aria-pressed'), 'true')
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), 'dark')
+    await page.goto(url)
+    await mode.focus()
+    await page.keyboard.press('Space')
+    assert.equal(await mode.getAttribute('aria-pressed'), 'false')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.reload()
+    assert.equal(await mode.getAttribute('aria-pressed'), 'false')
+    assert.match(await currentShot(), /--dobra\./)
     const card = page.getByRole('button', { name: 'Mostrar resposta' })
     assert.equal(await card.count(), 1, 'A pergunta precisa de um botão para mostrar a resposta')
     await card.focus()
@@ -48,7 +73,7 @@ try {
     }
     assert.deepEqual([...external], [], 'A apresentação deve funcionar sem requisições externas')
     await page.close()
-    console.log('Cartão, foco e recursos locais conferidos em ' + width + ' px.')
+    console.log('Tema, capturas, cartão, foco e recursos locais conferidos em ' + width + ' px.')
   }
 } finally {
   await browser.close()
