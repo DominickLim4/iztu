@@ -1266,6 +1266,13 @@ class OpfsVaults {
   }
 }
 
+/** Workspaces.keepFolder: the browser keeps its vaults itself, never a folder of the computer. */
+function keptInStorage(): VaultFsError {
+  return new VaultFsError('unavailable', undefined, {
+    detail: 'the browser keeps its vaults itself, not in folders of the computer',
+  })
+}
+
 function alreadyKept(folder: string, vaultId: string | null): WorkspacesError {
   return new WorkspacesError('already-kept', { folder, ...(vaultId === null ? {} : { vaultId }) })
 }
@@ -1324,11 +1331,13 @@ export function createOpfsPlatform(
     restoreVault: () => vaults.restore(),
     stageVault: () => vaults.stage('replace'),
     workspaces: {
+      kind: 'storage',
       list: () => vaults.list(),
       active: () => vaults.active(),
       folderOf: (fs) => vaults.folderOf(fs),
       open: (id) => openFolder(store, id),
       create: () => vaults.create(),
+      keepFolder: () => Promise.reject(keptInStorage()),
       stageNew: () => vaults.stage('add'),
       switchTo: (id) => vaults.switchTo(id),
       forget: (id) => vaults.forget(id),

@@ -115,9 +115,15 @@ export function isWorkspacesError(
 
 /** A vault kept on this device, as `Workspaces.list()` describes it. */
 export interface KeptVault {
-  /** Its folder: stable for as long as the vault is kept, and how the other operations name it. */
+  /**
+   * Its folder: stable for as long as the vault is kept, and how the other operations name it.
+   * Browser: an opaque id. Computer: the folder's full path, which the person recognizes.
+   */
   readonly id: string
-  /** The vaultId in its vault.json; null when it has none yet or it does not read well. */
+  /**
+   * The vaultId in its vault.json; null when it has none yet or it does not read well (on a
+   * computer, also while its folder is not there: moved, or the Drive not running yet).
+   */
   readonly vaultId: string | null
   /** When it was created, from its vault.json; null as for vaultId. */
   readonly createdAt: string | null
@@ -126,19 +132,33 @@ export interface KeptVault {
 }
 
 /**
- * The vaults a platform keeps itself (the browser), each in a folder of its own: one active, the
- * one every tab opens, and the others kept as they are until the person switches to one or
- * forgets it. Switching is one step for every tab: each tab's vault is told [''] (as when it is
- * replaced) and opens again, now on the new active vault; a write that tab had started either
- * finishes in the vault it was made for or fails with VaultFsError('unavailable'), never landing in
- * another vault.
+ * The vaults kept on this device, one active: the one the app opens. The others are kept as they
+ * are until the person switches to one or forgets it.
+ *
+ * Two kinds (`kind`):
+ * - 'storage' (browser): the platform keeps each vault in a folder of its own storage. Switching
+ *   is one step for every tab: each tab's vault is told [''] (as when it is replaced) and opens
+ *   again, now on the new active vault; a write that tab had started either finishes in the vault
+ *   it was made for or fails with VaultFsError('unavailable'), never landing in another vault.
+ * - 'folders' (computer): each vault is an ordinary folder of the computer the person picked in
+ *   the system's dialog, maybe inside Google Drive. The app reaches only the active folder; the
+ *   others are a list it remembers (they are reached again once switched to, after the app starts
+ *   again). A new vault is a folder the person picks (`keepFolder`), not one the app makes up
+ *   (`create` and `stageNew` reject), and forgetting only takes a folder off the list.
  *
  * Refusals are WorkspacesError (nothing changed); storage failures are VaultFsError.
  */
 export interface Workspaces {
-  /** The vaults kept, the active one included, in the order they were registered. */
+  readonly kind: 'storage' | 'folders'
+  /**
+   * The vaults kept, the active one included. Browser: in the order they were registered.
+   * Computer: the active one first, then the others in the order they were kept.
+   */
   list(): Promise<KeptVault[]>
-  /** The folder of the active vault: the one a tab opening now opens. */
+  /**
+   * The folder of the active vault: the one a tab opening now opens. Computer: rejects
+   * VaultFsError('unavailable') before the person chose a vault folder.
+   */
   active(): Promise<string>
   /**
    * The folder behind a vault handle this platform made (restoreVault, open, a staged vault):
@@ -149,24 +169,53 @@ export interface Workspaces {
    * The vault in folder `id`, opened as it is: without following the active pointer and without
    * collecting anything. Writes go through only while it is the active vault (else
    * VaultFsError('unavailable')). Rejects VaultFsError('unavailable') when there is no such folder,
-   * and never opens another one instead.
+   * and never opens another one instead. Computer: only the active folder opens; any other
+   * rejects VaultFsError('unavailable'), since the app cannot reach it before switching to it.
    */
   open(id: string): Promise<VaultFS>
-  /** A new vault (its vault.json written, nothing else), kept and not active. */
+  /**
+   * A new vault (its vault.json written, nothing else), kept and not active. Computer: rejects
+   * VaultFsError('unavailable'); a new vault there is an empty folder the person picks
+   * (`keepFolder`).
+   */
   create(): Promise<KeptVault>
+  /**
+   * Computer: keeps a folder picked in the system's dialog (`VaultFolders.pick`), not active: an
+   * empty folder becomes a new vault (its vault.json written, nothing else), as `create` makes one
+   * in a browser; a folder holding a vault is kept as it is. Refused: a folder that cannot hold a
+   * vault (VaultFsError('exists'), nothing written), one not picked in the dialog in this run of
+   * the app (VaultFsError('unavailable')), one that is not there (VaultFsError('not-found')), and
+   * WorkspacesError('already-kept') for the active folder, a folder kept already, or a folder of a
+   * vault (vaultId) kept already. An empty folder refused after its vault.json was written is left
+   * empty again. Browser: rejects VaultFsError('unavailable').
+   */
+  keepFolder(folder: PickedVaultFolder): Promise<KeptVault>
   /**
    * An empty folder to build a vault in (an import as a new vault). Its commit() keeps it and
    * makes it the active vault, keeping the one active before. A vault whose vaultId is already
    * kept is refused with WorkspacesError('already-kept'), and its folder is removed then and there.
    * If the commit fails after keeping it but before switching to it, the vault stays kept (and
-   * discard() leaves it): nothing kept is ever removed by a failure.
+   * discard() leaves it): nothing kept is ever removed by a failure. Computer: rejects
+   * VaultFsError('unavailable'); an import into a picked empty folder goes through
+   * `VaultFolders.stage`, whose commit keeps the folder used before on this list.
    */
   stageNew(): Promise<StagedVault>
-  /** Makes the kept vault `id` the active one and tells every tab; nothing if it already is. */
+  /**
+   * Makes the kept vault `id` the active one and tells every tab; nothing if it already is.
+   * Computer: writes the folder in use and then starts the app again (only the active folder may
+   * be reached), so save what is pending first; the folder active before stays on the list. A
+   * folder whose vault (vaultId) is now the active one's or another kept folder's is refused with
+   * WorkspacesError('already-kept'); a folder not there now rejects VaultFsError('not-found'), one
+   * that no longer holds a vault VaultFsError('unavailable'). If the folder in use cannot be
+   * written, nothing changed and the app does not start again.
+   */
   switchTo(id: string): Promise<void>
   /**
-   * Removes the kept vault `id` and its folder for good. Refuses the active vault. Resolves when it
-   * is already gone. The caller asks the person first: nothing here can bring it back.
+   * Browser: removes the kept vault `id` and its folder for good. Refuses the active vault.
+   * Resolves when it is already gone. The caller asks the person first: nothing here can bring it
+   * back. Computer: only takes the folder off the list; the folder and everything in it stay on
+   * the computer, and it can be kept again later. Refuses the active folder; resolves when the
+   * folder is not on the list (forgotten before).
    */
   forget(id: string): Promise<void>
 }
@@ -276,8 +325,10 @@ export interface VaultFolders {
   pick(): Promise<PickedVaultFolder | null>
   /**
    * A picked folder ('empty' or 'vault') as a staged vault: write into it, then commit() makes it
-   * this computer's vault folder. The folder used before is retired and left exactly as it is;
-   * nothing in any folder is ever deleted by commit() or discard().
+   * this computer's vault folder. The folder used before is retired and left exactly as it is,
+   * and stays on the list of `Workspaces` when it holds another vault (a folder on that list
+   * holding the picked folder's vault leaves the list: the vault was moved or copied); nothing in
+   * any folder is ever deleted by commit() or discard().
    */
   stage(folder: PickedVaultFolder): Promise<StagedVault>
 }
@@ -383,7 +434,7 @@ export interface Platform {
    * WorkspacesError('already-kept'), and its folder is removed then and there.
    */
   stageVault(): Promise<StagedVault>
-  /** Several vaults kept side by side (web); null where the platform keeps one (desktop, for now). */
+  /** Several vaults kept side by side: in the browser's storage, or as folders of the computer. */
   workspaces: Workspaces | null
   /** This page's recovery store for the vault `vaultId`; device state, never in the vault. */
   recovery(vaultId: string): RecoveryStore

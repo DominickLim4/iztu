@@ -1,5 +1,5 @@
 import { ulid } from 'ulid'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it as vitestIt } from 'vitest'
 import {
   isWorkspacesError,
   type Platform,
@@ -51,12 +51,35 @@ async function expectRefusal(promise: Promise<unknown>, code: WorkspacesRefusal)
   return error
 }
 
+export interface WorkspacesContractOptions {
+  /**
+   * Cases that do not apply to this platform, by title, each with the reason (shown in the
+   * skipped test's name). A title that names no case fails the run.
+   */
+  skip?: Readonly<Record<string, string>>
+}
+
 /**
- * Behavior shared by platforms that keep several vaults themselves (browser, memory): the vaults
- * kept side by side, switching between them, adding one, forgetting one. `make` returns a platform
- * with no vault yet; `another()` is another tab (or worker) on the same storage.
+ * Behavior shared by platforms that keep several vaults (browser, memory; the computer's folders,
+ * where the cases it cannot follow are skipped with the reason): the vaults kept side by side,
+ * switching between them, adding one, forgetting one. `make` returns a platform with no vault yet
+ * (on the computer: an empty vault folder chosen); `another()` is another tab (or worker) on the
+ * same storage.
  */
-export function workspacesContract(name: string, make: () => Promise<PlatformUnderTest>): void {
+export function workspacesContract(
+  name: string,
+  make: () => Promise<PlatformUnderTest>,
+  options: WorkspacesContractOptions = {},
+): void {
+  const skip = options.skip ?? {}
+  const titles = new Set<string>()
+  const it = (title: string, test: () => Promise<void>) => {
+    titles.add(title)
+    const reason = skip[title]
+    if (reason === undefined) vitestIt(title, test)
+    else vitestIt.skip(`${title} (not here: ${reason})`, test)
+  }
+
   describe(`Workspaces contract: ${name}`, { timeout: 30_000 }, () => {
     let platform: Platform
     let storage: KeptVaults
@@ -368,6 +391,10 @@ export function workspacesContract(name: string, make: () => Promise<PlatformUnd
       expect(await storage.readRegistry()).toBe(broken)
       expect(await storage.pointer()).toBe(id)
       expect(await storage.folders()).toEqual([id, created.id].sort())
+    })
+
+    vitestIt('skips only cases it has', () => {
+      expect(Object.keys(skip).filter((title) => !titles.has(title))).toEqual([])
     })
   })
 }

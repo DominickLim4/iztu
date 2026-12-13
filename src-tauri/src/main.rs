@@ -10,6 +10,7 @@ mod shell;
 mod updates;
 mod vault_folder;
 mod vault_move;
+mod workspaces;
 
 use tauri::webview::{DownloadEvent, NewWindowResponse};
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
@@ -144,6 +145,10 @@ fn main() {
             vault_folder::vault_folder_use,
             vault_folder::vault_folder_reopen,
             vault_folder::vault_move,
+            vault_folder::workspaces_list,
+            vault_folder::workspaces_keep,
+            vault_folder::workspaces_forget,
+            vault_folder::workspaces_switch,
             vault_folder::app_restart,
             shell::shell_listen,
             shell::shell_quit_saving,

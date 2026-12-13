@@ -97,6 +97,37 @@ describe('locateVault', () => {
     expect((error as Error).message).toMatch(/STUDY_DOM_VAULT/u)
   })
 
+  it('reads only the folder in use, never the other vault folders the app keeps', async () => {
+    const appData = '/Users/pessoa/Library/Application Support/io.github.dominicklim4.studydom'
+    const kept = JSON.stringify({
+      v: 1,
+      folders: [{ path: '/Cofre/outro', vaultId: '01JF0000000000000000000BBB', since: 1 }],
+    })
+    const read: string[] = []
+    const files = reader({
+      [appPointer]: pointer('/Cofre/app'),
+      [`${appData}/workspaces.json`]: kept,
+    })
+    const readFile = (path: string) => {
+      read.push(path)
+      return files(path)
+    }
+
+    expect(await locateVault({ ...base, env: {}, readFile })).toEqual({
+      path: '/Cofre/app',
+      source: 'app',
+    })
+    expect(read).toEqual([appPointer])
+    // Without a pointer, a list of other folders does not name the vault either.
+    await expect(
+      locateVault({
+        ...base,
+        env: {},
+        readFile: reader({ [`${appData}/workspaces.json`]: kept }),
+      }),
+    ).rejects.toBeInstanceOf(VaultLocationError)
+  })
+
   it('does not read a pointer file that is far too large', async () => {
     const huge = `${pointer('/Cofre/app')}${' '.repeat(70_000)}`
     await expect(

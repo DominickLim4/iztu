@@ -645,6 +645,7 @@ function stageMemory(storage: MemoryVaultStorage, mode: 'replace' | 'add'): Stag
 function memoryWorkspaces(storage: MemoryVaultStorage): Workspaces {
   const notKept = (id: string) => new WorkspacesError('not-kept', { folder: id })
   return {
+    kind: 'storage',
     list: () =>
       storage.exclusive(async () => {
         const active = storage.ensureActive()
@@ -684,6 +685,12 @@ function memoryWorkspaces(storage: MemoryVaultStorage): Workspaces {
         )
         return { id, vaultId: info.vaultId, createdAt: info.createdAt, active: false }
       }),
+    keepFolder: () =>
+      Promise.reject(
+        new VaultFsError('unavailable', undefined, {
+          detail: 'the browser keeps its vaults itself, not in folders of the computer',
+        }),
+      ),
     stageNew: () => run(() => stageMemory(storage, 'add')),
     switchTo: (id) =>
       storage.exclusive(async () => {

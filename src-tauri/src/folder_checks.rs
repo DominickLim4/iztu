@@ -39,7 +39,7 @@ pub fn is_system_clutter(name: &str) -> bool {
 
 /// A path the vault folder may be at: absolute, without `..`, and not a drive. (A `.` inside a
 /// path is dropped when it is read, by Rust and by Windows alike: it names the same folder.)
-fn plain_path(path: &Path) -> Result<(), Refusal> {
+pub(crate) fn plain_path(path: &Path) -> Result<(), Refusal> {
     if !path.is_absolute() {
         return Err(Refusal::Unusable);
     }
