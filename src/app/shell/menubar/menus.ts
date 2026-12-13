@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { settingsTabsOf } from '@/app/settings-tabs'
 import type { VaultPath } from '@/platform/types'
 import type { MenuBarContextItem, MenuBarEntry, MenuBarItem, MenuBarMenu } from '@/ui/MenuBar'
-import { heading, quiet, separator, withMeta } from '@/ui/menu-bar-entries'
+import { heading, quiet, separator } from '@/ui/menu-bar-entries'
 import { shownNoteTitle } from '@/vault'
 import { getModules, type ModuleMenu } from '@/kernel'
 import { routeHref, routeOfPlace, type Route } from '@/app/router'
@@ -101,21 +101,6 @@ function homeEntries(context: MenuContext): MenuBarEntry[] {
   ]
 }
 
-function reviewEntries(context: MenuContext, data: MenuData): MenuBarEntry[] {
-  const due = data.review ?? shownCount(context.counts['review']) ?? 0
-  if (data.review === null && context.counts['review'] === undefined) {
-    return [quiet('review-loading', text.loading)]
-  }
-  if (due === 0) return [quiet('review-none', text.reviewNone)]
-  return [
-    withMeta(
-      placeItem(context, 'review-now', text.reviewNow, { name: 'review', start: true }),
-      due.toLocaleString('pt-BR'),
-      text.reviewNowSpoken(due),
-    ),
-  ]
-}
-
 // ---- Biblioteca -------------------------------------------------------------------------------
 
 function notesEntries(context: MenuContext, data: MenuData): MenuBarEntry[] {
@@ -181,7 +166,6 @@ function settingsEntries(context: MenuContext): MenuBarEntry[] {
 const ENTRIES: Readonly<Record<AreaId, (context: MenuContext, data: MenuData) => MenuBarEntry[]>> =
   {
     home: homeEntries,
-    review: reviewEntries,
     notes: notesEntries,
     settings: settingsEntries,
   }
@@ -211,6 +195,7 @@ function moduleEntries(context: MenuContext, name: AreaId, label: string): MenuB
         here,
         item: (id, itemLabel, place) => placeItem(context, id, itemLabel, routeOf(place)),
         capped: (id, items, all) => capped(context, id, items, routeOf(all)),
+        count: context.counts[name] ?? null,
       },
       context.moduleMenuData?.get(name) ?? null,
     ),

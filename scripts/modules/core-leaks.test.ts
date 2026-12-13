@@ -82,13 +82,6 @@ const EXCEPTIONS: readonly LeakException[] = [
     until: 'B2',
     why: 'the roadmaps handed to Estudar agora’s plan',
   },
-  {
-    file: 'src/app/routes.tsx',
-    token: '@/vault/contrib/courses-queries',
-    count: 1,
-    until: 'B2',
-    why: 'Revisão’s loose quizzes, picked from the courses Cursos’ query answers',
-  },
   // Flashcards: the index's method for the packs of the library and a pack's page (B2).
   {
     file: 'src/app/workers/index-protocol.ts',
@@ -134,13 +127,6 @@ const EXCEPTIONS: readonly LeakException[] = [
     until: 'B2',
     why: 'the strip of the Atenção mode asks Tarefas’ query for its steps',
   },
-  {
-    file: 'src/app/routes.tsx',
-    token: '@/vault/contrib/tasks-queries',
-    count: 1,
-    until: 'B2',
-    why: 'the count of tasks in Início’s greeting, asked of the index by Tarefas’ query',
-  },
   // Cursos: the sample vault (development only) writes courses and the lessons done of its history.
   {
     file: 'src/app/samples/history.ts',
@@ -155,6 +141,22 @@ const EXCEPTIONS: readonly LeakException[] = [
     count: 1,
     until: 'B2',
     why: 'the sample courses handed to the sample history',
+  },
+  // Revisão: the kind of Estudar agora's reviews step, its vocabulary until it is a module (the step
+  // is kept on the device in the session, so its word stays), and the sample history's reviews.
+  {
+    file: 'src/app/study-host.tsx',
+    token: 'review',
+    count: 6,
+    until: 'T40',
+    why: 'the reviews step of Estudar agora (its kind, and the queue in its plan’s input)',
+  },
+  {
+    file: 'src/app/samples/history.ts',
+    token: 'review',
+    count: 1,
+    until: 'B2',
+    why: 'the sample history’s reviews, written to the log as `review` events',
   },
 ]
 
@@ -187,6 +189,7 @@ describe('the core of the app and the modules of the registry', () => {
     expect(guarded.map((module) => module.id)).toContain('tasks')
     expect(guarded.map((module) => module.id)).toContain('courses')
     expect(guarded.map((module) => module.id)).toContain('decks')
+    expect(guarded.map((module) => module.id)).toContain('review')
     expect(guarded.map((module) => module.id)).toContain('day-close')
     expect(guarded.map((module) => module.id)).toContain('focus')
     const leaks = findCoreLeaks(ts.sys.getCurrentDirectory(), guarded)

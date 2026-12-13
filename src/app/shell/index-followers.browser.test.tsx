@@ -68,7 +68,7 @@ function driven(inner: VaultIndexHandle): Driven {
 }
 
 function Followers() {
-  useMenuData(0)
+  useMenuData()
   useNavCounts('2026-12-06', 0)
   return null
 }
@@ -101,8 +101,9 @@ async function mount(): Promise<Driven> {
       <Followers />
     </SessionProvider>,
   )
-  // Both read the review queue once when they appear.
-  await expect.poll(() => index.calls['reviewQueue']).toBe(2)
+  // Each reads once when it appears: the menu bar its tree of notes, Revisão's count the queue.
+  await expect.poll(() => index.calls['tree']).toBeGreaterThan(0)
+  await expect.poll(() => index.calls['reviewQueue']).toBe(1)
   return index
 }
 
@@ -113,21 +114,25 @@ const pastTheWait = () => new Promise((resolve) => setTimeout(resolve, 2500))
 describe('the menu bar and the sidebar counts following the index', () => {
   it('do not read again for a ready that names nothing and follows no other phase', async () => {
     const index = await mount()
+    const trees = index.calls['tree']
 
     index.send({ changed: [], status: { ...ready } })
     index.send({ changed: [], status: { ...ready } })
     await pastTheWait()
 
-    expect(index.calls['reviewQueue']).toBe(2)
+    expect(index.calls['reviewQueue']).toBe(1)
+    expect(index.calls['tree']).toBe(trees)
   })
 
   it('read again when the index turns ready after a scan', async () => {
     const index = await mount()
+    const trees = index.calls['tree'] ?? 0
 
     index.send({ changed: [], status: { phase: 'scanning', indexed: 0, total: 1 } })
     index.send({ changed: [], status: { ...ready } })
     await pastTheWait()
 
-    expect(index.calls['reviewQueue']).toBe(4)
+    expect(index.calls['reviewQueue']).toBe(2)
+    expect(index.calls['tree']).toBeGreaterThan(trees)
   })
 })

@@ -31,6 +31,7 @@ const host: ModuleHost = {
   device: () => Promise.resolve('d1'),
   subjectHere: () => Promise.resolve(null),
   subjectLabel: () => '',
+  linkPlace: (path) => ({ name: 'file', path }),
 }
 const pane: ModulePane = {
   id: 'p1',

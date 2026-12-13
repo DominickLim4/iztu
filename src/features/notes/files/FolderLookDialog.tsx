@@ -11,14 +11,14 @@ import {
 } from 'react'
 import { Button, Dialog, DialogContent, Spinner } from '@/ui'
 import { HUES, type FolderAppearance, type FolderAppearancePatch, type Hue } from '@/vault'
-import { notesStrings } from '@/features/notes/strings'
+import { filesStrings } from '@/features/notes/files-strings'
 import type { Outcome } from './actions'
 import { hueColor, loadIconCatalog, loadedIconCatalog } from './folder-icons'
 import type { CatalogIcon } from './icon-catalog'
 import { searchIcons } from './icon-search'
 import './folder-look.css'
 
-const text = notesStrings.files.look
+const text = filesStrings.look
 
 /** The default icon, offered first: choosing it takes the folder back to the plain folder. */
 const DEFAULT_ICON = ''
@@ -196,7 +196,7 @@ export function FolderLookDialog({ name, appearance, onSave, onClose }: FolderLo
 
   let body
   if (failed) {
-    body = <p className="look-state">{notesStrings.files.status.failed(text.loading)}</p>
+    body = <p className="look-state">{filesStrings.status.failed(text.loading)}</p>
   } else if (catalog === null) {
     body = (
       <p className="look-state" role="status">

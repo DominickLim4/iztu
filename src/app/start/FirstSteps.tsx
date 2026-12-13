@@ -6,7 +6,6 @@ import type { VaultIndex } from '@/vault'
 import { Button } from '@/ui'
 import { runCommand, useModules, type ModuleFirstStep } from '@/kernel'
 import { useLogVersion } from '@/app/events-host'
-import { navigate } from '@/app/router'
 import { strings } from '@/app/strings'
 import { useNavLayout } from '@/app/shell/nav-layout'
 import {
@@ -34,9 +33,6 @@ type Done = FirstStepsDone
 const ACTIONS: Record<AppStep, () => void> = {
   note: () => {
     runCommand('notes.new')
-  },
-  review: () => {
-    navigate({ name: 'review', start: false })
   },
 }
 
@@ -74,8 +70,6 @@ function shownSteps(
     ]
   })
 }
-
-const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 /** What this device keeps for the first steps, read once for Início. */
 export interface FirstStepsStored {
@@ -191,16 +185,14 @@ function useStepsDone(
   wanted: boolean,
   declared: readonly ModuleFirstStep[],
 ): Done | null {
-  // Read again whenever the app wrote to the log: a review is only in the log.
+  // Read again whenever the app wrote to the log: a step may be only in the log (a review).
   const logVersion = useLogVersion()
   const read = useMemo(
     () =>
       async (index: VaultIndex): Promise<Done | null> => {
         if (!wanted) return null
-        const now = new Date().toISOString()
-        const [notes, activity, modules] = await Promise.all([
+        const [notes, modules] = await Promise.all([
           index.noteList(),
-          index.activity(now, TIME_ZONE),
           Promise.all(
             // A read that throws instead of rejecting fails like any other.
             declared.map(({ step }) =>
@@ -215,7 +207,6 @@ function useStepsDone(
         ])
         return new Map<string, boolean>([
           ['note', notes.some((note) => isMine(note.path))],
-          ['review', activity.totals.all.reviews > 0],
           ...modules,
         ])
       },

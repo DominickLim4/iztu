@@ -9,6 +9,7 @@ import { musicModule } from '@/features/music'
 import { problemsModule } from '@/features/problems'
 import { questionsModule } from '@/features/questions'
 import { readingsModule } from '@/features/readings'
+import { reviewModule } from '@/features/review/module'
 import { tasksModule } from '@/features/tasks'
 import { tracksModule } from '@/features/tracks'
 import { installModules, installNavigation, type AnyModule, type ReservedNames } from '@/kernel'
@@ -30,11 +31,13 @@ export const APP_MODULES: readonly AnyModule[] = [
   // Its provider makes the timer, outside the others, where its host was before it moved; its
   // commands are the provider's and come when the timer's code arrives, as before.
   focusModule,
-  // Its command comes first of the declared ones, right after Estudar agora's, the nearest to where
-  // it was before it moved (under Notas, where it stays). No place in the navigation: its drawings
-  // are listed among the notes.
+  // Its commands come first of the declared ones, right after Estudar agora's (the shell registered
+  // them right before it, before it moved). Its area stands in Hoje by its order.
+  reviewModule,
+  // Its command comes right after Revisão's, the nearest to where it was before it moved (under
+  // Notas, where it stays). No place in the navigation: its drawings are listed among the notes.
   drawingsModule,
-  // Then Flashcards', where they were before it moved (right after Estudar agora's and Desenhos').
+  // Then Flashcards', where they were before it moved (right after Desenhos').
   decksModule,
   // Right after Flashcards', near where they were before it moved.
   tracksModule,

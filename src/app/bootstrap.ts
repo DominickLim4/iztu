@@ -7,6 +7,7 @@ import { loadAttention } from './attention-loader'
 import { createAttentionState } from './attention-state'
 import { applyNoteFacesToDocument, createNoteFacesState } from './note-faces'
 import { setOpeningShown } from './guides/guides'
+import { loadOpeningCode } from './opening/opening-host'
 import { loadOpening } from './opening/opening-state'
 import { loadDevicePreferences } from './preferences'
 import { createReadingState } from './reading-state'
@@ -38,8 +39,9 @@ export async function bootstrap(
     loadDevicePreferences(platform.local),
     loadOpening(platform.local),
   ])
-  // An opening still to play (a reload before it ended) covers the app from its first frame.
-  if (opening) setOpeningShown(true)
+  // An opening still to play (a reload before it ended) covers the app from its first frame: its
+  // code comes first (it is never in the first load). If it cannot come, it plays another time.
+  if (opening && (await loadOpeningCode())) setOpeningShown(true)
   // A created theme opens from its derived stylesheet kept on the device (the vault, where created
   // themes live, is read later; CustomThemesSync then brings the list up to date).
   const theme = createThemeController(

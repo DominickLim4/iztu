@@ -1,9 +1,9 @@
 import { Music, Pause, Play, WifiOff } from 'lucide-react'
 import { Tooltip } from '@/ui'
 import { useMusic } from './MusicContext'
-import { MUSIC_DOCK_ID } from './MusicDock'
+import { MUSIC_DOCK_ID } from './ids'
 import { musicStrings } from './strings'
-import './music.css'
+import './music-module.css'
 
 const text = musicStrings.module
 

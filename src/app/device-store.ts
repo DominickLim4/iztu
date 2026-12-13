@@ -3,9 +3,6 @@ import type { LocalStore } from '@/platform/types'
 // Values kept on this device (`platform.local`), never in the vault: read once, checked, then
 // saved and only then changed, so what the screen shows is what a reload brings back.
 
-/** "Misturar assuntos" in Revisão: true or absent; for every vault of this device. */
-export const REVIEW_MIX_KEY = 'review-mix'
-
 /**
  * The "Estudar agora" session of a vault (see parseStudyState), so a reload finds it where it was;
  * deleted when its summary is dismissed. The vault id is the one of `.studydom/vault.json`.

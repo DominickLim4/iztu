@@ -2,7 +2,6 @@ import { contribute, defineModule, defineProvider, shellSlot, type AnyModule } f
 import { MUSIC_ID, MUSIC_SECTION } from './ids'
 import { MusicModuleProvider } from './provider'
 import { MusicDockPiece, MusicTopBarPiece } from './shell'
-import { MusicAccountsRow, MusicLibraryRow, MusicPlayerRow } from './settings-rows'
 import { musicStart, type MusicStart } from './start'
 import { musicStrings } from './strings'
 
@@ -17,15 +16,16 @@ export { MUSIC_ID, MUSIC_SECTION } from './ids'
 const text = musicStrings.section
 
 /**
- * The rows' controls come with the definition, unlike other modules' rows: the player's code is in
- * the first load anyway (its segment shows in the top bar from the first frame), and loading these
- * few apart would split the player's shared code and style into files of their own, which costs
- * more bytes than it saves (measured: +0.8 KB of JS and +0.8 KB of CSS, gzip).
+ * The rows' controls come when Configurações › Música shows, as other modules' rows do, together
+ * with the dock's lists (which they share) and the player's look apart from its top bar segment
+ * (music.css). Measured when the dock moved out of the first load too (T39): 5.7 KB of JS and
+ * 1.4 KB of CSS less in the first load, gzip; while the dock was in it, the rows apart cost more
+ * than they saved (+0.8 KB of JS and of CSS).
  */
 const rows = {
-  player: () => Promise.resolve({ Row: MusicPlayerRow }),
-  library: () => Promise.resolve({ Row: MusicLibraryRow }),
-  accounts: () => Promise.resolve({ Row: MusicAccountsRow }),
+  player: () => import('./settings-rows').then((loaded) => ({ Row: loaded.MusicPlayerRow })),
+  library: () => import('./settings-rows').then((loaded) => ({ Row: loaded.MusicLibraryRow })),
+  accounts: () => import('./settings-rows').then((loaded) => ({ Row: loaded.MusicAccountsRow })),
 }
 
 export const musicModule: AnyModule = defineModule({

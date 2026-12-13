@@ -6,6 +6,7 @@ import {
   type CommandSpec,
   type FileKindSpec,
   type FirstStepSpec,
+  type GreetingPartSpec,
   type HomeBlockSpec,
   type ModuleMenu,
   type ModuleProvider,
@@ -68,6 +69,8 @@ export interface ModuleRegistry {
   readonly home: readonly ModuleHomeBlock[]
   /** Every module's first steps, module by module in list order, as declared. */
   readonly firstSteps: readonly ModuleFirstStep[]
+  /** Every module's parts of Início's greeting, in the order of the sentence (their `order`). */
+  readonly greeting: readonly ModuleGreetingPart[]
   /** The modules' providers in list order: the first is mounted outermost. */
   readonly providers: readonly ModuleProviderEntry[]
   /** Every module's kinds of file, module by module in list order, as declared. */
@@ -319,6 +322,40 @@ function checkFirstStep(
   }
 }
 
+/** A declared part of Início's greeting with the module that declared it. */
+export interface ModuleGreetingPart {
+  module: AnyModule
+  part: GreetingPartSpec
+}
+
+/**
+ * A part of the greeting: the module's own id, not taken, at an order no other part has (they are
+ * said in that order, so two at one order would say themselves in no stable order).
+ */
+function checkGreetingPart(
+  definition: AnyModule,
+  part: GreetingPartSpec,
+  taken: ReadonlyMap<string, AnyModule>,
+  orders: ReadonlyMap<number, AnyModule>,
+): void {
+  const { id } = definition
+  const name = `the greeting part "${part.id}"`
+  const owned =
+    part.id === id ||
+    (part.id.startsWith(`${id}-`) && part.id.length > id.length + 1 && NAME.test(part.id))
+  if (!owned) refuse(definition, `${name} must be "${id}" or "${id}-<name>"`)
+  const holder = taken.get(part.id)
+  if (holder === definition) refuse(definition, `${name} is declared twice`)
+  if (holder !== undefined) refuse(definition, `${name} is taken by "${holder.id}"`)
+  if (typeof part.order !== 'number' || !Number.isFinite(part.order)) {
+    refuse(definition, `${name} needs a finite order`)
+  }
+  const before = orders.get(part.order)
+  if (before !== undefined) {
+    refuse(definition, `the order ${String(part.order)} of the greeting is taken by "${before.id}"`)
+  }
+}
+
 /** A declared block of Início with the module that declared it. */
 export interface ModuleHomeBlock {
   module: AnyModule
@@ -470,6 +507,9 @@ export function createModuleRegistry(
   const firstSteps: ModuleFirstStep[] = []
   const stepOwners = new Map<string, AnyModule>()
   const stepOrders = new Map<number, AnyModule>()
+  const greeting: ModuleGreetingPart[] = []
+  const partOwners = new Map<string, AnyModule>()
+  const partOrders = new Map<number, AnyModule>()
   const providers: ModuleProviderEntry[] = []
   const addressOwners = new Map<string, AnyModule>()
   const byFolder = new Map<string, AnyModule>()
@@ -586,6 +626,13 @@ export function createModuleRegistry(
       firstSteps.push({ module: definition, step })
     }
 
+    for (const part of definition.greeting ?? []) {
+      checkGreetingPart(definition, part, partOwners, partOrders)
+      partOwners.set(part.id, definition)
+      partOrders.set(part.order, definition)
+      greeting.push({ module: definition, part })
+    }
+
     for (const { slot, key, value } of definition.slots ?? []) {
       const name = `the key "${key}" of the slot "${slot.id}"`
       if (!NAME.test(key)) refuse(definition, `${name} must match ${NAME.source}`)
@@ -649,6 +696,7 @@ export function createModuleRegistry(
     settings: Object.freeze(settings),
     home: Object.freeze(home),
     firstSteps: Object.freeze(firstSteps),
+    greeting: Object.freeze(greeting.sort((a, b) => a.part.order - b.part.order)),
     providers: Object.freeze(providers),
     files: Object.freeze(files),
     fileKind: (path) => kindByExtension.get(extensionOf(path)),

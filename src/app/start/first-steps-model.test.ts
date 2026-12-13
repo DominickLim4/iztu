@@ -27,8 +27,11 @@ const module = (id: string, ...steps: FirstStepSpec[]) =>
   })
 const NONE = { slugs: [], areas: [] }
 
-/** The app's steps and a pack's, as Flashcards declares it (between them, at 20). */
-const withPack = allFirstSteps(createModuleRegistry([module('decks', step('decks', 20))], NONE))
+/** The steps of Revisão and Flashcards, as they declare them: a pack at 20, a review at 30. */
+const LEARNING = [module('decks', step('decks', 20)), module('review', step('review', 30))]
+
+/** The app's step and the modules': a note, a pack, a review. */
+const withPack = allFirstSteps(createModuleRegistry(LEARNING, NONE))
 
 describe('firstStepsShown', () => {
   const none = done({ note: false, decks: false, review: false })
@@ -80,39 +83,35 @@ describe('first steps of hidden areas', () => {
 })
 
 describe('the steps of the app and of the modules', () => {
-  it('are the app’s two alone without modules: a note, then a review', () => {
+  it('are the app’s one alone without modules: a note', () => {
     expect(APP_FIRST_STEPS.map(({ id, area, order }) => [id, area, order])).toEqual([
       ['note', 'notes', 10],
-      ['review', 'review', 30],
     ])
-    expect(ids(allFirstSteps(createModuleRegistry([], NONE)))).toEqual(['note', 'review'])
+    expect(ids(allFirstSteps(createModuleRegistry([], NONE)))).toEqual(['note'])
   })
 
   it('come at their order among the app’s, a tie after the app’s, then in list order', () => {
     const registry = createModuleRegistry(
       [
         module('sonda', step('sonda', 25)),
-        module('blog', step('blog', 30)),
+        module('blog', step('blog', 10)),
         module('a', step('a', 5)),
-        module('decks', step('decks', 20)),
+        ...LEARNING,
       ],
       NONE,
     )
     expect(allFirstSteps(registry).map(({ id, area, app }) => [id, area, app])).toEqual([
       ['a', 'a', false],
       ['note', 'notes', true],
+      ['blog', 'blog', false],
       ['decks', 'decks', false],
       ['sonda', 'sonda', false],
-      ['review', 'review', true],
-      ['blog', 'blog', false],
+      ['review', 'review', false],
     ])
   })
 
   it('go with their module’s area, and the others do not wait for them', () => {
-    const registry = createModuleRegistry(
-      [module('decks', step('decks', 20)), module('sonda', step('sonda', 25))],
-      NONE,
-    )
+    const registry = createModuleRegistry([...LEARNING, module('sonda', step('sonda', 25))], NONE)
     const shown = visibleSteps(allFirstSteps(registry), new Set(['sonda']))
     expect(ids(shown)).toEqual(['note', 'decks', 'review'])
     expect(firstStepsShown('pending', shown, done({ note: true, decks: true, review: true }))).toBe(

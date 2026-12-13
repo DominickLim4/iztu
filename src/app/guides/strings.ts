@@ -72,24 +72,6 @@ export const guidesStrings = {
         text: 'Quer ver este guia de novo? Clique neste botão, em qualquer tela. E para achar qualquer coisa, use a busca no alto.',
       },
     ],
-    review: [
-      {
-        title: 'O que revisar hoje',
-        text: 'Vencidos são cartões que já está na hora de lembrar. Novos ainda não foram vistos. Feitos hoje conta o que você já revisou.',
-      },
-      {
-        title: 'Começar',
-        text: 'Quando houver algo na fila, clique em Começar revisão ou aperte Enter. Quando não houver, aqui aparece o dia da próxima.',
-      },
-      {
-        title: 'Como é uma revisão',
-        text: 'Leia a pergunta, tente lembrar e aperte Espaço para ver a resposta. Depois diga como foi: De novo, Difícil, Bom ou Fácil (teclas 1 a 4).',
-      },
-      {
-        title: 'De onde vêm os cartões',
-        text: 'Dos seus pacotes de flashcards, dos cartões escritos dentro das notas (digite /Cartão numa nota) e dos problemas para refazer. O que você lembra bem volta mais tarde; o que esquece volta logo.',
-      },
-    ],
     notes: [
       {
         title: 'Minhas notas',

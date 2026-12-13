@@ -5,13 +5,20 @@ import { useIndexData, useOpenVault, useVaultIndex } from '@/session'
 import { pathKey, type FocusSubject, type VaultIndex } from '@/vault'
 import { PROBLEMS_LIST, PROBLEMS_PATTERNS } from '@/vault/contrib/problems-queries'
 import { Spinner } from '@/ui'
-import { registerCommands } from '@/kernel'
+import { getModules, registerCommands, reviewSlot, type ReviewService } from '@/kernel'
 import { createDeviceValue, studySessionKey, type DeviceValue } from './device-store'
 import { useLogVersion } from './events-host'
 import { useFilesHost } from './files-host'
 import { useFocusTimer, useRunningFocus } from './focus-timer'
-import { loadReviewModule } from './review-host'
-import { appPlaceOf, moduleNotePath, navigate, routeOfPlace, useRoute, type Route } from './router'
+import {
+  appPlaceOf,
+  moduleNotePath,
+  navigate,
+  placeOfRoute,
+  routeOfPlace,
+  useRoute,
+  type Route,
+} from './router'
 import { useAnnounce } from './shell/Announcer'
 import { strings } from './strings'
 import { COURSES_LIST } from '@/vault/contrib/courses-queries'
@@ -19,8 +26,8 @@ import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
 
 // Estudar agora, composed here: the study feature plans and follows the session, and each step is
 // done in the screen that already exists for it (Revisão, a problem's workspace, the course screen).
-// No feature imports another: this host reads the index, starts the focus timer and moves the
-// focused pane. The session lives only on this device, under `study-session:<vaultId>`.
+// No feature imports another: this host reads the index, asks Revisão for today's queue by its
+// service (`reviewSlot`), starts the focus timer and moves the focused pane. The session lives only on this device, under `study-session:<vaultId>`.
 
 type StudyModule = typeof import('@/features/study')
 
@@ -82,11 +89,18 @@ function useLoaded(vaultId: string): Loaded | null {
   )
 }
 
+/** Revisão's service, when its module is on. */
+function reviewService(): ReviewService | null {
+  return getModules().slot(reviewSlot).get('queue')?.value ?? null
+}
+
 /** Where a step is done: the screen that exists for it. */
 export function stepRoute(step: StudyStep): Route | null {
   switch (step.kind) {
-    case 'review':
-      return { name: 'review', start: true }
+    case 'review': {
+      const review = reviewService()
+      return review === null ? null : routeOfPlace(review.place(true))
+    }
     case 'problem':
       return routeOfPlace({ name: 'item', path: `${step.dir}/problem.md` })
     case 'lesson':
@@ -99,8 +113,10 @@ export function stepRoute(step: StudyStep): Route | null {
 /** Whether `route` shows the step (Revisão, its problem, its lesson). */
 export function showsStep(route: Route, step: StudyStep): boolean {
   switch (step.kind) {
-    case 'review':
-      return route.name === 'review'
+    case 'review': {
+      const place = placeOfRoute(route)
+      return place !== null && (reviewService()?.shows(place) ?? false)
+    }
     case 'problem': {
       // Its workspace: the module's place about the problem's statement.
       const shown = moduleNotePath(route)
@@ -140,9 +156,10 @@ function subjectOf(steps: readonly StudyStep[]): FocusSubject | undefined {
 
 /** Reviews done today now, as the queue counts them. */
 async function reviewsToday(index: VaultIndex | null): Promise<number | null> {
-  if (index === null) return null
+  const review = reviewService()
+  if (index === null || review === null) return null
   try {
-    return (await index.reviewQueue(new Date().toISOString(), TIME_ZONE)).counts.doneToday
+    return (await review.today(index)).doneToday
   } catch {
     return null
   }
@@ -247,21 +264,22 @@ function useStudy(): { loaded: Loaded | null; state: StudyState | null; actions:
 /** What a new session would hold, read from the index (the review queue, patterns, courses). */
 async function readPlan(index: VaultIndex): Promise<StudyStep[]> {
   const now = new Date()
-  const [study, review, queue, patterns, courses, tracks] = await Promise.all([
+  const review = reviewService()
+  const [study, today, patterns, courses, tracks] = await Promise.all([
     loadStudyModule(),
-    loadReviewModule(),
-    index.reviewQueue(now.toISOString(), TIME_ZONE),
+    review?.today(index) ?? null,
     index.contribution(PROBLEMS_PATTERNS, now.toISOString(), TIME_ZONE),
     index.contribution(COURSES_LIST),
     index.contribution(TRACKS_LIST),
   ])
   return study.planStudy({
+    // Without Revisão, a session never has a reviews step.
     review: {
-      ready: !review.nothingToReview(queue, now.getTime()),
-      due: queue.counts.due,
-      fresh: queue.fresh.length,
+      ready: today?.ready ?? false,
+      due: today?.due.length ?? 0,
+      fresh: today?.fresh ?? 0,
     },
-    dueItems: queue.due,
+    dueItems: today?.due ?? [],
     patterns,
     courses,
     tracks,
@@ -392,13 +410,11 @@ function useStepFacts(loaded: Loaded, state: StudyState) {
         lessonDoneAt: string | null
       }
       let reviews = 0
-      if (step?.kind === 'review') {
-        const [review, queue] = await Promise.all([
-          loadReviewModule(),
-          index.reviewQueue(now.toISOString(), TIME_ZONE),
-        ])
-        facts.reviewReady = !review.nothingToReview(queue, now.getTime())
-        reviews = Math.max(0, queue.counts.doneToday - state.reviewsBefore)
+      const review = reviewService()
+      if (step?.kind === 'review' && review !== null) {
+        const today = await review.today(index)
+        facts.reviewReady = today.ready
+        reviews = Math.max(0, today.doneToday - state.reviewsBefore)
       } else if (step?.kind === 'problem') {
         const problem = (await index.contribution(PROBLEMS_LIST)).find(
           (item) => pathKey(item.dir) === pathKey(step.dir),

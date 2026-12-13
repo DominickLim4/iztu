@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import type { VaultPath } from '@/platform/types'
-import type { FocusSubject, FrontmatterValue, IndexedTask } from '@/vault'
+import type { FocusSubject, FrontmatterValue, IndexedTask, ReviewItem, VaultIndex } from '@/vault'
 import type { Place } from './places'
 
 // Slots: places where one part of the app shows what another part gives, without the two knowing
@@ -178,6 +178,48 @@ export interface FocusTimer {
  * strip of the Atenção mode shows no clock.
  */
 export const focusTimerSlot: Slot<FocusTimer> = defineSlot('focus-timer')
+
+// ---- the reviews of the day --------------------------------------------------------------------
+
+/** What waits in the review queue today, as the parts of the app outside Revisão read it. */
+export interface ReviewToday {
+  /** Items due by the end of today: cards and problems to redo, most overdue first. */
+  due: readonly ReviewItem[]
+  /** New cards that may come today. */
+  fresh: number
+  /** Reviews done today so far, on any device. */
+  doneToday: number
+  /** Whether a session started now has something to show (an item ahead of its step counts). */
+  ready: boolean
+}
+
+/**
+ * Revisão, for what other parts of the app do with it: Estudar agora plans its reviews' step with
+ * today's queue, sends the person there with a session started at once and knows when they are
+ * there; Início counts the reviews of the day and offers to start them.
+ *
+ * The value lives in the module's definition, so it is stable and light: `today` asks the index
+ * (the queue is made in the index's worker) and brings nothing of Revisão's screens.
+ */
+export interface ReviewService {
+  /**
+   * The reviews to do today (due items and new cards), the number the navigation and Início state;
+   * read from the queue the index makes in its worker, with no other code loaded.
+   */
+  count(index: VaultIndex): Promise<number>
+  /** Today's queue, read from the open vault's index now; rejects when the index cannot answer. */
+  today(index: VaultIndex): Promise<ReviewToday>
+  /** Where the queue is; with `start`, a session begins there at once. */
+  place(start: boolean): Place
+  /** Whether `place` is Revisão (the queue or a session). */
+  shows(place: Place): boolean
+}
+
+/**
+ * Revisão, under the key `queue`. Without it, Estudar agora plans no reviews' step and Início shows
+ * no reviews, as with the area hidden.
+ */
+export const reviewSlot: Slot<ReviewService> = defineSlot('review-service')
 
 // ---- Tela enxuta -------------------------------------------------------------------------------
 

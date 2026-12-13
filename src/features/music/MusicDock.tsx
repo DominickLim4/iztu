@@ -7,14 +7,12 @@ import { AddByLink } from './AddByLink'
 import { MusicLibraryList } from './MusicLibraryList'
 import { useMusic } from './MusicContext'
 import { youtubePageUrl } from './embed'
+import { MUSIC_DOCK_ID } from './ids'
 import { PlayerFrame } from './PlayerFrame'
 import { musicStrings } from './strings'
 import './music.css'
 
 const text = musicStrings.dock
-
-/** The dock's element id, for the top bar's aria-controls. */
-export const MUSIC_DOCK_ID = 'music-dock'
 
 /**
  * The player's tile, floating over the panes at the bottom right (a sheet over the bottom of the

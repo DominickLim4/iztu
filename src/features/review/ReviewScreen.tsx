@@ -394,6 +394,11 @@ function Before({
   )
 }
 
+function setRef<T>(ref: Ref<T> | undefined, node: T | null): void {
+  if (typeof ref === 'function') ref(node)
+  else if (ref !== null && ref !== undefined) ref.current = node
+}
+
 function Session({
   state,
   update,
@@ -411,6 +416,16 @@ function Session({
   refresh: () => void
 }) {
   const root = useRef<HTMLDivElement>(null)
+  // Its title, which a pane hands the keyboard to when the screen arrives: from there it goes on
+  // to the session, as from anywhere outside it.
+  const title = useRef<HTMLHeadingElement | null>(null)
+  const keepTitle = useCallback(
+    (node: HTMLHeadingElement | null) => {
+      title.current = node
+      setRef(headingRef, node)
+    },
+    [headingRef],
+  )
   const item = state.current
   const left =
     [...state.queue.due, ...state.queue.fresh].filter(
@@ -421,7 +436,10 @@ function Session({
   // The keys go to the session wherever the focus is inside it.
   useEffect(() => {
     const element = root.current
-    if (element !== null && !element.contains(document.activeElement)) element.focus()
+    const active = document.activeElement
+    if (element !== null && (!element.contains(active) || active === title.current)) {
+      element.focus()
+    }
   }, [shownKey])
 
   // Each card comes in from the side, as the flashcards' do; the article itself stays (its live
@@ -508,7 +526,7 @@ function Session({
       onKeyDown={onKeyDown}
     >
       <header className="rev-session-head">
-        <h1 ref={headingRef} tabIndex={-1} className="ui-visually-hidden">
+        <h1 ref={keepTitle} tabIndex={-1} className="ui-visually-hidden">
           {text.title}
         </h1>
         <p className="rev-progress" aria-live="polite">

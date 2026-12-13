@@ -82,7 +82,7 @@ describe('the app’s modules', () => {
   it('cannot take an area of the app, nor the id of one of its guides', () => {
     for (const area of CORE_AREAS) expect(RESERVED_NAMES.areas).toContain(area)
     expect(CORE_AREAS).toEqual(expect.arrayContaining(['home', 'settings', 'profile']))
-    expect(() => createModuleRegistry([routed('review', 'outra')], RESERVED_NAMES)).toThrow(/area/)
+    expect(() => createModuleRegistry([routed('home', 'outra')], RESERVED_NAMES)).toThrow(/area/)
     expect(() => createModuleRegistry([routed('notes', 'outra')], RESERVED_NAMES)).toThrow(/area/)
   })
 
@@ -95,8 +95,9 @@ describe('the app’s modules', () => {
     expect(RESERVED_NAMES.areas).not.toContain('decks')
     expect(RESERVED_NAMES.folders).not.toContain('flashcards')
     expect(RESERVED_NAMES.slugs).not.toContain('flashcards')
-    // Início's own first steps are the app's: the pack's step is Flashcards'.
-    expect(RESERVED_NAMES.firstSteps).toEqual(['note', 'review'])
+    // Início's own first step is the app's: the pack's step is Flashcards', the review's Revisão's.
+    expect(RESERVED_NAMES.firstSteps).toEqual(['note'])
+    expect(RESERVED_NAMES.areas).not.toContain('review')
     expect([...RESERVED_NAMES.areas].sort()).toEqual([...CORE_AREAS].sort())
     // Another module by that id is still refused next to the module that has it.
     expect(() =>
@@ -113,7 +114,7 @@ describe('the shell on a module’s route', () => {
     expect(areaOf(probe(['item', 'B']))).toBe('sonda')
     expect(areaLabel(areaOf(probe()))).toBe('Sonda')
     // The app's own areas keep their names.
-    expect(areaLabel(areaOf({ name: 'review', start: false }))).toBe('Revisão')
+    expect(areaLabel(areaOf({ name: 'notes', resume: true }))).toBe('Notas')
     // Its area hides like any other.
     expect(hiddenAreaOf(navLayoutOf(null), probe())).toBeNull()
     expect(hiddenAreaOf(navLayoutOf(hideArea(defaultNavLayout(), 'sonda')), probe())).toBe('sonda')

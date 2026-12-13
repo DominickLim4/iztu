@@ -27,7 +27,7 @@ import {
 } from './layout'
 
 const home: Route = { name: 'home' }
-const review: Route = { name: 'review', start: false }
+const review: Route = { name: 'module', module: 'review', path: [], query: '' }
 const note = (path: string): Route => ({ name: 'note', path })
 
 /** One pane per route, opened beside each other in order; the last one is focused. */

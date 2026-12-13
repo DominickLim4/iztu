@@ -145,6 +145,11 @@ export interface ModuleMenuContext<L> {
    * todos (N)…" ('<id>-all'), which goes to `all`; `items` as they are when they fit.
    */
   capped(id: string, items: readonly MenuBarEntry[], all: L): readonly MenuBarEntry[]
+  /**
+   * The module's quiet number in the navigation (its `nav.count`), as read last: what the menu can
+   * say while its own reading is on its way. Null until it was read, when it failed, or without one.
+   */
+  count: number | null
 }
 
 /** Where a module's menu reads its facts from, in the background. */
@@ -274,6 +279,8 @@ export interface ModuleDefinition<L = unknown> {
   home?: readonly HomeBlockSpec[]
   /** Steps the module adds to Início's first steps, shown after a vault is created on a device. */
   firstSteps?: readonly FirstStepSpec[]
+  /** What the module adds to Início's greeting: what waits today in its area, counted. */
+  greeting?: readonly GreetingPartSpec[]
   /** What the module puts in the app's slots (a note accessory, a fenced block…), by key. */
   slots?: readonly SlotContribution[]
   /** Top folders of the vault that are this module's: a file inside one is shown under its area. */
@@ -492,4 +499,37 @@ export interface FirstStepSpec {
    * load, so it asks the index and imports nothing heavy. A read that fails counts as not yet.
    */
   done(index: VaultIndex): Promise<boolean>
+}
+
+/**
+ * A part of Início's greeting: what waits for the person today in the module's area ("3 tarefas",
+ * "12 revisões"), counted from the open vault's index. Início says, in one sentence and in the
+ * parts' order, those whose count is above zero: the first with "para hoje" and its `detail`, the
+ * others after it ("3 tarefas para hoje, 1 atrasada, e 12 revisões."). When none has a count, it
+ * says the `quiet` line of the first part that has one, else that nothing is due today. A part is
+ * left out while its module's area is hidden from the navigation, as a read that fails is.
+ */
+export interface GreetingPartSpec {
+  /** '<module>' or '<module>-<name>': keys the part. Kept nowhere, but the module's ids' rule. */
+  id: string
+  /** Its place in the sentence, lowest first; no two parts share one. */
+  order: number
+  /**
+   * What the part says now, read from the open vault's index for `today` ('AAAA-MM-DD', local):
+   * when Início shows, and again when the index changes. Light: it runs in the first load, so it
+   * asks the index and imports nothing heavy.
+   */
+  read(index: VaultIndex, today: string): Promise<GreetingPart>
+}
+
+/** What a part of Início's greeting says, as its module read it. */
+export interface GreetingPart {
+  /** What waits today; zero (or less) leaves the part out of the sentence. */
+  count: number
+  /** The count with its noun, bound so a narrow line never breaks between them ("3 tarefas"). */
+  text: string
+  /** What follows the part in the sentence (", 1 atrasada"); nothing when absent. */
+  detail?: string
+  /** What the greeting says when no part has a count ("Todas as tarefas… concluídas."). */
+  quiet?: string
 }

@@ -5,7 +5,6 @@ export const strings = {
     label: 'Principal',
     home: 'Início',
     notes: 'Notas',
-    review: 'Revisão',
     settings: 'Configurações',
     profile: 'Perfil',
     groups: { today: 'Hoje', library: 'Biblioteca', practice: 'Prática', writing: 'Escrita' },
@@ -19,10 +18,6 @@ export const strings = {
     unreadable:
       'As configurações dos seus dados não puderam ser lidas, então a ordem das áreas não foi salva.',
     failed: 'Não foi possível salvar a ordem das áreas.',
-    counts: {
-      review: (n: number) =>
-        `${n.toLocaleString('pt-BR')} ${n === 1 ? 'revisão para hoje' : 'revisões para hoje'}`,
-    },
   },
 
   menubar: {
@@ -126,7 +121,6 @@ export const strings = {
       vault: 'Seus dados',
       notes: 'Notas',
       panes: 'Painéis',
-      review: 'Revisão',
       study: 'Estudar agora',
       home: 'Início',
       attention: 'Atenção',
@@ -186,8 +180,6 @@ export const strings = {
     toggleBacklinks: 'Mostrar/ocultar menções',
     openTrash: 'Abrir lixeira',
     rebuildIndex: 'Ler todos os dados de novo',
-    goReview: 'Ir para Revisão',
-    startReview: 'Começar revisão',
     study: 'Estudar agora',
     studyNext: 'Próxima etapa do estudo',
     studySkip: 'Pular etapa do estudo',
@@ -215,11 +207,6 @@ export const strings = {
     loadFailed: 'Não foi possível carregar o perfil.',
   },
 
-  review: {
-    loading: 'Carregando a revisão…',
-    loadFailed: 'Não foi possível carregar a revisão.',
-    linkMissing: (target: string) => `Nenhuma nota chamada “${target}”.`,
-  },
   study: {
     loading: 'Carregando a sessão de estudo…',
     loadFailed: 'Não foi possível carregar a sessão de estudo.',
@@ -310,7 +297,6 @@ export const strings = {
     done: '(feito)',
     items: {
       note: 'Escreva sua primeira nota',
-      review: 'Faça uma revisão',
     },
   },
 

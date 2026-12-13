@@ -4,3 +4,6 @@
 
 export const MUSIC_ID = 'music'
 export const MUSIC_SECTION = 'musica'
+
+/** The dock's element id, for the top bar's aria-controls. */
+export const MUSIC_DOCK_ID = 'music-dock'

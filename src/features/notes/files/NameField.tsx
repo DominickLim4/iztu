@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
-import { notesStrings } from '@/features/notes/strings'
+import { filesStrings } from '@/features/notes/files-strings'
 import { checkName } from './names'
 import type { TreeKind } from './tree-model'
 import './files.css'
 
-const text = notesStrings.files
+const text = filesStrings
 
 export interface NameFieldProps {
   kind: TreeKind

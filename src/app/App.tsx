@@ -32,7 +32,7 @@ import { AppModuleHost } from './module-host'
 import { ModuleProviders } from './module-providers'
 import type { AttentionState } from './attention-state'
 import { ReadingProvider } from './ReadingContext'
-import { VaultOpening } from './opening/Opening'
+import { VaultOpening } from './opening/opening-host'
 import type { ReadingState } from './reading-state'
 
 // Development only: the palette command that loads example content. In the build this is null

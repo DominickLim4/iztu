@@ -532,22 +532,45 @@ describe('menu bar: a module’s area', () => {
 })
 
 describe('menu bar: Hoje', () => {
-  it('Início and Revisão lead to their views, with counts', () => {
+  it('Início and Revisão lead to their views, with counts', async () => {
     const { ctx, went, daily } = context()
-    const menus = buildMenus(data({ review: 4 }), ctx)
+    const review = await moduleMenus('review')
+    const menus = buildMenus(NO_MENU_DATA, {
+      ...ctx,
+      moduleMenus: review,
+      moduleMenuData: new Map([['review', 4]]),
+    })
     const home = menu(menus, 'home').entries()
     item(home, 'Nota de hoje').onActivate?.()
     expect(daily()).toBe(1)
     expect(item(home, 'Início').current).toBe(true)
-    const review = menu(menus, 'review').entries()
-    expect(item(review, 'Revisar agora').meta).toBe('4')
-    item(review, 'Revisar agora').onActivate?.()
-    expect(went).toEqual([{ name: 'review', start: true }])
-    const none = buildMenus(data({ review: 0 }), ctx)
+    const reviews = menu(menus, 'review').entries()
+    expect(item(reviews, 'Revisar agora').meta).toBe('4')
+    expect(item(reviews, 'Revisar agora').name).toBe('Revisar agora, 4 revisões')
+    item(reviews, 'Revisar agora').onActivate?.()
+    expect(went.map(routeHref)).toEqual(['#/review?comecar'])
+    const none = buildMenus(NO_MENU_DATA, {
+      ...ctx,
+      moduleMenus: review,
+      moduleMenuData: new Map([['review', 0]]),
+    })
     expect(items(menu(none, 'review').entries())[0]).toMatchObject({
       label: 'Nenhuma revisão pendente',
       disabled: true,
     })
+  })
+
+  it("Revisão's menu says the navigation's count until its own reading answers", async () => {
+    const { ctx } = context()
+    const review = await moduleMenus('review')
+    const counted = buildMenus(NO_MENU_DATA, {
+      ...ctx,
+      counts: { review: 2 },
+      moduleMenus: review,
+    })
+    expect(item(menu(counted, 'review').entries(), 'Revisar agora').meta).toBe('2')
+    const unknown = buildMenus(NO_MENU_DATA, { ...ctx, counts: {}, moduleMenus: review })
+    expect(items(menu(unknown, 'review').entries())[0]).toMatchObject({ label: 'Lendo…' })
   })
 })
 
@@ -974,18 +997,15 @@ describe('menu bar: Problemas, Flashcards, Roadmaps, Configurações', () => {
 
 describe('menu bar: reading', () => {
   it('reads again only the areas a change touches', () => {
-    expect([...areasTouched(['notes/a.md', 'flashcards/p/deck.md'])].sort()).toEqual([
-      'notes',
-      'review',
-    ])
-    expect(areasTouched(['']).size).toBe(2)
-    expect(areasTouched([]).size).toBe(2)
-    // The blog's, Cursos', Flashcards', Problemas' and Roadmaps' folders, and Tarefas' tasks
-    // written anywhere, are their modules' menus' to read (see module-menus.ts).
-    expect([...areasTouched(['courses/x/course.md'])].sort()).toEqual(['review'])
-    expect([...areasTouched(['blog/Post.md'])].sort()).toEqual(['review'])
-    expect([...areasTouched(['problems/x/problem.md'])].sort()).toEqual(['review'])
-    expect([...areasTouched(['tracks/T.md'])].sort()).toEqual(['review'])
+    expect([...areasTouched(['notes/a.md', 'flashcards/p/deck.md'])].sort()).toEqual(['notes'])
+    expect(areasTouched(['']).size).toBe(1)
+    expect(areasTouched([]).size).toBe(1)
+    // The blog's, Cursos', Flashcards', Problemas' and Roadmaps' folders, Tarefas' tasks and
+    // Revisão's cards written anywhere, are their modules' menus' to read (see module-menus.ts).
+    expect([...areasTouched(['courses/x/course.md'])]).toEqual([])
+    expect([...areasTouched(['blog/Post.md'])]).toEqual([])
+    expect([...areasTouched(['problems/x/problem.md'])]).toEqual([])
+    expect([...areasTouched(['tracks/T.md'])]).toEqual([])
   })
 
   it('builds and opens every menu of a large vault in a few milliseconds', async () => {

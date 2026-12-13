@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { VaultPath } from '@/platform/types'
 import { Dialog, DialogContent } from '@/ui'
 import { foldText } from '@/vault'
-import { notesStrings } from '@/features/notes/strings'
+import { filesStrings } from '@/features/notes/files-strings'
 import type { FileActions } from './actions'
 import { useTreeData } from './tree-data'
 import {
@@ -20,7 +20,7 @@ import {
   type TreeKind,
 } from './tree-model'
 
-const text = notesStrings.files.move
+const text = filesStrings.move
 
 interface FolderOption {
   path: VaultPath
@@ -79,7 +79,7 @@ export function MoveDialogHost({ actions }: { actions: FileActions }) {
   const groups = useMemo(() => {
     if (data.kind !== 'ready' || target === null) return { notes: [], rest: [] }
     const notes: FolderOption[] = [
-      { path: NOTES_DIR, label: notesStrings.files.heading.notes, icon: 'notes' },
+      { path: NOTES_DIR, label: filesStrings.heading.notes, icon: 'notes' },
       ...allFolders(viewTree(data.root, 'notes')).map((node): FolderOption => ({
         path: node.path,
         label: notesViewFolderName(node.path) ?? node.path,
@@ -87,7 +87,7 @@ export function MoveDialogHost({ actions }: { actions: FileActions }) {
       })),
     ]
     const rest: FolderOption[] = [
-      { path: '', label: notesStrings.files.root, icon: 'root' },
+      { path: '', label: filesStrings.root, icon: 'root' },
       ...allFolders(data.root)
         .filter((node) => isHiddenIn('notes', node.path))
         .map((node): FolderOption => ({ path: node.path, label: node.path, icon: 'folder' })),
@@ -162,7 +162,7 @@ export function MoveDialogHost({ actions }: { actions: FileActions }) {
             <Cmdk.Empty className="files-move-empty">{text.empty}</Cmdk.Empty>
             {groups.notes.map(option)}
             {groups.rest.length === 0 ? null : (
-              <Cmdk.Group heading={notesStrings.files.heading.all} className="files-move-group">
+              <Cmdk.Group heading={filesStrings.heading.all} className="files-move-group">
                 {groups.rest.map(option)}
               </Cmdk.Group>
             )}

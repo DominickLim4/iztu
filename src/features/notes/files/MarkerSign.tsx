@@ -1,9 +1,9 @@
 import { Pin } from 'lucide-react'
 import type { Importance, NoteMarker } from '@/vault'
-import { notesStrings } from '@/features/notes/strings'
+import { filesStrings } from '@/features/notes/files-strings'
 import './marker.css'
 
-const text = notesStrings.files.marker
+const text = filesStrings.marker
 
 /**
  * Each level has its own shape and hue, so it reads without colour: alta a triangle that points up

@@ -13,7 +13,7 @@ import {
   type NoteMarker,
   type TreeEntry,
 } from '@/vault'
-import { notesStrings } from '@/features/notes/strings'
+import { filesStrings } from '@/features/notes/files-strings'
 
 // The file tree as the sidebar shows it: built from the index's listing, folders first, names in
 // the order a person reads them (accents and case ignored, numbers by value), and flattened into
@@ -149,7 +149,7 @@ export function viewTree(root: TreeNode, view: TreeView): TreeNode {
     if (child.kind === 'dir' && OWN_AREAS.has(key)) continue
     const kind = child.kind === 'dir' ? FIXED[key] : undefined
     if (kind !== undefined) {
-      fixed.push({ ...asNotesNode(child), name: notesStrings.files.fixed[kind], fixed: kind })
+      fixed.push({ ...asNotesNode(child), name: filesStrings.fixed[kind], fixed: kind })
       continue
     }
     rest.push(asNotesNode(child))
@@ -169,7 +169,7 @@ export function viewTree(root: TreeNode, view: TreeView): TreeNode {
  */
 export function notesViewFolderName(folder: VaultPath): string | null {
   if (isHiddenIn('notes', folder)) return null
-  const strings = notesStrings.files
+  const strings = filesStrings
   if (folder === '' || pathKey(folder) === pathKey(NOTES_DIR)) return strings.heading.notes
   const [top = '', ...rest] = folder.split('/')
   if (pathKey(top) === pathKey(NOTES_DIR)) return rest.join('/')

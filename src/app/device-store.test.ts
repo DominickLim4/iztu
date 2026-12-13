@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LocalStore } from '@/platform/types'
-import { REVIEW_MIX_KEY, createDeviceValue, studySessionKey } from './device-store'
+import { createDeviceValue, studySessionKey } from './device-store'
 
 // A value kept on this device (never in the vault): read once, then saved and only then changed.
 
@@ -21,28 +21,30 @@ function local(initial: Record<string, unknown> = {}, failing = false): LocalSto
   }
 }
 
+/** A flag of the device, like Revisão's "Misturar assuntos". */
+const FLAG = 'review-mix'
 const asFlag = (value: unknown) => value === true
 
 describe('createDeviceValue', () => {
   it('reads what was stored, through its check, and is null until then', async () => {
-    const store = createDeviceValue(local({ [REVIEW_MIX_KEY]: true }), REVIEW_MIX_KEY, asFlag)
+    const store = createDeviceValue(local({ [FLAG]: true }), FLAG, asFlag)
     expect(store.getSnapshot()).toBeNull()
     await store.ready
     expect(store.getSnapshot()).toBe(true)
   })
 
   it('reads anything unreadable as its check says (off, for a flag)', async () => {
-    const odd = createDeviceValue(local({ [REVIEW_MIX_KEY]: 'sim' }), REVIEW_MIX_KEY, asFlag)
+    const odd = createDeviceValue(local({ [FLAG]: 'sim' }), FLAG, asFlag)
     await odd.ready
     expect(odd.getSnapshot()).toBe(false)
-    const broken = createDeviceValue(local({}, true), REVIEW_MIX_KEY, asFlag)
+    const broken = createDeviceValue(local({}, true), FLAG, asFlag)
     await broken.ready
     expect(broken.getSnapshot()).toBe(false)
   })
 
   it('changes at once, tells its listeners and saves', async () => {
     const device = local()
-    const store = createDeviceValue(device, REVIEW_MIX_KEY, asFlag)
+    const store = createDeviceValue(device, FLAG, asFlag)
     await store.ready
     let heard = 0
     store.subscribe(() => {
@@ -51,7 +53,7 @@ describe('createDeviceValue', () => {
     await store.set(true)
     expect(store.getSnapshot()).toBe(true)
     expect(heard).toBe(1)
-    expect(await device.get(REVIEW_MIX_KEY)).toBe(true)
+    expect(await device.get(FLAG)).toBe(true)
   })
 
   it('shows a change only once it is saved, so a reload brings back what the screen showed', async () => {
@@ -66,7 +68,7 @@ describe('createDeviceValue', () => {
           })
         }),
     }
-    const store = createDeviceValue(slow, REVIEW_MIX_KEY, asFlag)
+    const store = createDeviceValue(slow, FLAG, asFlag)
     await store.ready
     let heard = 0
     store.subscribe(() => {
@@ -94,14 +96,14 @@ describe('createDeviceValue', () => {
           })
         }),
     }
-    const store = createDeviceValue(slow, REVIEW_MIX_KEY, asFlag)
+    const store = createDeviceValue(slow, FLAG, asFlag)
     await store.ready
     const first = store.set(true)
     const second = store.set(false)
     for (const save of saves) save()
     await Promise.all([first, second])
     expect(store.getSnapshot()).toBe(false)
-    expect(await device.get(REVIEW_MIX_KEY)).toBe(false)
+    expect(await device.get(FLAG)).toBe(false)
   })
 
   it('keeps a change asked for before the stored value was read', async () => {
@@ -116,7 +118,7 @@ describe('createDeviceValue', () => {
           })
         }),
     }
-    const store = createDeviceValue(late, REVIEW_MIX_KEY, asFlag)
+    const store = createDeviceValue(late, FLAG, asFlag)
     await store.set(true)
     for (const read of reads) read(false)
     await store.ready

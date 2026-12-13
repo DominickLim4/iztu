@@ -20,7 +20,7 @@ import {
   type RenameResult,
   type TrashItem,
 } from '@/vault'
-import { notesStrings } from '@/features/notes/strings'
+import { filesStrings } from '@/features/notes/files-strings'
 import { checkName } from './names'
 import { isTopFolder } from './tree-arrange'
 import {
@@ -36,7 +36,7 @@ import {
 // the vault's own functions and followed by the open tabs. Each one reports its result in words,
 // once, through `report`; nothing is partial in silence.
 
-const text = notesStrings.files.status
+const text = filesStrings.status
 
 export interface Feedback {
   message: string
@@ -127,12 +127,12 @@ function quote(name: string): string {
 }
 
 function nameOf(path: VaultPath, kind: TreeKind): string {
-  return path === '' ? notesStrings.files.root : displayName(path, kind)
+  return path === '' ? filesStrings.root : displayName(path, kind)
 }
 
 /** A folder as the notes view names it ("Minhas notas", "estruturas"), or its path elsewhere. */
 function folderLabel(path: VaultPath): string {
-  return path === '' ? notesStrings.files.root : (notesViewFolderName(path) ?? path)
+  return path === '' ? filesStrings.root : (notesViewFolderName(path) ?? path)
 }
 
 /** The words for a finished rename or move: what changed, the links, and any note skipped. */
@@ -348,14 +348,14 @@ export class FileActions {
       try {
         result = await writeNoteMarker(this.deps.fs, path, marker)
       } catch {
-        return this.refuse('failed', text.failed(notesStrings.files.marker.menu.toLowerCase()))
+        return this.refuse('failed', text.failed(filesStrings.marker.menu.toLowerCase()))
       }
       switch (result.status) {
         case 'saved':
           this.deps.report({
             message: text.marked(
               name,
-              notesStrings.files.marker.describe(marker.importance, marker.pinned),
+              filesStrings.marker.describe(marker.importance, marker.pinned),
             ),
             tone: 'positive',
           })
@@ -536,8 +536,8 @@ export class FileActions {
       'not-found': () => text.notFound(name),
       'into-itself': () => text.intoItself,
       invalid: () => text.invalid,
-      empty: () => notesStrings.files.nameEmpty,
-      unusable: () => notesStrings.files.nameUnusable,
+      empty: () => filesStrings.nameEmpty,
+      unusable: () => filesStrings.nameUnusable,
       failed: () => text.failed(what ?? text.what.rename),
       refused: () => text.failed(what ?? text.what.rename),
       changed: () => text.failed(what ?? text.what.rename),

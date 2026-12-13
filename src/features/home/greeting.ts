@@ -1,13 +1,4 @@
-import type { TaskFacts } from '@/vault'
-
-export interface GreetingFacts {
-  /** Files the person put in the vault. */
-  files: number
-  /** null: tasks are left out (Tarefas is hidden from the navigation). */
-  tasks: TaskFacts | null
-  /** Reviews to do today (due and new cards, problems to redo); 0 when none or not known. */
-  reviews?: number
-}
+import type { GreetingPart } from '@/kernel'
 
 export function salutation(now: Date): string {
   const hour = now.getHours()
@@ -25,63 +16,30 @@ export function daysBetween(earlier: Date, later: Date): number {
   return Math.round((startOfDay(later) - startOfDay(earlier)) / 86_400_000)
 }
 
-/** A local 'AAAA-MM-DD' as a date at noon. */
-function dateOf(text: string): Date {
-  const [year = 1970, month = 1, day = 1] = text.split('-').map(Number)
-  const date = new Date(2000, month - 1, day, 12)
-  date.setFullYear(year)
-  return date
-}
-
-const count = new Intl.NumberFormat('pt-BR')
-const dayMonth = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long' })
-const dayMonthYear = new Intl.DateTimeFormat('pt-BR', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-})
-
-/** Binds a number to its noun, so a narrow line never breaks between them ("1 / revisão"). */
+/** Binds a number to its noun, so a narrow line never breaks between them. */
 const NBSP = '\u00a0'
 
-function tasks(value: number): string {
-  return `${count.format(value)}${NBSP}${value === 1 ? 'tarefa' : 'tarefas'}`
-}
-
-function reviews(value: number): string {
-  return `${count.format(value)}${NBSP}${value === 1 ? 'revisão' : 'revisões'}`
-}
-
-function when(date: string, today: string): string {
-  const days = daysBetween(dateOf(today), dateOf(date))
-  if (days === 1) return 'amanhã'
-  const format = date.slice(0, 4) === today.slice(0, 4) ? dayMonth : dayMonthYear
-  return `em ${format.format(dateOf(date))}`
-}
-
-/** Today's one fact, from the tasks in the notes and the review queue; nothing here is invented. */
-export function greetingFact(facts: GreetingFacts, today: string): string {
-  const { files, tasks: counts } = facts
-  const due = facts.reviews ?? 0
+/**
+ * Today's one fact, from what each area counts for today (`parts`, in the order of the sentence:
+ * the tasks, then the reviews…); nothing here is invented. The parts with a count are joined into
+ * one sentence ("3 tarefas para hoje, 1 atrasada, e 12 revisões."); with none, the first part that
+ * has something to say when nothing waits says it, else "Nada vence hoje.".
+ */
+export function greetingFact(files: number, parts: readonly GreetingPart[]): string {
   if (files === 0) return `Ainda não há nada guardado${NBSP}aqui.`
-  if (counts === null) return due > 0 ? `${reviews(due)} para hoje.` : 'Nada vence hoje.'
-  if (counts.today > 0) {
-    const overdue =
-      counts.overdue === 0
-        ? ''
-        : `, ${count.format(counts.overdue)}${NBSP}${counts.overdue === 1 ? 'atrasada' : 'atrasadas'}`
-    if (due > 0) {
-      return `${tasks(counts.today)} para hoje${overdue === '' ? '' : `${overdue},`} e ${reviews(due)}.`
-    }
-    return `${tasks(counts.today)} para hoje${overdue}.`
+  const due = parts.filter((part) => part.count > 0)
+  const [first, ...rest] = due
+  if (first === undefined) {
+    return parts.find((part) => part.quiet !== undefined)?.quiet ?? 'Nada vence hoje.'
   }
-  if (due > 0) return `${reviews(due)} para hoje.`
-  if (counts.total === 0) return 'Nenhuma tarefa escrita nas notas ainda.'
-  if (counts.open === 0) return 'Todas as tarefas das notas estão concluídas.'
-  if (counts.nextDue !== null) {
-    return `Nada vence hoje; a próxima tarefa vence ${when(counts.nextDue, today)}.`
-  }
-  return `Nada vence hoje; ${tasks(counts.open)} sem data nas notas.`
+  const head = `${first.text} para hoje${first.detail ?? ''}`
+  const tail = rest.map((part) => `${part.text}${part.detail ?? ''}`)
+  const last = tail.pop()
+  if (last === undefined) return `${head}.`
+  const said = [head, ...tail]
+  // A part followed by its detail ("…, 1 atrasada") closes with a comma before the last one.
+  const detailed = due.slice(0, -1).some((part) => part.detail !== undefined)
+  return `${said.join(', ')}${detailed ? ',' : ''} e ${last}.`
 }
 
 /** The age of the last export after which the Home reminds to make a copy. */

@@ -1,10 +1,13 @@
-import type { LooseItem, LoosePick } from '@/features/review'
 import type { VaultFS, VaultPath } from '@/platform/types'
 import { splitFrontmatter } from '@/vault'
+import { extractActivities } from '@/vault/lazy'
+import type { LoosePick } from './loose'
+import type { LooseItem } from './session'
 
 // The loose activities of a mixed review session: the quizzes Revisão picked from lessons done,
 // read from their lessons as written. Drawn by the courses' own activity block, so answering one
-// records what answering it in its lesson records (an `activity` event), never a `review`.
+// records what answering it in its lesson records (an `activity` event), never a `review`. Loaded
+// by the screen when a mixed session starts: the YAML reader comes with it, never with the screen.
 
 /** A loose quiz with what drawing it needs: its lesson and its block's text. */
 export interface LooseQuiz extends LooseItem {
@@ -14,10 +17,9 @@ export interface LooseQuiz extends LooseItem {
 
 /**
  * The text between the fences of the quiz block `id` of a lesson's text; null when the lesson has
- * no valid quiz with that id. Loads the YAML reader on first use.
+ * no valid quiz with that id.
  */
-export async function quizSource(text: string, id: string): Promise<string | null> {
-  const { extractActivities } = await import('@/vault/lazy')
+export function quizSource(text: string, id: string): string | null {
   const { body } = splitFrontmatter(text)
   const block = extractActivities(body).find(
     (found) => found.kind === 'quiz' && found.id === id && found.activity !== undefined,
@@ -34,7 +36,7 @@ export async function loadLooseQuizzes(
   for (const pick of picks) {
     try {
       const { text } = await fs.readText(pick.path)
-      const source = await quizSource(text, pick.activity)
+      const source = quizSource(text, pick.activity)
       if (source !== null) {
         quizzes.push({
           key: pick.key,

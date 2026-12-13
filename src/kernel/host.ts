@@ -125,6 +125,11 @@ export interface ModuleHost {
   subjectHere: () => Promise<SubjectTopic | null>
   /** The name a subject goes by: its note's title, else its file's name, else its id. */
   subjectLabel: (subject: FocusSubject) => string
+  /**
+   * Where a link to a file of the vault leads, as the notes' links lead: a lesson on its course's
+   * screen (as the catalog of lessons knows it now), any other file as its kind is shown.
+   */
+  linkPlace: (path: VaultPath) => Place
 }
 
 /** What a focus session is about, and the name it goes by. */

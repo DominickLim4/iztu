@@ -10,7 +10,6 @@ export type NavCounts = Readonly<Record<string, number>>
 
 /** Changes reach the counts at most this often: a save while typing does not reread every task. */
 const EVERY_MS = 2000
-const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 type Reading = Pick<ModuleCount, 'read' | 'log' | 'anywhere'>
 
@@ -20,27 +19,10 @@ interface Counter {
   folders: readonly string[]
 }
 
-// The counts of the app's own areas, read as a module's: Revisão, the reviews of today's queue (the
-// same number Início states).
-const APP_COUNTERS: readonly Counter[] = [
-  {
-    area: 'review',
-    count: {
-      read: ({ index }) =>
-        index
-          .reviewQueue(new Date().toISOString(), TIME_ZONE)
-          .then((queue) => queue.counts.due + queue.fresh.length),
-      log: true,
-      anywhere: true,
-    },
-    folders: [],
-  },
-]
-
 const NONE: NavCounts = {}
 
 /**
- * The navigation's counts: the app's own and each module's `nav.count`, by area. Read when the vault
+ * The navigation's counts: each module's `nav.count`, by area. Read when the vault
  * opens; a few seconds after a change of the index in the area's folders (in any, with `anywhere`),
  * gathering the changes that follow; at once when the event log changes (`logVersion`, which only
  * grows), for the counts with `log`; and at once when the day turns. A count that cannot be read is
@@ -55,15 +37,13 @@ export function useNavCounts(today: string, logVersion: number): NavCounts {
   )
 
   const counters = useMemo(
-    () => [
-      ...APP_COUNTERS,
-      ...modules.modules.flatMap((definition) => {
+    () =>
+      modules.modules.flatMap((definition) => {
         const count = definition.nav?.count
         return count === undefined
           ? []
           : [{ area: definition.id, count, folders: definition.folders ?? [] }]
       }),
-    ],
     [modules],
   )
 

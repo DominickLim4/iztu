@@ -37,7 +37,7 @@ export interface AppMenuBarProps {
 /** The menu bar across the top, on a device that chose it over the sidebar. */
 export function AppMenuBar({ route, counts, layout, areaActions, showSidebar }: AppMenuBarProps) {
   const logVersion = useLogVersion()
-  const data = useMenuData(logVersion)
+  const data = useMenuData()
   const today = useToday()
   const { actions } = useFilesHost()
 

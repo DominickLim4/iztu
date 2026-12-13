@@ -2,11 +2,11 @@ import { Ellipsis, FolderInput, Pencil, Trash2 } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
 import type { VaultPath } from '@/platform/types'
 import { IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/ui'
-import { notesStrings } from '@/features/notes/strings'
+import { noteMenuStrings } from '@/features/notes/files-strings'
 import type { FileActions } from './actions'
 import type { TreeKind } from './tree-model'
 
-const text = notesStrings.noteMenu
+const text = noteMenuStrings
 
 export interface EntryMenuProps {
   path: VaultPath

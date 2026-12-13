@@ -182,6 +182,12 @@ export function AppModuleHost({
           return topicOfRoute(route, catalog, session.index())
         },
         subjectLabel: (subject) => subjectLabel(subject, catalog),
+        linkPlace: (path) => {
+          const found = catalog.lessonAt(path)
+          return found === null
+            ? { name: 'file', path }
+            : { name: 'lesson', course: found.course.dir, lesson: found.lesson.target }
+        },
       },
       port: {
         fs,

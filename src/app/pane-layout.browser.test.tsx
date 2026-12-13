@@ -119,7 +119,13 @@ const paneIds = () =>
 const sidebar = () => page.getByRole('navigation', { name: 'Principal' }).first()
 
 /** Início on the left and Revisão beside it, focused: what a reload of that window finds. */
-const twoPanes = () => openBeside(initialLayout({ name: 'home' }), { name: 'review', start: false })
+const twoPanes = () =>
+  openBeside(initialLayout({ name: 'home' }), {
+    name: 'module',
+    module: 'review',
+    path: [],
+    query: '',
+  })
 
 describe('panes saved on the device', () => {
   it('come back after a slow read of device storage', async () => {
@@ -139,7 +145,7 @@ describe('panes saved on the device', () => {
     await expect.element(sidebar()).toBeVisible()
     await userEvent.click(sidebar().getByRole('link', { name: 'Tarefas' }))
 
-    await expect.poll(() => location.hash).not.toBe(routeHref({ name: 'review', start: false }))
+    await expect.poll(() => location.hash).not.toBe('#/review')
     const tasks = location.hash
     await expect
       .poll(() => (watched.writes.at(-1)?.value as StoredLayout | undefined)?.panes)

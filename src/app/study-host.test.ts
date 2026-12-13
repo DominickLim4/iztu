@@ -37,3 +37,20 @@ describe('a problem’s step of Estudar agora', () => {
     expect(showsStep(parseHash('#/notes/problems/Two%20Sum/problem.md'), step)).toBe(false)
   })
 })
+
+describe('the reviews’ step of Estudar agora', () => {
+  const reviews: StudyStep = { kind: 'review', due: 3, fresh: 2 }
+
+  it('is done in Revisão, with a session started at once', () => {
+    const route = stepRoute(reviews)
+    expect(route === null ? null : routeHref(route)).toBe('#/review?comecar')
+  })
+
+  it('is shown by Revisão, the queue or the session, and by nothing else', () => {
+    expect(showsStep(parseHash('#/review'), reviews)).toBe(true)
+    expect(showsStep(parseHash('#/review?comecar'), reviews)).toBe(true)
+    expect(showsStep(parseHash('#/estudar'), reviews)).toBe(false)
+    expect(showsStep(parseHash('#/'), reviews)).toBe(false)
+    expect(showsStep(parseHash('#/flashcards'), reviews)).toBe(false)
+  })
+})

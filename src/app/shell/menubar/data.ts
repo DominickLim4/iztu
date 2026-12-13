@@ -13,7 +13,6 @@ export const EVERY_MS = 2000
 /** What a menu shows of a list it lists in full elsewhere, before "Ver todos…". */
 export const MENU_CAP = 12
 const RECENT_NOTES = 8
-const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 export interface FolderSummary {
   path: VaultPath
@@ -30,17 +29,15 @@ export interface NotesSummary {
 
 export interface MenuData {
   notes: NotesSummary | null
-  review: number | null
 }
 
 export const NO_MENU_DATA: MenuData = {
   notes: null,
-  review: null,
 }
 
 export type MenuArea = Exclude<keyof MenuData, never>
 
-const AREAS: readonly MenuArea[] = ['review', 'notes']
+const AREAS: readonly MenuArea[] = ['notes']
 
 // ---- summaries (pure) --------------------------------------------------------------------------
 
@@ -75,30 +72,23 @@ const readers: Record<MenuArea, Read> = {
     const [tree, notes] = await Promise.all([index.tree(), index.noteList()])
     return { notes: notesSummary(tree, notes) }
   },
-  review: async (index) => {
-    const queue = await index.reviewQueue(new Date().toISOString(), TIME_ZONE)
-    return { review: queue.counts.due + queue.fresh.length }
-  },
 }
 
 /** The areas whose menus a change at these paths can alter ([''] or none known: every area). */
 export function areasTouched(paths: readonly VaultPath[]): Set<MenuArea> {
   if (paths.length === 0 || paths.includes('')) return new Set(AREAS)
-  const areas = new Set<MenuArea>(['review'])
+  const areas = new Set<MenuArea>()
   for (const path of paths) {
     if (!isHiddenIn('notes', path)) areas.add('notes')
   }
   return areas
 }
 
-/** Areas the event log feeds: due cards. */
-const LOG_AREAS: readonly MenuArea[] = ['review']
-
 /**
  * The menus' data while the bar is shown: read in the background when it appears and again after
  * changes (by area), so opening a menu never waits for the index.
  */
-export function useMenuData(logVersion: number): MenuData {
+export function useMenuData(): MenuData {
   const index = useVaultIndex()
   const vault = useOpenVault()
   const [state, setState] = useState<{ index: VaultIndex; data: MenuData } | null>(null)
@@ -147,27 +137,6 @@ export function useMenuData(logVersion: number): MenuData {
       stop()
     }
   }, [index, vault])
-
-  // The log changed (a lesson done, a review, an attempt): the areas it feeds, read again.
-  useEffect(() => {
-    if (index === null || logVersion === 0) return
-    let alive = true
-    for (const area of LOG_AREAS) {
-      readers[area](index, vault.fs).then(
-        (part) => {
-          if (alive) {
-            setState((previous) =>
-              previous?.index === index ? { index, data: { ...previous.data, ...part } } : previous,
-            )
-          }
-        },
-        () => undefined,
-      )
-    }
-    return () => {
-      alive = false
-    }
-  }, [index, logVersion, vault])
 
   return state !== null && state.index === index ? state.data : NO_MENU_DATA
 }

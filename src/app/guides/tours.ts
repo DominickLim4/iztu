@@ -51,7 +51,6 @@ const TARGETS: Record<CoreTourId, Targets> = {
     'new',
     'help',
   ],
-  review: ['review-counts', 'review-start', null, null],
   notes: [
     'notes-tree',
     { target: 'notes-new', optional: true },
@@ -199,8 +198,6 @@ export function startingArea(route: Route): TourId | null {
     case 'settings':
     case 'profile':
       return route.name
-    case 'review':
-      return route.start ? null : 'review'
     case 'notes':
       return 'notes'
     case 'note':

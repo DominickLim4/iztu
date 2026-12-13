@@ -1,10 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import type { TaskFacts } from '@/vault'
+import type { GreetingPart } from '@/kernel'
 import { backupReminder, daysBetween, greetingFact, salutation } from './greeting'
 
 const at = (iso: string) => new Date(iso)
-const today = '2026-12-01'
-const none: TaskFacts = { today: 0, overdue: 0, open: 0, total: 0, nextDue: null }
+
+/** Parts as the modules give them: the tasks first (with their quiet line), then the reviews. */
+const tasks = (count: number, detail?: string, quiet = 'Nenhuma tarefa escrita nas notas ainda.') =>
+  ({
+    count,
+    text: `${String(count)}\u00a0${count === 1 ? 'tarefa' : 'tarefas'}`,
+    ...(detail === undefined ? {} : { detail }),
+    quiet,
+  }) satisfies GreetingPart
+const reviews = (count: number): GreetingPart => ({
+  count,
+  text: `${String(count)}\u00a0${count === 1 ? 'revisão' : 'revisões'}`,
+})
+const pages = (count: number): GreetingPart => ({ count, text: `${String(count)}\u00a0páginas` })
 
 describe('salutation', () => {
   it('follows the time of day', () => {
@@ -25,62 +37,49 @@ describe('daysBetween', () => {
 })
 
 describe('greetingFact', () => {
-  it('says nothing of tasks while Tarefas is hidden from the navigation', () => {
-    expect(greetingFact({ files: 4, tasks: null, reviews: 3 }, today)).toBe('3 revisões para hoje.')
-    expect(greetingFact({ files: 4, tasks: null, reviews: 0 }, today)).toBe('Nada vence hoje.')
+  it('states that nothing is kept yet, whatever the parts count', () => {
+    expect(greetingFact(0, [tasks(3), reviews(3)])).toBe('Ainda não há nada guardado\u00a0aqui.')
+    expect(greetingFact(0, [])).toBe('Ainda não há nada guardado\u00a0aqui.')
   })
 
-  it('states that nothing is kept yet', () => {
-    expect(greetingFact({ files: 0, tasks: none }, today)).toBe(
-      'Ainda não há nada guardado\u00a0aqui.',
-    )
-  })
-
-  it('says when no note has a task', () => {
-    expect(greetingFact({ files: 4, tasks: none }, today)).toBe(
-      'Nenhuma tarefa escrita nas notas ainda.',
-    )
-  })
-
-  it('says when every task is done', () => {
-    expect(greetingFact({ files: 4, tasks: { ...none, total: 3 } }, today)).toBe(
-      'Todas as tarefas das notas estão concluídas.',
-    )
-  })
-
-  it('counts what is due today and what is late', () => {
-    const counts = { today: 3, overdue: 1, open: 5, total: 7, nextDue: null }
-    expect(greetingFact({ files: 2, tasks: counts }, today)).toBe(
+  it('states one part with a count, with its detail', () => {
+    expect(greetingFact(2, [tasks(3, ', 1\u00a0atrasada'), reviews(0)])).toBe(
       '3\u00a0tarefas para hoje, 1\u00a0atrasada.',
     )
-    expect(greetingFact({ files: 2, tasks: { ...counts, today: 1, overdue: 0 } }, today)).toBe(
-      '1\u00a0tarefa para hoje.',
+    expect(greetingFact(2, [tasks(1), reviews(0)])).toBe('1\u00a0tarefa para hoje.')
+    expect(greetingFact(2, [tasks(0), reviews(4)])).toBe('4\u00a0revisões para hoje.')
+    expect(greetingFact(4, [reviews(3)])).toBe('3\u00a0revisões para hoje.')
+  })
+
+  it('joins two parts, with a comma after a detail', () => {
+    expect(greetingFact(2, [tasks(3), reviews(12)])).toBe(
+      '3\u00a0tarefas para hoje e 12\u00a0revisões.',
     )
-    expect(greetingFact({ files: 2, tasks: { ...counts, today: 2, overdue: 2 } }, today)).toBe(
-      '2\u00a0tarefas para hoje, 2\u00a0atrasadas.',
+    expect(greetingFact(2, [tasks(3, ', 1\u00a0atrasada'), reviews(1)])).toBe(
+      '3\u00a0tarefas para hoje, 1\u00a0atrasada, e 1\u00a0revisão.',
     )
   })
 
-  it('names the next date when nothing is due today', () => {
-    const counts = { today: 0, overdue: 0, open: 2, total: 2 }
-    expect(greetingFact({ files: 1, tasks: { ...counts, nextDue: '2026-12-02' } }, today)).toBe(
-      'Nada vence hoje; a próxima tarefa vence amanhã.',
+  it('joins a third part, of any module, at its place', () => {
+    expect(greetingFact(2, [tasks(3), reviews(12), pages(5)])).toBe(
+      '3\u00a0tarefas para hoje, 12\u00a0revisões e 5\u00a0páginas.',
     )
-    expect(greetingFact({ files: 1, tasks: { ...counts, nextDue: '2026-12-09' } }, today)).toBe(
-      'Nada vence hoje; a próxima tarefa vence em 9 de dezembro.',
+    expect(greetingFact(2, [tasks(3, ', 1\u00a0atrasada'), reviews(12), pages(5)])).toBe(
+      '3\u00a0tarefas para hoje, 1\u00a0atrasada, 12\u00a0revisões, e 5\u00a0páginas.',
     )
-    expect(greetingFact({ files: 1, tasks: { ...counts, nextDue: '2027-01-04' } }, today)).toBe(
-      'Nada vence hoje; a próxima tarefa vence em 4 de janeiro de 2027.',
-    )
+    expect(greetingFact(2, [tasks(0), reviews(0), pages(5)])).toBe('5\u00a0páginas para hoje.')
   })
 
-  it('counts the open tasks when none has a date', () => {
-    expect(greetingFact({ files: 1, tasks: { ...none, open: 1, total: 2 } }, today)).toBe(
-      'Nada vence hoje; 1\u00a0tarefa sem data nas notas.',
-    )
-    expect(greetingFact({ files: 1, tasks: { ...none, open: 1204, total: 1204 } }, today)).toBe(
-      'Nada vence hoje; 1.204\u00a0tarefas sem data nas notas.',
-    )
+  it('with no count, says the first quiet line, else that nothing is due', () => {
+    expect(
+      greetingFact(4, [
+        tasks(0, undefined, 'Todas as tarefas das notas estão concluídas.'),
+        reviews(0),
+      ]),
+    ).toBe('Todas as tarefas das notas estão concluídas.')
+    expect(greetingFact(4, [reviews(0), tasks(0)])).toBe('Nenhuma tarefa escrita nas notas ainda.')
+    expect(greetingFact(4, [reviews(0)])).toBe('Nada vence hoje.')
+    expect(greetingFact(4, [])).toBe('Nada vence hoje.')
   })
 })
 
@@ -95,39 +94,5 @@ describe('backupReminder', () => {
     expect(backupReminder(at('2026-12-01T08:00:00'), now)).toBeNull()
     expect(backupReminder(at('2026-11-24T08:00:00'), now)).toBeNull()
     expect(backupReminder(at('2026-11-23T23:00:00'), now)).toEqual({ kind: 'old', days: 8 })
-  })
-})
-
-describe('greetingFact with reviews', () => {
-  const counts: TaskFacts = { today: 3, overdue: 0, open: 5, total: 7, nextDue: null }
-
-  it('adds the reviews of the day to the tasks', () => {
-    expect(greetingFact({ files: 2, tasks: counts, reviews: 12 }, today)).toBe(
-      '3\u00a0tarefas para hoje e 12\u00a0revisões.',
-    )
-    expect(greetingFact({ files: 2, tasks: { ...counts, overdue: 1 }, reviews: 1 }, today)).toBe(
-      '3\u00a0tarefas para hoje, 1\u00a0atrasada, e 1\u00a0revisão.',
-    )
-  })
-
-  it('states the reviews alone when no task is due today', () => {
-    expect(greetingFact({ files: 2, tasks: none, reviews: 4 }, today)).toBe(
-      '4\u00a0revisões para hoje.',
-    )
-    expect(
-      greetingFact(
-        { files: 2, tasks: { ...counts, today: 0, nextDue: '2026-12-02' }, reviews: 2 },
-        today,
-      ),
-    ).toBe('2\u00a0revisões para hoje.')
-  })
-
-  it('says nothing about reviews when there are none', () => {
-    expect(greetingFact({ files: 2, tasks: counts, reviews: 0 }, today)).toBe(
-      '3\u00a0tarefas para hoje.',
-    )
-    expect(greetingFact({ files: 0, tasks: none, reviews: 3 }, today)).toBe(
-      'Ainda não há nada guardado\u00a0aqui.',
-    )
   })
 })

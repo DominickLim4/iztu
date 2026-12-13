@@ -39,6 +39,7 @@ function context(here: CoursesLocation | null = null) {
             separator(`${id}-sep-all`),
             item(`${id}-all`, `Ver todos (${items.length.toLocaleString('pt-BR')})…`, all),
           ],
+    count: null,
   }
   return { ctx, went }
 }

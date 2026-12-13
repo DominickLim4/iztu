@@ -6,6 +6,7 @@ import { useSession, useSessionSnapshot } from '@/session'
 import { Button, Notice, Panel } from '@/ui'
 import { FIRST_STEPS_KEY } from '@/app/start/FirstSteps'
 import { loadGuidesOn, setOpeningShown } from '@/app/guides/guides'
+import { loadOpeningCode } from '@/app/opening/opening-host'
 import { OPENING_KEY } from '@/app/opening/opening-state'
 import { strings } from '@/app/strings'
 import { SetupFrame } from './SetupFrame'
@@ -21,7 +22,9 @@ async function prepareNewVault(local: LocalStore): Promise<void> {
   // Início, which opens with the vault, must not start in the moment before the opening shows
   // (the opening says otherwise if, after all, it does not play).
   await local.set(OPENING_KEY, 'pending').catch(() => undefined)
-  if (await loadGuidesOn(local)) setOpeningShown(true)
+  // Its code first (asked for when this screen showed), so it covers the vault from its first
+  // frame; if it cannot come, it plays when the vault opens and the code does come.
+  if ((await loadGuidesOn(local)) && (await loadOpeningCode())) setOpeningShown(true)
 }
 
 /** The new vault could not be made after all. */
@@ -45,6 +48,11 @@ function useHeadingFocus() {
  */
 export function FirstRunScreen({ local }: { local: LocalStore }) {
   const session = useSession()
+  // The opening plays once the new vault opens: its code comes while this screen is read, so
+  // creating the vault does not wait for it.
+  useEffect(() => {
+    void loadOpeningCode()
+  }, [])
   return session.vaultFolders() === null ? (
     <BrowserFirstRun local={local} />
   ) : (

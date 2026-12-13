@@ -23,7 +23,6 @@ export type FirstStepsDone = ReadonlyMap<string, boolean>
 /** The app's own steps, at 10, 20, 30… so a module's step can go between (a pack, at 20). */
 export const APP_FIRST_STEPS: readonly FirstStepEntry[] = [
   { id: 'note', area: 'notes', order: 10, app: true },
-  { id: 'review', area: 'review', order: 30, app: true },
 ]
 
 /** The ids of the app's own steps: no module may declare one. */

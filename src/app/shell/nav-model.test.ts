@@ -114,7 +114,7 @@ describe('the sidebar groups', () => {
     expect(areaOf(parseHash('#/blog?marcador=Rust&pagina=2'))).toBe('blog')
     expect(areaOf(parseHash('#/blog/post/2026-12-02.md'))).toBe('blog')
     expect(areaOf({ name: 'note', path: 'blog/2026-12-02.md' })).toBe('blog')
-    expect(areaOf({ name: 'review', start: true })).toBe('review')
+    expect(areaOf(parseHash('#/review?comecar'))).toBe('review')
     expect(areaOf(parseHash('#/tasks/hoje'))).toBe('tasks')
     expect(areaOf({ name: 'settings', section: 'dados' })).toBe('settings')
     expect(areaOf({ name: 'home' })).toBe('home')

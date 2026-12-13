@@ -1,4 +1,4 @@
-import { House, NotebookPen, Puzzle, Repeat, Settings } from 'lucide-react'
+import { House, NotebookPen, Puzzle, Settings } from 'lucide-react'
 import {
   NAV_GROUP_IDS,
   getModules,
@@ -30,7 +30,7 @@ import { strings } from '@/app/strings'
 export type AreaId = string
 
 /** The areas of the app itself, which are not modules. */
-export type AppAreaId = 'home' | 'review' | 'notes'
+export type AppAreaId = 'home' | 'notes'
 
 export interface NavGroup {
   id: NavGroupId
@@ -71,15 +71,6 @@ const APP_AREAS: readonly AppArea[] = [
     icon: House,
     route: { name: 'home' },
     commands: [],
-  },
-  {
-    id: 'review',
-    group: 'today',
-    order: 30,
-    label: strings.nav.review,
-    icon: Repeat,
-    route: { name: 'review', start: false },
-    commands: ['nav.review', 'review.start'],
   },
   {
     id: 'notes',
@@ -255,11 +246,10 @@ export function areaCommands(id: AreaId): readonly string[] {
 }
 
 /**
- * What a count adds to its area's name for a screen reader ("4 revisões para hoje"): the app's own
- * areas say it here, a module by its `nav.count`. Null for an area that has no count.
+ * What a count adds to its area's name for a screen reader ("4 revisões para hoje"), as its module's
+ * `nav.count` says it. Null for an area that has no count.
  */
 export function countSpoken(id: AreaId, count: number): string | null {
-  if (id === 'review') return strings.nav.counts.review(count)
   return getModules().byId(id)?.nav?.count?.spoken(count) ?? null
 }
 

@@ -69,7 +69,7 @@ import {
   MenuTrigger,
 } from '@/ui'
 import { NOTES_TREE_LIMITS, isNotesTreeError, type NoteMarker, type NotesTreeLayout } from '@/vault'
-import { notesStrings } from '@/features/notes/strings'
+import { filesStrings } from '@/features/notes/files-strings'
 import type { FileActions } from './actions'
 import { endAppDrag, startAppDrag } from './app-drag'
 import { FolderGlyph } from './FolderGlyph'
@@ -113,7 +113,7 @@ const FolderLookDialog = lazy(() =>
   import('./FolderLookDialog').then((module) => ({ default: module.FolderLookDialog })),
 )
 
-const text = notesStrings.files
+const text = filesStrings
 export const DRAG_TYPE = 'application/x-study-dom-entry'
 /** The kind of what is dragged ('note', 'file', 'dir'), next to its path. */
 export const DRAG_KIND_TYPE = 'application/x-study-dom-kind'

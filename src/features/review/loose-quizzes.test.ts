@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { quizSource } from './loose-practice'
+import { quizSource } from './loose-quizzes'
 
 // A loose activity is drawn from its lesson's text: the quiz block with its id, as written.
 
@@ -26,14 +26,14 @@ const lesson = [
 ].join('\n')
 
 describe('quizSource', () => {
-  it("is the quiz block's text between its fences", async () => {
-    expect(await quizSource(lesson, 'q-1')).toBe(
+  it("is the quiz block's text between its fences", () => {
+    expect(quizSource(lesson, 'q-1')).toBe(
       'id: q-1\nquestion: Quanto é 1 + 1?\noptions: ["1", "2"]\nanswer: 1\n',
     )
   })
 
-  it('is null for a block that is not a quiz, or an id not in the lesson', async () => {
-    expect(await quizSource(lesson, 'q-2')).toBeNull()
-    expect(await quizSource(lesson, 'q-9')).toBeNull()
+  it('is null for a block that is not a quiz, or an id not in the lesson', () => {
+    expect(quizSource(lesson, 'q-2')).toBeNull()
+    expect(quizSource(lesson, 'q-9')).toBeNull()
   })
 })

@@ -125,6 +125,11 @@ export function createProbeModule(
     section?: boolean
     shell?: boolean
     firstStep?: boolean
+    /**
+     * Its part of Início's greeting, after the tasks' (10) and the reviews' (20): the notes of
+     * sonda/, as "ensaios"; with 'fails', a part whose reading fails.
+     */
+    greeting?: boolean | 'fails'
     /** Owns the kind of file '.ensaio'. */
     files?: boolean
     /** What a focus session is about at its places and on its notes (peça 13), as given. */
@@ -250,6 +255,26 @@ export function createProbeModule(
           ],
         }
       : {}),
+    ...(options.greeting === undefined || options.greeting === false
+      ? {}
+      : {
+          greeting: [
+            {
+              id: PROBE_ID,
+              order: 30,
+              read: async (index: VaultIndex) => {
+                if (options.greeting === 'fails') throw new Error('unreadable')
+                const count = (await index.noteList()).filter((note) =>
+                  note.path.startsWith('sonda/'),
+                ).length
+                return {
+                  count,
+                  text: `${String(count)}\u00a0${count === 1 ? 'ensaio' : 'ensaios'}`,
+                }
+              },
+            },
+          ],
+        }),
     tour: {
       steps: [
         { title: 'A sonda', text: 'Uma tela feita para os testes.', target: 'probe-heading' },

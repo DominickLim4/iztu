@@ -14,16 +14,12 @@ import { HomeScreen } from '@/features/home'
 import { notesViewFolderName, parentPath } from '@/features/notes/files'
 import { SettingsScreen } from '@/features/settings'
 import type { VaultPath } from '@/platform/types'
-import { useIndexData, useOpenVault, useSession, useToday, useVaultIndex } from '@/session'
-import { taskFacts, type IndexedTask, type ReviewInput, type VaultIndex } from '@/vault'
-import { TASKS_LIST } from '@/vault/contrib/tasks-queries'
-import type { LooseItem } from '@/features/review'
+import { useIndexData, useToday } from '@/session'
+import type { VaultIndex } from '@/vault'
 import { Button, Spinner } from '@/ui'
-import { fencedBlockSlot, useModules } from '@/kernel'
+import { reviewSlot, useModules, type GreetingPart } from '@/kernel'
 import { ProfileRoute } from './profile-host'
-import { useEventsHost, useLogVersion } from './events-host'
-import { loadReviewModule, useReviewMix, type ReviewModule } from './review-host'
-import { loadLooseQuizzes, type LooseQuiz } from './loose-practice'
+import { useLogVersion } from './events-host'
 import { StudyRoute } from './study-host'
 import { ModuleRoute } from './module-route'
 import { useModuleSettingsRows } from './module-settings'
@@ -56,7 +52,6 @@ import { faceInfo, type FaceId } from '@/ui'
 import { useNoteFaces, useNoteFacesState } from './NoteFacesContext'
 import { useNavMode, useNavModeState } from './NavModeContext'
 import { useNavLayout } from './shell/nav-layout'
-import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 
 /**
  * "Áreas do app" in Configurações › Aparência loads apart: the first page never carries the reorder
@@ -104,8 +99,6 @@ export function RouteView({ route, headingRef, apple, paneChrome }: RouteViewPro
       return (
         <NotesRoute route={route} headingRef={headingRef} apple={apple} paneChrome={paneChrome} />
       )
-    case 'review':
-      return <ReviewRoute start={route.start} headingRef={headingRef} />
     case 'study':
       return <StudyRoute headingRef={headingRef} />
     case 'health':
@@ -199,28 +192,21 @@ function facesOverride(
   }
 }
 
-const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
-
-/** The reviews to do today, as the queue counts them: due items and new cards. */
-const readReviewCount = (index: VaultIndex): Promise<number> =>
-  index
-    .reviewQueue(new Date().toISOString(), TIME_ZONE)
-    .then((queue) => queue.counts.due + queue.fresh.length)
-
-/** Every task of the vault, for the greeting's count (Início's own reading until the B2). */
-const readTasks = (index: VaultIndex): Promise<IndexedTask[]> => index.contribution(TASKS_LIST)
-
 /** Where a note sits in "Minhas notas"; null for a lesson, a statement or a track. */
 const notePlace = (path: VaultPath): string | null => notesViewFolderName(parentPath(path))
 const isMyNote = (path: VaultPath): boolean => notePlace(path) !== null
 
-/** Início, with the day's tasks a module gives (its capture field, its list) drawn in it. */
+/**
+ * Início, with the day's tasks a module gives (its capture field, its list) drawn in it, the
+ * greeting made of the parts the modules of the areas shown declare, and the reviews of Revisão's
+ * service in "Continuar".
+ */
 function HomeRoute({ headingRef }: { headingRef: Ref<HTMLHeadingElement> }) {
   const today = useToday()
   const { local, openEntry } = useFilesHost()
-  const tasks = useIndexData(readTasks)
+  const modules = useModules()
   const dayTasks = useDayTasks()
-  const reviews = useIndexData(readReviewCount)
+  const review = modules.slot(reviewSlot).get('queue')?.value ?? null
   const logVersion = useLogVersion()
   const { layout, arrange } = useHomeLayout()
   const hiddenAreas = useNavLayout().hidden
@@ -228,10 +214,28 @@ function HomeRoute({ headingRef }: { headingRef: Ref<HTMLHeadingElement> }) {
   const editing = useHomeEditing()
   const announce = useAnnounce()
   const firstSteps = useFirstStepsStored(local)
-  const taskCounts = useMemo(
-    () => (tasks.status === 'ready' ? taskFacts(tasks.value, today) : null),
-    [tasks, today],
+  // A part of an area hidden from the navigation is left out; one that cannot be read, too.
+  const readGreeting = useMemo(
+    () =>
+      async (index: VaultIndex): Promise<GreetingPart[]> => {
+        const shown = modules.greeting.filter(({ module }) => !hiddenAreas.has(module.id))
+        const read = await Promise.all(
+          shown.map(({ part }) =>
+            Promise.resolve()
+              .then(() => part.read(index, today))
+              .catch(() => null),
+          ),
+        )
+        return read.filter((part) => part !== null)
+      },
+    [hiddenAreas, modules, today],
   )
+  const greeting = useIndexData(readGreeting)
+  const readReviews = useMemo(
+    () => (index: VaultIndex) => review?.count(index) ?? Promise.resolve(0),
+    [review],
+  )
+  const reviews = useIndexData(readReviews)
   const openNote = useCallback(
     (path: VaultPath) => {
       openEntry(path, 'note', { background: false })
@@ -249,9 +253,11 @@ function HomeRoute({ headingRef }: { headingRef: Ref<HTMLHeadingElement> }) {
     <HomeScreen
       headingRef={headingRef}
       today={today}
-      taskCounts={taskCounts}
+      greeting={
+        greeting.status === 'ready' ? greeting.value : greeting.status === 'error' ? [] : null
+      }
       reviews={reviews.status === 'ready' ? reviews.value : reviews.status === 'error' ? 0 : null}
-      reviewHref={routeHref({ name: 'review', start: true })}
+      reviewHref={review === null ? null : routeHref(routeOfPlace(review.place(true)))}
       studyHref={routeHref({ name: 'study' })}
       logVersion={logVersion}
       todayTasks={dayTasks === null ? null : <dayTasks.List />}
@@ -464,167 +470,4 @@ function useLessonRedirect(
   return found === null
     ? null
     : routeOfPlace({ name: 'lesson', course: found.course.dir, lesson: found.lesson.target })
-}
-
-/** The loose quizzes of mixed sessions, by key: a session outlives its screen while the page lives. */
-const looseQuizzes = new Map<string, LooseQuiz>()
-
-/** Revisão: the queue, the session and its summary, with the feature loaded on first use. */
-function ReviewRoute({
-  start,
-  headingRef,
-}: {
-  start: boolean
-  headingRef: Ref<HTMLHeadingElement>
-}) {
-  const [module, setModule] = useState<ReviewModule | null>(null)
-  const [failed, setFailed] = useState(false)
-  const [attempt, setAttempt] = useState(0)
-  const vault = useOpenVault()
-  const events = useEventsHost()
-  const pane = usePaneScope()
-  const panes = usePaneActions()
-  const announce = useAnnounce()
-  const session = useSession()
-  const catalog = useTypedNotes()
-  // A quiz of a lesson is drawn by the module that draws the 'quiz' block in a note (Cursos).
-  const Quiz = useModules().slot(fencedBlockSlot).get('quiz')?.value
-  const { local } = useFilesHost()
-  const mix = useReviewMix(local)
-  const index = useVaultIndex()
-  const loose = useMemo(
-    () => ({
-      load: async (): Promise<LooseItem[]> => {
-        if (index === null || module === null) return []
-        const courseList = await index.contribution(COURSES_LIST)
-        const found = await loadLooseQuizzes(vault.fs, module.pickLooseQuizzes(courseList))
-        for (const quiz of found) looseQuizzes.set(quiz.key, quiz)
-        return found.map(({ key, lesson, course }) => ({ key, lesson, course }))
-      },
-      render: (item: LooseItem) => {
-        const quiz = looseQuizzes.get(item.key)
-        if (quiz === undefined || Quiz === undefined) return null
-        // Its code may still be on its way: the rest of the session stays on screen meanwhile.
-        return (
-          <Suspense fallback={null}>
-            <Quiz language="quiz" source={quiz.source} path={quiz.path} topLevel earlier={[]} />
-          </Suspense>
-        )
-      },
-    }),
-    [Quiz, index, module, vault.fs],
-  )
-
-  useEffect(() => {
-    let current = true
-    loadReviewModule().then(
-      (loaded) => {
-        if (current) setModule(loaded)
-      },
-      () => {
-        if (current) setFailed(true)
-      },
-    )
-    return () => {
-      current = false
-    }
-  }, [attempt])
-
-  const onAutoStarted = useCallback(() => {
-    pane.navigate({ name: 'review', start: false }, { replace: true })
-  }, [pane])
-  const recordReview = useCallback(
-    (input: ReviewInput, at: Date) =>
-      events.record((log, device) => log.newReviewEvent(input, device, at)),
-    [events],
-  )
-  const announceReview = useCallback(
-    (message: string, tone: 'positive' | 'negative' = 'positive') => {
-      announce(message, tone)
-    },
-    [announce],
-  )
-
-  if (module === null) {
-    return (
-      <div className="notes-loading" aria-busy={!failed}>
-        <div className="notes-loading-body">
-          <h1 ref={headingRef} tabIndex={-1}>
-            {strings.nav.review}
-          </h1>
-          {failed ? (
-            <div className="notes-loading-status" role="alert">
-              <p>{strings.review.loadFailed}</p>
-              <OfflineHint
-                onOnline={() => {
-                  setFailed(false)
-                  setAttempt((value) => value + 1)
-                }}
-              />
-              <Button
-                size="sm"
-                onClick={() => {
-                  setFailed(false)
-                  setAttempt((value) => value + 1)
-                }}
-              >
-                {strings.notes.retry}
-              </Button>
-            </div>
-          ) : (
-            <p className="notes-loading-status" role="status">
-              <Spinner size={14} label={null} />
-              {strings.review.loading}
-            </p>
-          )}
-        </div>
-      </div>
-    )
-  }
-  const { ReviewScreen } = module
-  return (
-    <ReviewScreen
-      headingRef={headingRef}
-      vaultId={vault.info.vaultId}
-      autoStart={start}
-      onAutoStarted={onAutoStarted}
-      recordReview={recordReview}
-      openSource={(path) => {
-        void panes.openBeside({ name: 'note', path })
-      }}
-      openProblem={(dir) => {
-        void panes.openBeside(routeOfPlace({ name: 'item', path: `${dir}/problem.md` }))
-      }}
-      openLink={(target, from) => {
-        // Beside, as the card's source: a lesson on its course's screen, any other note as it is.
-        const missing = () => {
-          announce(strings.review.linkMissing(target), 'negative')
-        }
-        const index = session.index()
-        if (index === null) {
-          missing()
-          return
-        }
-        index.resolveLink(target, from).then((path) => {
-          if (path === null) {
-            missing()
-            return
-          }
-          const found = catalog.lessonAt(path)
-          void panes.openBeside(
-            found === null
-              ? routeForFile(path)
-              : routeOfPlace({
-                  name: 'lesson',
-                  course: found.course.dir,
-                  lesson: found.lesson.target,
-                }),
-          )
-        }, missing)
-      }}
-      announce={announceReview}
-      {...(mix === undefined ? {} : { mix })}
-      loose={loose}
-    />
-  )
 }

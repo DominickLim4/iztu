@@ -7,10 +7,6 @@ export const menubarStrings = {
   home: 'Início',
   daily: 'Nota de hoje',
   profile: 'Perfil',
-  reviewNow: 'Revisar agora',
-  reviewNowSpoken: (n: number) =>
-    `Revisar agora, ${n.toLocaleString('pt-BR')} ${n === 1 ? 'revisão' : 'revisões'}`,
-  reviewNone: 'Nenhuma revisão pendente',
   myNotes: 'Minhas notas',
   recent: 'Recentes',
   allNotes: 'Todas as notas recentes',

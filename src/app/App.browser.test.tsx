@@ -68,11 +68,13 @@ const COMMAND_IDS_AFTER_OPENING = [
   'panes.move.right',
   'panes.move.up',
   'panes.move.down',
+  'nav.study',
+  // Revisão's commands, declared by its module since T39: first of the modules' block, right after
+  // Estudar agora's (before, the shell registered them right before it).
   'nav.review',
   'review.start',
-  'nav.study',
-  // Desenhos' command, declared by its module since T37: first of the modules' block, right after
-  // Estudar agora's (before, the shell registered it right before Revisão's). Under "Notas" still.
+  // Desenhos' command, declared by its module since T37: right after Revisão's, where it was before
+  // it moved. Under "Notas" still.
   'drawings.new',
   'nav.decks',
   'decks.new',

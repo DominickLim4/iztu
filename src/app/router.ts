@@ -30,8 +30,6 @@ export type Route =
    * the notes area.
    */
   | { name: 'file'; path: VaultPath }
-  /** Revisão; `start` begins a session at once (the "Começar revisão" command). */
-  | { name: 'review'; start: boolean }
   /** Estudar agora: the guided session (reviews, a problem, the next lesson) and its summary. */
   | { name: 'study' }
   /** Saúde dos dados: what to tidy in the vault (broken links, orphan notes, broken cards…). */
@@ -49,18 +47,15 @@ const NOTES_PATH = '/notes'
 const RECENT_QUERY = '?recentes'
 const TRASH_QUERY = '?lixeira'
 const FILES_PATH = '/arquivos'
-const REVIEW_PATH = '/review'
 const STUDY_PATH = '/estudar'
 const HEALTH_PATH = '/saude'
 const PROFILE_PATH = '/perfil'
-const START_QUERY = '?comecar'
 
 /** The first segments of the app's own routes: no module may take one (see src/app/modules.ts). */
 export const CORE_SLUGS: readonly string[] = [
   SETTINGS_PATH,
   NOTES_PATH,
   FILES_PATH,
-  REVIEW_PATH,
   STUDY_PATH,
   HEALTH_PATH,
   PROFILE_PATH,
@@ -168,8 +163,6 @@ export function parseHash(hash: string): Route {
     if (path === null) return { name: 'notes', resume: true }
     return routeForFile(path)
   }
-  if (raw === REVIEW_PATH || raw === `${REVIEW_PATH}/`) return { name: 'review', start: false }
-  if (raw === REVIEW_PATH + START_QUERY) return { name: 'review', start: true }
   if (raw === STUDY_PATH || raw === `${STUDY_PATH}/`) return { name: 'study' }
   if (raw === HEALTH_PATH || raw === `${HEALTH_PATH}/`) return { name: 'health' }
   if (raw === NOTES_PATH || raw === `${NOTES_PATH}/`) return { name: 'notes', resume: true }
@@ -201,8 +194,6 @@ export function routeHref(route: Route): string {
       return `#${NOTES_PATH}${TRASH_QUERY}`
     case 'file':
       return `#${FILES_PATH}/${encodePath(route.path)}`
-    case 'review':
-      return route.start ? `#${REVIEW_PATH}${START_QUERY}` : `#${REVIEW_PATH}`
     case 'study':
       return `#${STUDY_PATH}`
     case 'health':

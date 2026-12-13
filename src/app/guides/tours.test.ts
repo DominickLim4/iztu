@@ -369,8 +369,8 @@ describe('the guides of the areas', () => {
     expect(startingArea({ name: 'notes', resume: true })).toBe('notes')
     expect(startingArea({ name: 'note', path: 'notes/a.md' })).toBe('notes')
     expect(startingArea({ name: 'note', path: 'courses/python/01.md' })).toBeNull()
-    expect(startingArea({ name: 'review', start: false })).toBe('review')
-    expect(startingArea({ name: 'review', start: true })).toBeNull()
+    expect(startingArea(parseHash('#/review'))).toBe('review')
+    expect(startingArea(parseHash('#/review?comecar'))).toBeNull()
     expect(startingArea(parseHash('#/courses/python'))).toBe('course')
     expect(startingArea(parseHash('#/courses'))).toBe('courses')
     expect(tourOf('course').area).toBe('Curso')
@@ -433,8 +433,8 @@ describe('the guide of a module’s screen (`tours`)', () => {
         label: 'Telas',
         tours: [{ id, area: 'X', steps: [], at: () => true }],
       })
-    expect(() => startModules([...APP_MODULES, declaring('review')])).toThrow(
-      'the guide "review" is an area of the app',
+    expect(() => startModules([...APP_MODULES, declaring('notes')])).toThrow(
+      'the guide "notes" is an area of the app',
     )
     // The course screen's guide is Cursos'.
     expect(() => startModules([...APP_MODULES, declaring('course')])).toThrow(

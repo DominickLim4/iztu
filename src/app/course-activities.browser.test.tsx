@@ -6,7 +6,7 @@ import type { VaultFS } from '@/platform/types'
 import { createSession } from '@/session'
 import { createIndex, createMemoryIndexCache } from '@/vault'
 import { App } from './App'
-import { REVIEW_MIX_KEY } from './device-store'
+import { REVIEW_MIX_KEY } from '@/features/review/mix-device'
 import { GUIDES_KEY } from './guides/guides'
 import { routeHref } from './router'
 import { createSidebarState } from './shell/sidebar-state'
@@ -143,7 +143,7 @@ describe('the activities of Cursos outside its screen', () => {
     await expect.poll(() => answered(fs), { timeout: 5000 }).toEqual(['q-note'])
 
     // ---- loose practice in Revisão, after the one card -----------------------------------------
-    location.hash = routeHref({ name: 'review', start: false })
+    location.hash = '#/review'
     await userEvent.click(page.getByRole('button', { name: 'Começar revisão' }))
     const session = page.getByRole('region', { name: 'Sessão de revisão' })
     await expect.element(session.getByText('Frente um')).toBeVisible()

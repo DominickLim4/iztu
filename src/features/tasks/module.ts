@@ -3,6 +3,7 @@ import { contribute, dayTasksSlot, defineModule, go, type AnyModule } from '@/ke
 import { taskFacts } from '@/vault'
 import { TASKS_LIST } from '@/vault/contrib/tasks-queries'
 import { DayCapture, DayList } from './day'
+import { tasksGreeting } from './greeting'
 import { tasksLabels as text } from './labels'
 import { TASKS_ID, formatTasks, parseTasks, tasksPlace, type TasksLocation } from './places'
 import { TasksProvider } from './provider'
@@ -11,7 +12,7 @@ import { openCapture, toggleTask } from './requests'
 // Tarefas (the tasks written in every note) as the app sees it before its screen is loaded: where
 // it lives in the address bar, its commands, its place in the navigation with its count, in
 // "Novo", in the opening and in the menu bar, its guide, the provider that keeps the writer and the
-// quick capture, and the day's tasks Início draws. The screen comes on demand from ./route; this
+// quick capture, and the day's tasks Início draws and its part of Início's greeting. The screen comes on demand from ./route; this
 // file never imports it, nor ./TasksScreen nor the menu.
 
 export { TASKS_ID, type TasksLocation } from './places'
@@ -84,6 +85,15 @@ export const tasksModule: AnyModule = defineModule<TasksLocation>({
       { ...text.tour.keyboard, target: null },
     ],
   },
+  // First in the greeting: "3 tarefas para hoje, 1 atrasada, e 12 revisões."
+  greeting: [
+    {
+      id: TASKS_ID,
+      order: 10,
+      read: async (index, today) =>
+        tasksGreeting(taskFacts(await index.contribution(TASKS_LIST), today), today),
+    },
+  ],
   slots: [
     contribute(dayTasksSlot, 'today', {
       Capture: DayCapture,

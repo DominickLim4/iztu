@@ -12,6 +12,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react'
+import type { GreetingPart } from '@/kernel'
 import type { VaultPath } from '@/platform/types'
 import { useIndexData, useSession, useSessionSnapshot } from '@/session'
 import { Panel, Spinner } from '@/ui'
@@ -22,7 +23,6 @@ import {
   type ArrangedBlock,
   type NoteListItem,
   type StudyActivity,
-  type TaskFacts,
   type TreeEntry,
   type VaultIndex,
 } from '@/vault'
@@ -95,12 +95,18 @@ export interface HomeScreenProps {
   headingRef?: Ref<HTMLHeadingElement>
   /** Today's local date, 'AAAA-MM-DD'. */
   today: string
-  /** The tasks counted for today; null until the index has them. */
-  taskCounts: TaskFacts | null
-  /** Reviews to do today (from the review queue); null until it is read. */
+  /**
+   * What each area shown counts for today, in the order of the greeting's sentence (the tasks, the
+   * reviews…); null until every one has answered. A part that could not be read is left out.
+   */
+  greeting: readonly GreetingPart[] | null
+  /** Reviews to do today (from the review queue), for "Continuar"; null until it is read. */
   reviews: number | null
-  /** Starts a review session. */
-  reviewHref: string
+  /**
+   * Starts a review session; null when no part of the app gives the reviews: Início is then as with
+   * Revisão hidden (no reviews in "Continuar").
+   */
+  reviewHref: string | null
   /** Estudar agora: the guided session (reviews, a problem, the next lesson). */
   studyHref?: string
   /** Today's tasks, tickable in place, or the state standing for them. */
@@ -187,7 +193,7 @@ function useFirstReading(reading: boolean): boolean {
 export function HomeScreen({
   headingRef,
   today,
-  taskCounts,
+  greeting: parts,
   reviews,
   reviewHref,
   studyHref,
@@ -208,12 +214,13 @@ export function HomeScreen({
   hiddenAreas: navHidden = NO_AREAS,
   extraBlocks = NO_EXTRA_BLOCKS,
 }: HomeScreenProps) {
-  const hidden = useMemo(
-    () =>
-      tasksHref === null && !navHidden.has('tasks') ? new Set([...navHidden, 'tasks']) : navHidden,
-    [navHidden, tasksHref],
-  )
-  const tasksShown = !hidden.has('tasks')
+  const hidden = useMemo(() => {
+    const missing = [
+      ...(tasksHref === null ? ['tasks'] : []),
+      ...(reviewHref === null ? ['review'] : []),
+    ].filter((area) => !navHidden.has(area))
+    return missing.length === 0 ? navHidden : new Set([...navHidden, ...missing])
+  }, [navHidden, reviewHref, tasksHref])
   const reviewShown = !hidden.has('review')
   const notesShown = !hidden.has('notes')
   const now = useNow()
@@ -254,20 +261,10 @@ export function HomeScreen({
     files === null
       ? null
       : files.length === 0
-        ? greetingFact(
-            { files: 0, tasks: { today: 0, overdue: 0, open: 0, total: 0, nextDue: null } },
-            today,
-          )
-        : (tasksShown && taskCounts === null) || (reviewShown && reviews === null)
+        ? greetingFact(0, [])
+        : parts === null
           ? null
-          : greetingFact(
-              {
-                files: files.length,
-                tasks: tasksShown ? taskCounts : null,
-                reviews: reviewShown ? (reviews ?? 0) : 0,
-              },
-              today,
-            )
+          : greetingFact(files.length, parts)
 
   const [latest, ...earlier] = recent
 
@@ -286,7 +283,7 @@ export function HomeScreen({
     (files !== null && files.length > 0 && fact === null) ||
     (shownIds.has('first-steps') && startPending) ||
     (shownIds.has('retention') && activity.status === 'loading') ||
-    (shownIds.has('today') && taskCounts === null) ||
+    (shownIds.has('today') && parts === null) ||
     (shownIds.has('continue') &&
       ((reviewShown && reviews === null) || (notesShown && notes.status === 'loading'))) ||
     extraBlocks.some((block) => block.pending === true && shownIds.has(block.id))
@@ -357,7 +354,7 @@ export function HomeScreen({
                   className="ui-button home-review-start"
                   data-variant="secondary"
                   data-size="sm"
-                  href={reviewHref}
+                  href={reviewHref ?? undefined}
                 >
                   <span className="ui-button-label">{text.startReview}</span>
                 </a>
