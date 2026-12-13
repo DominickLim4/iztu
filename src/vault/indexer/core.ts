@@ -32,9 +32,21 @@ import { courseProgress, type CourseProgress } from '@/vault/log/course-progress
 import {
   isExtEvent,
   logEventSchema,
+  type ExtEvent,
   type ReviewRating,
   type WritableEvent,
 } from '@/vault/log/events'
+import {
+  ContributionError,
+  createContributionRegistry,
+  moduleExt,
+  type ContributionRegistry,
+  type DomainContribution,
+  type IndexQuery,
+  type IndexView,
+} from '@/vault/contrib'
+import { DOMAIN_CONTRIBUTIONS } from '@/vault/contrib/list'
+import { READINGS_LIST } from '@/vault/contrib/readings-queries'
 import {
   dayOf,
   reviewKey,
@@ -105,7 +117,6 @@ import type {
   IndexedProblem,
   IndexedQuestion,
   IndexedQuestionTopic,
-  IndexedReading,
   IndexedTask,
   IndexedRoadmapNode,
   QuestionBank,
@@ -140,6 +151,8 @@ export interface IndexOptions {
   maxRetryDelayMs?: number
   /** Least time between two progress events while scanning. */
   progressIntervalMs?: number
+  /** The modules' domain parts the index answers queries of (see contrib.ts). */
+  contributions?: readonly DomainContribution[]
 }
 
 const defaults: Required<IndexOptions> = {
@@ -151,6 +164,7 @@ const defaults: Required<IndexOptions> = {
   retryDelayMs: 1000,
   maxRetryDelayMs: 60_000,
   progressIntervalMs: 100,
+  contributions: DOMAIN_CONTRIBUTIONS,
 }
 
 type ReadOutcome =
@@ -275,14 +289,18 @@ function parseLogFile(value: unknown): LogFile | null {
  */
 function progressOf(logs: ReadonlyMap<VaultPath, LogFile>): {
   events: WritableEvent[]
+  ext: ExtEvent[]
   problems: Map<string, ProblemProgress>
   courses: CourseProgress
   reviews: Map<ReviewKey, string>
 } {
   const files = [...logs].sort(([a], [b]) => byPath(a, b))
-  const events = mergeEvents(files.map(([, file]) => file.events)).events.filter(
-    (event): event is WritableEvent => !isExtEvent(event),
-  )
+  const events: WritableEvent[] = []
+  const ext: ExtEvent[] = []
+  for (const event of mergeEvents(files.map(([, file]) => file.events)).events) {
+    if (isExtEvent(event)) ext.push(event)
+    else events.push(event)
+  }
   const reviews = new Map<ReviewKey, string>()
   for (const event of events) {
     const key =
@@ -295,6 +313,7 @@ function progressOf(logs: ReadonlyMap<VaultPath, LogFile>): {
   }
   return {
     events,
+    ext,
     problems: problemProgress(events),
     courses: courseProgress(events),
     reviews,
@@ -648,6 +667,12 @@ class Index implements VaultIndexHandle, TaskIndex {
   private saving = 0
   private readonly stopWatching: () => void
 
+  private readonly contributions: ContributionRegistry
+  /** Moves on whenever the picture may change: the modules' memos hold for one value of it. */
+  private generation = 0
+  private memoGeneration = 0
+  private readonly memos = new Map<string, unknown>()
+
   constructor(
     private readonly fs: VaultFS,
     private readonly vaultId: string,
@@ -655,6 +680,8 @@ class Index implements VaultIndexHandle, TaskIndex {
     options: IndexOptions,
   ) {
     this.options = { ...defaults, ...options }
+    // A broken list of modules is refused before anything is watched or read.
+    this.contributions = createContributionRegistry(this.options.contributions)
     // Watch first: whatever changes while the vault is being scanned is applied right after.
     this.stopWatching = fs.watch((paths) => {
       this.onChange(paths)
@@ -845,26 +872,6 @@ class Index implements VaultIndexHandle, TaskIndex {
     return patternReport(problems, picture.events, time, timeZone === undefined ? {} : { timeZone })
   }
 
-  async readings(): Promise<IndexedReading[]> {
-    const picture = await this.ready()
-    const readings: IndexedReading[] = []
-    for (const path of [...picture.notes.keys()].sort(byPath)) {
-      const note = picture.notes.get(path)
-      const facts = note?.record?.reading
-      if (note === undefined || facts === undefined) continue
-      const { title, issues, ...rest } = facts
-      readings.push({
-        ...rest,
-        path,
-        title: title ?? titleOf(path),
-        issues: issues.map((issue) => ({ ...issue })),
-        size: note.size,
-        mtime: note.mtime,
-      })
-    }
-    return readings
-  }
-
   async questions(): Promise<QuestionBank> {
     const picture = await this.ready()
     const progress = picture.courseProgress
@@ -918,6 +925,84 @@ class Index implements VaultIndexHandle, TaskIndex {
     return { topics }
   }
 
+  contribution<A extends readonly unknown[], R>(query: IndexQuery<A, R>, ...args: A): Promise<R> {
+    return this.answerQuery(query, args) as Promise<R>
+  }
+
+  /**
+   * The answer of a module's query, worked out by the module's own code from a view of the picture.
+   * A query nothing answers, arguments its schema refuses and a query that throws reject this call
+   * only: nothing of the index changes.
+   */
+  private async answerQuery(
+    query: { readonly module: string; readonly name: string },
+    args: readonly unknown[],
+  ): Promise<unknown> {
+    const contribution = this.contributions.module(query.module)
+    const found = this.contributions.answer(query.module, query.name)
+    if (contribution === undefined || found === undefined) {
+      throw new ContributionError(`no module answers "${query.module}.${query.name}"`)
+    }
+    const checked = found.args.safeParse(args)
+    if (!checked.success) {
+      throw new TypeError(`the arguments of "${query.module}.${query.name}" do not fit its query`)
+    }
+    const picture = await this.ready()
+    return await found.run(this.viewOf(contribution, picture), checked.data)
+  }
+
+  /** What a module's query sees of `picture` (see IndexView). */
+  private viewOf(contribution: DomainContribution, picture: Picture): IndexView {
+    const id = contribution.id
+    const needs = contribution.needs ?? []
+    // What the view reads is `picture` as of now: what it works out is kept only while it holds.
+    const generation = this.generation
+    return {
+      notes: () => picture.notes,
+      tree: () => picture.tree(),
+      resolve: (target, from) => picture.links.resolve(target, from.normalize('NFC'))?.path ?? null,
+      incoming: (path) => picture.links.sources(path.normalize('NFC')),
+      events: () => picture.events,
+      // '\u0001' keeps the view's own memos apart from the module's ('\u0000').
+      ext: () =>
+        this.memo(generation, `${id}\u0001ext`, () => moduleExt(contribution, picture.ext)),
+      progress: () => ({ problems: picture.progress, courses: picture.courseProgress }),
+      ask: (query, ...args) => {
+        if (query.module !== id && !needs.includes(query.module)) {
+          return Promise.reject(
+            new ContributionError(
+              `"${id}" asked for "${query.module}.${query.name}" without needing "${query.module}"`,
+            ),
+          )
+        }
+        return this.contribution(query, ...args)
+      },
+      memo: (key, compute) => this.memo(generation, `${id}\u0000${key}`, compute),
+    }
+  }
+
+  /**
+   * `compute()` under `key` while the picture is the one of `generation`; a view made before the
+   * picture changed computes without keeping. A promise that rejects is forgotten, like a throw.
+   */
+  private memo<T>(generation: number, key: string, compute: () => T): T {
+    if (this.memoGeneration !== this.generation) {
+      this.memos.clear()
+      this.memoGeneration = this.generation
+    }
+    const current = generation === this.generation
+    if (current && this.memos.has(key)) return this.memos.get(key) as T
+    const value = compute()
+    if (!current) return value
+    this.memos.set(key, value)
+    if (value instanceof Promise) {
+      value.catch(() => {
+        if (this.memos.get(key) === value) this.memos.delete(key)
+      })
+    }
+    return value
+  }
+
   async marks(lesson: string): Promise<(MarkEvent | MarkChangeEvent)[]> {
     const picture = await this.ready()
     return lessonMarkEvents(picture.events, lesson)
@@ -927,7 +1012,7 @@ class Index implements VaultIndexHandle, TaskIndex {
     const [problems, tracks, readings] = await Promise.all([
       this.problems(),
       this.tracks(),
-      this.readings(),
+      this.contribution(READINGS_LIST),
     ])
     const picture = await this.ready()
     const notes: HealthNote[] = []
@@ -1750,6 +1835,7 @@ class Index implements VaultIndexHandle, TaskIndex {
       attempt.listed.resolve(undefined)
     })
     this.picture = picture
+    this.generation++
     this.listed = null
     attempt.listed.resolve(undefined)
     attempt.done.resolve(undefined)
@@ -1781,6 +1867,7 @@ class Index implements VaultIndexHandle, TaskIndex {
       logs: previous?.logs ?? NO_LOGS,
     })
     this.picture = picture
+    this.generation++
     this.ready_(picture.notes.size, [''])
     this.scheduleSave()
   }
@@ -1793,6 +1880,7 @@ class Index implements VaultIndexHandle, TaskIndex {
       this.progress(0, 0, true)
       const { picture } = await this.scan({ records: new Map(), search: null, logs: NO_LOGS })
       this.picture = picture
+      this.generation++
       this.ready_(picture.notes.size, [''])
       await this.save()
     } catch (error) {
@@ -1915,6 +2003,7 @@ class Index implements VaultIndexHandle, TaskIndex {
     picture.logs = logs.logs
     const progress = progressOf(logs.logs)
     picture.events = progress.events
+    picture.ext = progress.ext
     picture.reviewDigest = progress.reviews
     picture.progress = progress.problems
     picture.courseProgress = progress.courses
@@ -1970,6 +2059,7 @@ class Index implements VaultIndexHandle, TaskIndex {
       picture.events.some((event, index) => event.id !== progress.events[index]?.id)
     const marksBefore = eventsChanged ? markDigests(picture.events) : null
     picture.events = progress.events
+    picture.ext = progress.ext
     picture.reviewDigest = progress.reviews
     picture.progress = progress.problems
     picture.courseProgress = progress.courses
@@ -2210,7 +2300,20 @@ class Index implements VaultIndexHandle, TaskIndex {
   }
 
   /** Applies a batch of changed paths to the current picture, reading only what changed. */
+  /**
+   * Applies a batch of changes to the picture. The picture changes in place, so the modules' memos
+   * stop holding as it starts, and anything worked out while it ran stops holding when it ends.
+   */
   private async apply(paths: VaultPath[]): Promise<void> {
+    this.generation++
+    try {
+      await this.applyChanges(paths)
+    } finally {
+      this.generation++
+    }
+  }
+
+  private async applyChanges(paths: VaultPath[]): Promise<void> {
     const picture = this.picture
     if (picture === null) return
     const logsTouched = paths.some((path) => isWithin(path, LOG_DIR) || isWithin(LOG_DIR, path))

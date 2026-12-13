@@ -27,13 +27,15 @@ export const INDEX_METHODS = [
   'deck',
   'profile',
   'profileHistory',
-  'readings',
   'health',
   'marks',
   'questions',
+  'contribution',
 ] as const
 
 export type IndexMethod = (typeof INDEX_METHODS)[number]
+/** Every method but `contribution`, whose answer is checked by the query asked (IndexQuery.result). */
+export type CoreIndexMethod = Exclude<IndexMethod, 'contribution'>
 export type MethodArgs<M extends IndexMethod> = Parameters<VaultIndex[M]>
 export type MethodResult<M extends IndexMethod> = Awaited<ReturnType<VaultIndex[M]>>
 
@@ -47,39 +49,11 @@ const VAULT_FS_ERROR_CODES = [
   'io',
 ] as const satisfies readonly VaultFsErrorCode[]
 
-const path = z.string().max(4096)
-
-export const argsSchemas = {
-  tree: z.tuple([]),
-  note: z.tuple([path]),
-  notes: z.tuple([]),
-  noteList: z.tuple([]),
-  byId: z.tuple([z.string().max(1024)]),
-  backlinks: z.tuple([path]),
-  resolveLink: z.tuple([z.string().max(4096), path]),
-  search: z.tuple([z.string().max(10_000), z.number().int().min(0).max(100_000).optional()]),
-  rebuild: z.tuple([]),
-  catalog: z.tuple([]),
-  tasks: z.tuple([]),
-  problems: z.tuple([]),
-  patterns: z.tuple([z.iso.datetime(), z.string().min(1).max(100).optional()]),
-  courses: z.tuple([]),
-  reviewQueue: z.tuple([z.iso.datetime(), z.string().min(1).max(100).optional()]),
-  tracks: z.tuple([]),
-  activity: z.tuple([z.iso.datetime(), z.string().min(1).max(100).optional()]),
-  decks: z.tuple([z.iso.datetime(), z.string().min(1).max(100).optional()]),
-  deck: z.tuple([path, z.iso.datetime(), z.string().min(1).max(100).optional()]),
-  profile: z.tuple([z.iso.datetime(), z.string().min(1).max(100).optional()]),
-  profileHistory: z.tuple([
-    z.string().max(8192).nullable(),
-    z.number().int().min(1).max(1000),
-    z.string().min(1).max(100).optional(),
-  ]),
-  readings: z.tuple([]),
-  health: z.tuple([]),
-  marks: z.tuple([z.string().min(1).max(128)]),
-  questions: z.tuple([]),
-} satisfies Record<IndexMethod, z.ZodType>
+/**
+ * The most arguments a call carries: a module's query takes its module and its name, then at most
+ * four of its own.
+ */
+export const MAX_CALL_ARGS = 6
 
 const withPath = z.looseObject({ path: z.string() })
 
@@ -265,14 +239,6 @@ export const resultSchemas = {
     days: z.array(z.looseObject({ date: z.string(), entries: z.array(z.looseObject({})) })),
     next: z.string().nullable(),
   }),
-  readings: z.array(
-    z.looseObject({
-      path: z.string(),
-      title: z.string(),
-      status: z.enum(['quero', 'lendo', 'lido']),
-      issues: z.array(z.looseObject({ field: z.string(), message: z.string() })),
-    }),
-  ),
   health: z.looseObject({
     groups: z.array(
       z.looseObject({ kind: z.string(), count: z.number(), findings: z.array(z.looseObject({})) }),
@@ -305,7 +271,7 @@ export const resultSchemas = {
       }),
     ),
   }),
-} satisfies Record<IndexMethod, z.ZodType>
+} satisfies Record<CoreIndexMethod, z.ZodType>
 
 const ulid = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/u
 
@@ -319,7 +285,7 @@ export const requestSchema = z.discriminatedUnion('kind', [
     kind: z.literal('call'),
     id: z.number().int().min(0),
     method: z.enum(INDEX_METHODS),
-    args: z.array(z.unknown()).max(4),
+    args: z.array(z.unknown()).max(MAX_CALL_ARGS),
   }),
   z.object({ kind: z.literal('ping'), id: z.number().int().min(0) }),
 ])

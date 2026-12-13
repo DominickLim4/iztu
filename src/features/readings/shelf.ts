@@ -1,4 +1,5 @@
-import type { IndexedReading, ReadingStatus } from '@/vault'
+import type { ReadingStatus } from '@/vault'
+import type { IndexedReading } from '@/vault/contrib/readings-queries'
 
 // The reading queue as the screen shows it: one shelf per state, what is being read first.
 

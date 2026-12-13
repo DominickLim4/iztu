@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createMemoryVaultFS } from '@/platform/memory/memory'
 import type { VaultFS, VaultPath } from '@/platform/types'
 import { expectUntouched } from '@/vault/testing/fs-helpers'
+import { READINGS_LIST } from '@/vault/contrib/readings-queries'
 import { createIndex, whenIdle, type IndexOptions } from './core'
 import { createMemoryIndexCache } from './memory-cache'
 import type { IndexCache, VaultIndexHandle } from './types'
@@ -46,7 +47,7 @@ describe('index: readings', () => {
       'notes/Comum.md': '---\nurl: "https://exemplo.com"\n---\n',
     })
     const index = await start(fs)
-    expect(await index.readings()).toEqual([
+    expect(await index.contribution(READINGS_LIST)).toEqual([
       {
         path: 'notes/Livro.md',
         title: 'Livro',
@@ -76,7 +77,7 @@ describe('index: readings', () => {
       'reading/A.md': READING('url: "javascript:alert(document.cookie)"'),
       'reading/B.md': READING("url: 'data:text/html,<b>x</b>'"),
     })
-    const readings = await (await start(fs)).readings()
+    const readings = await (await start(fs)).contribution(READINGS_LIST)
     expect(readings.map((reading) => reading.url)).toEqual([undefined, undefined])
     expect(readings.map((reading) => reading.issues[0]?.field)).toEqual(['url', 'url'])
   })
@@ -85,15 +86,15 @@ describe('index: readings', () => {
     const cache = createMemoryIndexCache()
     const fs = await vault({ 'reading/A.md': READING('status: quero') })
     const first = await start(fs, cache)
-    expect((await first.readings())[0]?.status).toBe('quero')
+    expect((await first.contribution(READINGS_LIST))[0]?.status).toBe('quero')
     first.dispose()
     const second = await start(fs, cache)
-    expect((await second.readings())[0]?.status).toBe('quero')
+    expect((await second.contribution(READINGS_LIST))[0]?.status).toBe('quero')
     await fs.write('reading/A.md', READING('status: lido'))
     await whenIdle(second)
     await new Promise((resolve) => setTimeout(resolve, 20))
     await whenIdle(second)
-    expect((await second.readings())[0]?.status).toBe('lido')
+    expect((await second.contribution(READINGS_LIST))[0]?.status).toBe('lido')
   })
 
   it('is a note like any other: in the notes, the search and the links', async () => {

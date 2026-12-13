@@ -6,7 +6,10 @@ import ts from 'typescript'
 // their tests and test helpers (tests name modules to check them).
 //
 // It reads the source with the TypeScript compiler, not as text, and counts as naming a module:
-//   - an import (static, dynamic or of a type) of '@/features/<id>' or below it;
+//   - an import (static, dynamic or of a type) of '@/features/<id>' or below it, or of the module's
+//     domain part in the vault: '@/vault/contrib/<id>' (what the index runs for it) and
+//     '@/vault/contrib/<id>-queries' (the keys of its queries); src/vault itself, where the list
+//     of contributions lives, is not the core;
 //   - a text equal to '<id>' or 'nav.<id>', or starting with '<id>.' (its commands); or equal to
 //     '/<slug>' or '#/<slug>', or starting with one of these and then '/' or '?' (its addresses);
 //   - the name of a property equal to '<id>' (`{ readings: … }`, `strings.nav.readings`), unless
@@ -83,7 +86,11 @@ function namesModule(text: string, modules: readonly GuardedModule[]): boolean {
 
 function importsModule(specifier: string, modules: readonly GuardedModule[]): boolean {
   return modules.some(
-    ({ id }) => specifier === `@/features/${id}` || specifier.startsWith(`@/features/${id}/`),
+    ({ id }) =>
+      specifier === `@/features/${id}` ||
+      specifier.startsWith(`@/features/${id}/`) ||
+      specifier === `@/vault/contrib/${id}` ||
+      specifier === `@/vault/contrib/${id}-queries`,
   )
 }
 

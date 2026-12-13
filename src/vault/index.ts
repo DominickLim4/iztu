@@ -850,6 +850,20 @@ export {
   isBackupFileName,
   type BackupFrequency,
 } from './folder-backup'
+// The contract of the modules' domain parts. Their lists and the keys of their queries
+// (./contrib/list, ./contrib/<id>-queries) are not re-exported: importing one names the module.
+export {
+  CONTRIBUTION_NAME,
+  ContributionError,
+  answer,
+  createContributionRegistry,
+  defineQuery,
+  type ContributionRegistry,
+  type DomainContribution,
+  type IndexQuery,
+  type IndexView,
+  type QueryAnswer,
+} from './contrib'
 export {
   MAX_INDEXED_BYTES,
   READ_CONCURRENCY,
@@ -885,13 +899,11 @@ export type {
   IndexedProblem,
   IndexedQuestion,
   IndexedQuestionTopic,
-  IndexedReading,
   IndexedTask,
   HealthIndex,
   QuestionBank,
   QuestionIndex,
   QuestionState,
-  ReadingIndex,
   NoteHeading,
   NoteIssue,
   NoteLink,

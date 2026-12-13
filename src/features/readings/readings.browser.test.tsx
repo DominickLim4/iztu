@@ -4,7 +4,8 @@ import { flushSync } from 'react-dom'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { TooltipProvider } from '@/ui'
-import type { IndexedReading, ReadingInput, ReadingStatus } from '@/vault'
+import type { ReadingInput, ReadingStatus } from '@/vault'
+import type { IndexedReading } from '@/vault/contrib/readings-queries'
 import { ReadingsScreen, type ReadingsData } from './ReadingsScreen'
 
 // Leituras over a queue the test hands in: the shelves in reading order, the link that opens in

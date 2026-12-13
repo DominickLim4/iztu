@@ -1,6 +1,6 @@
 import type { VaultPath } from '@/platform/types'
 import { createLinkResolver, type LinkResolver, type ResolvedLink } from '@/vault/links'
-import type { LogEvent, WritableEvent } from '@/vault/log/events'
+import type { ExtEvent, LogEvent, WritableEvent } from '@/vault/log/events'
 import type { ReviewKey } from '@/vault/review-format'
 import type { CourseProgress } from '@/vault/log/course-progress'
 import type { ProblemProgress } from '@/vault/log/progress'
@@ -147,9 +147,11 @@ export class Picture {
   progress = new Map<string, ProblemProgress>()
   /**
    * Every event of the core in the log, merged: de-duplicated and ordered by (at, id). The `ext`
-   * events of modules stay in `logs` only: nothing the core works out from the log sees them.
+   * events of modules are not among them: nothing the core works out from the log sees them.
    */
   events: WritableEvent[] = []
+  /** The `ext` events of the log, merged the same way: only the modules' queries read them. */
+  ext: ExtEvent[] = []
   /** For each reviewed item, the ids of its review events: tells which items a log change moved. */
   reviewDigest = new Map<ReviewKey, string>()
   /** What the log says about lessons and activities. */

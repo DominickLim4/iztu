@@ -25,11 +25,11 @@ import {
   READING_STATUSES,
   pathKey,
   readingHost,
-  type IndexedReading,
   type ReadingInput,
   type ReadingKind,
   type ReadingStatus,
 } from '@/vault'
+import type { IndexedReading } from '@/vault/contrib/readings-queries'
 import { NewReadingDialog } from './NewReadingDialog'
 import { nextStatus, readingShelves, type ReadingShelf } from './shelf'
 import { addedText, readingStrings as text } from './strings'

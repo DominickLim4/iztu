@@ -1,12 +1,52 @@
-import type { VaultIndex, VaultIndexHandle } from '@/vault'
+import { z } from 'zod'
+import { CONTRIBUTION_NAME, type VaultIndex, type VaultIndexHandle } from '@/vault'
 import {
-  argsSchemas,
   eventReply,
   requestSchema,
   toWireError,
   type IndexMethod,
   type IndexReply,
 } from './index-protocol'
+
+// The arguments of each method, checked in the worker before the index is asked. They live here,
+// not in index-protocol.ts, which the page loads: the page never checks what it sends itself.
+
+const path = z.string().max(4096)
+/** A module's id or a query's name (the index refuses one that no module answers). */
+const contributionName = z.string().regex(CONTRIBUTION_NAME)
+
+const argsSchemas = {
+  tree: z.tuple([]),
+  note: z.tuple([path]),
+  notes: z.tuple([]),
+  noteList: z.tuple([]),
+  byId: z.tuple([z.string().max(1024)]),
+  backlinks: z.tuple([path]),
+  resolveLink: z.tuple([z.string().max(4096), path]),
+  search: z.tuple([z.string().max(10_000), z.number().int().min(0).max(100_000).optional()]),
+  rebuild: z.tuple([]),
+  catalog: z.tuple([]),
+  tasks: z.tuple([]),
+  problems: z.tuple([]),
+  patterns: z.tuple([z.iso.datetime(), z.string().min(1).max(100).optional()]),
+  courses: z.tuple([]),
+  reviewQueue: z.tuple([z.iso.datetime(), z.string().min(1).max(100).optional()]),
+  tracks: z.tuple([]),
+  activity: z.tuple([z.iso.datetime(), z.string().min(1).max(100).optional()]),
+  decks: z.tuple([z.iso.datetime(), z.string().min(1).max(100).optional()]),
+  deck: z.tuple([path, z.iso.datetime(), z.string().min(1).max(100).optional()]),
+  profile: z.tuple([z.iso.datetime(), z.string().min(1).max(100).optional()]),
+  profileHistory: z.tuple([
+    z.string().max(8192).nullable(),
+    z.number().int().min(1).max(1000),
+    z.string().min(1).max(100).optional(),
+  ]),
+  health: z.tuple([]),
+  marks: z.tuple([z.string().min(1).max(128)]),
+  questions: z.tuple([]),
+  // The module, the query's name, then the query's own arguments, checked by the module's schema.
+  contribution: z.tuple([contributionName, contributionName], z.unknown()),
+} satisfies Record<IndexMethod, z.ZodType>
 
 /** The worker's side of a message channel (the worker global scope, or a port in tests). */
 export interface Endpoint {
@@ -64,9 +104,6 @@ function dispatch(index: VaultIndex, method: IndexMethod, args: unknown[]): Prom
     case 'courses':
       argsSchemas.courses.parse(args)
       return index.courses()
-    case 'readings':
-      argsSchemas.readings.parse(args)
-      return index.readings()
     case 'questions':
       argsSchemas.questions.parse(args)
       return index.questions()
@@ -105,6 +142,12 @@ function dispatch(index: VaultIndex, method: IndexMethod, args: unknown[]): Prom
     case 'reviewQueue': {
       const [now, timeZone] = argsSchemas.reviewQueue.parse(args)
       return timeZone === undefined ? index.reviewQueue(now) : index.reviewQueue(now, timeZone)
+    }
+    case 'contribution': {
+      // The index finds the module's query and checks the rest of the arguments with its schema;
+      // a query it does not know, or that fails, fails this call only.
+      const [module, name, ...rest] = argsSchemas.contribution.parse(args)
+      return index.contribution({ module, name }, ...rest)
     }
   }
 }
@@ -184,7 +227,13 @@ export function serveIndex(endpoint: Endpoint, openIndex: OpenIndex): () => void
           .then((ready) => dispatch(ready, method, args))
           .then(
             (value) => {
-              reply({ kind: 'result', id, value })
+              try {
+                reply({ kind: 'result', id, value })
+              } catch (error) {
+                // An answer that cannot be copied to the page (a module's query that returned a
+                // function, say) fails its call; the worker goes on.
+                reply({ kind: 'failure', id, error: toWireError(error) })
+              }
             },
             (error: unknown) => {
               reply({ kind: 'failure', id, error: toWireError(error) })

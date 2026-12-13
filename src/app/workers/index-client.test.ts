@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { z } from 'zod'
 import { createMemoryVaultFS } from '@/platform/memory/memory'
 import { expectVaultFsError, rejectionOf } from '@/platform/testing/vaultfs-contract'
 import { VaultFsError, type VaultFS } from '@/platform/types'
@@ -7,9 +8,14 @@ import {
   createMemoryIndexCache,
   whenIdle,
   trackIndexChanges,
+  answer,
+  defineQuery,
+  type DomainContribution,
   type IndexEvent,
   type VaultIndexHandle,
 } from '@/vault'
+import { DOMAIN_CONTRIBUTIONS } from '@/vault/contrib/list'
+import { READINGS_LIST } from '@/vault/contrib/readings-queries'
 import { seedDeckSample } from '@/vault/testing/deck-sample'
 import { fullSnapshot } from '@/vault/testing/index-helpers'
 import { IndexWorkerError, createIndexClient, type WorkerLike } from './index-client'
@@ -201,7 +207,7 @@ describe('index client and worker host', () => {
       deck: (dir, now, timeZone) => base.deck(dir, now, timeZone),
       profile: (now, timeZone) => base.profile(now, timeZone),
       profileHistory: (cursor, limit, timeZone) => base.profileHistory(cursor, limit, timeZone),
-      readings: () => base.readings(),
+      contribution: (query, ...args) => base.contribution(query, ...args),
       questions: () => base.questions(),
       health: () => base.health(),
       marks: (lesson) => base.marks(lesson),
@@ -590,5 +596,156 @@ describe('calls in flight', () => {
     await expect.poll(() => answers.length).toBe(6)
     expect(answers).toEqual([40, 40, 40, 40, 40, 40])
     expect(computed).toBe(1)
+  })
+
+  it('joins the same query of a module with the same arguments, not with others', async () => {
+    const held = heldWorker()
+    const remote = client(() => held.worker)
+    const LIST = defineQuery<[string], string[]>('probe', 'list', z.array(z.string()))
+    const OTHER = defineQuery<[string], string[]>('probe', 'other', z.array(z.string()))
+
+    const first = remote.contribution(LIST, 'a')
+    const second = remote.contribution(LIST, 'a')
+    ignore(remote.contribution(LIST, 'b'))
+    ignore(remote.contribution(OTHER, 'a'))
+    ignore(remote.notes())
+    await expect.poll(() => held.calls.length).toBe(4)
+    expect(held.calls.map(({ method, args }) => [method, args])).toEqual([
+      ['contribution', ['probe', 'list', 'a']],
+      ['contribution', ['probe', 'list', 'b']],
+      ['contribution', ['probe', 'other', 'a']],
+      ['notes', []],
+    ])
+    held.answer(held.calls[0]?.id ?? 0, ['x'])
+
+    expect(await first).toEqual(['x'])
+    expect(await second).toEqual(['x'])
+  })
+
+  it("checks a query's answer with the shape its key declares", async () => {
+    const held = heldWorker()
+    const remote = client(() => held.worker)
+    const SHAPED = defineQuery<[], string[]>('probe', 'shaped', z.array(z.string()))
+    const LOOSE = defineQuery<[], unknown>('probe', 'loose')
+
+    const shaped = remote.contribution(SHAPED)
+    const loose = remote.contribution(LOOSE)
+    await expect.poll(() => held.calls.length).toBe(2)
+    held.answer(held.calls[0]?.id ?? 0, [1, 2])
+    held.answer(held.calls[1]?.id ?? 0, { qualquer: 'coisa' })
+
+    const refused = await rejectionOf(shaped)
+    expect(refused).toBeInstanceOf(IndexWorkerError)
+    expect((refused as Error).message).toBe('malformed probe.shaped result')
+    expect(await loose).toEqual({ qualquer: 'coisa' })
+    expect((await remote.status()).phase).not.toBe('error')
+  })
+})
+
+describe('queries of modules across the worker', () => {
+  const noArgs = z.tuple([])
+  const BOOM = defineQuery<[], never>('probe', 'boom')
+  const LATER = defineQuery<[], never>('probe', 'later')
+  const UNCOPIABLE = defineQuery<[], unknown>('probe', 'uncopiable')
+  const ECHO = defineQuery<[number, string, boolean, null], unknown[]>('probe', 'echo')
+  const probe: DomainContribution = {
+    id: 'probe',
+    queries: [
+      answer(BOOM, noArgs, () => {
+        throw new Error('a consulta quebrou')
+      }),
+      answer(LATER, noArgs, () => Promise.reject(new RangeError('mais tarde'))),
+      answer(UNCOPIABLE, noArgs, () => ({ run: () => 1 })),
+      answer(
+        ECHO,
+        z.tuple([z.number(), z.string(), z.boolean(), z.null()]),
+        (_view, ...args) => args,
+      ),
+    ],
+  }
+
+  function probed(fs: VaultFS): VaultIndexHandle {
+    const index = createIndex(fs, VAULT_ID, createMemoryIndexCache(), {
+      settleMs: 0,
+      maxSettleMs: 0,
+      contributions: [...DOMAIN_CONTRIBUTIONS, probe],
+    })
+    cleanup.push(() => {
+      index.dispose()
+    })
+    return index
+  }
+
+  it("answers a module's query as the index itself does", async () => {
+    const fs = await sampleFs()
+    await fs.write('reading/Artigo.md', '---\ntype: reading\nstatus: lendo\n---\nNota.\n')
+    await fs.write('notes/Livro.md', '---\ntype: reading\nkind: livro\n---\n')
+    const direct = coreOn(fs)
+    await whenIdle(direct)
+    const remote = client(() => inProcessWorker(() => Promise.resolve(coreOn(fs))))
+    await readyOf(remote)
+
+    const readings = await remote.contribution(READINGS_LIST)
+    expect(readings.map((reading) => [reading.path, reading.status])).toEqual([
+      ['notes/Livro.md', 'quero'],
+      ['reading/Artigo.md', 'lendo'],
+    ])
+    expect(readings).toEqual(await direct.contribution(READINGS_LIST))
+  })
+
+  it('carries a query four arguments of its own, no more', async () => {
+    const remote = client(() =>
+      inProcessWorker(() => Promise.resolve(probed(createMemoryVaultFS()))),
+    )
+    await readyOf(remote)
+
+    expect(await remote.contribution(ECHO, 1, 'a', true, null)).toEqual([1, 'a', true, null])
+    const fifth = ECHO as unknown as { module: string; name: string }
+    expect(await rejectionOf(remote.contribution(fifth, 1, 'a', true, null, 5))).toMatchObject({
+      name: 'TypeError',
+    })
+  })
+
+  it('fails only the call for a module or a query nothing answers, and goes on', async () => {
+    const remote = client(() =>
+      inProcessWorker(() => Promise.resolve(probed(createMemoryVaultFS()))),
+    )
+    await readyOf(remote)
+
+    expect(
+      await rejectionOf(remote.contribution(defineQuery<[], never>('nada', 'list'))),
+    ).toMatchObject({
+      name: 'ContributionError',
+      message: expect.stringContaining('nada.list') as unknown,
+    })
+    expect(
+      await rejectionOf(remote.contribution(defineQuery<[], never>('readings', 'nada'))),
+    ).toMatchObject({ name: 'ContributionError' })
+    // Refused by the schema of the call, before the index is asked.
+    expect(await rejectionOf(remote.contribution({ module: 'Não', name: 'x' }))).toBeInstanceOf(
+      Error,
+    )
+    expect(await remote.contribution(READINGS_LIST)).toEqual([])
+    expect((await remote.status()).phase).toBe('ready')
+  })
+
+  it('fails only the call of a query that throws, or whose answer cannot reach the page', async () => {
+    const remote = client(() =>
+      inProcessWorker(() => Promise.resolve(probed(createMemoryVaultFS()))),
+    )
+    await readyOf(remote)
+
+    expect(await rejectionOf(remote.contribution(BOOM))).toMatchObject({
+      message: 'a consulta quebrou',
+    })
+    expect(await rejectionOf(remote.contribution(LATER))).toMatchObject({
+      name: 'RangeError',
+      message: 'mais tarde',
+    })
+    expect(await rejectionOf(remote.contribution(UNCOPIABLE))).toMatchObject({
+      name: 'DataCloneError',
+    })
+    expect(await remote.notes()).toEqual([])
+    expect((await remote.status()).phase).toBe('ready')
   })
 })

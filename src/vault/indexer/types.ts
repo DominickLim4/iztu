@@ -15,7 +15,7 @@ import type { Difficulty, ProblemIssue, SolutionFile } from '@/vault/problems'
 import type { ParsedTask } from '@/vault/tasks'
 import type { RoadmapNodeStatus } from '@/vault/roadmap-progress'
 import type { HealthReport } from '@/vault/health'
-import type { ReadingFacts } from '@/vault/readings'
+import type { IndexQuery } from '@/vault/contrib'
 
 /**
  * A file or folder of the vault as listed; `.studydom/`, folder placeholders and folder appearance
@@ -211,7 +211,6 @@ export interface VaultIndex
     ActivityIndex,
     DeckIndex,
     ProfileIndex,
-    ReadingIndex,
     HealthIndex,
     MarkIndex,
     QuestionIndex {
@@ -232,6 +231,12 @@ export interface VaultIndex
   resolveLink(target: string, from: VaultPath): Promise<VaultPath | null>
   /** Words in title, headings, tags and body; accents and case ignored; the last word may be partial. */
   search(query: string, limit?: number): Promise<SearchHit[]>
+  /**
+   * The answer of a module's query (see contrib.ts), worked out by the module's own code from what
+   * the index knows. Rejects, and changes nothing, for a query no module answers, arguments the
+   * query refuses, or a query that fails.
+   */
+  contribution<A extends readonly unknown[], R>(query: IndexQuery<A, R>, ...args: A): Promise<R>
   /** Forgets the cache and reads the whole vault again. */
   rebuild(): Promise<void>
   subscribe(listener: (event: IndexEvent) => void): () => void
@@ -602,25 +607,6 @@ export interface DeckIndex {
   decks(now: string, timeZone?: string): Promise<DeckLibrary>
   /** One pack, by its folder, with every card; null when there is no pack there. */
   deck(dir: VaultPath, now: string, timeZone?: string): Promise<DeckDetail | null>
-}
-
-/**
- * A reading of the reading queue: a note whose frontmatter says `type: reading`, wherever it is.
- * `url` is only ever a safe http(s) link (see safeReadingUrl); a bad one is left out and reported
- * in `issues`.
- */
-export interface IndexedReading extends Omit<ReadingFacts, 'title'> {
-  path: VaultPath
-  /** The frontmatter `title`, or the file name. */
-  title: string
-  size: number
-  mtime: number
-}
-
-/** Reading queue queries of the index. */
-export interface ReadingIndex {
-  /** Every note with `type: reading`, by path. */
-  readings(): Promise<IndexedReading[]>
 }
 
 /** A question by its last answer in the log: never answered, right or wrong. */

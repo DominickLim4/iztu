@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { IndexedReading } from '@/vault'
+import type { IndexedReading } from '@/vault/contrib/readings-queries'
 import { nextStatus, readingShelves } from './shelf'
 
 function reading(path: string, fields: Partial<IndexedReading> = {}): IndexedReading {

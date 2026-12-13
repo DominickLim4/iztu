@@ -52,7 +52,7 @@ function fakeIndexes() {
       deck: () => Promise.resolve(null),
       profile: () => Promise.reject(new Error('not used')),
       profileHistory: () => Promise.reject(new Error('not used')),
-      readings: () => Promise.resolve([]),
+      contribution: () => Promise.reject(new Error('no module here')),
       questions: () => Promise.resolve({ topics: [] }),
       health: () => Promise.resolve({ groups: [], total: 0 }),
       marks: () => Promise.resolve([]),

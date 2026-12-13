@@ -13,7 +13,9 @@ import {
   whenIdle,
   type SkippedLine,
   type VaultIndexHandle,
+  type IndexQuery,
 } from '@/vault'
+import { READINGS_LIST } from '@/vault/contrib/readings-queries'
 
 // Compatibility with the vaults of released versions (layer A of the round trip between versions):
 // the example vault written by v0.30.0 (testing/compat/v0.30.0/tree, made on the tag's code by
@@ -105,6 +107,14 @@ function asStored(answer: unknown): unknown {
   return value === undefined ? undefined : (JSON.parse(JSON.stringify(value)) as unknown)
 }
 
+/**
+ * Methods of the index of v0.30.0 that are now queries of a module (B2): asked by the query, with
+ * the same arguments, the answer must be the one the method gave.
+ */
+const MOVED: Readonly<Record<string, IndexQuery<readonly unknown[], unknown>>> = {
+  readings: READINGS_LIST,
+}
+
 const label = (call: ExpectedCall) =>
   `${call.method}(${call.args.map((arg) => JSON.stringify(arg)).join(', ')})`
 
@@ -193,10 +203,17 @@ function describeVault(title: string, addition: Addition | null) {
       })
 
       it.each(expected.calls.map((call) => [label(call), call] as const))('%s', async (_, call) => {
+        if (index === null) throw new Error('the index was not made')
+        const query = Object.hasOwn(MOVED, call.method) ? MOVED[call.method] : undefined
         const methods = index as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>
         const method = methods[call.method]
-        if (method === undefined) throw new Error(`the index has no method ${call.method}`)
-        const answer = await method.apply(index, call.args)
+        if (query === undefined && method === undefined) {
+          throw new Error(`the index has no method ${call.method}`)
+        }
+        const answer =
+          query !== undefined
+            ? await index.contribution(query, ...call.args)
+            : await method?.apply(index, call.args)
         expect(asStored(answer)).toEqual(call.result)
       })
     })

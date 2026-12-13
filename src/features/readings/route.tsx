@@ -5,11 +5,11 @@ import { useIndexData, useOpenVault, useSession } from '@/session'
 import {
   createReading,
   writeReadingStatus,
-  type IndexedReading,
   type ReadingInput,
   type ReadingStatus,
   type VaultIndex,
 } from '@/vault'
+import { READINGS_LIST, type IndexedReading } from '@/vault/contrib/readings-queries'
 import { setCreating, useCreating } from './creating'
 import type { ReadingsLocation } from './module'
 import { ReadingsScreen, type ReadingsData } from './ReadingsScreen'
@@ -58,7 +58,7 @@ export function ReadingsRoute({ location, headingRef }: ScreenProps<ReadingsLoca
 
   const [attempt, setAttempt] = useState(0)
   const read = useMemo(
-    () => (index: VaultIndex) => index.readings(),
+    () => (index: VaultIndex) => index.contribution(READINGS_LIST),
     // A new reader for each attempt: useIndexData reads again when its reader changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [attempt],

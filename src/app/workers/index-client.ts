@@ -1,3 +1,4 @@
+import type { z } from 'zod'
 import { VaultFsError } from '@/platform/types'
 import type {
   Backlink,
@@ -13,12 +14,12 @@ import type {
   IndexedTrack,
   StudyActivity,
   IndexedProblem,
-  IndexedReading,
   QuestionBank,
   HealthReport,
   MarkChangeEvent,
   MarkEvent,
   IndexedTask,
+  IndexQuery,
   NoteListItem,
   NoteMeta,
   PatternReport,
@@ -32,6 +33,7 @@ import {
   replySchema,
   resultSchemas,
   toStatus,
+  type CoreIndexMethod,
   type IndexMethod,
   type IndexRequest,
   type MethodArgs,
@@ -76,7 +78,10 @@ function defaultWorker(): WorkerLike {
 }
 
 interface Pending {
-  method: IndexMethod
+  /** What the call asked for, to name it when its answer does not fit. */
+  label: string
+  /** The shape its answer must have; none for a module's query that declares none. */
+  result: z.ZodType | undefined
   resolve: (value: unknown) => void
   reject: (error: Error) => void
 }
@@ -189,10 +194,6 @@ class IndexClient implements VaultIndexHandle {
       : this.call('patterns', now, timeZone)
   }
 
-  readings(): Promise<IndexedReading[]> {
-    return this.call('readings')
-  }
-
   questions(): Promise<QuestionBank> {
     return this.call('questions')
   }
@@ -245,6 +246,15 @@ class IndexClient implements VaultIndexHandle {
       : this.call('reviewQueue', now, timeZone)
   }
 
+  contribution<A extends readonly unknown[], R>(query: IndexQuery<A, R>, ...args: A): Promise<R> {
+    return this.ask(
+      'contribution',
+      [query.module, query.name, ...args],
+      query.result,
+      `${query.module}.${query.name}`,
+    ) as Promise<R>
+  }
+
   subscribe(listener: (event: IndexEvent) => void): () => void {
     const subscription = (event: IndexEvent) => {
       listener(event)
@@ -266,15 +276,29 @@ class IndexClient implements VaultIndexHandle {
 
   // ---- plumbing ---------------------------------------------------------------------------
 
-  private call<M extends IndexMethod>(method: M, ...args: MethodArgs<M>): Promise<MethodResult<M>> {
+  private call<M extends CoreIndexMethod>(
+    method: M,
+    ...args: MethodArgs<M>
+  ): Promise<MethodResult<M>> {
+    return this.ask(method, args, resultSchemas[method], method) as Promise<MethodResult<M>>
+  }
+
+  private ask(
+    method: IndexMethod,
+    args: readonly unknown[],
+    result: z.ZodType | undefined,
+    label: string,
+  ): Promise<unknown> {
     if (this.closed !== null) return Promise.reject(this.closed)
     if (this.failure !== null) return Promise.reject(this.failure)
     // A rebuild is an action, not a question: each one is asked for.
-    if (method === 'rebuild') return this.send(method, args)
+    if (method === 'rebuild') return this.send(method, args, result, label)
+    // A module's query is a method with its module and name first: the same query with the same
+    // arguments joins, another does not.
     const key = JSON.stringify([method, args])
     const joined = this.inFlight.get(key)
-    if (joined !== undefined) return joined.answer as Promise<MethodResult<M>>
-    const answer = this.send(method, args)
+    if (joined !== undefined) return joined.answer
+    const answer = this.send(method, args, result, label)
     // `tree` answers from the listing while the opening scan reads the notes.
     this.inFlight.set(key, { answer, beforeOpen: !this.opened && method !== 'tree' })
     const forget = () => {
@@ -284,17 +308,16 @@ class IndexClient implements VaultIndexHandle {
     return answer
   }
 
-  private send<M extends IndexMethod>(method: M, args: MethodArgs<M>): Promise<MethodResult<M>> {
+  private send(
+    method: IndexMethod,
+    args: readonly unknown[],
+    result: z.ZodType | undefined,
+    label: string,
+  ): Promise<unknown> {
     const id = this.nextId++
-    return new Promise<MethodResult<M>>((resolve, reject) => {
-      this.pending.set(id, {
-        method,
-        resolve: (value) => {
-          resolve(value as MethodResult<M>)
-        },
-        reject,
-      })
-      this.worker.postMessage({ kind: 'call', id, method, args } satisfies IndexRequest)
+    return new Promise<unknown>((resolve, reject) => {
+      this.pending.set(id, { label, result, resolve, reject })
+      this.worker.postMessage({ kind: 'call', id, method, args: [...args] } satisfies IndexRequest)
     })
   }
 
@@ -334,9 +357,9 @@ class IndexClient implements VaultIndexHandle {
         const pending = this.pending.get(reply.id)
         if (pending === undefined) return
         this.pending.delete(reply.id)
-        const checked = resultSchemas[pending.method].safeParse(reply.value)
-        if (checked.success) pending.resolve(reply.value)
-        else pending.reject(new IndexWorkerError(`malformed ${pending.method} result`))
+        const checked = pending.result?.safeParse(reply.value).success ?? true
+        if (checked) pending.resolve(reply.value)
+        else pending.reject(new IndexWorkerError(`malformed ${pending.label} result`))
       }
     }
   }

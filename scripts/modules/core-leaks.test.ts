@@ -1,6 +1,7 @@
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { APP_MODULES } from '@/app/modules'
+import { INDEX_METHODS } from '@/app/workers/index-protocol'
 import { moduleSlug } from '@/kernel'
 import {
   checkLeaks,
@@ -27,36 +28,15 @@ const EXCEPTIONS: readonly LeakException[] = [
   },
   {
     file: 'src/app/workers/index-protocol.ts',
-    token: 'readings',
-    count: 3,
-    until: 'B2',
-    why: 'the index’s method for the reading queue',
-  },
-  {
-    file: 'src/app/workers/index-host.ts',
-    token: 'readings',
-    count: 3,
-    until: 'B2',
-    why: 'the index’s method for the reading queue',
-  },
-  {
-    file: 'src/app/workers/index-client.ts',
-    token: 'readings',
-    count: 2,
-    until: 'B2',
-    why: 'the index’s method for the reading queue',
-  },
-  {
-    file: 'src/app/workers/index-protocol.ts',
     token: 'questions',
-    count: 4,
+    count: 3,
     until: 'B2',
     why: 'the index’s method for the bank of questions',
   },
   {
     file: 'src/app/workers/index-host.ts',
     token: 'questions',
-    count: 3,
+    count: 4,
     until: 'B2',
     why: 'the index’s method for the bank of questions',
   },
@@ -70,14 +50,14 @@ const EXCEPTIONS: readonly LeakException[] = [
   {
     file: 'src/app/workers/index-protocol.ts',
     token: 'problems',
-    count: 4,
+    count: 3,
     until: 'B2',
     why: 'the index’s method for the problems',
   },
   {
     file: 'src/app/workers/index-host.ts',
     token: 'problems',
-    count: 3,
+    count: 4,
     until: 'B2',
     why: 'the index’s method for the problems',
   },
@@ -105,14 +85,14 @@ const EXCEPTIONS: readonly LeakException[] = [
   {
     file: 'src/app/workers/index-protocol.ts',
     token: 'tracks',
-    count: 3,
+    count: 2,
     until: 'B2',
     why: 'the index’s method for the roadmaps',
   },
   {
     file: 'src/app/workers/index-host.ts',
     token: 'tracks',
-    count: 3,
+    count: 4,
     until: 'B2',
     why: 'the index’s method for the roadmaps',
   },
@@ -141,14 +121,14 @@ const EXCEPTIONS: readonly LeakException[] = [
   {
     file: 'src/app/workers/index-protocol.ts',
     token: 'decks',
-    count: 5,
+    count: 4,
     until: 'B2',
     why: 'the index’s method for the packs (and the packs of a category in its answer)',
   },
   {
     file: 'src/app/workers/index-host.ts',
     token: 'decks',
-    count: 4,
+    count: 5,
     until: 'B2',
     why: 'the index’s method for the packs',
   },
@@ -177,14 +157,14 @@ const EXCEPTIONS: readonly LeakException[] = [
   {
     file: 'src/app/workers/index-protocol.ts',
     token: 'tasks',
-    count: 3,
+    count: 2,
     until: 'B2',
     why: 'the index’s method for the tasks of every note',
   },
   {
     file: 'src/app/workers/index-host.ts',
     token: 'tasks',
-    count: 3,
+    count: 4,
     until: 'B2',
     why: 'the index’s method for the tasks of every note',
   },
@@ -214,14 +194,14 @@ const EXCEPTIONS: readonly LeakException[] = [
   {
     file: 'src/app/workers/index-protocol.ts',
     token: 'courses',
-    count: 3,
+    count: 2,
     until: 'B2',
     why: 'the index’s method for the courses',
   },
   {
     file: 'src/app/workers/index-host.ts',
     token: 'courses',
-    count: 3,
+    count: 4,
     until: 'B2',
     why: 'the index’s method for the courses',
   },
@@ -304,6 +284,16 @@ describe('the core of the app and the modules of the registry', () => {
     expect(checkLeaks(leaks, EXCEPTIONS)).toEqual({ unlisted: [], leftover: [] })
   })
 
+  it('names no module among the methods of the index, but those still to move (B2)', () => {
+    // Each of these leaves INDEX_METHODS for a query of its module (index.contribution) in T-B2-3,
+    // and this list with it.
+    const stillInCore = ['courses', 'decks', 'problems', 'questions', 'tasks', 'tracks']
+    const ids = new Set(guarded.map((module) => module.id))
+    const named = INDEX_METHODS.filter((method) => ids.has(method))
+    expect(named).not.toContain('readings')
+    expect([...named].sort()).toEqual(stillInCore)
+  })
+
   it('lists each exception once, with the task that removes it', () => {
     const keys = EXCEPTIONS.map((entry) => `${entry.file} ${entry.token}`)
     expect(new Set(keys).size).toBe(keys.length)
@@ -329,6 +319,26 @@ describe('what counts as naming a module', () => {
     ])
     expect(tokens("type M = typeof import('@/features/readings')")).toEqual(['@/features/readings'])
     expect(tokens("import { a } from '@/features/readingsx'")).toEqual([])
+  })
+
+  it('an import of its domain part in the vault: what the index runs, the keys of its queries', () => {
+    expect(tokens("import { a } from '@/vault/contrib/readings'")).toEqual([
+      '@/vault/contrib/readings',
+    ])
+    expect(tokens("import { READINGS_LIST } from '@/vault/contrib/readings-queries'")).toEqual([
+      '@/vault/contrib/readings-queries',
+    ])
+    expect(tokens("import type { A } from '@/vault/contrib/readings-queries'")).toEqual([
+      '@/vault/contrib/readings-queries',
+    ])
+    expect(tokens("const q = import('@/vault/contrib/readings-queries')")).toEqual([
+      '@/vault/contrib/readings-queries',
+    ])
+    // The contract and the list of every module name none of them.
+    expect(tokens("import { defineQuery } from '@/vault/contrib'")).toEqual([])
+    expect(tokens("import { DOMAIN_CONTRIBUTIONS } from '@/vault/contrib/list'")).toEqual([])
+    expect(tokens("import { a } from '@/vault/contrib/readingsx'")).toEqual([])
+    expect(tokens("import { a } from '@/vault/readings'")).toEqual([])
   })
 
   it('its id, a command of it, its address, as text', () => {
