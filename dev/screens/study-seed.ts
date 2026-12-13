@@ -10,13 +10,13 @@ import {
   newStudiedEvent,
   pauseFocus,
   startFocus,
-  type LogEvent,
+  type WritableEvent,
 } from '@/vault'
 
 const DEVICE = 'web-devscreens0'
 const DAY = 86_400_000
 
-async function append(fs: VaultFS, event: LogEvent): Promise<void> {
+async function append(fs: VaultFS, event: WritableEvent): Promise<void> {
   await appendEvent(fs, DEVICE, event)
 }
 

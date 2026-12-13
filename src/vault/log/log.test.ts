@@ -1,8 +1,17 @@
+import { ulid } from 'ulid'
 import { describe, expect, it } from 'vitest'
 import { createMemoryPlatform, createMemoryVaultFS } from '@/platform/memory/memory'
 import { VaultFsError, type VaultFS, type VaultPath } from '@/platform/types'
 import { expectUntouched, twoTabs, withHooks } from '@/vault/testing/fs-helpers'
-import { InvalidEventError, newAttemptEvent, type AttemptEvent, type LogEvent } from './events'
+import {
+  EXT_DATA_MAX_BYTES,
+  InvalidEventError,
+  checkEvent,
+  newAttemptEvent,
+  type AttemptEvent,
+  type LogEvent,
+  type WritableEvent,
+} from './events'
 import {
   LOG_DIR,
   MAX_APPEND_ATTEMPTS,
@@ -357,5 +366,122 @@ describe('event log: reading (Q4)', () => {
     const bytes = encoder.encode(events.map(line).join(''))
     expect(parseLog(bytes, FILE)).toEqual({ events, skipped: [] })
     expect(mergeEvents([events, events.slice(1)])).toEqual({ events, duplicates: 2 })
+  })
+})
+
+// Events of modules and plugins travel in one type, `ext` (architecture-b2b §3.3). This version
+// reads them, one version before anything writes them (§3.14): a line `ext` is an event, not a
+// line skipped, it never displaces an event of the core, and nothing here writes one.
+describe('event log: ext events of modules (read, never written)', () => {
+  let extClock = Date.UTC(2026, 11, 1, 9, 0)
+  function ext(fields: Record<string, unknown> = {}): Record<string, unknown> {
+    extClock += 1000
+    const at = new Date(extClock)
+    return {
+      v: 1,
+      id: ulid(extClock),
+      at: at.toISOString(),
+      device: DEVICE,
+      type: 'ext',
+      kind: 'leituras.lida',
+      data: { item: 'a', nota: 5, tags: ['x', 'y'], vazio: null },
+      ...fields,
+    }
+  }
+
+  it('reads a valid ext line as an event, with its data as it came, and skips nothing', () => {
+    const lines = [
+      ext(),
+      ext({ kind: 'plugin-x.evento-2', data: [1, 'dois', { três: 3 }] }),
+      ext({ kind: 'a.b', data: null }),
+      ext({ data: 'texto' }),
+    ]
+    const bytes = encoder.encode(lines.map((value) => `${JSON.stringify(value)}\n`).join(''))
+
+    const read = parseLog(bytes, FILE)
+
+    expect(read.skipped).toEqual([])
+    expect(read.events).toEqual(lines)
+  })
+
+  it('skips, as shape, an ext line that is malformed or whose data is above the ceiling', () => {
+    const fits = 'x'.repeat(EXT_DATA_MAX_BYTES - 2) // with its quotes: exactly the ceiling
+    const accents = 'é'.repeat((EXT_DATA_MAX_BYTES - 2) / 2) // 2 bytes each in UTF-8
+    const lines = [
+      ext({ data: fits }), // 1 at the ceiling: read
+      ext({ data: `${fits}x` }), // 2 one byte above
+      ext({ data: `${accents}x` }), // 3 above in bytes, not in characters
+      ext({ data: accents }), // 4 at the ceiling in bytes: read
+      ext({ data: undefined }), // 5 no data
+      ext({ kind: undefined }), // 6 no kind
+      ext({ kind: 'leituras' }), // 7 no name
+      ext({ kind: 'Leituras.lida' }), // 8 upper case
+      ext({ kind: 'leituras.lida.x' }), // 9 two dots
+      ext({ kind: '.lida' }), // 10 no module
+      ext({ kind: '1x.lida' }), // 11 module starting with a digit
+      ext({ kind: `${'m'.repeat(41)}.lida` }), // 12 module too long
+      ext({ kind: `m.${'n'.repeat(41)}` }), // 13 name too long
+      ext({ kind: 7 }), // 14 not text
+      ext({ id: 'x' }), // 15 envelope: bad id
+      ext({ device: '../x' }), // 16 envelope: bad device
+      ext({ at: '2026-12-01' }), // 17 envelope: bad time
+      ext({ kind: `${'m'.repeat(40)}.${'n'.repeat(40)}` }), // 18 longest kind: read
+    ]
+    const bytes = encoder.encode(lines.map((value) => `${JSON.stringify(value)}\n`).join(''))
+
+    const read = parseLog(bytes, FILE)
+
+    expect(read.events.map((event) => event.id)).toEqual(
+      [lines[0], lines[3], lines[17]].map((value) => value?.['id']),
+    )
+    expect(read.skipped.map(({ line, reason }) => `${String(line)} ${reason}`)).toEqual(
+      [2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].map((line) => `${String(line)} shape`),
+    )
+  })
+
+  it('skips, as shape, ext data nested too deep, without throwing', () => {
+    const deep = `${'['.repeat(20_000)}${']'.repeat(20_000)}`
+    const text = JSON.stringify(ext({ data: 0 })).replace('"data":0', `"data":${deep}`)
+
+    expect(parseLog(encoder.encode(`${text}\n`), FILE)).toMatchObject({
+      events: [],
+      skipped: [{ line: 1, reason: 'shape' }],
+    })
+  })
+
+  it('refuses to write an ext event: checkEvent and appendEvent throw and nothing is written', async () => {
+    const fs = createMemoryVaultFS()
+    const event = ext()
+
+    expect(() => checkEvent(event)).toThrow(InvalidEventError)
+    await expect(appendEvent(fs, DEVICE, event as unknown as WritableEvent)).rejects.toThrow(
+      InvalidEventError,
+    )
+    expect(await fs.list('')).toEqual([])
+  })
+
+  it('keeps the bytes of an ext line already in the file when appending an event after it', async () => {
+    const fs = createMemoryVaultFS()
+    const existing = encoder.encode(`${JSON.stringify(ext())}\r\n${JSON.stringify(ext())}`)
+    await fs.write(FILE, existing)
+    const event = attempt()
+
+    expect((await appendEvent(fs, DEVICE, event)).status).toBe('appended')
+
+    expect(await bytesOf(fs, FILE)).toEqual([...existing, 0x0a, ...encoder.encode(line(event))])
+  })
+
+  it('never lets an ext line with the id of an event of the core hide or stand for it', async () => {
+    const fs = createMemoryVaultFS()
+    const event = attempt()
+    // The same id, and earlier, so it would sort first if the two were one event.
+    const twin = ext({ id: event.id, at: '2026-12-01T00:00:00.000Z' })
+    await fs.write(FILE, `${JSON.stringify(twin)}\n`)
+
+    expect((await appendEvent(fs, DEVICE, event)).status).toBe('appended')
+    const read = await readEvents(fs)
+
+    expect(read.events).toEqual([twin, event])
+    expect(read.duplicates).toBe(0)
   })
 })

@@ -48,6 +48,14 @@ function line(event: AttemptEvent): string {
   return `${JSON.stringify(event)}\n`
 }
 
+async function linesOf(fs: VaultFS, path: VaultPath): Promise<{ id: string }[]> {
+  const text = (await fs.readText(path)).text
+  return text
+    .split('\n')
+    .filter((value) => value !== '')
+    .map((value) => JSON.parse(value) as { id: string })
+}
+
 const problemText = (id: string, ...fields: string[]) =>
   ['---', 'type: problem', `id: ${id}`, ...fields, '---', '## Enunciado', ''].join('\n')
 
@@ -292,6 +300,52 @@ describe('index: problems', () => {
       expect((await index.problems()).find((p) => p.id === ID_A)?.attempts).toBe(3)
       index.dispose()
     }
+  })
+
+  it('reads again a log cached by version 17, which left its ext lines out, and counts none', async () => {
+    const { fs } = await sample()
+    const plain = await (await start(fs)).problems()
+    const path: VaultPath = `${LOG_DIR}/win-b2/2026-12.jsonl`
+    // A module's event, its data shaped like a passed attempt, and one with an attempt's id.
+    const ext = {
+      v: 1,
+      id: '01JE5Z1AXRQ2N4V6B8D0F2H4KF',
+      at: '2026-12-01T09:00:00.000Z',
+      device: 'win-b2',
+      type: 'ext',
+      kind: 'problems.attempt',
+      data: { problem: ID_B, solution: 'solucao.py', lang: 'py', passed: 4, total: 4 },
+    }
+    const twin = { ...ext, id: (await linesOf(fs, path))[0]?.id, kind: 'leituras.lida', data: 1 }
+    await fs.write(
+      path,
+      `${(await fs.readText(path)).text}${JSON.stringify(ext)}\n${JSON.stringify(twin)}\n`,
+    )
+    const cache = createMemoryIndexCache()
+
+    expect(await (await start(fs, cache)).problems()).toEqual(plain)
+    const stored = await cache.load(VAULT_ID)
+    if (stored === null) throw new Error('nothing cached')
+    const logs = stored.logs as Record<string, { events: { type: string }[] }>
+    const cached = logs[path]
+    if (cached === undefined) throw new Error('the log file was not cached')
+    // Kept for modules (architecture-b2b §3.3), so a later version need not read the file again.
+    expect(cached.events.filter((event) => event.type === 'ext')).toEqual([ext, twin])
+
+    // What version 17 cached for the same file: the same stat, without the lines it skipped.
+    const old = cached.events.filter((event) => event.type !== 'ext')
+    await cache.save(VAULT_ID, {
+      ...stored,
+      version: 17,
+      logs: { ...logs, [path]: { ...cached, events: old } },
+    })
+    const counted = countReads(fs)
+    const warm = await start(counted.fs, cache)
+
+    expect(counted.reads).toContain(path)
+    expect(await warm.problems()).toEqual(plain)
+    const again = (await cache.load(VAULT_ID))?.logs as Record<string, { events: unknown[] }>
+    expect(again[path]?.events).toEqual(cached.events)
   })
 
   it('never writes to the vault while reading the log', async () => {

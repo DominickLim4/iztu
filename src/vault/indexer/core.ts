@@ -29,7 +29,12 @@ import { roadmapMarks, roadmapProgress, type RoadmapItemState } from '@/vault/ro
 import { lessonMarkEvents } from '@/vault/marks'
 import type { MarkChangeEvent, MarkEvent } from '@/vault/log/events'
 import { courseProgress, type CourseProgress } from '@/vault/log/course-progress'
-import { logEventSchema, type LogEvent, type ReviewRating } from '@/vault/log/events'
+import {
+  isExtEvent,
+  logEventSchema,
+  type ReviewRating,
+  type WritableEvent,
+} from '@/vault/log/events'
 import {
   dayOf,
   reviewKey,
@@ -264,15 +269,20 @@ function parseLogFile(value: unknown): LogFile | null {
   return parsed
 }
 
-/** The progress of every problem, lesson and activity from every log file, taken in path order. */
+/**
+ * The progress of every problem, lesson and activity from every log file, taken in path order,
+ * and the core's events it comes from: the `ext` events of modules are left out of all of it.
+ */
 function progressOf(logs: ReadonlyMap<VaultPath, LogFile>): {
-  events: LogEvent[]
+  events: WritableEvent[]
   problems: Map<string, ProblemProgress>
   courses: CourseProgress
   reviews: Map<ReviewKey, string>
 } {
   const files = [...logs].sort(([a], [b]) => byPath(a, b))
-  const { events } = mergeEvents(files.map(([, file]) => file.events))
+  const events = mergeEvents(files.map(([, file]) => file.events)).events.filter(
+    (event): event is WritableEvent => !isExtEvent(event),
+  )
   const reviews = new Map<ReviewKey, string>()
   for (const event of events) {
     const key =
@@ -608,19 +618,19 @@ class Index implements VaultIndexHandle, TaskIndex {
 
   private readonly dirty = new Set<VaultPath>()
   private reviews: {
-    events: LogEvent[]
+    events: WritableEvent[]
     signature: string
     retention: number
     ledger: ReviewLedger
   } | null = null
   /** The last review event of each card id, for the packs; redone when the log changes. */
   private lastReviews: {
-    events: LogEvent[]
+    events: WritableEvent[]
     byCard: Map<string, { rating: ReviewRating; at: string }>
   } | null = null
   /** The profile model of the last log, facts and time zone asked about. */
   private profileMemo: {
-    events: LogEvent[]
+    events: WritableEvent[]
     key: string
     timeZone: string | undefined
     model: ProfileModel
@@ -1405,7 +1415,9 @@ class Index implements VaultIndexHandle, TaskIndex {
     return [...picture.notes.keys()].filter(isDeckPath).sort(byPath)
   }
 
-  private lastReviewsOf(events: LogEvent[]): Map<string, { rating: ReviewRating; at: string }> {
+  private lastReviewsOf(
+    events: WritableEvent[],
+  ): Map<string, { rating: ReviewRating; at: string }> {
     if (this.lastReviews?.events === events) return this.lastReviews.byCard
     const byCard = new Map<string, { rating: ReviewRating; at: string }>()
     // The merged log is in (at, id) order: the last event of a card wins.
@@ -2531,7 +2543,7 @@ export function createIndex(
 }
 
 /** Per lesson id, the ids of its mark events in log order: what tells that its marks changed. */
-function markDigests(events: readonly LogEvent[]): Map<string, string> {
+function markDigests(events: readonly WritableEvent[]): Map<string, string> {
   const digests = new Map<string, string>()
   for (const event of events) {
     if (event.type !== 'mark' && event.type !== 'mark-change') continue

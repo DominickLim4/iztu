@@ -14,6 +14,7 @@ import {
   isDeviceId,
   logEventSchema,
   type LogEvent,
+  type WritableEvent,
 } from './events'
 
 // The event log: one folder per device, one file per month, one JSON object per line. Files are
@@ -116,7 +117,8 @@ export function parseLog(
 /**
  * The events of several files as one log: duplicates by `id` dropped (the same event in a file
  * read twice, or in a conflict copy of a file), ordered by (at, id). Of two events with the same id
- * the one that sorts first is kept; lists are taken in the order given.
+ * the one that sorts first is kept; lists are taken in the order given. An `ext` event and an event
+ * of the core never count as the same event, whatever their ids: a module's line cannot hide one.
  */
 export function mergeEvents(lists: Iterable<readonly LogEvent[]>): {
   events: LogEvent[]
@@ -128,8 +130,9 @@ export function mergeEvents(lists: Iterable<readonly LogEvent[]>): {
   const seen = new Set<string>()
   const events: LogEvent[] = []
   for (const event of all) {
-    if (seen.has(event.id)) continue
-    seen.add(event.id)
+    const key = event.type === 'ext' ? `ext:${event.id}` : event.id
+    if (seen.has(key)) continue
+    seen.add(key)
     events.push(event)
   }
   return { events, duplicates: all.length - events.length }
@@ -191,7 +194,7 @@ export type AppendResult =
   /** The file already holds an event with this id; nothing was written. */
   | { status: 'present'; path: VaultPath }
   /** Nothing was written; `event` is the event, to keep and append later (restriction 31). */
-  | { status: 'failed'; path: VaultPath; event: LogEvent; error: Error }
+  | { status: 'failed'; path: VaultPath; event: WritableEvent; error: Error }
 
 function withLine(bytes: Uint8Array, line: Uint8Array): Uint8Array {
   const separator = bytes.length > 0 && bytes[bytes.length - 1] !== LF ? 1 : 0
@@ -209,15 +212,17 @@ function withLine(bytes: Uint8Array, line: Uint8Array): Uint8Array {
  * that writer left, so two tabs appending at once both land. Existing bytes are never changed or
  * reordered: a file that does not end in LF gets one before the new line; CRLF line ends already in
  * the file stay as they are, and the new line ends in LF. If the file already holds an event with
- * this id, nothing is written, so appending again after an unclear failure never duplicates.
+ * this id, nothing is written, so appending again after an unclear failure never duplicates (an
+ * `ext` line with the id does not count: it is a module's, not this event).
  *
- * Throws only for a caller error: an event of an unknown shape, an invalid device id, or an event
- * of another device. Every storage failure is returned as 'failed' with the event.
+ * Throws only for a caller error: an event of an unknown shape or one this version does not write
+ * (`ext`), an invalid device id, or an event of another device. Every storage failure is returned
+ * as 'failed' with the event.
  */
 export async function appendEvent(
   fs: VaultFS,
   device: string,
-  event: LogEvent,
+  event: WritableEvent,
 ): Promise<AppendResult> {
   const valid = checkEvent(event)
   if (valid.device !== device) {
@@ -233,9 +238,10 @@ export async function appendEvent(
       } catch (error) {
         if (!isVaultFsError(error, 'not-found')) throw error
       }
-      if (current !== null && parseLog(current.bytes, path).events.some((e) => e.id === valid.id)) {
-        return { status: 'present', path }
-      }
+      const present =
+        current !== null &&
+        parseLog(current.bytes, path).events.some((e) => e.type !== 'ext' && e.id === valid.id)
+      if (present) return { status: 'present', path }
       try {
         const stat = await fs.write(path, current === null ? line : withLine(current.bytes, line), {
           ifUnchanged: current?.stat ?? null,

@@ -10,8 +10,8 @@ import {
   newStudiedEvent,
   startFocus,
   type FocusSubject,
-  type LogEvent,
   type ReviewRating,
+  type WritableEvent,
 } from '@/vault'
 import type { WrittenCourse } from './courses'
 import { NOTE_IDS, NOTES_DIR } from './notes'
@@ -99,7 +99,7 @@ export interface HistoryInput {
   marks?: SampleMark[]
 }
 
-function focusEvents(clock: Clock, events: LogEvent[]): void {
+function focusEvents(clock: Clock, events: WritableEvent[]): void {
   const next = random(20_261_203)
   const subjects: FocusSubject[] = [
     { kind: 'note', id: NOTE_IDS.grafos, path: `${NOTES_DIR}/Algoritmos/Grafos.md` },
@@ -149,7 +149,7 @@ function focusEvents(clock: Clock, events: LogEvent[]): void {
   }
 }
 
-function reviewEvents(clock: Clock, cards: string[], events: LogEvent[]): void {
+function reviewEvents(clock: Clock, cards: string[], events: WritableEvent[]): void {
   cards.forEach((card, index) => {
     const pattern = ROTATION[index % ROTATION.length] ?? null
     if (pattern === null) return
@@ -164,7 +164,7 @@ function reviewEvents(clock: Clock, cards: string[], events: LogEvent[]): void {
   })
 }
 
-function problemEvents(clock: Clock, problems: WrittenProblem[], events: LogEvent[]): void {
+function problemEvents(clock: Clock, problems: WrittenProblem[], events: WritableEvent[]): void {
   for (const problem of problems) {
     problem.attempts.forEach(([ago, passed], index) => {
       const solved = passed === problem.total
@@ -187,7 +187,7 @@ function problemEvents(clock: Clock, problems: WrittenProblem[], events: LogEven
   }
 }
 
-function courseEvents(clock: Clock, courses: WrittenCourse[], events: LogEvent[]): void {
+function courseEvents(clock: Clock, courses: WrittenCourse[], events: WritableEvent[]): void {
   const starts: Record<string, number> = { python: 110, git: 75, estruturas: 5 }
   for (const course of courses) {
     const first = starts[course.key] ?? 30
@@ -219,7 +219,7 @@ function courseEvents(clock: Clock, courses: WrittenCourse[], events: LogEvent[]
   }
 }
 
-function studiedEvents(clock: Clock, events: LogEvent[]): void {
+function studiedEvents(clock: Clock, events: WritableEvent[]): void {
   const studied: [string, number][] = [
     [NOTE_IDS.variaveis, 100],
     [NOTE_IDS.listas, 88],
@@ -235,7 +235,7 @@ function studiedEvents(clock: Clock, events: LogEvent[]): void {
 }
 
 /** The items an event points at; an event is kept only when they are this content's own. */
-function itemsOf(event: LogEvent): string[] {
+function itemsOf(event: WritableEvent): string[] {
   switch (event.type) {
     case 'attempt':
       return [event.problem]
@@ -258,7 +258,7 @@ function itemsOf(event: LogEvent): string[] {
 export async function writeHistory(writer: SampleWriter, input: HistoryInput): Promise<number> {
   if (await writer.exists(`${LOG_DIR}/${SAMPLE_DEVICE}`)) return 0
   const { clock } = writer
-  const events: LogEvent[] = []
+  const events: WritableEvent[] = []
   focusEvents(clock, events)
   reviewEvents(clock, input.cards, events)
   problemEvents(clock, input.problems, events)

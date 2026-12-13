@@ -9,7 +9,7 @@ import {
 } from 'react'
 import type { LocalStore } from '@/platform/types'
 import { useOpenVault } from '@/session'
-import type { LogEvent, RecordResult } from '@/vault'
+import type { WritableEvent, RecordResult } from '@/vault'
 import { useAnnounce } from './shell/Announcer'
 import { strings } from './strings'
 
@@ -32,7 +32,7 @@ function loadEventLog(): Promise<EventLog> {
 
 interface EventsHost {
   /** Records the event `make` builds (with the log's constructors) for this device's id. */
-  record: (make: (log: EventLog, device: string) => LogEvent) => Promise<RecordResult>
+  record: (make: (log: EventLog, device: string) => WritableEvent) => Promise<RecordResult>
   /** This device's id in the log. */
   device: () => Promise<string>
   /** The log's writing module, once loaded. */
@@ -80,7 +80,7 @@ export function EventsHostProvider({
     }, SETTLE_MS)
   }, [])
   const record = useCallback(
-    async (make: (log: EventLog, device: string) => LogEvent): Promise<RecordResult> => {
+    async (make: (log: EventLog, device: string) => WritableEvent): Promise<RecordResult> => {
       const { log, outbox, device } = await ready
       const result = await log.recordEvent(vault.fs, outbox, device, make(log, device))
       if (result.status !== 'failed') changed()

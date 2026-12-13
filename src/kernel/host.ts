@@ -2,7 +2,7 @@ import { createContext, createElement, useContext, type ComponentType, type Reac
 import type { LocalStore, VaultPath } from '@/platform/types'
 import type { ThemeId } from '@/ui/themes'
 import type {
-  LogEvent,
+  WritableEvent,
   RecordResult,
   newActivityEvent,
   newAttemptEvent,
@@ -74,7 +74,7 @@ export interface ModuleHost {
    * Records the event `make` builds for this device's id. An event that cannot reach the vault
    * waits on the device ('queued') and is written when a vault opens again.
    */
-  record(make: (log: EventLogApi, device: string) => LogEvent): Promise<RecordResult>
+  record(make: (log: EventLogApi, device: string) => WritableEvent): Promise<RecordResult>
   /** The line that says a part of the app is not downloaded while offline; calls back when online. */
   OfflineHint: ComponentType<{ onOnline?: () => void }>
   /** What this device keeps outside the vault. A module uses keys of its own ('<id>-…'). */

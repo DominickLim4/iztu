@@ -188,6 +188,32 @@ describe('event outbox (restriction 31)', () => {
     expect(createEventOutbox(memoryStore(), 'outro')).not.toBe(outbox)
   })
 
+  it('leaves an ext event a newer version kept here: not listed, not deleted, not in the way', async () => {
+    const fs = createMemoryVaultFS()
+    const store = memoryStore()
+    const [a, b] = [attempt(), attempt()]
+    // What a newer version that writes ext may leave in the outbox before the person goes back.
+    const future = {
+      v: 1,
+      id: '01JE5Z1AXRQ2N4V6B8D0F2H4K0',
+      at: '2026-12-01T09:00:00.000Z',
+      device: DEVICE,
+      type: 'ext',
+      kind: 'leituras.lida',
+      data: { item: 'a' },
+    }
+    store.data.set(`log-outbox:${VAULT_ID}`, [future, a, b])
+    const outbox = createEventOutbox(store, VAULT_ID)
+
+    expect(await outbox.pending()).toEqual([a, b])
+    expect(await flushOutbox(fs, outbox)).toEqual({ written: 2, remaining: 0 })
+    await outbox.remove([future.id])
+
+    expect(await ids(fs)).toEqual([a.id, b.id])
+    expect(store.data.get(`log-outbox:${VAULT_ID}`)).toEqual([future])
+    await expect(outbox.add(future as unknown as AttemptEvent)).rejects.toThrow(InvalidEventError)
+  })
+
   it('refuses events of an unknown shape or of another device', async () => {
     const fs = createMemoryVaultFS()
     const outbox = createEventOutbox(memoryStore(), VAULT_ID)

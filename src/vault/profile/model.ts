@@ -188,12 +188,17 @@ function compareItems(a: { at: string; id: string }, b: { at: string; id: string
 
 /**
  * The events the profile counts: a block of a roadmap marked by hand earns nothing, and neither
- * does a highlighter mark on a lesson.
+ * does a highlighter mark on a lesson, nor an event of a module (`ext`), whatever its data says.
  */
-type ProfileEvent = Exclude<LogEvent, { type: 'roadmap-node' | 'mark' | 'mark-change' }>
+type ProfileEvent = Exclude<LogEvent, { type: 'roadmap-node' | 'mark' | 'mark-change' | 'ext' }>
 
 function counts(event: LogEvent): event is ProfileEvent {
-  return event.type !== 'roadmap-node' && event.type !== 'mark' && event.type !== 'mark-change'
+  return (
+    event.type !== 'roadmap-node' &&
+    event.type !== 'mark' &&
+    event.type !== 'mark-change' &&
+    event.type !== 'ext'
+  )
 }
 
 /**
@@ -214,7 +219,8 @@ function distinctSorted(events: readonly LogEvent[]): readonly ProfileEvent[] {
   const seen = new Set<string>()
   const result: ProfileEvent[] = []
   for (const event of list) {
-    if (seen.has(event.id)) continue
+    // A module's event is not one of the core's, even with the same id: it never takes its place.
+    if (event.type === 'ext' || seen.has(event.id)) continue
     seen.add(event.id)
     if (counts(event)) result.push(event)
   }

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { cp, mkdtemp, readdir, readFile, rm, utimes } from 'node:fs/promises'
+import { appendFile, cp, mkdtemp, readdir, readFile, rm, utimes } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -11,6 +11,7 @@ import {
   openVault,
   readEvents,
   whenIdle,
+  type SkippedLine,
   type VaultIndexHandle,
 } from '@/vault'
 
@@ -21,6 +22,10 @@ import {
 // answered (expected.json), and opening, indexing and asking for Saúde dos dados change no byte.
 // An answer that differs is a change of behaviour for every vault written by that version: find
 // out why before touching expected.json, which only the tag's code writes.
+//
+// The same vault is opened a second time with `ext` lines (events of modules, which no released
+// version writes yet) added to one of its log files, valid and not: the core reads past them, so
+// every answer, the profile and the streak among them, stays the one v0.30.0 gave.
 
 interface ExpectedCall {
   method: string
@@ -103,83 +108,148 @@ function asStored(answer: unknown): unknown {
 const label = (call: ExpectedCall) =>
   `${call.method}(${call.args.map((arg) => JSON.stringify(arg)).join(', ')})`
 
-describe(`a vault written by v${expected.appVersion}`, () => {
-  const zone = process.env['TZ']
-  let dir = ''
-  let root = ''
-  let before = new Map<string, string>()
-  let fs: FolderVaultFS | null = null
-  let index: VaultIndexHandle | null = null
+/** Lines added to the vault's copy before it is opened, and what reading the log makes of them. */
+interface Addition {
+  file: string
+  lines: string[]
+  /** Events among them that the log reads, by type. */
+  read: Record<string, number>
+  /** Lines among them the log skips (line numbers counted in the whole file). */
+  skipped: Omit<SkippedLine, 'path'>[]
+}
 
-  beforeAll(async () => {
-    // The clock and the zone the answers were taken at (some answers read the clock).
-    process.env['TZ'] = expected.timeZone
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date(expected.now))
-    dir = await mkdtemp(join(tmpdir(), 'iztu-compat-'))
-    root = join(dir, 'tree')
-    await cp(join(FIXTURE, 'tree'), root, { recursive: true })
-    // Git keeps no change times; the answers carry the one every file had.
-    const mtime = new Date(expected.mtime)
-    for (const file of await filesUnder(root)) await utimes(join(root, file), mtime, mtime)
-    before = await hashes(root)
-    fs = await openNodeFolderVault(root)
-  })
+function describeVault(title: string, addition: Addition | null) {
+  describe(title, () => {
+    const zone = process.env['TZ']
+    let dir = ''
+    let root = ''
+    let before = new Map<string, string>()
+    let fs: FolderVaultFS | null = null
+    let index: VaultIndexHandle | null = null
 
-  afterAll(async () => {
-    index?.dispose()
-    fs?.retire()
-    vi.useRealTimers()
-    if (zone === undefined) delete process.env['TZ']
-    else process.env['TZ'] = zone
-    if (dir !== '') await rm(dir, { recursive: true, force: true })
-  })
-
-  const open = (): FolderVaultFS => {
-    if (fs === null) throw new Error('the vault was not opened')
-    return fs
-  }
-
-  it('holds every file it was written with', () => {
-    expect(before.size).toBe(expected.files)
-  })
-
-  it('opens', async () => {
-    const result = await openVault(open())
-    expect(result.status).toBe('ok')
-    if (result.status === 'ok') expect(result.vault.info.vaultId).toBe(expected.vaultId)
-  })
-
-  it('reads every line of its log', async () => {
-    const log = await readEvents(open())
-    expect(log.skipped).toEqual([])
-    const byType: Record<string, number> = {}
-    for (const event of log.events) byType[event.type] = (byType[event.type] ?? 0) + 1
-    expect({ events: log.events.length, byType }).toEqual(expected.log)
-  })
-
-  describe('the index answers as v0.30.0 did', () => {
     beforeAll(async () => {
-      index = createIndex(open(), expected.vaultId, createMemoryIndexCache(), fast)
-      await whenIdle(index)
+      // The clock and the zone the answers were taken at (some answers read the clock).
+      process.env['TZ'] = expected.timeZone
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(expected.now))
+      dir = await mkdtemp(join(tmpdir(), 'iztu-compat-'))
+      root = join(dir, 'tree')
+      await cp(join(FIXTURE, 'tree'), root, { recursive: true })
+      if (addition !== null) {
+        await appendFile(
+          join(root, addition.file),
+          addition.lines.map((line) => `${line}\n`).join(''),
+        )
+      }
+      // Git keeps no change times; the answers carry the one every file had.
+      const mtime = new Date(expected.mtime)
+      for (const file of await filesUnder(root)) await utimes(join(root, file), mtime, mtime)
+      before = await hashes(root)
+      fs = await openNodeFolderVault(root)
     })
 
-    it.each(expected.calls.map((call) => [label(call), call] as const))('%s', async (_, call) => {
-      const methods = index as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>
-      const method = methods[call.method]
-      if (method === undefined) throw new Error(`the index has no method ${call.method}`)
-      const answer = await method.apply(index, call.args)
-      expect(asStored(answer)).toEqual(call.result)
+    afterAll(async () => {
+      index?.dispose()
+      fs?.retire()
+      vi.useRealTimers()
+      if (zone === undefined) delete process.env['TZ']
+      else process.env['TZ'] = zone
+      if (dir !== '') await rm(dir, { recursive: true, force: true })
+    })
+
+    const open = (): FolderVaultFS => {
+      if (fs === null) throw new Error('the vault was not opened')
+      return fs
+    }
+
+    it('holds every file it was written with', () => {
+      expect(before.size).toBe(expected.files)
+    })
+
+    it('opens', async () => {
+      const result = await openVault(open())
+      expect(result.status).toBe('ok')
+      if (result.status === 'ok') expect(result.vault.info.vaultId).toBe(expected.vaultId)
+    })
+
+    it('reads every line of its log', async () => {
+      const log = await readEvents(open())
+      expect(log.skipped).toEqual(
+        (addition?.skipped ?? []).map((skip) => ({ path: addition?.file, ...skip })),
+      )
+      const byType: Record<string, number> = {}
+      for (const event of log.events) byType[event.type] = (byType[event.type] ?? 0) + 1
+      const added = Object.values(addition?.read ?? {}).reduce((sum, count) => sum + count, 0)
+      expect({ events: log.events.length, byType }).toEqual({
+        events: expected.log.events + added,
+        byType: { ...expected.log.byType, ...addition?.read },
+      })
+    })
+
+    describe('the index answers as v0.30.0 did', () => {
+      beforeAll(async () => {
+        index = createIndex(open(), expected.vaultId, createMemoryIndexCache(), fast)
+        await whenIdle(index)
+      })
+
+      it.each(expected.calls.map((call) => [label(call), call] as const))('%s', async (_, call) => {
+        const methods = index as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>
+        const method = methods[call.method]
+        if (method === undefined) throw new Error(`the index has no method ${call.method}`)
+        const answer = await method.apply(index, call.args)
+        expect(asStored(answer)).toEqual(call.result)
+      })
+    })
+
+    it('changes no byte after opening, indexing and asking for Saúde dos dados', async () => {
+      expect(index).not.toBeNull()
+      await index?.health()
+      index?.dispose()
+      index = null
+      open().retire()
+      fs = null
+      expect(await hashes(root)).toEqual(before)
     })
   })
+}
 
-  it('changes no byte after opening, indexing and asking for Saúde dos dados', async () => {
-    expect(index).not.toBeNull()
-    await index?.health()
-    index?.dispose()
-    index = null
-    open().retire()
-    fs = null
-    expect(await hashes(root)).toEqual(before)
-  })
+describeVault(`a vault written by v${expected.appVersion}`, null)
+
+const EXT_FILE = '.studydom/log/compat/2026-12.jsonl'
+/** Lines already in EXT_FILE. */
+const EXT_FILE_LINES = 18
+
+function extLine(id: string, at: string, kind: unknown, data?: unknown): string {
+  return JSON.stringify({ v: 1, id, at, device: 'compat', type: 'ext', kind, data })
+}
+
+describeVault(`a vault written by v${expected.appVersion}, with ext lines in its log`, {
+  file: EXT_FILE,
+  lines: [
+    // Today and on a day with no study: if the core counted them, the streak and the profile move.
+    extLine('01M9RDA9G8Q562VC0M9RRX9H60', '2026-12-10T14:00:00.000Z', 'leituras.lida', {
+      item: 'a',
+      nota: 5,
+    }),
+    extLine('01KJ0000008Q562VC0M9RRX9H6', '2026-03-01T12:00:00.000Z', 'plugin-x.evento', [1, 'b']),
+    // Shaped like a passed attempt of a problem of the vault: still a module's, not an attempt.
+    extLine('01M9RDA9G8Q562VC0M9RRX9H61', '2026-12-10T14:01:00.000Z', 'problems.attempt', {
+      problem: '01KE70EHG0QVXZ16JBET8AREC6',
+      solution: 'solucao.js',
+      lang: 'js',
+      passed: 4,
+      total: 4,
+      durationMs: 1000,
+    }),
+    // The id of a mark of this file, and earlier: it hides nothing.
+    extLine('01M91KPXF07X6JD1NMRD9JHYTN', '2026-12-01T00:00:00.000Z', 'marks.nota', null),
+    // Not events: a kind without a name, data above 8 KiB, no data.
+    extLine('01M9RDA9G8Q562VC0M9RRX9H62', '2026-12-10T14:02:00.000Z', 'attempt', {}),
+    extLine('01M9RDA9G8Q562VC0M9RRX9H63', '2026-12-10T14:03:00.000Z', 'leituras.lida', {
+      text: 'x'.repeat(9000),
+    }),
+    extLine('01M9RDA9G8Q562VC0M9RRX9H64', '2026-12-10T14:04:00.000Z', 'leituras.lida'),
+  ],
+  read: { ext: 4 },
+  skipped: [5, 6, 7].map((line) => ({ line: EXT_FILE_LINES + line, reason: 'shape' })),
 })

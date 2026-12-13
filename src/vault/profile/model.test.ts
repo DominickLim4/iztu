@@ -130,6 +130,35 @@ describe('points', () => {
     expect(model.totals).toMatchObject({ reviews: 1, problemsSolved: 1, points: 30 + 2 + 3 + 10 })
   })
 
+  it('counts no ext event of a module, whatever its data says or its id repeats', () => {
+    const one = review('2026-12-01T11:00:00.000Z', 'c1', '01JE5Z1AXRQ2N4V6B8D0F2H4A1')
+    const solved = attempt('2026-12-01T12:00:00.000Z', 'P1', 2)
+    const ext = (at: string, data: unknown, id?: string) =>
+      ({
+        v: LOG_VERSION,
+        id: id ?? ulid(Date.parse(at)),
+        at,
+        device: DEVICE,
+        type: 'ext',
+        kind: 'problems.attempt',
+        data,
+      }) as LogEvent
+    const core = [one, solved]
+    const withExt = [
+      ext('2026-12-01T10:00:00.000Z', { problem: 'P2', passed: 2, total: 2 }),
+      // The review's id, and earlier: the same id must not take the review's place.
+      ext('2026-12-01T10:30:00.000Z', null, one.id),
+      one,
+      solved,
+      ext('2026-12-02T10:00:00.000Z', 'um dia sem estudo'),
+    ]
+
+    const model = buildProfileModel(withExt, NO_FACTS, 'UTC')
+
+    expect(model).toEqual(buildProfileModel(core, NO_FACTS, 'UTC'))
+    expect(model.items.map((item) => item.id)).toEqual([one.id, solved.id])
+  })
+
   it('does not depend on the time zone', () => {
     const events = mergeEvents([
       [

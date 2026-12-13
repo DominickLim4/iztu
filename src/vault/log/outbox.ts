@@ -3,21 +3,22 @@ import {
   InvalidEventError,
   checkEvent,
   compareEvents,
-  logEventSchema,
-  type LogEvent,
+  writableEventSchema,
+  type WritableEvent,
 } from './events'
 import { appendEvent } from './log'
 
 /**
  * Events of this device waiting to be written to the vault's log (restriction 31). Kept in the
- * device's local store, never in the vault. Entries that are not events are kept as they are and
- * never flushed or deleted.
+ * device's local store, never in the vault. Entries that are not events this version writes (an
+ * `ext` event a newer version left, or anything else) are kept as they are and never listed,
+ * flushed or deleted.
  */
 export interface EventOutbox {
   /** Adds the event unless an event with its id is already waiting. */
-  add(event: LogEvent): Promise<void>
-  /** The waiting events, by (at, id). */
-  pending(): Promise<LogEvent[]>
+  add(event: WritableEvent): Promise<void>
+  /** The waiting events this version writes, by (at, id). */
+  pending(): Promise<WritableEvent[]>
   /** Drops the waiting events with these ids. */
   remove(ids: readonly string[]): Promise<void>
 }
@@ -41,7 +42,7 @@ export function createEventOutbox(store: LocalStore, vaultId: string): EventOutb
     return Array.isArray(stored) ? (stored as unknown[]) : []
   }
   const idOf = (entry: unknown): string | null => {
-    const parsed = logEventSchema.safeParse(entry)
+    const parsed = writableEventSchema.safeParse(entry)
     return parsed.success ? parsed.data.id : null
   }
   return {
@@ -54,9 +55,9 @@ export function createEventOutbox(store: LocalStore, vaultId: string): EventOutb
       }),
     pending: () =>
       serial(async () => {
-        const events: LogEvent[] = []
+        const events: WritableEvent[] = []
         for (const entry of await load()) {
-          const parsed = logEventSchema.safeParse(entry)
+          const parsed = writableEventSchema.safeParse(entry)
           if (parsed.success) events.push(parsed.data)
         }
         return events.sort(compareEvents)
@@ -81,7 +82,7 @@ export type RecordResult =
   /** Not in the vault yet; waiting in the outbox for flushOutbox. */
   | { status: 'queued'; error: Error }
   /** Neither the vault nor the outbox took it: `event` exists only here, for the caller to keep. */
-  | { status: 'failed'; event: LogEvent; error: Error }
+  | { status: 'failed'; event: WritableEvent; error: Error }
 
 function asError(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error))
@@ -97,7 +98,7 @@ export async function recordEvent(
   fs: VaultFS,
   outbox: EventOutbox,
   device: string,
-  event: LogEvent,
+  event: WritableEvent,
 ): Promise<RecordResult> {
   const valid = checkEvent(event)
   if (valid.device !== device) {

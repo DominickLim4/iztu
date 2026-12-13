@@ -11,7 +11,7 @@ import {
   newReviewEvent,
   newStudiedEvent,
   startFocus,
-  type LogEvent,
+  type WritableEvent,
 } from '@/vault'
 import { setBanner } from '@/vault/profile/banner'
 import { writeProfile } from '@/vault/profile/identity'
@@ -67,7 +67,7 @@ export async function seedProfileYear(fs: VaultFS, now: Date = new Date()): Prom
     seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648
     return seed / 2_147_483_648
   }
-  const events: LogEvent[] = []
+  const events: WritableEvent[] = []
   const solved = new Set<string>()
   const studied = new Set<string>()
   const lessons = ['aula-complexidade', 'aula-busca-binaria', 'aula-heap']

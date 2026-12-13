@@ -18,7 +18,7 @@ import {
   newMarkEvent,
   recordEvent,
   whenIdle,
-  type LogEvent,
+  type WritableEvent,
   type VaultIndexHandle,
 } from '@/vault'
 
@@ -108,8 +108,8 @@ async function mount(options: { hold?: Promise<void> } = {}) {
   const before = await fs.readText(LESSON)
 
   const outbox = createEventOutbox(platform.local, vault.info.vaultId)
-  const recorded: LogEvent[] = []
-  const write = async (event: LogEvent) => {
+  const recorded: WritableEvent[] = []
+  const write = async (event: WritableEvent) => {
     recorded.push(event)
     await options.hold
     return recordEvent(fs, outbox, 'device-a', event)

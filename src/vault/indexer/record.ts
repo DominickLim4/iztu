@@ -79,8 +79,10 @@ import type { NoteHeading, NoteIssue } from './types'
  * 16: log events mark and mark-change (a log cached by an older version left them out as unknown).
  * 17: the quizzes of a topic of the question bank (questions/…/<topic>.md), valid and broken; the
  *     log's activity events may carry the `topic` of the question answered.
+ * 18: log events ext, of modules and plugins, kept in the cached log files (a log cached by an
+ *     older version left them out as unknown); nothing the core works out from the log counts them.
  */
-export const INDEX_VERSION = 17
+export const INDEX_VERSION = 18
 /** A roadmap's problems kept as issues of its track; the rest are counted in the last one. */
 export const MAX_ROADMAP_ISSUES = 50
 /** A block's title is cut to this length in the index. */

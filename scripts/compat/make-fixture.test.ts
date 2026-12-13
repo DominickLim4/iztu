@@ -59,7 +59,6 @@ import {
   writeNavigation,
   writeReadingStatus,
   writeReviewSettings,
-  type LogEvent,
   type VaultIndexHandle,
 } from '@/vault'
 import { logEventSchema } from '@/vault/log/events'
@@ -256,7 +255,8 @@ async function writeExtras(fs: VaultFS, now: Date): Promise<void> {
   if (problemDir === '' || solution === undefined) throw new Error('no example solution')
   const [rightQuestion, wrongQuestion] = added.ids
 
-  const events: LogEvent[] = []
+  // What appendEvent takes, in every version this runs on (the tag's code and the current one).
+  const events: Parameters<typeof appendEvent>[2][] = []
   const mark = newMarkEvent(
     {
       lesson: firstLesson,
@@ -485,7 +485,10 @@ describe.runIf(OUT !== undefined)(`the v${APP_VERSION} compatibility fixture`, (
     expect(log.skipped).toEqual([])
     const byType: Record<string, number> = {}
     for (const event of log.events) byType[event.type] = (byType[event.type] ?? 0) + 1
-    const kinds = logEventSchema.options.map((option) => option.shape.type.value)
+    // Every kind the tag's code writes: `ext` (events of modules) is read, and nothing writes it yet.
+    const kinds = logEventSchema.options
+      .map((option) => option.shape.type.value)
+      .filter((kind) => kind !== 'ext')
     expect(Object.keys(byType).sort()).toEqual([...kinds].sort())
 
     index = createIndex(fs, vault.info.vaultId, createMemoryIndexCache(), fast)

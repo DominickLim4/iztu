@@ -172,6 +172,7 @@ export {
   type LessonDoneEvent,
   type LessonDoneInput,
   type LogEvent,
+  type WritableEvent,
   newMarkEvent,
   newMarkChangeEvent,
   type MarkAnchor,

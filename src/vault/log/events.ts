@@ -237,8 +237,45 @@ export const markChangeEventSchema = z
     { error: 'a change changes something' },
   )
 
-/** Every kind of event; later phases add theirs to this union. */
-export const logEventSchema = z.discriminatedUnion('type', [
+/** The most bytes an `ext` event's `data` takes as JSON (UTF-8). */
+export const EXT_DATA_MAX_BYTES = 8 * 1024
+
+/** '<module>.<name>': each part a module id as the navigation writes it (a-z first, at most 40). */
+const EXT_KIND = /^[a-z][a-z0-9-]{0,39}\.[a-z][a-z0-9-]{0,39}$/u
+
+const utf8 = new TextEncoder()
+
+/**
+ * True for a value that is JSON of at most EXT_DATA_MAX_BYTES. Never throws: data that cannot be
+ * written as JSON (missing, a cycle, nested deeper than the stack) is not data.
+ */
+function isExtData(value: unknown): boolean {
+  // Typed as it runs: undefined for a value without JSON (undefined itself, a function).
+  let text: unknown
+  try {
+    text = JSON.stringify(value)
+  } catch {
+    return false
+  }
+  // UTF-8 never takes fewer bytes than UTF-16 code units, so a longer text is over at once.
+  if (typeof text !== 'string' || text.length > EXT_DATA_MAX_BYTES) return false
+  return utf8.encode(text).length <= EXT_DATA_MAX_BYTES
+}
+
+/**
+ * An event of a module or a plugin (architecture-b2b §3.3): `kind` says whose and what, `data` is
+ * the module's own and is kept exactly as it came, never read by the core. This version only reads
+ * them (§3.14: reading ships one version before anything writes them); writing refuses them.
+ */
+export const extEventSchema = z.object({
+  ...envelope,
+  type: z.literal('ext'),
+  kind: z.string().regex(EXT_KIND),
+  data: z.unknown().refine(isExtData, { error: 'not JSON of at most 8 KiB' }),
+})
+
+/** Every kind of event this version writes; later phases add theirs to this union. */
+export const writableEventSchema = z.discriminatedUnion('type', [
   attemptEventSchema,
   lessonDoneEventSchema,
   activityEventSchema,
@@ -248,6 +285,12 @@ export const logEventSchema = z.discriminatedUnion('type', [
   roadmapNodeEventSchema,
   markEventSchema,
   markChangeEventSchema,
+])
+
+/** Every kind of event this version reads: the ones it writes, and `ext`. */
+export const logEventSchema = z.discriminatedUnion('type', [
+  ...writableEventSchema.options,
+  extEventSchema,
 ])
 
 export type AttemptEvent = z.infer<typeof attemptEventSchema>
@@ -266,7 +309,11 @@ export type MarkInput = Omit<MarkEvent, 'v' | 'id' | 'at' | 'device' | 'type'>
 export type MarkChangeInput = Omit<MarkChangeEvent, 'v' | 'id' | 'at' | 'device' | 'type'>
 export type ReviewKind = (typeof REVIEW_KINDS)[number]
 export type ReviewRating = (typeof REVIEW_RATINGS)[number]
+export type ExtEvent = z.infer<typeof extEventSchema>
+/** An event the log reads: one this version writes, or an `ext`. */
 export type LogEvent = z.infer<typeof logEventSchema>
+/** An event this version writes (every one but `ext`). */
+export type WritableEvent = z.infer<typeof writableEventSchema>
 export type AttemptRating = (typeof ATTEMPT_RATINGS)[number]
 
 /** An event the log refuses to write: not of a known shape, or for another device. */
@@ -277,9 +324,17 @@ export class InvalidEventError extends Error {
   }
 }
 
-/** The event as the log writes it (known fields only, in schema order); throws InvalidEventError. */
-export function checkEvent(value: unknown): LogEvent {
-  const parsed = logEventSchema.safeParse(value)
+/** True for an event of a module or a plugin, which the core reads past. */
+export function isExtEvent(event: LogEvent): event is ExtEvent {
+  return event.type === 'ext'
+}
+
+/**
+ * The event as the log writes it (known fields only, in schema order); throws InvalidEventError,
+ * also for an `ext` event, which this version never writes.
+ */
+export function checkEvent(value: unknown): WritableEvent {
+  const parsed = writableEventSchema.safeParse(value)
   if (parsed.success) return parsed.data
   const issue = parsed.error.issues[0]
   const where = issue === undefined ? '' : issue.path.map(String).join('.')
@@ -294,7 +349,7 @@ export type LessonDoneInput = Omit<LessonDoneEvent, 'v' | 'id' | 'at' | 'device'
 export type ActivityInput = Omit<ActivityEvent, 'v' | 'id' | 'at' | 'device' | 'type'>
 export type ReviewInput = Omit<ReviewEvent, 'v' | 'id' | 'at' | 'device' | 'type'>
 
-function newEvent<T extends LogEvent>(
+function newEvent<T extends WritableEvent>(
   type: T['type'],
   input: object,
   device: string,
