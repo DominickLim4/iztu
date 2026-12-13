@@ -1,12 +1,10 @@
+import { getModules, makeModuleStarts, type ModuleCaptures } from '@/kernel'
 import type { Platform } from '@/platform/types'
 import { createFolderBackup, createSession, type SessionOptions } from '@/session'
 import { isApplePlatform } from './commands/shortcuts'
 import { downloadFile } from '@/ui/download'
-import type { LoginReturn } from '@/features/music'
 import { loadAttention } from './attention-loader'
 import { createAttentionState } from './attention-state'
-import { createAppMusicAccounts, startMusicAccounts } from './music-accounts'
-import { createMusicEnabledState } from './music-enabled'
 import { applyNoteFacesToDocument, createNoteFacesState } from './note-faces'
 import { setOpeningShown } from './guides/guides'
 import { loadOpening } from './opening/opening-state'
@@ -22,8 +20,8 @@ import type { AppProps } from './App'
 export interface BootstrapOptions {
   /** Makes the index of an opened vault: a worker on the web, in-process on a memory vault. */
   createIndex?: SessionOptions['createIndex']
-  /** A music provider's login return, taken out of the address before anything read it. */
-  loginReturn?: LoginReturn | null
+  /** What the modules took out of the page's address at the entry (./entry.ts); nothing without. */
+  captures?: ModuleCaptures
 }
 
 /** Everything the app needs before its first render: device preferences, theme, the vault session. */
@@ -78,14 +76,16 @@ export async function bootstrap(
     session,
   })
   folderBackup.start()
-  const music = createMusicEnabledState(platform.local, preferences.musicEnabled)
-  const musicAccounts = createAppMusicAccounts({
-    local: platform.local,
-    music,
-    flush: () => session.flushPending(),
-    desktop: platform.desktop,
-  })
-  void startMusicAccounts(musicAccounts, options.loginReturn ?? null)
+  // What each module makes before the first render, from what its start read with the preferences
+  // and took out of the address: handed later to its provider alone.
+  const starts = makeModuleStarts(
+    getModules().modules,
+    { local: platform.local, desktop: platform.desktop, flush: () => session.flushPending() },
+    {
+      reads: preferences.modules,
+      ...(options.captures === undefined ? {} : { captures: options.captures }),
+    },
+  )
   // The menu bar's code is apart from the first load; fetched now when it is the one shown.
   if (preferences.navMode === 'menubar') void loadMenuBar().catch(() => undefined)
   // So is the attention mode's, when its button is in the top bar.
@@ -99,8 +99,7 @@ export async function bootstrap(
     navMode: createNavModeState(platform.local, preferences.navMode),
     attention: createAttentionState(platform.local, preferences.attention),
     reading,
-    music,
-    musicAccounts,
+    starts,
     noteFaces,
     apple: isApplePlatform(navigator),
   }

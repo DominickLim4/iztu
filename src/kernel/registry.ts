@@ -9,8 +9,10 @@ import {
   type ModuleProvider,
   type ScreenProps,
   type SettingsRowSpec,
+  type SettingsSectionSpec,
 } from './module'
-import type { Slot } from './slots'
+import type { AddressCapture } from './start'
+import { SHELL_PLACES, shellSlot, type ShellPiece, type ShellPlace, type Slot } from './slots'
 
 // The module registry: the list of module definitions the app runs with, checked once, and the
 // lookups the shell needs (a module by id, by URL segment; the declared commands in order). The
@@ -44,6 +46,8 @@ export interface ModuleRegistry {
   readonly modules: readonly AnyModule[]
   /** Every module's commands, module by module in list order, each in its declared order. */
   readonly commands: readonly ModuleCommand[]
+  /** Every module's sections of Configurações, module by module in list order, as declared. */
+  readonly settingsSections: readonly ModuleSettingsSection[]
   /** Every module's rows in Configurações, module by module in list order, as declared. */
   readonly settings: readonly ModuleSettingsRow[]
   /** Every module's blocks of Início, module by module in list order, as declared. */
@@ -52,6 +56,8 @@ export interface ModuleRegistry {
   readonly providers: readonly ModuleProviderEntry[]
   /** What the modules put in a slot, by key, each with its module, in list order. */
   slot<T>(slot: Slot<T>): ReadonlyMap<string, SlotEntry<T>>
+  /** What the modules draw in a place of the shell, by order; the same list each time. */
+  shell(place: ShellPlace): readonly ShellEntry[]
   byId(id: string): AnyModule | undefined
   /** The module whose URLs start with this segment; only modules with a route have one. */
   bySlug(slug: string): AnyModule | undefined
@@ -71,6 +77,19 @@ export interface ModuleSettingsRow {
   row: SettingsRowSpec
 }
 
+/** A declared section of Configurações with the module that declared it. */
+export interface ModuleSettingsSection {
+  module: AnyModule
+  section: SettingsSectionSpec
+}
+
+/** A piece a module draws in the shell, with the module and its key. */
+export interface ShellEntry {
+  module: AnyModule
+  key: string
+  piece: ShellPiece
+}
+
 function refuse(definition: AnyModule, rule: string): never {
   throw new Error(`module "${definition.id}": ${rule}`)
 }
@@ -79,12 +98,16 @@ function checkSettingsRow(
   definition: AnyModule,
   row: SettingsRowSpec,
   taken: ReadonlySet<string>,
+  sections: ReadonlySet<string>,
 ): void {
   const name = `the settings row "${row.id}"`
   if (!NAME.test(row.id)) refuse(definition, `${name} must match ${NAME.source}`)
   if (taken.has(row.id)) refuse(definition, `${name} is declared twice`)
   // Read as plain strings: the declaration comes from a module, the check holds it to the list.
-  if (!(SETTINGS_SECTION_IDS as readonly string[]).includes(row.section)) {
+  if (
+    !(SETTINGS_SECTION_IDS as readonly string[]).includes(row.section) &&
+    !sections.has(row.section)
+  ) {
     refuse(definition, `${name} is in "${row.section}", which is not a section of the settings`)
   }
   if (typeof row.order !== 'number' || !Number.isFinite(row.order)) {
@@ -92,6 +115,61 @@ function checkSettingsRow(
   }
   if (row.title.trim() === '' || row.text.trim() === '') {
     refuse(definition, `${name} needs a title and a text`)
+  }
+  if (row.only !== undefined && (row.only as string) !== 'browser') {
+    refuse(definition, `${name} may only be "browser"-only`)
+  }
+}
+
+/** A section of Configurações a module adds: a name of the rule, none of the app's nor taken. */
+function checkSettingsSection(
+  definition: AnyModule,
+  section: SettingsSectionSpec,
+  taken: ReadonlyMap<string, AnyModule>,
+): void {
+  const name = `the section "${section.id}" of the settings`
+  if (!NAME.test(section.id)) refuse(definition, `${name} must match ${NAME.source}`)
+  if ((SETTINGS_SECTION_IDS as readonly string[]).includes(section.id)) {
+    refuse(definition, `${name} is one of the app’s`)
+  }
+  const holder = taken.get(section.id)
+  if (holder === definition) refuse(definition, `${name} is declared twice`)
+  if (holder !== undefined) refuse(definition, `${name} is taken by "${holder.id}"`)
+  if (section.label.trim() === '' || section.lead.trim() === '') {
+    refuse(definition, `${name} needs a label and a lead`)
+  }
+  if (typeof section.order !== 'number' || !Number.isFinite(section.order)) {
+    refuse(definition, `${name} needs a finite order`)
+  }
+  const tour = section.tour
+  if (tour !== undefined && (tour.title.trim() === '' || tour.text.trim() === '')) {
+    refuse(definition, `${name} needs a title and a text in its guide step`)
+  }
+}
+
+/** A piece of the shell: under a key of the module, in a place the shell has, at a free order. */
+function checkShellPiece(
+  definition: AnyModule,
+  key: string,
+  piece: ShellPiece,
+  orders: ReadonlyMap<string, AnyModule>,
+): void {
+  const { id } = definition
+  const name = `the piece "${key}" of the shell`
+  const owned = key === id || (key.startsWith(`${id}-`) && key.length > id.length + 1)
+  if (!owned) refuse(definition, `${name} must be "${id}" or "${id}-<name>"`)
+  if (!(SHELL_PLACES as readonly string[]).includes(piece.place)) {
+    refuse(definition, `${name} is in "${piece.place}", which is not a place of the shell`)
+  }
+  if (typeof piece.order !== 'number' || !Number.isFinite(piece.order)) {
+    refuse(definition, `${name} needs a finite order`)
+  }
+  const holder = orders.get(`${piece.place} ${String(piece.order)}`)
+  if (holder !== undefined) {
+    refuse(
+      definition,
+      `the order ${String(piece.order)} of the shell’s "${piece.place}" is taken by "${holder.id}"`,
+    )
   }
 }
 
@@ -143,6 +221,34 @@ function checkNeeds(
   }
 }
 
+/**
+ * The parameters of the page's address a module's start takes (`provider.start.capture`): some,
+ * each named once, none another module's, so no module is shown another's (a login's code).
+ */
+function checkCapture(
+  definition: AnyModule,
+  capture: AddressCapture<unknown>,
+  owners: Map<string, AnyModule>,
+): void {
+  const parts = [
+    ['query', capture.query],
+    ['fragment', capture.fragment],
+  ] as const
+  if (parts.every(([, names]) => names.length === 0)) {
+    refuse(definition, 'its capture needs the name of a parameter of the address')
+  }
+  for (const [part, names] of parts) {
+    for (const parameter of names) {
+      const name = `the parameter "${parameter}" of the address's ${part}`
+      if (parameter.trim() === '') refuse(definition, `${name} needs a name`)
+      const holder = owners.get(`${part} ${parameter}`)
+      if (holder === definition) refuse(definition, `${name} is declared twice`)
+      if (holder !== undefined) refuse(definition, `${name} is taken by "${holder.id}"`)
+      owners.set(`${part} ${parameter}`, definition)
+    }
+  }
+}
+
 /** A value a module put in a slot, with the module. */
 export interface SlotEntry<T> {
   module: AnyModule
@@ -150,6 +256,7 @@ export interface SlotEntry<T> {
 }
 
 const NO_SLOT_ENTRIES: ReadonlyMap<string, SlotEntry<unknown>> = new Map()
+const NO_SHELL_ENTRIES: readonly ShellEntry[] = Object.freeze([])
 
 /** A top folder of the vault a module declares: one name of the rule, no one else's. */
 function checkFolder(
@@ -177,10 +284,19 @@ export function createModuleRegistry(
   const navOrders = new Map<string, AnyModule>()
   const commands: ModuleCommand[] = []
   const settings: ModuleSettingsRow[] = []
+  const settingsSections: ModuleSettingsSection[] = []
+  const sectionOwners = new Map<string, AnyModule>()
+  /** Every section the set declares, so a row may go in one a later module adds. */
+  const declaredSections = new Set(
+    definitions.flatMap((definition) => (definition.settingsSections ?? []).map(({ id }) => id)),
+  )
+  const shellOrders = new Map<string, AnyModule>()
+  const shellEntries: ShellEntry[] = []
   const blockIds = new Set<string>()
   const slots = new Map<string, Map<string, SlotEntry<unknown>>>()
   const home: ModuleHomeBlock[] = []
   const providers: ModuleProviderEntry[] = []
+  const addressOwners = new Map<string, AnyModule>()
   const byFolder = new Map<string, AnyModule>()
   /** The guides of screens, by id: their ids share the namespace of the areas. */
   const tourIds = new Map<string, AnyModule>()
@@ -264,9 +380,15 @@ export function createModuleRegistry(
       }
     }
 
+    for (const section of definition.settingsSections ?? []) {
+      checkSettingsSection(definition, section, sectionOwners)
+      sectionOwners.set(section.id, definition)
+      settingsSections.push({ module: definition, section })
+    }
+
     const rowIds = new Set<string>()
     for (const row of definition.settings ?? []) {
-      checkSettingsRow(definition, row, rowIds)
+      checkSettingsRow(definition, row, rowIds, declaredSections)
       rowIds.add(row.id)
       settings.push({ module: definition, row })
     }
@@ -287,6 +409,12 @@ export function createModuleRegistry(
       const holder = filled.get(key)?.module
       if (holder === definition) refuse(definition, `${name} is declared twice`)
       if (holder !== undefined) refuse(definition, `${name} is taken by "${holder.id}"`)
+      if (slot.id === shellSlot.id) {
+        const piece = value as ShellPiece
+        checkShellPiece(definition, key, piece, shellOrders)
+        shellOrders.set(`${piece.place} ${String(piece.order)}`, definition)
+        shellEntries.push({ module: definition, key, piece })
+      }
       filled.set(key, { module: definition, value })
       slots.set(slot.id, filled)
     }
@@ -294,6 +422,8 @@ export function createModuleRegistry(
     if (definition.provider !== undefined) {
       checkNeeds(definition, definition.provider, definitions, providers)
       providers.push({ module: definition, provider: definition.provider })
+      const capture = definition.provider.start?.capture
+      if (capture !== undefined) checkCapture(definition, capture, addressOwners)
     }
 
     for (const folder of definition.folders ?? []) {
@@ -302,14 +432,27 @@ export function createModuleRegistry(
     }
   }
 
+  const shell = new Map<ShellPlace, readonly ShellEntry[]>(
+    SHELL_PLACES.map((place) => [
+      place,
+      Object.freeze(
+        shellEntries
+          .filter((entry) => entry.piece.place === place)
+          .sort((a, b) => a.piece.order - b.piece.order),
+      ),
+    ]),
+  )
+
   return {
     modules: Object.freeze([...definitions]),
     commands: Object.freeze(commands),
+    settingsSections: Object.freeze(settingsSections),
     settings: Object.freeze(settings),
     home: Object.freeze(home),
     providers: Object.freeze(providers),
     slot: <T>(slot: Slot<T>) =>
       (slots.get(slot.id) ?? NO_SLOT_ENTRIES) as ReadonlyMap<string, SlotEntry<T>>,
+    shell: (place) => shell.get(place) ?? NO_SHELL_ENTRIES,
     byId: (id) => byId.get(id),
     bySlug: (slug) => bySlug.get(slug),
     byFolder: (top) => byFolder.get(top.toLowerCase()),

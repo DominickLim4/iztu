@@ -5,6 +5,7 @@ import type { MenuBarEntry, MenuBarItem } from '@/ui/menu-bar-entries'
 import type { Command } from './commands'
 import type { CoursePlace } from './places'
 import type { SlotContribution } from './slots'
+import type { ModuleStart } from './start'
 
 // The module contract: what a module declares, in a light `module.ts` of its own, so the shell can
 // read the declarations instead of knowing each module. The declaration never imports the module's
@@ -180,13 +181,28 @@ export interface ModuleCount {
 
 /**
  * What a module mounts around the shell while a vault is open: state its screen, its commands and
- * the modules after it read. The shell's own hosts sit outside, so they never read it.
+ * the modules after it read. The shell's own hosts sit outside, so they never read it. `S` is what
+ * its `start` makes before the app's first render, which only this provider is handed.
  */
-export interface ModuleProvider {
+export interface ModuleProvider<S = unknown> {
   /** Imported with the definition, so it stays light: the area's heavy code loads inside it. */
-  Provider: ComponentType<{ children: ReactNode }>
+  Provider: ComponentType<{ children: ReactNode; start: S }>
   /** Modules whose provider this one reads: each must come before this module in the list. */
   needs?: readonly string[]
+  /**
+   * What the module makes before the app's first render (see ./start): handed to `Provider` as
+   * `start`, and to no other part of the app. Without it, `start` is undefined.
+   */
+  start?: ModuleStart<S>
+}
+
+/**
+ * Declares a provider with a start, checking the two against one type `S`, for a definition. The
+ * one place `S` is erased: the app hands a provider only what its own `start` made (see
+ * makeModuleStarts), never another module's, so the value always meets the type it was made as.
+ */
+export function defineProvider<S>(provider: ModuleProvider<S>): ModuleProvider {
+  return provider as unknown as ModuleProvider
 }
 
 export interface TourStep {
@@ -235,7 +251,9 @@ export interface ModuleDefinition<L = unknown> {
    * `tour` elsewhere. Whether one starts by itself is still the location's `startsTour`.
    */
   tours?: readonly ScreenTour<L>[]
-  /** Rows the module adds to sections of Configurações that already exist. */
+  /** Sections the module adds to Configurações, each a tab among the app's. */
+  settingsSections?: readonly SettingsSectionSpec[]
+  /** Rows the module adds to sections of Configurações: the app's, or one a module adds. */
   settings?: readonly SettingsRowSpec[]
   /** Blocks the module adds to Início. */
   home?: readonly HomeBlockSpec[]
@@ -271,26 +289,58 @@ export function moduleSlug(definition: AnyModule): string | null {
   return definition.route.location.slug ?? definition.id
 }
 
-/** The sections of Configurações, in the order of their tabs; modules add rows, never sections. */
+/** The app's own sections of Configurações, in the order of their tabs (at 10, 20, 30…). */
 export const SETTINGS_SECTION_IDS = [
   'aparencia',
   'acessibilidade',
   'revisao',
-  'musica',
   'dados',
   'sobre',
 ] as const
 export type SettingsSectionId = (typeof SETTINGS_SECTION_IDS)[number]
 
+/** Where one of the app's own sections stands among the tabs: 10, 20, 30… */
+export function settingsSectionOrder(id: SettingsSectionId): number {
+  return (SETTINGS_SECTION_IDS.indexOf(id) + 1) * 10
+}
+
+/** Whether `id` is one of the app's own sections of Configurações. */
+export function isAppSettingsSection(id: string): id is SettingsSectionId {
+  return (SETTINGS_SECTION_IDS as readonly string[]).includes(id)
+}
+
+/** A section a module adds to Configurações: its tab, its title and its line, and its rows. */
+export interface SettingsSectionSpec {
+  /**
+   * Its address ('#/configuracoes/<id>') and its tab's mark for the guides ('settings-tab-<id>');
+   * none of the app's. Never changes once released: links and guides seen keep it.
+   */
+  id: string
+  /** Its tab's name and its title. */
+  label: string
+  /** The line under its title. */
+  lead: string
+  /** Its tab among the app's, which are at 10, 20, 30… (after the app's on a tie). */
+  order: number
+  /** Its step in the guide of Configurações, on its tab, at its order among the app's tabs. */
+  tour?: { title: string; text: string }
+}
+
 /** A row a module adds to a section of Configurações: a title and a line beside its control. */
 export interface SettingsRowSpec {
   /** Unique within the module; '<module>:<id>' keys the row. */
   id: string
-  section: SettingsSectionId
+  /** One of the app's sections, or one a module of the set adds. */
+  section: string
   /** Its place among the section's rows; the app's own rows are at 10, 20, 30… */
   order: number
   title: string
   text: string
+  /**
+   * 'browser': shown only where the vault lives in the browser, not in the app installed on the
+   * computer (whose vault is a folder the person picks). Everywhere without it.
+   */
+  only?: 'browser'
   /** The control inside the row's panel. Loaded when the section shows, never with the definition. */
   load(): Promise<{ Row: ComponentType }>
 }

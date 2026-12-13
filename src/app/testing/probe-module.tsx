@@ -7,6 +7,8 @@ import {
   go,
   leanFoldSlot,
   noteAccessorySlot,
+  SHELL_PLACES,
+  shellSlot,
   typedNotesSlot,
   type AnyModule,
   type ModuleRoute,
@@ -15,7 +17,7 @@ import type { DayTasks, ModuleCount, ModuleDefinition } from '@/kernel'
 import { createProbeNotes, type ProbeNotes } from './probe-notes'
 import { probeFold } from './probe-fold'
 import { createProbeCounter } from './probe-provider'
-import { ProbeAccessory, ProbeFencedBlock } from './probe-slots'
+import { ProbeAccessory, ProbeFencedBlock, probePiece } from './probe-slots'
 
 // The probe ("sonda"): a module for tests only, never in APP_MODULES. It declares every part of
 // the module contract, so a test can install it and see the shell read each one. Its places: the
@@ -24,7 +26,9 @@ import { ProbeAccessory, ProbeFencedBlock } from './probe-slots'
 // note of its name in sonda/. Asked to (`coursePlaces`), it also shows the places of a course: the
 // course in sonda/<nome> is the item <nome>, and that course's lesson 'detalhe' is the item's tab
 // of that name. With `fold`, Tela enxuta folds its side list (see probe-fold); with `screenTour`,
-// an item's screen has a guide of its own.
+// an item's screen has a guide of its own. Its provider is handed what its start made (a device key
+// read before the first render, `?sonda=…` taken out of the address); with `shell`, it draws a piece
+// in each place of the shell; with `section`, it adds a section to Configurações.
 
 export const PROBE_ID = 'sonda'
 
@@ -96,6 +100,8 @@ export function createProbeModule(
     noteOfItem?: boolean
     fold?: boolean
     screenTour?: boolean
+    section?: boolean
+    shell?: boolean
   } = {},
 ): AnyModule {
   const notes = options.notes ?? createProbeNotes()
@@ -199,7 +205,35 @@ export function createProbeModule(
           ],
         }
       : {}),
+    // A section of its own between Dados and Sobre, with a step in the guide and a row only for the
+    // browser (when a test asks: it changes the tabs and the guide of Configurações).
+    ...(options.section === true
+      ? {
+          settingsSections: [
+            {
+              id: 'sonda',
+              label: 'Sonda',
+              lead: 'A seção da sonda.',
+              order: 45,
+              tour: { title: 'Sonda', text: 'Uma aba que a sonda acrescenta às configurações.' },
+            },
+          ],
+        }
+      : {}),
     settings: [
+      ...(options.section === true
+        ? [
+            {
+              id: 'propria',
+              section: 'sonda',
+              order: 10,
+              title: 'Linha da sonda',
+              text: 'Uma linha na seção da sonda.',
+              only: 'browser' as const,
+              load: loadSettingRow,
+            },
+          ]
+        : []),
       {
         id: 'aviso',
         section: 'acessibilidade',
@@ -226,6 +260,17 @@ export function createProbeModule(
         ? []
         : [contribute(dayTasksSlot, 'today', options.dayTasks)]),
       ...(options.fold === true ? [contribute(leanFoldSlot, PROBE_ID, probeFold)] : []),
+      // A piece in each place of the shell, after what the app's modules draw there (when a test
+      // asks: they take room in the top bar and over the panes).
+      ...(options.shell === true
+        ? SHELL_PLACES.map((place) =>
+            contribute(shellSlot, place === 'topbar' ? PROBE_ID : `${PROBE_ID}-${place}`, {
+              place,
+              order: 90,
+              Piece: probePiece(place),
+            }),
+          )
+        : []),
     ],
     folders: ['sonda'],
   })

@@ -34,7 +34,7 @@ import { HealthRoute } from './health-host'
 import { setHomeEditing, useHomeEditing, useHomeLayout } from './home-host'
 import { openDayClose, useDayClosed } from './day-close-host'
 import { useDayTasks } from './day-tasks'
-import { musicSettingsSlots } from './music-host'
+import { useSettingsTabs } from './settings-tabs'
 import { AttentionSettingsSlot } from './attention-host'
 import { ReadingSettingsSlot } from './reading-host'
 import { GuidesSettingsSlot } from './guides/guides-host'
@@ -88,9 +88,7 @@ export function RouteView({ route, headingRef, apple, paneChrome }: RouteViewPro
   const { setting, theme: shown, systemDark, custom } = useTheme()
   const offline = useOfflineControls()
   const appUpdates = useAppUpdateControls()
-  // On the computer the vault is a folder the person picks; linking a music account there would
-  // need the window to leave for the provider's page, which the desktop app does not allow.
-  const desktop = useSession().vaultFolders() !== null
+  const settingsTabs = useSettingsTabs()
   const faces = useNoteFaces()
   const facesState = useNoteFacesState()
   const navModeState = useNavModeState()
@@ -156,7 +154,7 @@ export function RouteView({ route, headingRef, apple, paneChrome }: RouteViewPro
           headingRef={headingRef}
           offline={offline}
           appUpdates={appUpdates}
-          music={musicSettingsSlots({ accounts: !desktop })}
+          sections={settingsTabs}
           accessibility={{
             attention: <AttentionSettingsSlot />,
             reading: <ReadingSettingsSlot />,

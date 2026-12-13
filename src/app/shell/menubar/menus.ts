@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
-import { SETTINGS_SECTIONS } from '@/features/settings/sections'
-import { settingsStrings } from '@/features/settings/strings'
+import { settingsTabsOf } from '@/app/settings-tabs'
 import type { VaultPath } from '@/platform/types'
 import type { MenuBarContextItem, MenuBarEntry, MenuBarItem, MenuBarMenu } from '@/ui/MenuBar'
 import { heading, quiet, separator, withMeta } from '@/ui/menu-bar-entries'
@@ -217,11 +216,8 @@ function decksEntries(context: MenuContext, data: MenuData): MenuBarEntry[] {
 // ---- Configurações ----------------------------------------------------------------------------
 
 function settingsEntries(context: MenuContext): MenuBarEntry[] {
-  return SETTINGS_SECTIONS.map((section) =>
-    placeItem(context, `settings-${section}`, settingsStrings.sections[section], {
-      name: 'settings',
-      section,
-    }),
+  return settingsTabsOf().map((tab) =>
+    placeItem(context, `settings-${tab.id}`, tab.label, { name: 'settings', section: tab.id }),
   )
 }
 

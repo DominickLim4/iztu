@@ -15,7 +15,10 @@ export {
 } from './commands'
 export {
   defineModule,
+  defineProvider,
+  isAppSettingsSection,
   moduleSlug,
+  settingsSectionOrder,
   NAV_GROUP_IDS,
   SETTINGS_SECTION_IDS,
   type AnyModule,
@@ -37,6 +40,7 @@ export {
   type ScreenTour,
   type SettingsRowSpec,
   type SettingsSectionId,
+  type SettingsSectionSpec,
   type TourStep,
 } from './module'
 export {
@@ -54,7 +58,9 @@ export {
   type ModuleProviderEntry,
   type ModuleRegistry,
   type ModuleSettingsRow,
+  type ModuleSettingsSection,
   type ReservedNames,
+  type ShellEntry,
   type SlotEntry,
 } from './registry'
 export {
@@ -64,17 +70,34 @@ export {
   fencedBlockSlot,
   leanFoldSlot,
   noteAccessorySlot,
+  SHELL_PLACES,
+  shellSlot,
   typedNotesSlot,
   type DayTasks,
   type FencedBlockProps,
   type FencedBlockSource,
   type LeanFold,
   type NoteAccessoryProps,
+  type ShellPiece,
+  type ShellPlace,
   type Slot,
   type SlotContribution,
   type TypedNote,
   type TypedNotes,
 } from './slots'
+export {
+  captureAddress,
+  makeModuleStarts,
+  readModuleStarts,
+  type AddressCapture,
+  type AddressTake,
+  type ModuleCaptures,
+  type ModuleReads,
+  type ModuleStart,
+  type ModuleStarts,
+  type PageAddress,
+  type StartSource,
+} from './start'
 export {
   focusedPlace,
   go,

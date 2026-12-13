@@ -38,7 +38,6 @@ import { strings } from '@/app/strings'
 import { useThemeController } from '@/app/theme/ThemeContext'
 import { UpdateNotice } from '@/app/offline/OfflineContext'
 import { AppUpdateNotice } from '@/app/updates/AppUpdateContext'
-import { MusicDockSlot, MusicTopBarSlot } from '@/app/music-host'
 import { GuideButton } from '@/app/guides/guides-host'
 import { AnnouncementLine, useAnnounce } from './Announcer'
 import { MoveDialogHost } from '@/features/notes/files'
@@ -57,6 +56,7 @@ import { MenuBarStandIn } from './MenuBarStandIn'
 import { NewMenu } from './NewMenu'
 import { BrandMark } from './BrandMark'
 import { PhoneMenu } from './PhoneMenu'
+import { ShellPieces } from './ShellPieces'
 import { SidebarFiles } from './SidebarFiles'
 import { DesktopShellHost, useDesktopTitleBar } from '@/app/desktop-shell/DesktopShellHost'
 import type { SidebarState } from './sidebar-state'
@@ -351,7 +351,7 @@ export function Shell({ sidebar, apple }: ShellProps) {
             <FocusSlot />
           </div>
           <AttentionTopBarSlot />
-          <MusicTopBarSlot />
+          <ShellPieces place="topbar" />
           <GuideButton />
           <span className="app-phone-only">
             <PaneSwitcher />
@@ -393,6 +393,7 @@ export function Shell({ sidebar, apple }: ShellProps) {
       <main className="app-sheet" data-route={route.name === 'module' ? route.module : route.name}>
         <AttentionStripSlot />
         <StudyStripSlot />
+        <ShellPieces place="strip" />
         <Workspace apple={apple} />
       </main>
 
@@ -404,10 +405,11 @@ export function Shell({ sidebar, apple }: ShellProps) {
         vault={paletteVault}
         hiddenCommands={hidden}
       />
-      {/* Mounted once, here, so no navigation, pane change or theme change ever remounts it. */}
-      <MusicDockSlot />
+      {/* Mounted once, here, so no navigation, pane change or theme change ever remounts them. */}
+      <ShellPieces place="dock" />
       <MoveDialogHost actions={actions} />
       <DayCloseSlot />
+      <ShellPieces place="overlay" />
       <ShortcutsHost apple={apple} />
     </div>
   )

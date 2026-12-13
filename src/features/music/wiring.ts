@@ -1,15 +1,13 @@
-import {
-  createMusicAccounts,
-  redirectUriFor,
-  type LoginReturn,
-  type MusicAccounts,
-} from '@/features/music'
 import type { DesktopShell, LocalStore } from '@/platform/types'
-import type { MusicEnabledState } from './music-enabled'
+import { createMusicAccounts, type MusicAccounts } from './accounts/accounts'
+import type { LoginReturn } from './accounts/login-return'
+import { redirectUriFor } from './accounts/providers'
+import type { MusicEnabledState } from './switch'
 
 // The linked music accounts with the browser's own pieces: the device store, the tab's session
 // storage for the login in progress, WebCrypto, fetch, and leaving the page for the provider's
-// login only after the open edits were saved (as an update does before it reloads).
+// login only after the open edits were saved (as an update does before it reloads). Made once per
+// page by the module's start (./start.ts), which only the module's provider is handed.
 
 export interface MusicAccountsWiring {
   local: LocalStore
@@ -49,7 +47,7 @@ export function appRedirectUri(): string {
   return redirectUriFor(new URL(import.meta.env.BASE_URL, location.href).href)
 }
 
-export function createAppMusicAccounts({
+export function createPageMusicAccounts({
   local,
   music,
   flush,

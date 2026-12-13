@@ -148,10 +148,6 @@ export const guidesStrings = {
         text: 'Texto maior, mais espaço entre as linhas, menos movimento, um modo para manter a atenção, e o interruptor destes guias.',
       },
       {
-        title: 'Música',
-        text: 'Ligue um player para ouvir música enquanto estuda. Ele fica desligado até você ligar.',
-      },
-      {
         title: 'Dados',
         text: 'Tudo o que você cria fica guardado neste navegador. Faça uma cópia de segurança de vez em quando: com ela, você leva tudo para outro aparelho.',
       },

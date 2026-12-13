@@ -1,10 +1,12 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import {
+  defineProvider,
   registerModuleCommands,
   useModuleHost,
   type AnyModule,
   type ModuleHost,
   type ModuleProvider,
+  type ModuleStart,
 } from '@/kernel'
 import type { ProbeNotes } from './probe-notes'
 
@@ -14,6 +16,47 @@ import type { ProbeNotes } from './probe-notes'
 
 const ProbeCount = createContext<number | null>(null)
 const ProbeTrash = createContext<ModuleHost['trash'] | null>(null)
+const ProbeStarted = createContext<ProbeStart | null>(null)
+
+/** Where the device keeps what the probe's start reads before the first render. */
+export const PROBE_START_KEY = 'sonda-inicio'
+
+/** What the probe's start makes: what it read from the device and took out of the address. */
+export interface ProbeStart {
+  read: string
+  captured: string | null
+  /** The page's entry runs this once; a test reads how often its provider was handed it. */
+  made: number
+}
+
+/** The probe's start: reads its device key, takes `?sonda=…` out of the address to its list. */
+function probeStart(): ModuleStart<ProbeStart, string, string> {
+  let made = 0
+  return {
+    capture: {
+      query: ['sonda'],
+      fragment: [],
+      take: (href) => {
+        const value = new URL(href).searchParams.get('sonda')
+        return value === null ? null : { value, show: { name: 'module', module: 'sonda' } }
+      },
+    },
+    read: (local) =>
+      local
+        .get<unknown>(PROBE_START_KEY)
+        .then((value) => (typeof value === 'string' ? value : 'nada')),
+    unread: 'não lido',
+    make: (read, _source, captured) => {
+      made += 1
+      return { read, captured, made }
+    },
+  }
+}
+
+/** What the probe's start made, as its provider was handed it; null outside it. */
+export function useProbeStart(): ProbeStart | null {
+  return useContext(ProbeStarted)
+}
 
 /** The trash the probe's provider was lent; null outside it. */
 export function useProviderTrash(): ModuleHost['trash'] | null {
@@ -40,7 +83,7 @@ export interface ProbeCounter {
 export function createProbeCounter(probe: () => AnyModule, notes?: ProbeNotes): ProbeCounter {
   const store: { add: (() => void) | null } = { add: null }
 
-  function ProbeProvider({ children }: { children: ReactNode }) {
+  function ProbeProvider({ start, children }: { start: ProbeStart; children: ReactNode }) {
     const [count, setCount] = useState(0)
     const { trash } = useModuleHost()
     useEffect(() => notes?.attach(), [])
@@ -67,14 +110,16 @@ export function createProbeCounter(probe: () => AnyModule, notes?: ProbeNotes): 
       ])
     }, [counted])
     return (
-      <ProbeTrash value={trash}>
-        <ProbeCount value={count}>{children}</ProbeCount>
-      </ProbeTrash>
+      <ProbeStarted value={start}>
+        <ProbeTrash value={trash}>
+          <ProbeCount value={count}>{children}</ProbeCount>
+        </ProbeTrash>
+      </ProbeStarted>
     )
   }
 
   return {
-    provider: { Provider: ProbeProvider },
+    provider: defineProvider<ProbeStart>({ Provider: ProbeProvider, start: probeStart() }),
     mounted: () => store.add !== null,
     add: () => store.add?.(),
   }

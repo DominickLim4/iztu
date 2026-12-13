@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode, type Ref } from 'react'
-import { SETTINGS_SECTIONS, type SettingsSection } from './sections'
+import { settingsTabs, type SettingsSection, type SettingsTab } from './sections'
 import { AboutSection } from './AboutSection'
 import { AppearanceSection, type AppearanceControls } from './AppearanceSection'
 import { DataSection } from './DataSection'
@@ -24,8 +24,11 @@ export interface SettingsScreenProps {
    * visão's choices on this device.
    */
   accessibility?: { attention: ReactNode; reading?: ReactNode; guides?: ReactNode }
-  /** Música: the player's switch, the linked accounts and the saved list, from the music feature. */
-  music?: { player: ReactNode; accounts?: ReactNode; library: ReactNode }
+  /**
+   * The tabs, in order: the app's sections and the ones modules add (whose rows all come in
+   * `extraRows`); without it, the app's own.
+   */
+  sections?: readonly SettingsTab[]
   /** The screen's h1, so the shell can move focus to it after navigating. */
   headingRef?: Ref<HTMLHeadingElement>
   /** Sobre: Diagnóstico do aparelho, which the app loads apart with its measures. */
@@ -40,6 +43,7 @@ export interface SettingsScreenProps {
 }
 
 const NO_EXTRA_ROWS: readonly SettingsExtraRow[] = []
+const APP_TABS = settingsTabs()
 
 /** One view per area, each with its own name as the h1; the tabs are links to the other areas. */
 export function SettingsScreen({
@@ -48,13 +52,14 @@ export function SettingsScreen({
   appearance,
   offline = NO_OFFLINE,
   appUpdates = null,
-  music,
+  sections = APP_TABS,
   accessibility,
   headingRef,
   healthHref,
   diagnostics,
   extraRows = NO_EXTRA_ROWS,
 }: SettingsScreenProps) {
+  const shown = sections.find((candidate) => candidate.id === section)
   const extra: OrderedRow[] = extraRows
     .filter((row) => row.section === section)
     .map((row) => ({
@@ -121,49 +126,6 @@ export function SettingsScreen({
     case 'revisao':
       own.push({ key: 'review', order: 10, node: <ReviewSection /> })
       break
-    case 'musica':
-      if (music === undefined) break
-      own.push(
-        {
-          key: 'player',
-          order: 10,
-          node: (
-            <SettingRow
-              title={settingsStrings.music.playerTitle}
-              text={settingsStrings.music.playerText}
-            >
-              {music.player}
-            </SettingRow>
-          ),
-        },
-        {
-          key: 'library',
-          order: 20,
-          node: (
-            <SettingRow
-              title={settingsStrings.music.libraryTitle}
-              text={settingsStrings.music.libraryText}
-            >
-              {music.library}
-            </SettingRow>
-          ),
-        },
-      )
-      if (music.accounts !== undefined) {
-        own.push({
-          key: 'accounts',
-          order: 30,
-          node: (
-            <SettingRow
-              title={settingsStrings.music.accountsTitle}
-              text={settingsStrings.music.accountsText}
-            >
-              {music.accounts}
-            </SettingRow>
-          ),
-        })
-      }
-      break
     case 'dados':
       whole = (
         <DataSection offline={offline} {...(healthHref === undefined ? {} : { healthHref })} />
@@ -187,23 +149,23 @@ export function SettingsScreen({
         aria-label={settingsStrings.sectionsLabel}
         data-tour="settings-tabs"
       >
-        {SETTINGS_SECTIONS.map((candidate) => (
+        {sections.map((candidate) => (
           <a
-            key={candidate}
-            href={sectionHref(candidate)}
+            key={candidate.id}
+            href={sectionHref(candidate.id)}
             className="settings-tab"
-            data-tour={`settings-tab-${candidate}`}
-            aria-current={candidate === section ? 'page' : undefined}
+            data-tour={`settings-tab-${candidate.id}`}
+            aria-current={candidate.id === section ? 'page' : undefined}
           >
-            {settingsStrings.sections[candidate]}
+            {candidate.label}
           </a>
         ))}
       </nav>
       <header className="settings-title-row">
         <h1 ref={headingRef} tabIndex={-1} className="settings-title">
-          {settingsStrings.sections[section]}
+          {shown?.label}
         </h1>
-        <p className="settings-lead">{settingsStrings.leads[section]}</p>
+        <p className="settings-lead">{shown?.lead}</p>
       </header>
       {whole}
       {orderedRows(own, extra).map((row) => (

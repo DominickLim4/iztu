@@ -1,6 +1,12 @@
 import { useSyncExternalStore } from 'react'
-import { SETTINGS_SECTIONS, type SettingsSection } from '@/features/settings/sections'
-import { getModules, moduleSlug, type CoursePlace, type Navigation, type Place } from '@/kernel'
+import {
+  getModules,
+  isAppSettingsSection,
+  moduleSlug,
+  type CoursePlace,
+  type Navigation,
+  type Place,
+} from '@/kernel'
 import type { VaultPath } from '@/platform/types'
 import { normalizePath } from '@/vault'
 import { showPlace } from './note-line'
@@ -11,7 +17,8 @@ import { showPlace } from './note-line'
 
 export type Route =
   | { name: 'home' }
-  | { name: 'settings'; section: SettingsSection }
+  /** At a section: one of the app's, or one an installed module adds. */
+  | { name: 'settings'; section: string }
   /** The notes area: `resume` shows the note last open, if any; otherwise the recent notes. */
   | { name: 'notes'; resume: boolean }
   | { name: 'note'; path: VaultPath }
@@ -68,8 +75,12 @@ export const CORE_SLUGS: readonly string[] = [
   DECKS_PATH,
 ].map((path) => path.slice(1))
 
-function isSection(value: string): value is SettingsSection {
-  return (SETTINGS_SECTIONS as readonly string[]).includes(value)
+/** One of the app's sections of Configurações, or one an installed module adds. */
+function isSection(value: string): boolean {
+  return (
+    isAppSettingsSection(value) ||
+    getModules().settingsSections.some(({ section }) => section.id === value)
+  )
 }
 
 function decode(text: string): string | null {
@@ -258,6 +269,12 @@ export function routeOfPlace(place: Place): Route {
       return coursePlaceRoute(place)
     case 'item':
       return itemRoute(place.path)
+    case 'settings':
+      return {
+        name: 'settings',
+        section:
+          place.section !== undefined && isSection(place.section) ? place.section : 'aparencia',
+      }
   }
 }
 

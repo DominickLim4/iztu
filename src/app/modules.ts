@@ -1,6 +1,7 @@
 import { blogModule } from '@/features/blog'
 import { coursesModule } from '@/features/courses/module'
 import { HOME_BLOCKS } from '@/features/home/blocks'
+import { musicModule } from '@/features/music'
 import { problemsModule } from '@/features/problems'
 import { questionsModule } from '@/features/questions'
 import { readingsModule } from '@/features/readings'
@@ -17,7 +18,10 @@ import { CORE_AREAS, CORE_FOLDERS } from './shell/nav-model'
 // is the palette's: the modules' commands come in one block, module by module.
 
 export const APP_MODULES: readonly AnyModule[] = [
-  // First: its commands come right after Flashcards', near where they were before it moved.
+  // First, so its provider is outermost, where the player's was before it moved (its commands are
+  // the provider's: they follow its state).
+  musicModule,
+  // First of the declared commands: they come right after Flashcards', near where they were before it moved.
   tracksModule,
   questionsModule,
   readingsModule,

@@ -1,10 +1,10 @@
-// First: takes a music login's return out of the address before anything else can read it.
-import { capturedLoginReturn } from '@/app/login-return'
+// First: installs the modules, which take their part out of the address (a login's return) before
+// anything else can read it.
+import { entryCaptures } from '@/app/entry'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from '@/app/App'
 import { bootstrap } from '@/app/bootstrap'
-import { startModules } from '@/app/modules'
 import { createAppEnvironment } from '@/app/platform'
 import { startOffline } from '@/app/offline/controller'
 import { startAppUpdates } from '@/app/updates/controller'
@@ -14,13 +14,10 @@ if (!container) {
   throw new Error('Missing #root element in index.html')
 }
 
-// The modules and the navigation they move by, before anything reads an address.
-startModules()
-
 const environment = await createAppEnvironment()
 const props = await bootstrap(environment.platform, {
   createIndex: environment.createIndex,
-  loginReturn: capturedLoginReturn,
+  captures: entryCaptures,
 })
 
 // The service worker exists only in the published web build (never in development, tests or the

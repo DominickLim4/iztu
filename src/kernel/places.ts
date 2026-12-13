@@ -34,6 +34,11 @@ export type Place =
    * `file`, which always opens a note in the notes (to edit it).
    */
   | { name: 'item'; path: VaultPath }
+  /**
+   * Configurações, at a section (one of the app's or one a module adds); at its first section
+   * without one, or with one that is not there.
+   */
+  | { name: 'settings'; section?: string }
 
 /**
  * The places of a course: one of its lessons, or the course itself. The module that keeps the

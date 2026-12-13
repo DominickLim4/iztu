@@ -35,6 +35,11 @@ const DEFAULT_EXPIRES_IN = 3600
 const QUERY_KEYS = ['code', 'error']
 const FRAGMENT_KEYS = ['access_token', 'error', 'state', 'token_type', 'expires_in']
 
+/** Every parameter a return in the query is read from (Spotify's). */
+export const LOGIN_RETURN_QUERY: readonly string[] = ['code', 'error', 'state']
+/** Every parameter a return in the fragment is read from (Google's). */
+export const LOGIN_RETURN_FRAGMENT: readonly string[] = [...FRAGMENT_KEYS, 'scope']
+
 const malformed: LoginReturn = { ok: false, reason: 'malformed' }
 
 /** The single value of `key`, null when absent, undefined when repeated. */

@@ -1,7 +1,7 @@
 export { SettingsScreen, type SettingsScreenProps } from './SettingsScreen'
 export { ImportVault } from './ImportVault'
 export { ChooseVaultFolder, VaultFolderRow } from './VaultFolderChooser'
-export { SETTINGS_SECTIONS, type SettingsSection } from './sections'
+export { SETTINGS_SECTIONS, settingsTabs, type SettingsSection, type SettingsTab } from './sections'
 export type { SettingsExtraRow } from './rows'
 export type { AppearanceControls, NavigationChoice, ThemeChoice } from './AppearanceSection'
 export { exportFailureMessage, settingsStrings } from './strings'

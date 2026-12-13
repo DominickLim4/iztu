@@ -433,7 +433,7 @@ describe('settings rows in the registry', () => {
   })
 
   it('refuses a section the settings do not have', () => {
-    const row = { ...settingsRow('feed'), section: 'conta' } as unknown as SettingsRowSpec
+    const row = { ...settingsRow('feed'), section: 'conta' }
     expect(() => createModuleRegistry([withSettings('blog', [row])], NONE)).toThrow(
       'module "blog": the settings row "feed" is in "conta", which is not a section of the settings',
     )
@@ -560,7 +560,7 @@ describe('loadModuleMenu', () => {
 })
 
 describe('providers in the registry', () => {
-  const Provider: ComponentType<{ children: ReactNode }> = ({ children }) => children
+  const Provider = ({ children }: { children: ReactNode }) => children
 
   function provided(id: string, needs?: readonly string[]): AnyModule {
     return moduleOf({

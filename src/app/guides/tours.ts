@@ -1,4 +1,10 @@
-import { getModules, type AnyModule, type ScreenTour } from '@/kernel'
+import {
+  getModules,
+  SETTINGS_SECTION_IDS,
+  settingsSectionOrder,
+  type AnyModule,
+  type ScreenTour,
+} from '@/kernel'
 import type { Route } from '@/app/router'
 import { areaCommands, areaLabel, areaOf, navGroups, type AreaId } from '@/app/shell/nav-model'
 import { newThings } from '@/app/shell/new-items'
@@ -58,7 +64,6 @@ const TARGETS: Record<CoreTourId, Targets> = {
     'settings-tabs',
     'settings-tab-aparencia',
     'settings-tab-acessibilidade',
-    'settings-tab-musica',
     'settings-tab-dados',
   ],
   profile: ['profile-head', 'profile-banner', 'profile-edit', 'profile-goals', 'profile-grid'],
@@ -112,7 +117,31 @@ export function tourOf(id: TourId, hidden: ReadonlySet<string> = NO_AREAS): Tour
     if (target === null || typeof target === 'string') return { ...text, target }
     return { ...text, target: target.target, optional: true }
   })
-  return { id, area: areaLabel(id), steps }
+  return { id, area: areaLabel(id), steps: id === 'settings' ? withModuleTabs(steps) : steps }
+}
+
+const TAB_TARGET = 'settings-tab-'
+
+/**
+ * The guide of Configurações with a step on each tab a module adds with one, at its tab's order
+ * among the app's (after the app's, and after the steps of the modules before it, on a tie).
+ */
+function withModuleTabs(steps: readonly TourStep[]): TourStep[] {
+  const orders = new Map<string, number>(
+    SETTINGS_SECTION_IDS.map((id) => [`${TAB_TARGET}${id}`, settingsSectionOrder(id)]),
+  )
+  // The steps before the tabs' (the tabs as a whole) stand first.
+  const orderOf = (step: TourStep) =>
+    (step.target === null ? undefined : orders.get(step.target)) ?? Number.NEGATIVE_INFINITY
+  const merged = [...steps]
+  for (const { section } of getModules().settingsSections) {
+    if (section.tour === undefined) continue
+    const target = `${TAB_TARGET}${section.id}`
+    orders.set(target, section.order)
+    const after = merged.findIndex((other) => orderOf(other) > section.order)
+    merged.splice(after === -1 ? merged.length : after, 0, { ...section.tour, target })
+  }
+  return merged
 }
 
 /**

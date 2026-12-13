@@ -1,8 +1,11 @@
-import type { DayTasks, FencedBlockProps, NoteAccessoryProps } from '@/kernel'
+import type { ComponentType } from 'react'
+import type { DayTasks, FencedBlockProps, NoteAccessoryProps, ShellPlace } from '@/kernel'
+import { useProbeCount, useProbeStart } from './probe-provider'
 import type { IndexedTask } from '@/vault'
 
 // What the probe puts in the slots: in the notes', a bar shown with notes of type 'sonda' and a
-// drawing for the fenced blocks whose language is 'sonda'; when a test asks, the day's tasks.
+// drawing for the fenced blocks whose language is 'sonda'; when a test asks, the day's tasks; and a
+// piece in each place of the shell.
 
 export function ProbeAccessory({ placement }: NoteAccessoryProps) {
   return (
@@ -43,5 +46,21 @@ export function probeDayTasks(
       toggled.push({ task, checked })
       return Promise.resolve(saved)
     },
+  }
+}
+
+/** The probe's piece in a place of the shell: what its provider counts and its start made. */
+export function probePiece(place: ShellPlace): ComponentType<{ className?: string }> {
+  return function ProbePiece({ className }: { className?: string }) {
+    const count = useProbeCount()
+    const start = useProbeStart()
+    return (
+      <p
+        data-testid={`probe-shell-${place}`}
+        className={['probe-shell', className].filter(Boolean).join(' ')}
+      >
+        {`Sonda em ${place}: ${String(count ?? 'sem provedor')}; início ${start?.read ?? 'nenhum'}`}
+      </p>
+    )
   }
 }

@@ -77,7 +77,7 @@ export default mergeConfig(
           'src/service-worker/{routing,caches}.ts',
           'src/app/offline/update.ts',
           'src/app/updates/{app-update,controller}.ts',
-          'src/app/music-enabled.ts',
+          'src/features/music/{switch,start}.ts',
           'src/app/attention-state.ts',
           'src/app/reading-state.ts',
           'src/features/settings/reading.ts',

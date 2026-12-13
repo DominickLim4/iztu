@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { leaveForLogin } from './music-accounts'
+import { leaveForLogin } from './wiring'
 
 // Where the music login takes the person: in a browser, this tab goes to the provider's page; in
 // the installed app, the person's browser opens it (the app's window never leaves the app).

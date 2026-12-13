@@ -1,13 +1,14 @@
 import { createRoot, type Root } from 'react-dom/client'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
+import { getModules, makeModuleStarts } from '@/kernel'
 import { createMemoryPlatform } from '@/platform/memory/memory'
 import type { DesktopShell } from '@/platform/types'
 import { createSession } from '@/session'
 import { createIndex, createMemoryIndexCache } from '@/vault'
 import { App } from './App'
 import { GUIDES_KEY } from './guides/guides'
-import { createMusicEnabledState } from './music-enabled'
+import { loadDevicePreferences } from './preferences'
 import { navigate } from './router'
 import { createSidebarState } from './shell/sidebar-state'
 import { applyThemeToDocument } from './theme/ThemeContext'
@@ -77,7 +78,14 @@ async function mount(desktop?: DesktopShell) {
     DEFAULT_THEME_SETTING,
   )
   const sidebar = createSidebarState(platform.local, false)
-  const music = createMusicEnabledState(platform.local, true)
+  // The player turned on on this device, read before the first render as the bootstrap does.
+  await platform.local.set(PLAYER_ON_KEY, true)
+  const preferences = await loadDevicePreferences(platform.local)
+  const starts = makeModuleStarts(
+    getModules().modules,
+    { local: platform.local, desktop: platform.desktop, flush: () => session.flushPending() },
+    { reads: preferences.modules },
+  )
   const container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
@@ -89,13 +97,16 @@ async function mount(desktop?: DesktopShell) {
       theme={theme}
       sidebar={sidebar}
       apple={false}
-      music={music}
+      starts={starts}
     />,
   )
   await userEvent.click(page.getByRole('button', { name: 'Começar' }))
   await expect.element(page.getByRole('navigation', { name: 'Principal' })).toBeVisible()
-  return { theme, sidebar, music }
+  return { theme, sidebar, local: platform.local }
 }
+
+/** Where the device keeps whether the player is on. */
+const PLAYER_ON_KEY = 'music-player-enabled'
 
 describe('the music dock', () => {
   it('keeps the same player across navigation, theme and sidebar changes', async () => {
@@ -165,7 +176,7 @@ describe('the music dock', () => {
   })
 
   it('takes the frame down when the player is turned off on the device', async () => {
-    const { music } = await mount()
+    const { local } = await mount()
     navigate({ name: 'settings', section: 'musica' })
     await userEvent.click(page.getByRole('button', { name: 'Adicionar por link…' }))
     await userEvent.fill(
@@ -181,7 +192,7 @@ describe('the music dock', () => {
 
     await userEvent.click(page.getByRole('switch', { name: /Ligar o player/ }))
 
-    await expect.poll(() => music.getSnapshot()).toBe(false)
+    await expect.poll(() => local.get(PLAYER_ON_KEY)).toBe(false)
     expect(document.querySelector('iframe')).toBeNull()
     expect(document.querySelector('.music-module')).toBeNull()
   })

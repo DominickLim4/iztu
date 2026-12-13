@@ -1,8 +1,8 @@
 import { DEFAULT_ATTENTION, type AttentionPrefs } from '@/features/attention/prefs'
 import { DEFAULT_READING, type ReadingPrefs } from '@/features/settings/reading'
+import { getModules, readModuleStarts, type AnyModule, type ModuleReads } from '@/kernel'
 import type { LocalStore } from '@/platform/types'
 import { loadAttentionPrefs } from './attention-state'
-import { loadMusicEnabled } from './music-enabled'
 import { DEFAULT_NOTE_FACES, loadNoteFaces, type NoteFaces } from './note-faces'
 import { loadReadingPrefs } from './reading-state'
 import { loadNavMode, type NavMode } from './shell/nav-mode'
@@ -22,14 +22,14 @@ export interface DevicePreferences {
   sidebarCollapsed: boolean
   /** The menu bar across the top (the default), or the sidebar. */
   navMode: NavMode
-  /** The music player, off unless turned on on this device. */
-  musicEnabled: boolean
   /** The faces of notes that do not pick their own, and of the greeting. */
   noteFaces: NoteFaces
   /** The attention mode: its button, whether it is on, and its parts. */
   attention: AttentionPrefs
   /** Leitura e visão: text size, spacing, measure, motion, contrast, targets, celebrations. */
   reading: ReadingPrefs
+  /** What the modules' starts read from the device (see '@/kernel' start); none when not read. */
+  modules: ModuleReads
 }
 
 export const DEFAULT_PREFERENCES: DevicePreferences = {
@@ -37,47 +37,52 @@ export const DEFAULT_PREFERENCES: DevicePreferences = {
   customThemes: [],
   sidebarCollapsed: false,
   navMode: 'menubar',
-  musicEnabled: false,
   noteFaces: DEFAULT_NOTE_FACES,
   attention: DEFAULT_ATTENTION,
   reading: DEFAULT_READING,
+  modules: new Map(),
 }
 
 /**
  * Reads the device preferences before the first render, so the window opens in the chosen theme,
- * navigation and reading settings. It waits for device storage however long it takes (a cold
- * start can take most of a second): the first render already waits for the same storage (see
- * loadOpening in bootstrap), and opening with the defaults would keep them for the whole session.
- * Each preference that cannot be read opens with its default.
+ * navigation and reading settings, with what the modules' starts read (`modules`, the installed
+ * ones by default). It waits for device storage however long it takes (a cold start can take most
+ * of a second): the first render already waits for the same storage (see loadOpening in
+ * bootstrap), and opening with the defaults would keep them for the whole session. Each
+ * preference that cannot be read opens with its default, and a module's read that fails is left
+ * out, so the module starts from its `unread`.
  */
-export async function loadDevicePreferences(local: LocalStore): Promise<DevicePreferences> {
+export async function loadDevicePreferences(
+  local: LocalStore,
+  modules: readonly AnyModule[] = getModules().modules,
+): Promise<DevicePreferences> {
   const [
     theme,
     customThemes,
     sidebarCollapsed,
     navMode,
-    musicEnabled,
     noteFaces,
     attention,
     reading,
+    moduleReads,
   ] = await Promise.all([
     loadThemeSetting(local),
     loadCustomThemeCache(local),
     loadSidebarCollapsed(local),
     loadNavMode(local),
-    loadMusicEnabled(local),
     loadNoteFaces(local),
     loadAttentionPrefs(local),
     loadReadingPrefs(local),
+    readModuleStarts(modules, local),
   ])
   return {
     theme,
     customThemes,
     sidebarCollapsed,
     navMode,
-    musicEnabled,
     noteFaces,
     attention,
     reading,
+    modules: moduleReads,
   }
 }

@@ -3,7 +3,7 @@ import { APP_MODULES, startModules } from '@/app/modules'
 import { parseHash, type Route } from '@/app/router'
 import { CORE_AREAS, navGroups } from '@/app/shell/nav-model'
 import { createProbeModule, probeModule } from '@/app/testing/probe-module'
-import { defineModule } from '@/kernel'
+import { defineModule, getModules } from '@/kernel'
 import { guidesStrings } from './strings'
 import { TOUR_IDS, isTourId, startingArea, tourIdFor, tourOf } from './tours'
 
@@ -35,7 +35,12 @@ describe('the guides of the areas', () => {
       const tour = tourOf(id)
       expect(tour.steps.length).toBeGreaterThanOrEqual(3)
       expect(tour.steps.length).toBeLessThanOrEqual(6)
-      expect(tour.steps.length).toBe(guidesStrings.tours[id].length)
+      // Configurações also has a step on each tab a module adds with one (Música).
+      const added =
+        id === 'settings'
+          ? getModules().settingsSections.filter(({ section }) => section.tour !== undefined).length
+          : 0
+      expect(tour.steps.length).toBe(guidesStrings.tours[id].length + added)
       expect(tour.steps[0]?.target).not.toBeNull()
       expect(tour.steps[0]?.optional).toBeUndefined()
       for (const step of tour.steps) {
@@ -219,6 +224,40 @@ describe('the guides of the areas', () => {
     // A roadmap's note is the area's, and its guide does not start there.
     expect(tourIdFor(parseHash('#/notes/tracks/Caminhos.md'))).toBe('tracks')
     expect(startingArea(parseHash('#/notes/tracks/Caminhos.md'))).toBeNull()
+  })
+
+  it('keep the guide of Configurações, its tab of Música included, as it has always been', () => {
+    expect(tourOf('settings')).toEqual({
+      id: 'settings',
+      area: 'Configurações',
+      steps: [
+        {
+          title: 'As partes das configurações',
+          text: 'Cada aba cuida de uma coisa. O que você escolhe aqui vale neste aparelho.',
+          target: 'settings-tabs',
+        },
+        {
+          title: 'Aparência',
+          text: 'Escolha um tema claro ou escuro, as fontes das notas e o jeito de navegar: barra de menus ou barra lateral.',
+          target: 'settings-tab-aparencia',
+        },
+        {
+          title: 'Acessibilidade',
+          text: 'Texto maior, mais espaço entre as linhas, menos movimento, um modo para manter a atenção, e o interruptor destes guias.',
+          target: 'settings-tab-acessibilidade',
+        },
+        {
+          title: 'Música',
+          text: 'Ligue um player para ouvir música enquanto estuda. Ele fica desligado até você ligar.',
+          target: 'settings-tab-musica',
+        },
+        {
+          title: 'Dados',
+          text: 'Tudo o que você cria fica guardado neste navegador. Faça uma cópia de segurança de vez em quando: com ela, você leva tudo para outro aparelho.',
+          target: 'settings-tab-dados',
+        },
+      ],
+    })
   })
 
   it('are named after their area', () => {

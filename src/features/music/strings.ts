@@ -259,6 +259,23 @@ export const musicStrings = {
     saved: 'Em Minhas músicas',
   },
 
+  /** Configurações › Música: the section, its guide step and its rows. */
+  section: {
+    label: 'Música',
+    lead: 'Um player do Spotify ou do YouTube dentro do app. Desligado até você ligar, em cada aparelho.',
+    tour: {
+      title: 'Música',
+      text: 'Ligue um player para ouvir música enquanto estuda. Ele fica desligado até você ligar.',
+    },
+    playerTitle: 'Player de música',
+    playerText: 'Ligado ou desligado só neste aparelho.',
+    libraryTitle: 'Minhas músicas',
+    libraryText: 'Guardado com seus dados: vai junto para os outros aparelhos.',
+    accountsTitle: 'Contas',
+    accountsText:
+      'Spotify ou YouTube vinculados para escolher das suas playlists. O vínculo fica só neste aparelho, nunca junto com seus dados.',
+  },
+
   commands: {
     group: 'Música',
     openPlayer: 'Abrir o player de música',

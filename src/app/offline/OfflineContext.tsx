@@ -10,6 +10,7 @@ import {
 } from 'react'
 import type { OfflineControls } from '@/features/settings'
 import { Button } from '@/ui'
+import { ONLINE_RECHECK_MS, useOnline } from '@/ui/online'
 import { inactiveOffline, type OfflineController, type OfflineSnapshot } from './controller'
 import { offlineStrings as text } from './strings'
 import './offline.css'
@@ -65,30 +66,8 @@ export function useOfflineControls(): OfflineControls {
   )
 }
 
-/** How often the network state is read again, for a change whose event never arrived. */
-const ONLINE_RECHECK_MS = 2000
-
-function subscribeOnline(listener: () => void): () => void {
-  window.addEventListener('online', listener)
-  window.addEventListener('offline', listener)
-  // The events are not dependable: Firefox does not always send 'online' to a page that was loaded
-  // without network (seen under Playwright). Reading the state again now and then covers that.
-  const timer = setInterval(listener, ONLINE_RECHECK_MS)
-  return () => {
-    window.removeEventListener('online', listener)
-    window.removeEventListener('offline', listener)
-    clearInterval(timer)
-  }
-}
-
 /** What the browser says about the network (true when it does not know). */
-export function useOnline(): boolean {
-  return useSyncExternalStore(
-    subscribeOnline,
-    () => navigator.onLine,
-    () => true,
-  )
-}
+export { useOnline }
 
 /**
  * Under a "could not load" message: says when the cause is a part of the app never downloaded

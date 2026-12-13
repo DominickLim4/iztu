@@ -1,53 +1,31 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useSyncExternalStore,
-  type ReactNode,
-} from 'react'
-import {
-  MusicAccountSettings,
-  MusicAccountsProvider,
-  MusicDock,
-  MusicLibrarySetting,
-  MusicModule,
-  MusicPlayerSetting,
-  MusicProvider,
-  musicStrings,
-  useMusic,
-  useMusicAccounts,
-  type MusicAccounts,
-} from '@/features/music'
+import { useCallback, useEffect, useSyncExternalStore, type ReactNode } from 'react'
+import { getModules, go, registerModuleCommands, useModuleHost } from '@/kernel'
+import { useOnline } from '@/ui/online'
 import { MUSIC_PROVIDERS, musicKey } from '@/vault'
-import { registerCommands } from '@/kernel'
-import { appRedirectUri } from './music-accounts'
-import type { MusicEnabledState } from './music-enabled'
-import { useOnline } from './offline/OfflineContext'
-import { navigate } from './router'
-import { useAnnounce } from './shell/Announcer'
+import { MusicAccountsProvider, useMusicAccounts } from './MusicAccountsContext'
+import { MusicProvider, useMusic } from './MusicContext'
+import { MUSIC_ID, MUSIC_SECTION } from './ids'
+import type { MusicStart } from './start'
+import { musicStrings } from './strings'
+import { MusicSwitchContext } from './switch-context'
+import { appRedirectUri } from './wiring'
 
-// The music player in the app: the device switch, the feature's state, its palette commands, and
-// the three places the shell shows it (the top bar module, the dock, Configurações › Música). The
-// dock is mounted once by the shell; nothing here depends on the route.
+// The player's provider, mounted around the shell by the module registry: the device switch, the
+// feature's state and its palette commands. What the shell shows of it (the top bar's segment, the
+// dock, Configurações › Música) is drawn inside it; nothing here depends on the route.
 
-const MusicSwitchContext = createContext<MusicEnabledState | null>(null)
-
-export function MusicHostProvider({
-  state,
-  accounts,
-  youtubePlays = true,
+/** The provider of the player, handed what the module's start made before the first render. */
+export function MusicModuleProvider({
+  start,
   children,
 }: {
-  state: MusicEnabledState
-  accounts: MusicAccounts
-  /** Whether YouTube's player plays in this window (from the platform; not in the Mac app). */
-  youtubePlays?: boolean
+  start: MusicStart
   children: ReactNode
 }) {
+  const { state, accounts, youtubePlays } = start
   const enabled = useSyncExternalStore(state.subscribe, state.getSnapshot)
   const online = useOnline()
-  const announce = useAnnounce()
+  const { announce } = useModuleHost()
   const say = useCallback(
     (message: string, tone: 'positive' | 'negative') => {
       announce(message, tone)
@@ -77,13 +55,20 @@ export function MusicHostProvider({
   )
 }
 
+/** Registers the player's commands in its namespace while the module is installed. */
+function register(commands: Parameters<typeof registerModuleCommands>[1]): () => void {
+  const definition = getModules().byId(MUSIC_ID)
+  if (definition === undefined) return () => undefined
+  return registerModuleCommands(definition, commands)
+}
+
 const text = musicStrings.commands
 
 /** "Conectar ao …" for each provider with a Client ID and no link, while the player is on. */
 function AccountCommands() {
   const { enabled } = useMusic()
   const controller = useMusicAccounts()
-  const announce = useAnnounce()
+  const { announce } = useModuleHost()
   const accounts = controller?.accounts ?? null
   const snapshot = controller?.snapshot ?? null
   useEffect(() => {
@@ -92,7 +77,7 @@ function AccountCommands() {
       const view = snapshot.accounts[provider]
       return view.clientId !== null && (view.status === 'unlinked' || view.status === 'ended')
     })
-    return registerCommands(
+    return register(
       connectable.map((provider) => ({
         id: `music.connect.${provider}`,
         title: musicStrings.accounts.connect(provider),
@@ -115,19 +100,19 @@ function MusicCommands() {
   const playing = player.state === 'playing' || player.state === 'buffering'
   useEffect(() => {
     if (!enabled) {
-      return registerCommands([
+      return register([
         {
           id: 'music.setup',
           title: text.setup,
           group: text.group,
           keywords: ['musica', 'spotify', 'youtube', 'player', 'tocar'],
           run: () => {
-            navigate({ name: 'settings', section: 'musica' })
+            go({ name: 'settings', section: MUSIC_SECTION })
           },
         },
       ])
     }
-    return registerCommands([
+    return register([
       {
         id: 'music.open',
         title: text.openPlayer,
@@ -182,33 +167,4 @@ function MusicCommands() {
     ])
   }, [current, dock, enabled, library, music, player.ready, playing])
   return null
-}
-
-/** The module at the end of the top bar; nothing while the player is off on this device. */
-export function MusicTopBarSlot() {
-  return <MusicModule className="app-module app-module-music" />
-}
-
-/** The dock, for the shell to mount once. */
-export function MusicDockSlot() {
-  return <MusicDock />
-}
-
-/** Configurações › Música: the switch, the linked accounts (where they can work) and the saved list. */
-export function musicSettingsSlots({ accounts }: { accounts: boolean }): {
-  player: ReactNode
-  accounts?: ReactNode
-  library: ReactNode
-} {
-  return {
-    player: <MusicSwitchSlot />,
-    ...(accounts ? { accounts: <MusicAccountSettings /> } : {}),
-    library: <MusicLibrarySetting />,
-  }
-}
-
-function MusicSwitchSlot() {
-  const state = useContext(MusicSwitchContext)
-  if (state === null) return null
-  return <MusicPlayerSetting onEnabledChange={state.setEnabled} />
 }

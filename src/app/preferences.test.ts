@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createMemoryPlatform } from '@/platform/memory/memory'
 import type { LocalStore } from '@/platform/types'
-import { MUSIC_ENABLED_KEY, createMusicEnabledState, loadMusicEnabled } from './music-enabled'
+import { defineModule, defineProvider, makeModuleStarts } from '@/kernel'
 import { DEFAULT_PREFERENCES, loadDevicePreferences } from './preferences'
 import { NAV_MODE_KEY, createNavModeState, loadNavMode } from './shell/nav-mode'
 import { createSidebarState, loadSidebarCollapsed, SIDEBAR_KEY } from './shell/sidebar-state'
@@ -18,10 +18,10 @@ describe('device preferences', () => {
       customThemes: [],
       sidebarCollapsed: true,
       navMode: 'menubar',
-      musicEnabled: false,
       noteFaces: { title: 'jost', text: 'jost' },
       attention: DEFAULT_PREFERENCES.attention,
       reading: DEFAULT_PREFERENCES.reading,
+      modules: new Map(),
     })
   })
 
@@ -191,56 +191,41 @@ describe('navigation mode', () => {
   })
 })
 
-describe('music player switch', () => {
-  it('is off unless a saved true says otherwise', async () => {
+describe('what the modules’ starts read', () => {
+  const started = defineModule({
+    id: 'started',
+    label: 'started',
+    provider: defineProvider<boolean>({
+      Provider: ({ children }) => children,
+      start: {
+        read: (local) => local.get<boolean>('started-on').then((on) => on === true),
+        unread: false,
+        make: (on) => on === true,
+      },
+    }),
+  })
+
+  it('is read with the preferences, module by module', async () => {
     const { local } = createMemoryPlatform()
-    expect(await loadMusicEnabled(local)).toBe(false)
-    await local.set(MUSIC_ENABLED_KEY, 'true')
-    expect(await loadMusicEnabled(local)).toBe(false)
-    await local.set(MUSIC_ENABLED_KEY, true)
-    expect(await loadDevicePreferences(local)).toMatchObject({ musicEnabled: true })
-    const broken: LocalStore = {
-      get: () => Promise.reject(new Error('unavailable')),
+    await local.set('started-on', true)
+    const preferences = await loadDevicePreferences(local, [started])
+    expect([...preferences.modules]).toEqual([[started, true]])
+  })
+
+  it('is left out when it fails, so the module starts from its unread', async () => {
+    const failing: LocalStore = {
+      get: () => Promise.reject(new Error('device storage unavailable')),
       set: () => Promise.resolve(),
       delete: () => Promise.resolve(),
     }
-    expect(await loadMusicEnabled(broken)).toBe(false)
-  })
-
-  it('turns on only once saved, and off even when saving fails', async () => {
-    const { local } = createMemoryPlatform()
-    let fail = false
-    let release: (() => void) | null = null
-    const store: LocalStore = {
-      get: (key) => local.get(key),
-      set: (key, value) => {
-        if (fail) return Promise.reject(new Error('quota'))
-        return new Promise<void>((resolve) => {
-          release = () => {
-            void local.set(key, value).then(resolve)
-          }
-        })
-      },
-      delete: (key) => local.delete(key),
-    }
-    const music = createMusicEnabledState(store, false)
-    let notified = 0
-    music.subscribe(() => {
-      notified++
-    })
-
-    const turningOn = music.setEnabled(true)
-    expect(music.getSnapshot()).toBe(false)
-    ;(release as (() => void) | null)?.()
-    expect(await turningOn).toBe(true)
-    expect(music.getSnapshot()).toBe(true)
-    expect(await loadMusicEnabled(local)).toBe(true)
-
-    fail = true
-    expect(await music.setEnabled(false)).toBe(false)
-    expect(music.getSnapshot()).toBe(false)
-    expect(await music.setEnabled(true)).toBe(false)
-    expect(music.getSnapshot()).toBe(false)
-    expect(notified).toBe(2)
+    const preferences = await loadDevicePreferences(failing, [started])
+    expect(preferences.modules.size).toBe(0)
+    expect(
+      makeModuleStarts(
+        [started],
+        { local: failing, desktop: null, flush: () => Promise.resolve(true) },
+        { reads: preferences.modules },
+      ).of(started),
+    ).toBe(false)
   })
 })

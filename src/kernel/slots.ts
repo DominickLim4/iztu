@@ -147,3 +147,34 @@ export interface LeanFold {
  * reaches the module's own store, and answers null while that store is not read.
  */
 export const leanFoldSlot: Slot<LeanFold> = defineSlot('lean-fold')
+
+// ---- the shell ---------------------------------------------------------------------------------
+
+/**
+ * The places of the shell a module may draw in outside its own screen, in the order of the window:
+ * the end of the top bar (before the guide's button), the strip over the panes, the floating dock
+ * (after the command palette) and an overlay over the window (after the dock).
+ */
+export const SHELL_PLACES = ['topbar', 'strip', 'dock', 'overlay'] as const
+export type ShellPlace = (typeof SHELL_PLACES)[number]
+
+/** What a module draws in a place of the shell. */
+export interface ShellPiece {
+  place: ShellPlace
+  /** Its place among the pieces of `place`, lowest first; one piece per order in a place. */
+  order: number
+  /**
+   * Drawn by the shell inside the module's provider, once: never mounted again by navigation, a
+   * change of pane, of theme or of the sidebar (a player's frame would reload). `className` is the
+   * look the shell gives the segments of the place (the top bar's), absent elsewhere. Light, as
+   * the definition is: what is heavy comes on demand inside it.
+   */
+  Piece: ComponentType<{ className?: string }>
+}
+
+/**
+ * What a module draws in the shell, under keys of its own ('<module>' or '<module>-<name>'). The
+ * registry refuses a place the shell does not have and two pieces at one order of a place, and
+ * hands each place its pieces by order (`registry.shell(place)`).
+ */
+export const shellSlot: Slot<ShellPiece> = defineSlot('shell')
