@@ -83,7 +83,7 @@ describe('the app’s modules', () => {
     for (const area of CORE_AREAS) expect(RESERVED_NAMES.areas).toContain(area)
     expect(CORE_AREAS).toEqual(expect.arrayContaining(['home', 'settings', 'profile']))
     expect(() => createModuleRegistry([routed('review', 'outra')], RESERVED_NAMES)).toThrow(/area/)
-    expect(() => createModuleRegistry([routed('decks', 'outra')], RESERVED_NAMES)).toThrow(/area/)
+    expect(() => createModuleRegistry([routed('notes', 'outra')], RESERVED_NAMES)).toThrow(/area/)
   })
 
   it('leave every id of a module to the registry, Leituras’ too', () => {
@@ -91,6 +91,12 @@ describe('the app’s modules', () => {
     // Cursos' too, and the guide of its course screen ('course'), which is Cursos'.
     expect(RESERVED_NAMES.areas).not.toContain('courses')
     expect(RESERVED_NAMES.areas).not.toContain('course')
+    // Flashcards' too, and its folder and its address.
+    expect(RESERVED_NAMES.areas).not.toContain('decks')
+    expect(RESERVED_NAMES.folders).not.toContain('flashcards')
+    expect(RESERVED_NAMES.slugs).not.toContain('flashcards')
+    // Início's own first steps are the app's: the pack's step is Flashcards'.
+    expect(RESERVED_NAMES.firstSteps).toEqual(['note', 'review'])
     expect([...RESERVED_NAMES.areas].sort()).toEqual([...CORE_AREAS].sort())
     // Another module by that id is still refused next to the module that has it.
     expect(() =>

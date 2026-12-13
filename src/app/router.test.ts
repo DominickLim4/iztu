@@ -43,6 +43,14 @@ const tracks = (path: readonly string[] = []): Route => ({
   query: '',
 })
 
+/** Flashcards' route (a module): the library at a category ('c', …) or a pack ('p', …). */
+const decks = (path: readonly string[] = []): Route => ({
+  name: 'module',
+  module: 'decks',
+  path,
+  query: '',
+})
+
 /** Cursos' route (a module): the list, of a category by the query, or a course by its folder. */
 const courses = (path: readonly string[] = [], query = ''): Route => ({
   name: 'module',
@@ -181,10 +189,10 @@ describe('hash routes', () => {
       readings(['reading', 'Redes de computadores.md']),
       readings(['notes', 'sub', 'Artigo (2).md']),
       { name: 'health' },
-      { name: 'decks', category: 'flashcards' },
-      { name: 'decks', category: 'flashcards/Programação/Python' },
-      { name: 'deck', dir: 'flashcards/Programação/Python/Flashcards de Python' },
-      { name: 'deck', dir: 'flashcards/Solto' },
+      decks(),
+      decks(['c', 'Programação', 'Python']),
+      decks(['p', 'Programação', 'Python', 'Flashcards de Python']),
+      decks(['p', 'Solto']),
     ]
     for (const route of routes) expect(parseHash(routeHref(route))).toEqual(route)
     expect(routeHref({ name: 'settings', section: 'dados' })).toBe('#/configuracoes/dados')
@@ -302,19 +310,14 @@ describe('hash routes', () => {
   })
 
   it('reads flashcard routes, falling back to the collection', () => {
-    expect(parseHash('#/flashcards')).toEqual({ name: 'decks', category: 'flashcards' })
-    expect(parseHash('#/flashcards/')).toEqual({ name: 'decks', category: 'flashcards' })
-    expect(parseHash('#/flashcards/c/Idiomas/')).toEqual({
-      name: 'decks',
-      category: 'flashcards/Idiomas',
-    })
-    expect(parseHash('#/flashcards/c/..')).toEqual({ name: 'decks', category: 'flashcards' })
-    expect(parseHash('#/flashcards/p/../notes/x')).toEqual({
-      name: 'decks',
-      category: 'flashcards',
-    })
-    expect(parseHash('#/flashcards/p/%E0%A4%A')).toEqual({ name: 'decks', category: 'flashcards' })
-    expect(routeHref({ name: 'deck', dir: 'flashcards/Idiomas/Verbos irregulares' })).toBe(
+    // Flashcards, a module, keeps the addresses it had as a route of the app.
+    expect(parseHash('#/flashcards')).toEqual(decks())
+    expect(parseHash('#/flashcards/')).toEqual(decks())
+    expect(parseHash('#/flashcards/c/Idiomas/')).toEqual(decks(['c', 'Idiomas']))
+    expect(parseHash('#/flashcards/c/..')).toEqual(decks())
+    expect(parseHash('#/flashcards/p/../notes/x')).toEqual(decks())
+    expect(parseHash('#/flashcards/p/%E0%A4%A')).toEqual(decks())
+    expect(routeHref(decks(['p', 'Idiomas', 'Verbos irregulares']))).toBe(
       '#/flashcards/p/Idiomas/Verbos%20irregulares',
     )
   })

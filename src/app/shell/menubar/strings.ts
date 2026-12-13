@@ -28,8 +28,4 @@ export const menubarStrings = {
     `${done.toLocaleString('pt-BR')}/${total.toLocaleString('pt-BR')}`,
   progressSpoken: (label: string, done: number, total: number) =>
     `${label}, ${done.toLocaleString('pt-BR')} de ${total.toLocaleString('pt-BR')}`,
-  noDecks: 'Nenhum pacote ainda',
-  dueSpoken: (label: string, n: number) =>
-    `${label}, ${n.toLocaleString('pt-BR')} ${n === 1 ? 'cartão para hoje' : 'cartões para hoje'}`,
-  countSpoken: (label: string, n: number) => `${label}, ${n.toLocaleString('pt-BR')}`,
 } as const

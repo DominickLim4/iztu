@@ -21,7 +21,7 @@ import {
 import { strings } from '@/app/strings'
 import type { NavCounts } from '@/app/shell/NavList'
 import { menubarStrings } from './strings'
-import { MENU_CAP, type DeckFolderSummary, type MenuData } from './data'
+import { MENU_CAP, type MenuData } from './data'
 
 // The menus of the menu bar, from the data read in the background (see data.ts). Every level is a
 // place: a top item goes to its area, an item with a submenu to its own page (a folder, a pack's
@@ -169,50 +169,6 @@ function notesEntries(context: MenuContext, data: MenuData): MenuBarEntry[] {
   return entries.length === 0 ? [quiet('notes-none', text.noNotes)] : entries
 }
 
-function deckFolderEntries(context: MenuContext, folder: DeckFolderSummary): MenuBarEntry[] {
-  const route: Route = { name: 'decks', category: folder.path }
-  const folders = folder.children
-    .filter((child) => child.decks > 0)
-    .map((child) => deckFolderItem(context, child))
-  const packs = folder.packs.map((pack) => {
-    const item = placeItem(context, `deck:${pack.dir}`, pack.title, { name: 'deck', dir: pack.dir })
-    return pack.due === 0
-      ? item
-      : withMeta(item, pack.due.toLocaleString('pt-BR'), text.dueSpoken(pack.title, pack.due))
-  })
-  return capped(
-    context,
-    `decks:${folder.path}`,
-    [
-      ...folders,
-      ...(folders.length > 0 && packs.length > 0 ? [separator(`decks:${folder.path}-sep`)] : []),
-      ...packs,
-    ],
-    route,
-  )
-}
-
-function deckFolderItem(context: MenuContext, folder: DeckFolderSummary): Item {
-  return withMeta(
-    {
-      ...placeItem(context, `decks:${folder.path}`, folder.name, {
-        name: 'decks',
-        category: folder.path,
-      }),
-      children: () => deckFolderEntries(context, folder),
-    },
-    folder.decks.toLocaleString('pt-BR'),
-    text.countSpoken(folder.name, folder.decks),
-  )
-}
-
-function decksEntries(context: MenuContext, data: MenuData): MenuBarEntry[] {
-  const decks = data.decks
-  if (decks === null) return [quiet('decks-loading', text.loading)]
-  if (decks.decks === 0) return [quiet('decks-none', text.noDecks)]
-  return deckFolderEntries(context, decks)
-}
-
 // ---- Configurações ----------------------------------------------------------------------------
 
 function settingsEntries(context: MenuContext): MenuBarEntry[] {
@@ -227,7 +183,6 @@ const ENTRIES: Readonly<Record<AreaId, (context: MenuContext, data: MenuData) =>
     home: homeEntries,
     review: reviewEntries,
     notes: notesEntries,
-    decks: decksEntries,
     settings: settingsEntries,
   }
 

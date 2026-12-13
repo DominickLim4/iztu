@@ -39,7 +39,8 @@ export function routeOf(item: Findable): Route {
     case 'lesson':
       return routeOfPlace({ name: 'lesson', course: item.dir, lesson: item.target })
     case 'deck':
-      return { name: 'deck', dir: item.dir }
+      // Its page: what the area keeping flashcards/ shows of the pack's deck.md.
+      return routeOfPlace({ name: 'item', path: item.path })
     case 'roadmap':
       // Its map: what the area keeping tracks/ shows of the roadmap's note.
       return routeOfPlace({ name: 'item', path: item.path })
@@ -62,8 +63,6 @@ export function recentKeyOfRoute(route: Route): string | null {
   switch (route.name) {
     case 'note':
       return `note:${pathKey(route.path)}`
-    case 'deck':
-      return `deck:${pathKey(route.dir)}`
     case 'module': {
       // The key is the module's own, whole (it keeps the keys a device stored before it moved).
       const location = getModules().byId(route.module)?.route?.location

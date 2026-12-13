@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { buildTree, isHiddenIn, viewTree } from '@/features/notes/files'
 import type { VaultFS, VaultPath } from '@/platform/types'
 import { useOpenVault, useVaultIndex } from '@/session'
-import { pathKey, trackIndexChanges, type DeckCategory, type VaultIndex } from '@/vault'
+import { trackIndexChanges, type VaultIndex } from '@/vault'
 
 // What the menu bar's menus list, read from the index in the background (never when a menu opens)
 // and kept small: each area's facts, cut to what a menu can show. Read once when the bar appears,
@@ -28,30 +28,19 @@ export interface NotesSummary {
   total: number
 }
 
-export interface DeckFolderSummary {
-  name: string
-  /** 'flashcards' or 'flashcards/<folders>'. */
-  path: VaultPath
-  children: DeckFolderSummary[]
-  packs: { dir: VaultPath; title: string; due: number }[]
-  decks: number
-}
-
 export interface MenuData {
   notes: NotesSummary | null
-  decks: DeckFolderSummary | null
   review: number | null
 }
 
 export const NO_MENU_DATA: MenuData = {
   notes: null,
-  decks: null,
   review: null,
 }
 
 export type MenuArea = Exclude<keyof MenuData, never>
 
-const AREAS: readonly MenuArea[] = ['review', 'notes', 'decks']
+const AREAS: readonly MenuArea[] = ['review', 'notes']
 
 // ---- summaries (pure) --------------------------------------------------------------------------
 
@@ -77,24 +66,6 @@ export function notesSummary(
   return { folders, recent, total: own.length }
 }
 
-export function decksSummary(
-  root: DeckCategory,
-  decks: readonly { dir: VaultPath; title: string; due: number }[],
-): DeckFolderSummary {
-  const byDir = new Map(decks.map((deck) => [pathKey(deck.dir), deck]))
-  const walk = (category: DeckCategory): DeckFolderSummary => ({
-    name: category.name,
-    path: category.path,
-    children: category.children.map(walk),
-    packs: category.decks
-      .map((dir) => byDir.get(pathKey(dir)))
-      .filter((deck) => deck !== undefined)
-      .map(({ dir, title, due }) => ({ dir, title, due })),
-    decks: category.totals.decks,
-  })
-  return walk(root)
-}
-
 // ---- reading -----------------------------------------------------------------------------------
 
 type Read = (index: VaultIndex, fs: VaultFS) => Promise<Partial<MenuData>>
@@ -103,10 +74,6 @@ const readers: Record<MenuArea, Read> = {
   notes: async (index) => {
     const [tree, notes] = await Promise.all([index.tree(), index.noteList()])
     return { notes: notesSummary(tree, notes) }
-  },
-  decks: async (index) => {
-    const library = await index.decks(new Date().toISOString(), TIME_ZONE)
-    return { decks: decksSummary(library.root, library.decks) }
   },
   review: async (index) => {
     const queue = await index.reviewQueue(new Date().toISOString(), TIME_ZONE)
@@ -119,15 +86,13 @@ export function areasTouched(paths: readonly VaultPath[]): Set<MenuArea> {
   if (paths.length === 0 || paths.includes('')) return new Set(AREAS)
   const areas = new Set<MenuArea>(['review'])
   for (const path of paths) {
-    const top = pathKey(path.split('/')[0] ?? '')
-    if (top === 'flashcards') areas.add('decks')
     if (!isHiddenIn('notes', path)) areas.add('notes')
   }
   return areas
 }
 
-/** Areas the event log feeds: progress, due cards, attempts. */
-const LOG_AREAS: readonly MenuArea[] = ['decks', 'review']
+/** Areas the event log feeds: due cards. */
+const LOG_AREAS: readonly MenuArea[] = ['review']
 
 /**
  * The menus' data while the bar is shown: read in the background when it appears and again after

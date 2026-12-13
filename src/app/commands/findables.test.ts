@@ -72,7 +72,12 @@ describe('routeOf', () => {
       path: ['grafos', '01-Intro'],
       query: '',
     })
-    expect(routeOf(deck)).toEqual({ name: 'deck', dir: 'flashcards/Python' })
+    expect(routeOf(deck)).toEqual({
+      name: 'module',
+      module: 'decks',
+      path: ['p', 'Python'],
+      query: '',
+    })
     expect(routeOf(roadmap)).toEqual({
       name: 'module',
       module: 'tracks',
@@ -145,7 +150,7 @@ describe('recent keys', () => {
     expect(recentKeyOfRoute({ name: 'home' })).toBeNull()
     expect(recentKeyOfRoute(parseHash('#/problems'))).toBeNull()
     expect(recentKeyOfRoute({ name: 'module', module: 'readings', path: [], query: '' })).toBeNull()
-    expect(recentKeyOfRoute({ name: 'decks', category: 'flashcards' })).toBeNull()
+    expect(recentKeyOfRoute(parseHash('#/flashcards'))).toBeNull()
   })
 })
 

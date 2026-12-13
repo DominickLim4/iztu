@@ -34,10 +34,6 @@ export type Route =
   | { name: 'study' }
   /** Saúde dos dados: what to tidy in the vault (broken links, orphan notes, broken cards…). */
   | { name: 'health' }
-  /** Flashcards: the packs of a category; `category` is 'flashcards' or 'flashcards/<folders>'. */
-  | { name: 'decks'; category: VaultPath }
-  /** A flashcard pack; `dir` is 'flashcards/<categories>/<pack>'. */
-  | { name: 'deck'; dir: VaultPath }
   /** Perfil: who, the numbers, the year of study, badges, points and history. */
   | { name: 'profile' }
   /**
@@ -56,10 +52,6 @@ const REVIEW_PATH = '/review'
 const STUDY_PATH = '/estudar'
 const HEALTH_PATH = '/saude'
 const PROFILE_PATH = '/perfil'
-const DECKS_PATH = '/flashcards'
-const DECKS_DIR = 'flashcards'
-const CATEGORY_SEGMENT = '/c/'
-const PACK_SEGMENT = '/p/'
 const START_QUERY = '?comecar'
 
 /** The first segments of the app's own routes: no module may take one (see src/app/modules.ts). */
@@ -72,7 +64,6 @@ export const CORE_SLUGS: readonly string[] = [
   STUDY_PATH,
   HEALTH_PATH,
   PROFILE_PATH,
-  DECKS_PATH,
 ].map((path) => path.slice(1))
 
 /** One of the app's sections of Configurações, or one an installed module adds. */
@@ -116,13 +107,6 @@ export function routeForFile(path: VaultPath): Route {
   if (/\.md$/i.test(path)) return { name: 'note', path }
   if (DRAWING.test(path)) return { name: 'drawing', path }
   return { name: 'file', path }
-}
-
-/** 'flashcards/<folders>' from encoded segments, at least `min` folders deep; null if invalid. */
-function decksPath(encoded: string, min: number): VaultPath | null {
-  const path = filePath(`${DECKS_DIR}/${encoded.replace(/\/+$/, '')}`)
-  if (path === null) return null
-  return path.split('/').length > min && path.split('/')[0] === DECKS_DIR ? path : null
 }
 
 function encodePath(path: VaultPath): string {
@@ -177,17 +161,6 @@ export function parseHash(hash: string): Route {
     if (path === null) return { name: 'notes', resume: true }
     return routeForFile(path)
   }
-  if (raw === DECKS_PATH || raw === `${DECKS_PATH}/`) {
-    return { name: 'decks', category: DECKS_DIR }
-  }
-  if (raw.startsWith(DECKS_PATH + CATEGORY_SEGMENT)) {
-    const category = decksPath(raw.slice(DECKS_PATH.length + CATEGORY_SEGMENT.length), 1)
-    return { name: 'decks', category: category ?? DECKS_DIR }
-  }
-  if (raw.startsWith(DECKS_PATH + PACK_SEGMENT)) {
-    const dir = decksPath(raw.slice(DECKS_PATH.length + PACK_SEGMENT.length), 1)
-    return dir === null ? { name: 'decks', category: DECKS_DIR } : { name: 'deck', dir }
-  }
   if (raw === REVIEW_PATH || raw === `${REVIEW_PATH}/`) return { name: 'review', start: false }
   if (raw === REVIEW_PATH + START_QUERY) return { name: 'review', start: true }
   if (raw === STUDY_PATH || raw === `${STUDY_PATH}/`) return { name: 'study' }
@@ -229,14 +202,6 @@ export function routeHref(route: Route): string {
       return `#${STUDY_PATH}`
     case 'health':
       return `#${HEALTH_PATH}`
-    case 'decks': {
-      const below = route.category.split('/').slice(1)
-      return below.length === 0
-        ? `#${DECKS_PATH}`
-        : `#${DECKS_PATH}${CATEGORY_SEGMENT}${encodePath(below.join('/'))}`
-    }
-    case 'deck':
-      return `#${DECKS_PATH}${PACK_SEGMENT}${encodePath(route.dir.split('/').slice(1).join('/'))}`
     case 'profile':
       return `#${PROFILE_PATH}`
     case 'module': {

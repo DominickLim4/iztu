@@ -4,6 +4,7 @@ import {
   SETTINGS_SECTION_IDS,
   type AnyModule,
   type CommandSpec,
+  type FirstStepSpec,
   type HomeBlockSpec,
   type ModuleMenu,
   type ModuleProvider,
@@ -31,6 +32,8 @@ export interface ReservedNames {
   slotKeys?: Readonly<Record<string, readonly string[]>>
   /** The top folders of the vault the app's own areas keep; none when absent. */
   folders?: readonly string[]
+  /** The ids of Início's own first steps; none when absent. */
+  firstSteps?: readonly string[]
 }
 
 const NOTHING_RESERVED: ReservedNames = { slugs: [], areas: [] }
@@ -52,6 +55,8 @@ export interface ModuleRegistry {
   readonly settings: readonly ModuleSettingsRow[]
   /** Every module's blocks of Início, module by module in list order, as declared. */
   readonly home: readonly ModuleHomeBlock[]
+  /** Every module's first steps, module by module in list order, as declared. */
+  readonly firstSteps: readonly ModuleFirstStep[]
   /** The modules' providers in list order: the first is mounted outermost. */
   readonly providers: readonly ModuleProviderEntry[]
   /** What the modules put in a slot, by key, each with its module, in list order. */
@@ -170,6 +175,49 @@ function checkShellPiece(
       definition,
       `the order ${String(piece.order)} of the shell’s "${piece.place}" is taken by "${holder.id}"`,
     )
+  }
+}
+
+/** A declared first step with the module that declared it. */
+export interface ModuleFirstStep {
+  module: AnyModule
+  step: FirstStepSpec
+}
+
+/**
+ * A first step: the module's own id, none of the app's nor taken, at an order no other module's
+ * step has (the app's own come first on a tie), with a label, running one of the module's commands.
+ */
+function checkFirstStep(
+  definition: AnyModule,
+  step: FirstStepSpec,
+  taken: ReadonlyMap<string, AnyModule>,
+  orders: ReadonlyMap<number, AnyModule>,
+  reserved: readonly string[],
+): void {
+  const { id } = definition
+  const name = `the first step "${step.id}"`
+  const owned =
+    step.id === id ||
+    (step.id.startsWith(`${id}-`) && step.id.length > id.length + 1 && NAME.test(step.id))
+  if (!owned) refuse(definition, `${name} must be "${id}" or "${id}-<name>"`)
+  if (reserved.includes(step.id)) refuse(definition, `${name} is one of the app’s`)
+  const holder = taken.get(step.id)
+  if (holder === definition) refuse(definition, `${name} is declared twice`)
+  if (holder !== undefined) refuse(definition, `${name} is taken by "${holder.id}"`)
+  if (typeof step.order !== 'number' || !Number.isFinite(step.order)) {
+    refuse(definition, `${name} needs a finite order`)
+  }
+  const before = orders.get(step.order)
+  if (before !== undefined && before !== definition) {
+    refuse(
+      definition,
+      `the order ${String(step.order)} of the first steps is taken by "${before.id}"`,
+    )
+  }
+  if (step.label.trim() === '') refuse(definition, `${name} needs a label`)
+  if (!(definition.commands ?? []).some((command) => command.id === step.command)) {
+    refuse(definition, `${name} runs "${step.command}", which is not a command of this module`)
   }
 }
 
@@ -295,6 +343,9 @@ export function createModuleRegistry(
   const blockIds = new Set<string>()
   const slots = new Map<string, Map<string, SlotEntry<unknown>>>()
   const home: ModuleHomeBlock[] = []
+  const firstSteps: ModuleFirstStep[] = []
+  const stepOwners = new Map<string, AnyModule>()
+  const stepOrders = new Map<number, AnyModule>()
   const providers: ModuleProviderEntry[] = []
   const addressOwners = new Map<string, AnyModule>()
   const byFolder = new Map<string, AnyModule>()
@@ -399,6 +450,13 @@ export function createModuleRegistry(
       home.push({ module: definition, block })
     }
 
+    for (const step of definition.firstSteps ?? []) {
+      checkFirstStep(definition, step, stepOwners, stepOrders, reserved.firstSteps ?? [])
+      stepOwners.set(step.id, definition)
+      stepOrders.set(step.order, definition)
+      firstSteps.push({ module: definition, step })
+    }
+
     for (const { slot, key, value } of definition.slots ?? []) {
       const name = `the key "${key}" of the slot "${slot.id}"`
       if (!NAME.test(key)) refuse(definition, `${name} must match ${NAME.source}`)
@@ -449,6 +507,7 @@ export function createModuleRegistry(
     settingsSections: Object.freeze(settingsSections),
     settings: Object.freeze(settings),
     home: Object.freeze(home),
+    firstSteps: Object.freeze(firstSteps),
     providers: Object.freeze(providers),
     slot: <T>(slot: Slot<T>) =>
       (slots.get(slot.id) ?? NO_SLOT_ENTRIES) as ReadonlyMap<string, SlotEntry<T>>,

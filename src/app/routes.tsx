@@ -20,7 +20,6 @@ import type { LooseItem } from '@/features/review'
 import { Button, Spinner } from '@/ui'
 import { fencedBlockSlot, getCommands, isAvailable, useModules } from '@/kernel'
 import { findByShortcut } from './commands/shortcuts'
-import { DeckRoute, DecksRoute } from './decks-routes'
 import { ProfileRoute } from './profile-host'
 import { useDrawingsHost, type LoadedDrawings } from './drawings-host'
 import { useEventsHost, useLogVersion } from './events-host'
@@ -119,10 +118,6 @@ export function RouteView({ route, headingRef, apple, paneChrome }: RouteViewPro
       return <ReviewRoute start={route.start} headingRef={headingRef} />
     case 'study':
       return <StudyRoute headingRef={headingRef} />
-    case 'decks':
-      return <DecksRoute category={route.category} headingRef={headingRef} />
-    case 'deck':
-      return <DeckRoute dir={route.dir} headingRef={headingRef} />
     case 'health':
       return <HealthRoute headingRef={headingRef} />
     case 'profile':

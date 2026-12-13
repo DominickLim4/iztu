@@ -6,7 +6,6 @@ export const strings = {
     home: 'Início',
     notes: 'Notas',
     review: 'Revisão',
-    decks: 'Flashcards',
     settings: 'Configurações',
     profile: 'Perfil',
     groups: { today: 'Hoje', library: 'Biblioteca', practice: 'Prática', writing: 'Escrita' },
@@ -63,13 +62,11 @@ export const strings = {
     note: 'Nota',
     daily: 'Nota de hoje',
     drawing: 'Desenho',
-    deck: 'Pacote de flashcards',
     folder: 'Pasta',
     /** What the items make, as Início's guide names it. */
     things: {
       note: 'uma nota',
       drawing: 'um desenho',
-      deck: 'um pacote de flashcards',
     },
   },
 
@@ -135,7 +132,6 @@ export const strings = {
       study: 'Estudar agora',
       home: 'Início',
       focus: 'Foco',
-      decks: 'Flashcards',
       attention: 'Atenção',
       help: 'Ajuda',
     },
@@ -205,9 +201,6 @@ export const strings = {
     pauseFocus: 'Pausar foco',
     resumeFocus: 'Retomar foco',
     stopFocus: 'Encerrar foco',
-    goDecks: 'Ir para Flashcards',
-    newDeck: 'Novo pacote de flashcards',
-    newDeckCategory: 'Nova categoria de flashcards',
     health: 'Saúde dos dados',
     closeDay: 'Fechar o dia',
     arrangeHome: 'Organizar Início',
@@ -239,13 +232,6 @@ export const strings = {
   profile: {
     loading: 'Carregando o perfil…',
     loadFailed: 'Não foi possível carregar o perfil.',
-  },
-
-  decks: {
-    loading: 'Carregando os flashcards…',
-    loadFailed: 'Não foi possível carregar os flashcards.',
-    recordFailed: 'Não foi possível registrar a resposta. Tente de novo.',
-    queued: 'Resposta guardada neste aparelho; vai para seus dados em seguida.',
   },
 
   review: {
@@ -354,7 +340,6 @@ export const strings = {
     done: '(feito)',
     items: {
       note: 'Escreva sua primeira nota',
-      deck: 'Crie um pacote de flashcards',
       review: 'Faça uma revisão',
     },
   },
@@ -366,7 +351,6 @@ export const strings = {
     explore: 'Explorar sozinho',
     areas: {
       notes: 'Escreva e organize o que você aprende.',
-      decks: 'Memorize com cartões de pergunta e resposta.',
     },
   },
 

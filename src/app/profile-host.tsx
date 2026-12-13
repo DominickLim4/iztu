@@ -216,13 +216,15 @@ export function historyRoute(item: HistoryItem): Route | null {
       return routeOfPlace({ name: 'course', course: dir })
     }
     case 'deck':
-      return { name: 'deck', dir: path }
+      // Its page: what the area keeping flashcards/ shows of the pack's deck.md.
+      return routeOfPlace({ name: 'item', path: `${path}/deck.md` })
     case 'post':
       // Shown by the area that keeps blog/, as it shows a post.
       return routeOfPlace({ name: 'item', path })
     case 'card':
+      // A card of a pack, on the pack's page; a card written in a note, in the note.
       return path.toLowerCase().endsWith('/deck.md')
-        ? { name: 'deck', dir: path.slice(0, path.lastIndexOf('/')) }
+        ? routeOfPlace({ name: 'item', path })
         : routeForFile(path)
     default:
       return routeForFile(path)

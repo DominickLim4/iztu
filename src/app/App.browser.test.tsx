@@ -251,6 +251,36 @@ describe('the app in a real browser', () => {
     expect(ids().filter((id) => !late.includes(id))).toEqual(COMMAND_IDS_AFTER_OPENING)
   })
 
+  it('names the commands of Flashcards, under their groups, with their keywords', async () => {
+    await mount()
+    await createVaultFromFirstRun()
+
+    const decks = () =>
+      getCommands()
+        .filter((command) => ['nav.decks', 'decks.new', 'decks.newCategory'].includes(command.id))
+        .map(({ id, title, group, keywords }) => ({ id, title, group, keywords }))
+    await expect.poll(decks).toEqual([
+      {
+        id: 'nav.decks',
+        title: 'Ir para Flashcards',
+        group: 'Navegação',
+        keywords: ['flashcards', 'pacotes', 'cartoes', 'baralho', 'decks'],
+      },
+      {
+        id: 'decks.new',
+        title: 'Novo pacote de flashcards',
+        group: 'Flashcards',
+        keywords: ['pacote', 'flashcards', 'novo', 'criar', 'cartoes', 'deck'],
+      },
+      {
+        id: 'decks.newCategory',
+        title: 'Nova categoria de flashcards',
+        group: 'Flashcards',
+        keywords: ['categoria', 'flashcards', 'nova', 'pasta', 'pacotes'],
+      },
+    ])
+  })
+
   it('closes the palette with Escape and gives focus back', async () => {
     await mount()
     await createVaultFromFirstRun()

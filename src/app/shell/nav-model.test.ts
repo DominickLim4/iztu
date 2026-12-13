@@ -108,8 +108,8 @@ describe('the sidebar groups', () => {
     expect(areaOf({ name: 'note', path: 'tracks/Grafos do zero.md' })).toBe('tracks')
     expect(areaOf(parseHash('#/tracks/Grafos%20do%20zero.md'))).toBe('tracks')
     expect(areaOf(parseHash('#/tracks'))).toBe('tracks')
-    expect(areaOf({ name: 'decks', category: 'flashcards/Idiomas' })).toBe('decks')
-    expect(areaOf({ name: 'deck', dir: 'flashcards/Idiomas/Verbos' })).toBe('decks')
+    expect(areaOf(parseHash('#/flashcards/c/Idiomas'))).toBe('decks')
+    expect(areaOf(parseHash('#/flashcards/p/Idiomas/Verbos'))).toBe('decks')
     expect(areaOf({ name: 'note', path: 'flashcards/Idiomas/Verbos/deck.md' })).toBe('decks')
     expect(areaOf(parseHash('#/blog?marcador=Rust&pagina=2'))).toBe('blog')
     expect(areaOf(parseHash('#/blog/post/2026-12-02.md'))).toBe('blog')
@@ -318,8 +318,8 @@ describe('the areas of the modules', () => {
   })
 
   it('give a tie in order to the app’s area first', () => {
-    // Notas is at 10 and Flashcards at 40 (Cursos, a module, holds 20).
-    withModules(areaModule('zeta', 'library', 10), areaModule('alfa', 'library', 40))
+    // Notas, the app's, is at 10 (Cursos, Roadmaps and Flashcards, modules, hold 20, 30 and 40).
+    withModules(areaModule('zeta', 'library', 10), areaModule('alfa', 'library', 45))
 
     expect(navGroups().find((group) => group.id === 'library')?.items).toEqual([
       'notes',

@@ -112,28 +112,6 @@ export const guidesStrings = {
         text: 'No menu ⋯ fica a Nota de hoje: uma página por dia para anotar o que estudou.',
       },
     ],
-    decks: [
-      {
-        title: 'Pacotes de cartões',
-        text: 'Cada pacote junta cartões de um assunto: a pergunta na frente, a resposta no verso. Os pacotes moram em categorias, como Programação › Python.',
-      },
-      {
-        title: 'Novo pacote',
-        text: 'Dê um nome, escolha uma cor e comece a escrever os cartões.',
-      },
-      {
-        title: 'Buscar',
-        text: 'Quando os pacotes forem muitos, busque pelo título aqui.',
-      },
-      {
-        title: 'Categorias',
-        text: 'No menu ⋯, Nova categoria cria um lugar para agrupar pacotes do mesmo assunto.',
-      },
-      {
-        title: 'Estudar',
-        text: 'Abra um pacote e clique em Estudar. Espaço vira o cartão; depois diga se acertou ou errou (teclas 1 e 2). Os cartões também entram na Revisão do dia.',
-      },
-    ],
     settings: [
       {
         title: 'As partes das configurações',

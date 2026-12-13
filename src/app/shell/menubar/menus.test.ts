@@ -8,6 +8,7 @@ import { parseHash, routeHref, type Route } from '@/app/router'
 import { MENU_CAP, NO_MENU_DATA, areasTouched, notesSummary, type MenuData } from './data'
 import { defaultNavLayout, hideArea, navLayoutOf } from '@/app/shell/nav-model'
 import { FEW_COURSES, type CourseSummary } from '@/features/courses/menu'
+import type { DeckFolderSummary } from '@/features/decks/menu'
 import { problemsSummary } from '@/features/problems/menu'
 import { buildMenus, type MenuContext } from './menus'
 
@@ -122,7 +123,7 @@ describe('menu bar: the top items', () => {
     expect(menu(menus, 'review').meta).toBeUndefined()
     menu(menus, 'courses').onActivate()
     menu(menus, 'decks').onActivate()
-    expect(went).toEqual([parseHash('#/courses'), { name: 'decks', category: 'flashcards' }])
+    expect(went.map(routeHref)).toEqual(['#/courses', '#/flashcards'])
   })
 
   it('follows the layout the person chose: its order and groups, hidden areas left out', () => {
@@ -200,7 +201,7 @@ describe('menu bar: the top items', () => {
   it('says it is reading while an area has not been read yet', async () => {
     const { ctx } = context()
     const menus = buildMenus(NO_MENU_DATA, ctx)
-    for (const id of ['notes', 'decks']) {
+    for (const id of ['notes']) {
       expect(
         items(menu(menus, id).entries()).map((entry) => [entry.label, entry.disabled]),
       ).toEqual([['Lendo…', true]])
@@ -214,6 +215,30 @@ describe('menu bar: the top items', () => {
     expect(
       items(menu(arrived, 'courses').entries()).map((entry) => [entry.label, entry.disabled]),
     ).toEqual([['Lendo…', true]])
+    // Flashcards, the same: its name, then "Lendo…" until the packs are read, then what they are.
+    const shown = (menus: MenuBarMenu[]) =>
+      items(menu(menus, 'decks').entries()).map((entry) => [entry.id, entry.label, entry.disabled])
+    expect(shown(menus)).toEqual([['decks', 'Flashcards', undefined]])
+    const decks = await moduleMenus('decks')
+    expect(shown(buildMenus(NO_MENU_DATA, { ...ctx, moduleMenus: decks }))).toEqual([
+      ['decks-loading', 'Lendo…', true],
+    ])
+    const none: DeckFolderSummary = {
+      name: '',
+      path: 'flashcards',
+      decks: 0,
+      children: [],
+      packs: [],
+    }
+    expect(
+      shown(
+        buildMenus(NO_MENU_DATA, {
+          ...ctx,
+          moduleMenus: decks,
+          moduleMenuData: new Map([['decks', none]]),
+        }),
+      ),
+    ).toEqual([['decks-none', 'Nenhum pacote ainda', true]])
   })
 })
 
@@ -869,9 +894,9 @@ describe('menu bar: Problemas, Flashcards, Roadmaps, Configurações', () => {
     ])
   })
 
-  it('Flashcards by category, then packs with what is due', () => {
+  it('Flashcards by category, then packs with what is due', async () => {
     const { ctx, went } = context()
-    const decks = {
+    const decks: DeckFolderSummary = {
       name: '',
       path: 'flashcards',
       decks: 3,
@@ -898,7 +923,12 @@ describe('menu bar: Problemas, Flashcards, Roadmaps, Configurações', () => {
       ],
       packs: [{ dir: 'flashcards/Solto', title: 'Solto', due: 0 }],
     }
-    const entries = menu(buildMenus(data({ decks }), ctx), 'decks').entries()
+    const menus = buildMenus(NO_MENU_DATA, {
+      ...ctx,
+      moduleMenus: await moduleMenus('decks'),
+      moduleMenuData: new Map([['decks', decks]]),
+    })
+    const entries = menu(menus, 'decks').entries()
     expect(entries.map((entry) => (entry.kind === 'separator' ? '—' : entry.label))).toEqual([
       'Programação',
       '—',
@@ -912,9 +942,9 @@ describe('menu bar: Problemas, Flashcards, Roadmaps, Configurações', () => {
     ])
     python.onActivate?.()
     item(packs, 'Python básico').onActivate?.()
-    expect(went).toEqual([
-      { name: 'decks', category: 'flashcards/Programação/Python' },
-      { name: 'deck', dir: 'flashcards/Programação/Python/Básico' },
+    expect(went.map(routeHref)).toEqual([
+      '#/flashcards/c/Programa%C3%A7%C3%A3o/Python',
+      '#/flashcards/p/Programa%C3%A7%C3%A3o/Python/B%C3%A1sico',
     ])
   })
 
@@ -945,14 +975,13 @@ describe('menu bar: Problemas, Flashcards, Roadmaps, Configurações', () => {
 describe('menu bar: reading', () => {
   it('reads again only the areas a change touches', () => {
     expect([...areasTouched(['notes/a.md', 'flashcards/p/deck.md'])].sort()).toEqual([
-      'decks',
       'notes',
       'review',
     ])
-    expect(areasTouched(['']).size).toBe(3)
-    expect(areasTouched([]).size).toBe(3)
-    // The blog's, Cursos', Problemas' and Roadmaps' folders, and Tarefas' tasks written anywhere,
-    // are their modules' menus' to read (see module-menus.ts).
+    expect(areasTouched(['']).size).toBe(2)
+    expect(areasTouched([]).size).toBe(2)
+    // The blog's, Cursos', Flashcards', Problemas' and Roadmaps' folders, and Tarefas' tasks
+    // written anywhere, are their modules' menus' to read (see module-menus.ts).
     expect([...areasTouched(['courses/x/course.md'])].sort()).toEqual(['review'])
     expect([...areasTouched(['blog/Post.md'])].sort()).toEqual(['review'])
     expect([...areasTouched(['problems/x/problem.md'])].sort()).toEqual(['review'])

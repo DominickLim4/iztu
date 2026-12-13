@@ -257,6 +257,8 @@ export interface ModuleDefinition<L = unknown> {
   settings?: readonly SettingsRowSpec[]
   /** Blocks the module adds to Início. */
   home?: readonly HomeBlockSpec[]
+  /** Steps the module adds to Início's first steps, shown after a vault is created on a device. */
+  firstSteps?: readonly FirstStepSpec[]
   /** What the module puts in the app's slots (a note accessory, a fenced block…), by key. */
   slots?: readonly SlotContribution[]
   /** Top folders of the vault that are this module's: a file inside one is shown under its area. */
@@ -355,4 +357,29 @@ export interface HomeBlockSpec {
   order: number
   /** Loaded when Início shows it, never with the definition. */
   load(): Promise<{ Block: ComponentType }>
+}
+
+/**
+ * A step a module adds to Início's first steps: the short checklist shown under the greeting after
+ * a vault is created on a device, until every step happened or the person dismisses it. A step is
+ * left out while its module's area is hidden from the navigation, and the others do not wait for it.
+ */
+export interface FirstStepSpec {
+  /**
+   * '<module>' or '<module>-<name>', none of the app's ('note', 'review'): keys the step on the
+   * screen. Kept nowhere, but the same rule as the module's other ids.
+   */
+  id: string
+  /** What the step asks, on its button ("Crie um pacote de flashcards"). */
+  label: string
+  /** Its place among the steps; the app's own are at 10, 20, 30… (the app's first on a tie). */
+  order: number
+  /** One of the module's own commands: what the step's button runs. */
+  command: string
+  /**
+   * Whether it has happened, read from the open vault's index: while the steps are shown, again
+   * when the index changes and when the app writes to the event log. Light: it runs in the first
+   * load, so it asks the index and imports nothing heavy. A read that fails counts as not yet.
+   */
+  done(index: VaultIndex): Promise<boolean>
 }

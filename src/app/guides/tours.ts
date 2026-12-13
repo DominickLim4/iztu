@@ -59,7 +59,6 @@ const TARGETS: Record<CoreTourId, Targets> = {
     null,
     { target: 'notes-more', optional: true },
   ],
-  decks: ['decks-library', 'decks-new', 'decks-search', 'decks-more', null],
   settings: [
     'settings-tabs',
     'settings-tab-aparencia',
@@ -197,7 +196,6 @@ export function startingArea(route: Route): TourId | null {
       return screen?.id ?? route.module
     }
     case 'home':
-    case 'decks':
     case 'settings':
     case 'profile':
       return route.name

@@ -1,4 +1,4 @@
-import { CalendarDays, FilePlus2, GalleryVerticalEnd, PenTool } from 'lucide-react'
+import { CalendarDays, FilePlus2, PenTool } from 'lucide-react'
 import { getModules, type CreateEntry, type ModuleIcon } from '@/kernel'
 import { strings } from '@/app/strings'
 import { areaIcon } from './nav-model'
@@ -44,14 +44,6 @@ const APP_ITEMS: readonly Omit<Placed, 'app'>[] = [
     label: text.drawing,
     icon: PenTool,
     thing: text.things.drawing,
-  },
-  {
-    section: 1,
-    order: 60,
-    command: 'decks.new',
-    label: text.deck,
-    icon: GalleryVerticalEnd,
-    thing: text.things.deck,
   },
 ]
 

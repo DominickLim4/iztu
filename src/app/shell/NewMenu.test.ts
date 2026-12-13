@@ -80,16 +80,16 @@ describe('the items of "Novo"', () => {
       id: 'cedo',
       label: 'Cedo',
       commands: [{ id: 'cedo.new', title: 'Novo cedo', run: () => undefined }],
-      // Flashcards' item (the app's) is at 60 of the second section.
-      create: [{ command: 'cedo.new', label: 'Cedo', section: 1, order: 60, icon: FlaskConical }],
+      // "Desenho" (the app's) is at 50 of the first section.
+      create: [{ command: 'cedo.new', label: 'Cedo', section: 0, order: 50, icon: FlaskConical }],
     })
     withModules(early)
 
-    const at = shown()[1]?.findIndex(([command]) => command === 'decks.new') ?? -1
-    expect(shown()[1]?.slice(at, at + 2)).toEqual([
-      ['decks.new', 'Pacote de flashcards'],
+    const at = shown()[0]?.findIndex(([command]) => command === 'drawings.new') ?? -1
+    expect(shown()[0]?.slice(at, at + 2)).toEqual([
+      ['drawings.new', 'Desenho'],
       ['cedo.new', 'Cedo'],
     ])
-    expect(newMenuGroups()[1]?.[at + 1]?.icon).toBe(FlaskConical)
+    expect(newMenuGroups()[0]?.[at + 1]?.icon).toBe(FlaskConical)
   })
 })

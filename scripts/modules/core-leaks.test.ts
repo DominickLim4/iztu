@@ -144,6 +144,28 @@ const EXCEPTIONS: readonly LeakException[] = [
     until: 'B2',
     why: 'Estudar agora reads the roadmaps from the index for its plan',
   },
+  // Flashcards: the index's method for the packs of the library and a pack's page (B2).
+  {
+    file: 'src/app/workers/index-protocol.ts',
+    token: 'decks',
+    count: 5,
+    until: 'B2',
+    why: 'the index’s method for the packs (and the packs of a category in its answer)',
+  },
+  {
+    file: 'src/app/workers/index-host.ts',
+    token: 'decks',
+    count: 4,
+    until: 'B2',
+    why: 'the index’s method for the packs',
+  },
+  {
+    file: 'src/app/workers/index-client.ts',
+    token: 'decks',
+    count: 3,
+    until: 'B2',
+    why: 'the index’s method for the packs',
+  },
   // The sample vault (development only) writes problems and the attempts of its history.
   {
     file: 'src/app/samples/history.ts',
@@ -296,6 +318,7 @@ describe('the core of the app and the modules of the registry', () => {
     expect(guarded.map((module) => module.id)).toContain('tracks')
     expect(guarded.map((module) => module.id)).toContain('tasks')
     expect(guarded.map((module) => module.id)).toContain('courses')
+    expect(guarded.map((module) => module.id)).toContain('decks')
     const leaks = findCoreLeaks(ts.sys.getCurrentDirectory(), guarded)
     expect(checkLeaks(leaks, EXCEPTIONS)).toEqual({ unlisted: [], leftover: [] })
   })

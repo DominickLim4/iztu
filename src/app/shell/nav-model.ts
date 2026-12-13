@@ -1,4 +1,4 @@
-import { GalleryVerticalEnd, House, NotebookPen, Puzzle, Repeat, Settings } from 'lucide-react'
+import { House, NotebookPen, Puzzle, Repeat, Settings } from 'lucide-react'
 import {
   NAV_GROUP_IDS,
   getModules,
@@ -30,7 +30,7 @@ import { strings } from '@/app/strings'
 export type AreaId = string
 
 /** The areas of the app itself, which are not modules. */
-export type AppAreaId = 'home' | 'review' | 'notes' | 'decks'
+export type AppAreaId = 'home' | 'review' | 'notes'
 
 export interface NavGroup {
   id: NavGroupId
@@ -98,15 +98,6 @@ const APP_AREAS: readonly AppArea[] = [
       'files.new-folder',
       'files.view',
     ],
-  },
-  {
-    id: 'decks',
-    group: 'library',
-    order: 40,
-    label: strings.nav.decks,
-    icon: GalleryVerticalEnd,
-    route: { name: 'decks', category: 'flashcards' },
-    commands: ['nav.decks', 'decks.new', 'decks.newCategory'],
   },
 ]
 
@@ -201,23 +192,23 @@ export function areaRoute(id: AreaId): Route {
 /** The area a route belongs to: one of the app's, a module's, 'settings' or 'profile'. */
 export type RouteArea = AreaId
 
-/** The top folders of the vault the app's own areas keep, and whose they are. */
-const APP_FOLDERS: ReadonlyMap<string, AppAreaId> = new Map([['flashcards', 'decks']])
+/**
+ * The top folders of the vault the app's own areas keep, and whose they are: none since the last
+ * one (flashcards/) went to its module; an area of the app that keeps a folder lists it here.
+ */
+const APP_FOLDERS: ReadonlyMap<string, AppAreaId> = new Map<string, AppAreaId>()
 
 /** The top folders of the vault no module may declare (see src/app/modules.ts). */
 export const CORE_FOLDERS: readonly string[] = [...APP_FOLDERS.keys()]
 
 /**
- * The area a route belongs to: a pack to Flashcards; a note, a file or a
- * drawing to Notas, unless it lives in a folder a module or an area of the app keeps, which it
+ * The area a route belongs to: a note, a file or a drawing to Notas, unless it lives in a folder a module or an area of the app keeps, which it
  * then belongs to (a lesson knows its course); a module's place to the module.
  */
 export function areaOf(route: Route): RouteArea {
   switch (route.name) {
     case 'module':
       return route.module
-    case 'deck':
-      return 'decks'
     case 'note':
     case 'file':
     case 'drawing': {

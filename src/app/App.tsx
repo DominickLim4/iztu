@@ -6,7 +6,6 @@ import { TypedNotesHostProvider } from './typed-notes-host'
 import { DrawingsHostProvider } from './drawings-host'
 import { EventsHostProvider } from './events-host'
 import { FocusHostProvider } from './focus-host'
-import { DecksHostProvider } from './decks-host'
 import { ProfileHostProvider } from './profile-host'
 import { ErrorBoundary } from './ErrorBoundary'
 import { FilesHostProvider } from './files-host'
@@ -116,46 +115,41 @@ export function App({
                           <EventsHostProvider local={platform.local}>
                             <DrawingsHostProvider>
                               <TypedNotesHostProvider>
-                                <DecksHostProvider>
-                                  <NotesHostProvider local={platform.local}>
-                                    <FilesHostProvider local={platform.local}>
-                                      <FocusHostProvider local={platform.local}>
-                                        <OfflineProvider controller={offline ?? inactiveOffline}>
-                                          <AppUpdateProvider controller={appUpdates ?? null}>
-                                            <ProfileHostProvider local={platform.local}>
-                                              <AttentionHostProvider
-                                                state={attention}
-                                                sidebar={sidebar}
-                                                local={platform.local}
-                                              >
-                                                <GuidesHostProvider local={platform.local}>
-                                                  <AppModuleHost
-                                                    local={platform.local}
-                                                    apple={apple}
-                                                  >
-                                                    <ModuleProviders starts={starts}>
-                                                      <Shell sidebar={sidebar} apple={apple} />
-                                                    </ModuleProviders>
-                                                  </AppModuleHost>
-                                                </GuidesHostProvider>
-                                              </AttentionHostProvider>
-                                              {/* After the shell, so its commands come first in the palette. */}
-                                              <ThemeCommands />
-                                              <CustomThemesSync />
-                                              {/* Over the shell, once, after a vault is created here. */}
-                                              <VaultOpening local={platform.local} />
-                                              {SampleCommands === null ? null : (
-                                                <Suspense fallback={null}>
-                                                  <SampleCommands />
-                                                </Suspense>
-                                              )}
-                                            </ProfileHostProvider>
-                                          </AppUpdateProvider>
-                                        </OfflineProvider>
-                                      </FocusHostProvider>
-                                    </FilesHostProvider>
-                                  </NotesHostProvider>
-                                </DecksHostProvider>
+                                <NotesHostProvider local={platform.local}>
+                                  <FilesHostProvider local={platform.local}>
+                                    <FocusHostProvider local={platform.local}>
+                                      <OfflineProvider controller={offline ?? inactiveOffline}>
+                                        <AppUpdateProvider controller={appUpdates ?? null}>
+                                          <ProfileHostProvider local={platform.local}>
+                                            <AttentionHostProvider
+                                              state={attention}
+                                              sidebar={sidebar}
+                                              local={platform.local}
+                                            >
+                                              <GuidesHostProvider local={platform.local}>
+                                                <AppModuleHost local={platform.local} apple={apple}>
+                                                  <ModuleProviders starts={starts}>
+                                                    <Shell sidebar={sidebar} apple={apple} />
+                                                  </ModuleProviders>
+                                                </AppModuleHost>
+                                              </GuidesHostProvider>
+                                            </AttentionHostProvider>
+                                            {/* After the shell, so its commands come first in the palette. */}
+                                            <ThemeCommands />
+                                            <CustomThemesSync />
+                                            {/* Over the shell, once, after a vault is created here. */}
+                                            <VaultOpening local={platform.local} />
+                                            {SampleCommands === null ? null : (
+                                              <Suspense fallback={null}>
+                                                <SampleCommands />
+                                              </Suspense>
+                                            )}
+                                          </ProfileHostProvider>
+                                        </AppUpdateProvider>
+                                      </OfflineProvider>
+                                    </FocusHostProvider>
+                                  </FilesHostProvider>
+                                </NotesHostProvider>
                               </TypedNotesHostProvider>
                             </DrawingsHostProvider>
                           </EventsHostProvider>

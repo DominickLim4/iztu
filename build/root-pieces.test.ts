@@ -43,9 +43,9 @@ const ROUTES: Route[] = [
   { name: 'module', module: 'leituras-teste', path: [], query: '' },
   { name: 'module', module: 'leituras-teste', path: ['notes', 'Livro 1.md'], query: 'a=b&c' },
   { name: 'health' },
-  { name: 'decks', category: 'flashcards' },
-  { name: 'decks', category: 'flashcards/Idiomas/Inglês' },
-  { name: 'deck', dir: 'flashcards/Idiomas/Verbos' },
+  { name: 'module', module: 'decks-teste', path: [], query: '' },
+  { name: 'module', module: 'decks-teste', path: ['c', 'Idiomas', 'Inglês'], query: '' },
+  { name: 'module', module: 'decks-teste', path: ['p', 'Idiomas', 'Verbos'], query: '' },
   { name: 'module', module: 'blog-teste', path: [], query: '' },
   { name: 'module', module: 'blog-teste', path: [], query: 'marcador=rust&mes=2026-12&pagina=2' },
   { name: 'module', module: 'blog-teste', path: ['post', 'Primeiro post.md'], query: '' },
@@ -159,6 +159,19 @@ const coursesStandIn = defineModule<{ path: readonly string[]; query: string }>(
     texts: { loading: '', loadFailed: '' },
   },
 })
+const decksStandIn = defineModule<{ path: readonly string[]; query: string }>({
+  id: 'decks-teste',
+  label: 'Flashcards',
+  route: {
+    location: {
+      slug: 'flashcards',
+      parse: (path, query) => ({ path, query }),
+      format: (location) => location,
+    },
+    load: () => Promise.reject(new Error('not loaded here')),
+    texts: { loading: '', loadFailed: '' },
+  },
+})
 let stop: () => void = () => undefined
 beforeAll(() => {
   stop = installModules([
@@ -168,6 +181,7 @@ beforeAll(() => {
     tracksStandIn,
     tasksStandIn,
     coursesStandIn,
+    decksStandIn,
   ])
 })
 afterAll(() => {

@@ -25,7 +25,6 @@ import { useReviewCommands } from '@/app/review-host'
 import { FocusSlot } from '@/app/focus-host'
 import { AttentionStripSlot, AttentionTopBarSlot, useAttention } from '@/app/attention-host'
 import { StudyStripSlot, useStudyCommands } from '@/app/study-host'
-import { useDecksCommands } from '@/app/decks-host'
 import { useModuleCommands } from '@/app/module-commands'
 import { useHealthCommands } from '@/app/health-host'
 import { useHomeCommands } from '@/app/home-host'
@@ -238,7 +237,6 @@ export function Shell({ sidebar, apple }: ShellProps) {
   useDrawingCommands()
   useReviewCommands()
   useStudyCommands()
-  useDecksCommands()
   useModuleCommands()
   useHealthCommands()
   useHomeCommands()

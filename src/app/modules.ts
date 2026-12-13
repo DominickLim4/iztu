@@ -1,5 +1,6 @@
 import { blogModule } from '@/features/blog'
 import { coursesModule } from '@/features/courses/module'
+import { decksModule } from '@/features/decks/module'
 import { HOME_BLOCKS } from '@/features/home/blocks'
 import { musicModule } from '@/features/music'
 import { problemsModule } from '@/features/problems'
@@ -10,6 +11,7 @@ import { tracksModule } from '@/features/tracks'
 import { installModules, installNavigation, type AnyModule, type ReservedNames } from '@/kernel'
 import { TOUR_IDS } from './guides/tours'
 import { APP_SLOT_KEYS } from './note-slots'
+import { APP_FIRST_STEP_IDS } from './start/first-steps-model'
 import { CORE_SLUGS, appNavigation } from './router'
 import { CORE_AREAS, CORE_FOLDERS } from './shell/nav-model'
 
@@ -21,7 +23,10 @@ export const APP_MODULES: readonly AnyModule[] = [
   // First, so its provider is outermost, where the player's was before it moved (its commands are
   // the provider's: they follow its state).
   musicModule,
-  // First of the declared commands: they come right after Flashcards', near where they were before it moved.
+  // First of the declared commands: they come where they were before it moved, right after
+  // Estudar agora's.
+  decksModule,
+  // Right after Flashcards', near where they were before it moved.
   tracksModule,
   questionsModule,
   readingsModule,
@@ -35,8 +40,8 @@ export const APP_MODULES: readonly AnyModule[] = [
 
 /**
  * What the app keeps for itself: the first segments of its own URLs, the ids of its own areas and
- * guides (a module's id is also its area's and its guide's), the ids of Início's own blocks, and
- * the keys the app fills itself in the notes' slots.
+ * guides (a module's id is also its area's and its guide's), the ids of Início's own blocks and
+ * first steps, and the keys the app fills itself in the notes' slots.
  */
 export const RESERVED_NAMES: ReservedNames = {
   slugs: CORE_SLUGS,
@@ -44,6 +49,7 @@ export const RESERVED_NAMES: ReservedNames = {
   blocks: HOME_BLOCKS,
   slotKeys: APP_SLOT_KEYS,
   folders: CORE_FOLDERS,
+  firstSteps: APP_FIRST_STEP_IDS,
 }
 
 /**

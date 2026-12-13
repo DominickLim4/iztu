@@ -14,6 +14,7 @@ import {
   type ModuleRoute,
 } from '@/kernel'
 import type { DayTasks, ModuleCount, ModuleDefinition } from '@/kernel'
+import type { VaultIndex } from '@/vault'
 import { createProbeNotes, type ProbeNotes } from './probe-notes'
 import { probeFold } from './probe-fold'
 import { createProbeCounter } from './probe-provider'
@@ -28,7 +29,8 @@ import { ProbeAccessory, ProbeFencedBlock, probePiece } from './probe-slots'
 // of that name. With `fold`, Tela enxuta folds its side list (see probe-fold); with `screenTour`,
 // an item's screen has a guide of its own. Its provider is handed what its start made (a device key
 // read before the first render, `?sonda=…` taken out of the address); with `shell`, it draws a piece
-// in each place of the shell; with `section`, it adds a section to Configurações.
+// in each place of the shell; with `section`, it adds a section to Configurações; with `firstStep`,
+// a step to Início's first steps.
 
 export const PROBE_ID = 'sonda'
 
@@ -102,6 +104,7 @@ export function createProbeModule(
     screenTour?: boolean
     section?: boolean
     shell?: boolean
+    firstStep?: boolean
   } = {},
 ): AnyModule {
   const notes = options.notes ?? createProbeNotes()
@@ -187,6 +190,22 @@ export function createProbeModule(
       },
     ],
     create: [{ command: 'sonda.new', label: 'Sonda', section: 2, order: 90, thing: 'uma sonda' }],
+    // A step of its own among Início's first steps, between the pack's (20) and the review's (30),
+    // done once a note of sonda/ exists (when a test asks: it changes the first steps).
+    ...(options.firstStep === true
+      ? {
+          firstSteps: [
+            {
+              id: PROBE_ID,
+              label: 'Experimente a sonda',
+              order: 25,
+              command: 'sonda.new',
+              done: async (index: VaultIndex) =>
+                (await index.noteList()).some((note) => note.path.startsWith('sonda/')),
+            },
+          ],
+        }
+      : {}),
     tour: {
       steps: [
         { title: 'A sonda', text: 'Uma tela feita para os testes.', target: 'probe-heading' },
