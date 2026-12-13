@@ -104,6 +104,44 @@ export interface ModuleHost {
    * provider's commands that act on a pane from the palette ("Notas ao lado" of a course's pane).
    */
   panes: OpenPanes
+  /** Light or dark, as shown now: for what only knows the two (a drawing's canvas). */
+  scheme: ShownScheme
+  /**
+   * Runs the app's command whose shortcut this key press is, when one is available now, and says
+   * whether it did: for a screen whose editor takes the keys (a canvas), so the palette, saving and
+   * the sidebar answer there as everywhere else.
+   */
+  shortcut: (event: KeyboardEvent) => boolean
+  /** What the notes show around a file on its own screen: its menu and the field that renames it. */
+  files: FileChrome
+}
+
+/** Light or dark, as shown now, and a call when it changes (for `useSyncExternalStore`). */
+export interface ShownScheme {
+  get: () => 'light' | 'dark'
+  subscribe: (listener: () => void) => () => void
+}
+
+/** The notes' parts for a file shown on a screen of its own (one of a module's `files`). */
+export interface FileChrome {
+  /**
+   * "Mais ações" of the file: what the tree's menu does to it (Renomear, Mover, Excluir…), named
+   * by `title`; Renomear calls `onRename`.
+   */
+  Menu: ComponentType<{ path: VaultPath; title: string; onRename: () => void }>
+  /**
+   * The field that renames the file in its title, starting from `title` (its name without the
+   * extension, which the file keeps unless typed); `onDone` once it is renamed or the change is
+   * given up.
+   */
+  Rename: ComponentType<{
+    path: VaultPath
+    title: string
+    extension: string
+    label: string
+    className?: string
+    onDone: () => void
+  }>
 }
 
 /** The panes open now (hidden ones too), as each lends itself to its screen. */

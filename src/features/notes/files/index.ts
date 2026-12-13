@@ -17,6 +17,7 @@ export {
   DRAG_TYPE,
   FileTree,
   type FileTreeProps,
+  type TreeCreate,
 } from './FileTree'
 export { FolderGlyph } from './FolderGlyph'
 export { ImportanceShape, MarkerSign, PinShape, markerLabel } from './MarkerSign'

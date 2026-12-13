@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import {
+  fileKindOf,
   getModules,
   isAppSettingsSection,
   moduleSlug,
@@ -24,10 +25,11 @@ export type Route =
   | { name: 'note'; path: VaultPath }
   /** The notes area's Trash: what was deleted, to restore or to empty. */
   | { name: 'trash' }
-  /** A file of the vault that is not a note (an image, a PDF), shown in the notes area. */
+  /**
+   * A file of the vault that is neither a note nor of a module's kind (an image, a PDF), shown in
+   * the notes area.
+   */
   | { name: 'file'; path: VaultPath }
-  /** A drawing of the vault (`.excalidraw`), in Excalidraw. */
-  | { name: 'drawing'; path: VaultPath }
   /** Revisão; `start` begins a session at once (the "Começar revisão" command). */
   | { name: 'review'; start: boolean }
   /** Estudar agora: the guided session (reviews, a problem, the next lesson) and its summary. */
@@ -47,7 +49,6 @@ const NOTES_PATH = '/notes'
 const RECENT_QUERY = '?recentes'
 const TRASH_QUERY = '?lixeira'
 const FILES_PATH = '/arquivos'
-const DRAWINGS_PATH = '/desenhos'
 const REVIEW_PATH = '/review'
 const STUDY_PATH = '/estudar'
 const HEALTH_PATH = '/saude'
@@ -59,7 +60,6 @@ export const CORE_SLUGS: readonly string[] = [
   SETTINGS_PATH,
   NOTES_PATH,
   FILES_PATH,
-  DRAWINGS_PATH,
   REVIEW_PATH,
   STUDY_PATH,
   HEALTH_PATH,
@@ -94,18 +94,30 @@ function filePath(encoded: string): VaultPath | null {
   }
 }
 
+/** The extensions of the files the app opens itself: no module may own them (src/app/modules.ts). */
+export const APP_EXTENSIONS: readonly string[] = ['.md']
+
 /** A note's path from its encoded segments; null unless it is a valid vault path to a note. */
 function notePath(encoded: string): VaultPath | null {
   const path = filePath(encoded)
   return path !== null && /\.md$/i.test(path) ? path : null
 }
 
-const DRAWING = /\.excalidraw$/i
-
-/** The route that shows a file of the vault: a note, a drawing, or any other file. */
+/**
+ * The route that shows a file of the vault: a note; a file of a kind a module owns, at the place
+ * the module opens it (a drawing in Excalidraw); or any other file.
+ */
 export function routeForFile(path: VaultPath): Route {
   if (/\.md$/i.test(path)) return { name: 'note', path }
-  if (DRAWING.test(path)) return { name: 'drawing', path }
+  const owned = fileKindOf(path)
+  if (owned !== undefined) {
+    const { module, kind } = owned
+    const location = module.route?.location
+    if (location !== undefined) {
+      const { path: segments, query } = location.format(kind.open(path))
+      return { name: 'module', module: module.id, path: [...segments], query }
+    }
+  }
   return { name: 'file', path }
 }
 
@@ -156,11 +168,6 @@ export function parseHash(hash: string): Route {
     if (path === null) return { name: 'notes', resume: true }
     return routeForFile(path)
   }
-  if (raw.startsWith(`${DRAWINGS_PATH}/`)) {
-    const path = filePath(raw.slice(DRAWINGS_PATH.length + 1))
-    if (path === null) return { name: 'notes', resume: true }
-    return routeForFile(path)
-  }
   if (raw === REVIEW_PATH || raw === `${REVIEW_PATH}/`) return { name: 'review', start: false }
   if (raw === REVIEW_PATH + START_QUERY) return { name: 'review', start: true }
   if (raw === STUDY_PATH || raw === `${STUDY_PATH}/`) return { name: 'study' }
@@ -194,8 +201,6 @@ export function routeHref(route: Route): string {
       return `#${NOTES_PATH}${TRASH_QUERY}`
     case 'file':
       return `#${FILES_PATH}/${encodePath(route.path)}`
-    case 'drawing':
-      return `#${DRAWINGS_PATH}/${encodePath(route.path)}`
     case 'review':
       return route.start ? `#${REVIEW_PATH}${START_QUERY}` : `#${REVIEW_PATH}`
     case 'study':
@@ -318,6 +323,22 @@ export function moduleScreen(route: Route): Route {
   return { name: 'module', module: route.module, path: [...path], query }
 }
 
+/**
+ * The file of a module's kind a route shows (its location's `fileOf`: a drawing); null for any
+ * other route. The app's rules about a file shown without a tab read this, never the module.
+ */
+export function moduleFile(route: Route): VaultPath | null {
+  if (route.name !== 'module') return null
+  if ((getModules().byId(route.module)?.files ?? []).length === 0) return null
+  const read = moduleRead(route)
+  return read?.spec.location.fileOf?.(read.location) ?? null
+}
+
+/** The file a route shows on its own (not a note's tab): a file, or a file of a module's kind. */
+export function shownFile(route: Route): VaultPath | null {
+  return route.name === 'file' ? route.path : moduleFile(route)
+}
+
 /** The note a module's place is about (its `pathOf`); null for any other route. */
 export function moduleNotePath(route: Route): VaultPath | null {
   const read = moduleRead(route)
@@ -345,7 +366,8 @@ export function courseAreaRoute(route: Route): Route | null {
 
 /**
  * The place a route shows, for whoever asks what a pane shows; null for the app's screens that are
- * not places. A module's screen is the module's own place here, whatever it is about.
+ * not places. A module's screen is the module's own place here, whatever it is about, except a file
+ * of a kind the module owns, which is the file's place.
  */
 export function placeOfRoute(route: Route): Place | null {
   switch (route.name) {
@@ -354,10 +376,13 @@ export function placeOfRoute(route: Route): Place | null {
     case 'note':
       return { name: 'note', path: route.path }
     case 'file':
-    case 'drawing':
       return { name: 'file', path: route.path }
-    case 'module':
+    case 'module': {
+      // A file of a module's kind is the file's place, whoever edits it.
+      const file = moduleFile(route)
+      if (file !== null) return { name: 'file', path: file }
       return { name: 'module', module: route.module, path: route.path, query: route.query }
+    }
     default:
       return null
   }

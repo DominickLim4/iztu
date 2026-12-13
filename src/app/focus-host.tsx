@@ -12,8 +12,8 @@ import type { FocusController, FocusTopic } from '@/features/focus'
 import type { LocalStore, VaultPath } from '@/platform/types'
 import { useOpenVault, useSession } from '@/session'
 import { pathKey, type FocusSubject, type VaultIndex } from '@/vault'
-import { registerCommands } from '@/kernel'
-import { appPlaceOf, moduleNotePath, type Route } from './router'
+import { fileKindOf, registerCommands } from '@/kernel'
+import { appPlaceOf, moduleFile, moduleNotePath, type Route } from './router'
 import type { CourseCatalog } from './typed-notes'
 import { useTypedNotes } from './typed-notes-host'
 import { useEventsHost } from './events-host'
@@ -55,7 +55,10 @@ function fileTitle(path: VaultPath): string {
 /** What the typed notes say of a note: what the focus subject of a route reads of them. */
 export type FocusCatalog = Pick<CourseCatalog, 'get' | 'lessonAt' | 'lessonIn'>
 
-/** What `route` shows, as a focus subject: a note, a lesson, a course, a problem, a drawing. */
+/**
+ * What `route` shows, as a focus subject: a note, a lesson, a course, a problem, or a file of a
+ * module's kind that names its subject (a drawing).
+ */
 export async function topicOfRoute(
   route: Route,
   catalog: FocusCatalog,
@@ -95,14 +98,11 @@ export async function topicOfRoute(
     const found = courses.find((course) => pathKey(course.dir) === pathKey(place.course))
     return make('course', found?.path ?? `${place.course}/course.md`, found?.id)
   }
-  switch (route.name) {
-    case 'note':
-      return noteTopic(route.path, false)
-    case 'drawing':
-      return make('drawing', route.path)
-    default:
-      return null
-  }
+  if (route.name === 'note') return noteTopic(route.path, false)
+  // A file a module edits (a drawing): the subject its kind says, if any.
+  const file = moduleFile(route)
+  const subject = file === null ? undefined : fileKindOf(file)?.kind.subject
+  return file === null || subject === undefined ? null : make(subject, file)
 }
 
 export function FocusHostProvider({ local, children }: { local: LocalStore; children: ReactNode }) {

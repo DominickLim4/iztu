@@ -68,10 +68,12 @@ const COMMAND_IDS_AFTER_OPENING = [
   'panes.move.right',
   'panes.move.up',
   'panes.move.down',
-  'drawings.new',
   'nav.review',
   'review.start',
   'nav.study',
+  // Desenhos' command, declared by its module since T37: first of the modules' block, right after
+  // Estudar agora's (before, the shell registered it right before Revisão's). Under "Notas" still.
+  'drawings.new',
   'nav.decks',
   'decks.new',
   'decks.newCategory',
@@ -279,6 +281,29 @@ describe('the app in a real browser', () => {
         keywords: ['categoria', 'flashcards', 'nova', 'pasta', 'pacotes'],
       },
     ])
+  })
+
+  it('names the command of Desenhos under Notas, where it has always been in that group', async () => {
+    await mount()
+    await createVaultFromFirstRun()
+
+    const notes = () =>
+      getCommands()
+        .filter((command) => command.group === 'Notas')
+        .map((command) => command.id)
+    await expect.poll(() => notes().includes('notes.daily')).toBe(true)
+    // Between the faces of the notes' text and the daily note, as before it moved (T37).
+    const at = notes().indexOf('drawings.new')
+    expect(notes().slice(at - 1, at + 2)).toEqual([
+      'notes.face.text.eb-garamond',
+      'drawings.new',
+      'notes.daily',
+    ])
+    expect(getCommands().find((command) => command.id === 'drawings.new')).toMatchObject({
+      title: 'Novo desenho',
+      group: 'Notas',
+      keywords: ['desenho', 'diagrama', 'excalidraw', 'novo', 'criar', 'drawing'],
+    })
   })
 
   it('closes the palette with Escape and gives focus back', async () => {

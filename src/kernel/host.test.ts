@@ -25,6 +25,9 @@ const host: ModuleHost = {
   notes: { Reader: () => null, Writer: () => null, prefetch: () => undefined },
   apple: false,
   panes: { list: () => [], subscribe: () => () => undefined },
+  scheme: { get: () => 'light', subscribe: () => () => undefined },
+  shortcut: () => false,
+  files: { Menu: () => null, Rename: () => null },
 }
 const pane: ModulePane = {
   id: 'p1',

@@ -35,7 +35,7 @@ import { setRoute } from './panes/layout'
 import { afterRemoval } from './panes/removal'
 import { usePaneActions } from './panes/pane-actions'
 import { usePanes } from './panes/panes-host'
-import { navigate, parseHash, routeForFile, useRoute, type Route } from './router'
+import { navigate, parseHash, routeForFile, shownFile, useRoute, type Route } from './router'
 import { useAnnounce } from './shell/Announcer'
 import { createTreeViewState, useTreeViewState, type TreeViewState } from './shell/tree-view'
 import { strings } from './strings'
@@ -69,16 +69,9 @@ interface FilesHost {
 
 const FilesHostContext = createContext<FilesHost | null>(null)
 
-/** The file the screen shows, for routes that show one. */
+/** The file the screen shows, for routes that show one (a note, a file, a module's file). */
 export function shownPath(route: Route): VaultPath | null {
-  return route.name === 'note' || route.name === 'file' || route.name === 'drawing'
-    ? route.path
-    : null
-}
-
-/** Routes that show a file without a tab of their own: they follow it when it moves. */
-function isFileView(route: Route): route is Extract<Route, { name: 'file' | 'drawing' }> {
-  return route.name === 'file' || route.name === 'drawing'
+  return route.name === 'note' ? route.path : shownFile(route)
 }
 
 export function FilesHostProvider({ local, children }: { local: LocalStore; children: ReactNode }) {
@@ -134,10 +127,11 @@ export function FilesHostProvider({ local, children }: { local: LocalStore; chil
           store.update((layout) => {
             let next = layout
             for (const pane of layout.panes) {
-              const shown = pane.route
-              if (!isFileView(shown) || !isWithin(shown.path, from)) continue
+              // Routes that show a file without a tab of their own (a drawing among them).
+              const shown = shownFile(pane.route)
+              if (shown === null || !isWithin(shown, from)) continue
               const path =
-                pathKey(shown.path) === pathKey(from) ? to : `${to}${shown.path.slice(from.length)}`
+                pathKey(shown) === pathKey(from) ? to : `${to}${shown.slice(from.length)}`
               next = setRoute(next, pane.id, routeForFile(path))
             }
             return next

@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { PenTool } from 'lucide-react'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { defineModule, installModules } from '@/kernel'
 import type { NoteIssue, TreeEntry } from '@/vault'
 import {
   allFolders,
@@ -278,7 +280,31 @@ describe('treeKeyAction', () => {
   })
 })
 
+/** A module that owns drawings, as the app installs one: the notes view names its files as notes. */
+const drawingsKind = defineModule<string | null>({
+  id: 'esbocos',
+  label: 'Esboços',
+  route: {
+    location: {
+      parse: (path) => (path.length === 0 ? null : path.join('/')),
+      format: (location) => ({ path: location === null ? [] : location.split('/'), query: '' }),
+      fileOf: (location) => location,
+    },
+    load: () => Promise.reject(new Error('not in these tests')),
+    texts: { loading: '…', loadFailed: '…' },
+  },
+  files: [{ extension: '.excalidraw', label: 'Desenho', icon: PenTool, open: (path) => path }],
+})
+
 describe('the notes view', () => {
+  let undo: () => void = () => undefined
+  beforeEach(() => {
+    undo = installModules([drawingsKind])
+  })
+  afterEach(() => {
+    undo()
+  })
+
   const key = (name: string): TreeKey => ({
     key: name,
     shiftKey: false,
@@ -338,6 +364,14 @@ describe('the notes view', () => {
     ])
     // Paths stay real: the row of a drawing still opens its file.
     expect(rows[4]?.node.path).toBe('notes/estruturas/Fila.excalidraw')
+  })
+
+  it('names a file of no module’s kind by its whole name', () => {
+    undo()
+    const shown = viewTree(vault, 'notes')
+    expect(shown.children.find((node) => node.path === 'drawings')?.children[0]?.name).toBe(
+      'Desenho.excalidraw',
+    )
   })
 
   it('shows every file in the full view, unchanged', () => {

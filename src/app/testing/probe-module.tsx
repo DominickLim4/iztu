@@ -1,4 +1,4 @@
-import { FlaskConical } from 'lucide-react'
+import { FlaskConical, TestTube } from 'lucide-react'
 import {
   contribute,
   dayTasksSlot,
@@ -30,16 +30,34 @@ import { ProbeAccessory, ProbeFencedBlock, probePiece } from './probe-slots'
 // an item's screen has a guide of its own. Its provider is handed what its start made (a device key
 // read before the first render, `?sonda=…` taken out of the address); with `shell`, it draws a piece
 // in each place of the shell; with `section`, it adds a section to Configurações; with `firstStep`,
-// a step to Início's first steps.
+// a step to Início's first steps; with `files`, it owns the kind of file '.ensaio' (any folder),
+// shown at '#/sonda/arquivo/<path>' by one pane at a time.
 
 export const PROBE_ID = 'sonda'
 
 export interface ProbeLocation {
   item: string | null
   tab: 'resumo' | 'detalhe'
+  /** A file of the probe's kind ('.ensaio'), when the place shows one. */
+  file?: string
 }
 
 const ITEM = 'item'
+const FILE = 'arquivo'
+/** The kind of file the probe owns with `files`. */
+export const PROBE_EXTENSION = '.ensaio'
+
+/** The file of the probe's kind an address names after 'arquivo'; null for none. */
+function fileName(path: readonly string[]): string | null {
+  if (path.length < 2 || path[0] !== FILE) return null
+  const file = path.slice(1).join('/')
+  return file.toLowerCase().endsWith(PROBE_EXTENSION) ? file : null
+}
+
+/** A file's name without its folder nor the probe's extension. */
+function bareName(file: string): string {
+  return file.slice(file.lastIndexOf('/') + 1).slice(0, -PROBE_EXTENSION.length)
+}
 const TAB_PARAM = 'aba'
 const MAX_ITEM_LENGTH = 60
 
@@ -107,6 +125,8 @@ export function createProbeModule(
     section?: boolean
     shell?: boolean
     firstStep?: boolean
+    /** Owns the kind of file '.ensaio'. */
+    files?: boolean
     /**
      * Also declares, as it was, this id of a block that was Início's own (the app must hand it to
      * the probe: `ReservedNames.inheritedBlocks`), drawing its own frame, at 65.
@@ -122,14 +142,21 @@ export function createProbeModule(
     provider: counter.provider,
     route: {
       location: {
-        parse: (path, query) => ({
-          item: itemName(path),
-          tab: new URLSearchParams(query).get(TAB_PARAM) === 'detalhe' ? 'detalhe' : 'resumo',
-        }),
-        format: (location) => ({
-          path: location.item === null ? [] : [ITEM, location.item],
-          query: location.tab === 'detalhe' ? `${TAB_PARAM}=detalhe` : '',
-        }),
+        parse: (path, query) => {
+          const file = fileName(path)
+          if (file !== null) return { item: null, tab: 'resumo', file }
+          return {
+            item: itemName(path),
+            tab: new URLSearchParams(query).get(TAB_PARAM) === 'detalhe' ? 'detalhe' : 'resumo',
+          }
+        },
+        format: (location) =>
+          location.file === undefined
+            ? {
+                path: location.item === null ? [] : [ITEM, location.item],
+                query: location.tab === 'detalhe' ? `${TAB_PARAM}=detalhe` : '',
+              }
+            : { path: [FILE, ...location.file.split('/')], query: '' },
         // A note right inside sonda/ is shown as the item of its name.
         ofPath: (path) => {
           const match = /^sonda\/([^/]+)\.md$/iu.exec(path)
@@ -145,12 +172,20 @@ export function createProbeModule(
                 location.item === null ? null : `sonda/${location.item}.md`,
             }),
         ...(options.coursePlaces === true ? coursePlaces : {}),
-        // A pane on an item is titled by it; on the list, by the module's label.
-        title: (location) => (location.item === null ? null : `Sonda ${location.item}`),
-        // An item is shown by one pane at a time.
-        single: (location) => location.item !== null,
+        // A pane on an item is titled by it, on a file by its name; on the list, by the module's
+        // label.
+        title: (location) =>
+          location.file !== undefined
+            ? bareName(location.file)
+            : location.item === null
+              ? null
+              : `Sonda ${location.item}`,
+        // An item, or a file, is shown by one pane at a time.
+        single: (location) => location.item !== null || location.file !== undefined,
         // The tabs of an item are one screen: it stays mounted from one to the other.
-        screen: (location) => ({ item: location.item, tab: 'resumo' }),
+        screen: (location) =>
+          location.file === undefined ? { item: location.item, tab: 'resumo' } : location,
+        fileOf: (location) => location.file ?? null,
       },
       load: options.load ?? loadScreen,
       texts: { loading: 'Carregando a sonda…', loadFailed: 'A sonda não carregou.' },
@@ -313,6 +348,34 @@ export function createProbeModule(
         : []),
     ],
     folders: ['sonda'],
+    ...(options.files === true
+      ? {
+          files: [
+            {
+              extension: PROBE_EXTENSION,
+              label: 'Ensaio',
+              icon: TestTube,
+              open: (path) => ({ item: null, tab: 'resumo', file: path }),
+              // The probe makes no file: it gives the path a new one would have (and refuses in a
+              // folder named 'falha').
+              create: {
+                here: 'Novo ensaio aqui',
+                failed: 'O ensaio não foi criado.',
+                make: (dir) =>
+                  dir?.endsWith('/falha') === true
+                    ? Promise.reject(new Error('refused'))
+                    : Promise.resolve(`${dir ?? 'sonda'}/Novo${PROBE_EXTENSION}`),
+              },
+              preview: (path, label) => {
+                const element = document.createElement('span')
+                element.className = 'probe-preview'
+                element.textContent = `Prévia do ensaio ${label} (${path})`
+                return { element, destroy: () => undefined }
+              },
+            },
+          ],
+        }
+      : {}),
   })
   return probe
 }

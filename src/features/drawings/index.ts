@@ -9,3 +9,4 @@ export {
 } from './runtime'
 export { createDrawingPreviews, type DrawingPreview, type DrawingPreviews } from './preview'
 export { drawingsStrings } from './strings'
+export { DrawingRoute } from './route'

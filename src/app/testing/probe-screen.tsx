@@ -38,7 +38,33 @@ function where(pane: string | null, own: string): string {
   return pane === own ? 'neste painel' : 'em outro painel'
 }
 
-export function ProbeScreen({ location, headingRef, paneChrome }: ScreenProps<ProbeLocation>) {
+export function ProbeScreen(props: ScreenProps<ProbeLocation>) {
+  const { file } = props.location
+  return file === undefined ? <ProbeMain {...props} /> : <ProbeFile file={file} {...props} />
+}
+
+/** A file of the probe's kind, on its own screen: its name and its path. */
+function ProbeFile({
+  file,
+  headingRef,
+  paneChrome,
+}: ScreenProps<ProbeLocation> & { file: string }) {
+  return (
+    <div className="probe">
+      <header className="probe-head">
+        <h1 ref={headingRef} tabIndex={-1}>
+          {file.slice(file.lastIndexOf('/') + 1)}
+        </h1>
+        {paneChrome === undefined || paneChrome === null ? null : (
+          <span className="probe-chrome">{paneChrome}</span>
+        )}
+      </header>
+      <p>Ensaio {file}</p>
+    </div>
+  )
+}
+
+function ProbeMain({ location, headingRef, paneChrome }: ScreenProps<ProbeLocation>) {
   const pane = usePane()
   const host = useModuleHost()
   const { announce, OfflineHint, local, markdown, builtInTheme, trash } = host

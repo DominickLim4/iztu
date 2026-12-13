@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode, Ref } from 'react'
 import type { VaultFS, VaultPath } from '@/platform/types'
-import type { VaultIndex } from '@/vault'
+import type { FocusSubject, VaultIndex } from '@/vault'
 import type { MenuBarEntry, MenuBarItem } from '@/ui/menu-bar-entries'
 import type { Command } from './commands'
 import type { CoursePlace } from './places'
@@ -70,6 +70,15 @@ export interface ModuleLocation<L> {
    * location is its own screen when absent.
    */
   screen?(location: L): L
+  /**
+   * The file of one of the module's `files` kinds this location shows (edits); null (or absent)
+   * when it shows none. Required with `files`. The app treats a pane on it as a file's: it belongs
+   * to the area of the file's folder (Notas, unless a module or an area keeps the folder), stands
+   * beside a course as the notes do, goes back to the notes when the file goes to the trash,
+   * follows the file when it is renamed or moved, and is the file's place (`{ name: 'file' }`) to
+   * whoever asks what a pane shows.
+   */
+  fileOf?(location: L): VaultPath | null
 }
 
 export interface ScreenProps<L> {
@@ -96,9 +105,15 @@ export interface CommandContext<L> {
 }
 
 export interface CommandSpec<L> extends Omit<Command, 'group' | 'run'> {
-  /** 'navigation' puts it under "Navegação"; otherwise under the module's label. */
-  group?: 'navigation'
-  /** Hidden from the palette and from "Novo" while the module's area is hidden. */
+  /**
+   * 'navigation' puts it under "Navegação", 'notes' under "Notas" (a command that makes a file the
+   * notes list, as "Novo desenho"); otherwise it goes under the module's label.
+   */
+  group?: 'navigation' | 'notes'
+  /**
+   * Hidden from the palette and from "Novo" while the module's area is hidden (for a module with
+   * `files` and no `nav`, Notas).
+   */
   area?: boolean
   run(context: CommandContext<L>): void | Promise<void>
 }
@@ -263,6 +278,57 @@ export interface ModuleDefinition<L = unknown> {
   slots?: readonly SlotContribution[]
   /** Top folders of the vault that are this module's: a file inside one is shown under its area. */
   folders?: readonly string[]
+  /**
+   * Kinds of file the module opens and edits, by extension, wherever they live in the vault (a
+   * drawing among the notes). Needs a route whose location says its file (`fileOf`). Without `nav`,
+   * the module's area is the notes' (its files are listed there): its commands with `area` are
+   * hidden with Notas.
+   */
+  files?: readonly FileKindSpec<L>[]
+}
+
+/** What a note shows of an embedded file a module draws (a drawing's picture). */
+export interface FilePreview {
+  element: HTMLElement
+  destroy(): void
+}
+
+/**
+ * A kind of file a module owns: its files may live in any folder of the vault, and the tree of
+ * files lists them with the kind's icon (in the notes view, without the extension, as notes are).
+ * Opening one, from the tree, a link, an address or a place (`{ name: 'file' }`), shows the
+ * module's location `open(path)`; a pane on it is the file's (see `ModuleLocation.fileOf`), and
+ * only one pane shows it when the location says so (`single`: one editor per file).
+ */
+export interface FileKindSpec<L> {
+  /**
+   * '.excalidraw': a dot and a lower-case name, matched in any case against the end of a file's
+   * name; never the app's own ('.md'), never another module's. Never changes once released: the
+   * files in the vault keep it.
+   */
+  extension: string
+  /** What one is called ("Desenho"). */
+  label: string
+  /** Its icon in the tree of files. */
+  icon: ModuleIcon
+  /** The module's location that shows the file at `path`. */
+  open(path: VaultPath): L
+  /**
+   * Creating an empty one: `here` is the tree's item for it on a folder ("Novo desenho aqui"), and
+   * `make` creates it in `dir` (null: where the module keeps new ones) and gives its path, or
+   * rejects when it could not, which the tree says with `failed`. Without it, the tree offers none.
+   */
+  create?: { here: string; failed: string; make(dir: VaultPath | null): Promise<VaultPath> }
+  /**
+   * What a note shows of an embedded file of this kind: drawn at once and filled in when the
+   * module's code arrives; null for none (the note shows its chip). Light: it runs in the notes.
+   */
+  preview?(path: VaultPath, label: string): FilePreview | null
+  /**
+   * The focus timer's subject for a file of this kind in the focused pane, as the log keeps it
+   * ('drawing'); without it, a session there has no subject.
+   */
+  subject?: FocusSubject['kind']
 }
 
 /**

@@ -124,12 +124,11 @@ function followAddress(store: PaneStore, owner: OwnerSlot): void {
       next = focusPane(next, tagged)
     }
     // A note another pane has open is shown there, which takes the focus (one tab per note);
-    // so is a drawing another pane shows (one editor for each), or a module's place only one pane
-    // may show (a problem).
+    // so is a module's place only one pane may show (a drawing, one editor for each; a problem).
     const holder =
       route.name === 'note'
         ? owner.find(route.path)
-        : route.name === 'drawing' || moduleSingle(route)
+        : moduleSingle(route)
           ? (next.panes.find((pane) => pane.id !== next.focused && sameRoute(pane.route, route))
               ?.id ?? null)
           : null

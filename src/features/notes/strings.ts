@@ -61,7 +61,6 @@ export const notesStrings = {
       openBackground: 'Abrir em nova aba',
       openBeside: 'Abrir ao lado',
       newNote: 'Nova nota aqui',
-      newDrawing: 'Novo desenho aqui',
       newFolder: 'Nova pasta aqui',
       rename: 'Renomear',
       move: 'Mover para…',

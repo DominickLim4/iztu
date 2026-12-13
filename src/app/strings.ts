@@ -61,12 +61,10 @@ export const strings = {
     label: 'Novo',
     note: 'Nota',
     daily: 'Nota de hoje',
-    drawing: 'Desenho',
     folder: 'Pasta',
     /** What the items make, as Início's guide names it. */
     things: {
       note: 'uma nota',
-      drawing: 'um desenho',
     },
   },
 
@@ -168,7 +166,6 @@ export const strings = {
     exportVault: 'Fazer cópia de segurança',
     goNotes: 'Ir para Notas',
     newNote: 'Nova nota',
-    newDrawing: 'Novo desenho',
     closeTab: 'Fechar aba',
     nextTab: 'Próxima aba',
     previousTab: 'Aba anterior',
@@ -242,17 +239,6 @@ export const strings = {
       count === 1
         ? 'Um registro de estudo que estava neste aparelho foi guardado com seus dados.'
         : `${String(count)} registros de estudo que estavam neste aparelho foram guardados com seus dados.`,
-  },
-
-  drawings: {
-    loading: 'Carregando os desenhos…',
-    renameLabel: 'Nome do desenho',
-    loadFailed: 'Não foi possível carregar os desenhos.',
-    createFailed: 'Não foi possível criar o desenho.',
-    previewFailed: 'Não foi possível mostrar o desenho.',
-    recovered: (name: string) => `Alterações recuperadas e salvas no desenho ${name}.`,
-    recoveryNeedsYou: (name: string) =>
-      `O desenho ${name} tem alterações recuperadas que precisam da sua escolha: abra-o.`,
   },
 
   beside: {

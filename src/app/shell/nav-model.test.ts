@@ -4,7 +4,7 @@ import { defineModule, type AnyModule } from '@/kernel'
 import { createMemoryVaultFS } from '@/platform/memory/memory'
 import { readNavigationLayout, writeNavigation } from '@/vault'
 import { APP_MODULES, startModules } from '@/app/modules'
-import { parseHash, routeHref, type Route } from '@/app/router'
+import { parseHash, routeForFile, routeHref, type Route } from '@/app/router'
 import { probeModule } from '@/app/testing/probe-module'
 import {
   areaCommands,
@@ -76,7 +76,7 @@ describe('the sidebar groups', () => {
   it('mark the area of nested things: a lesson its course, a statement its problem', () => {
     expect(areaOf({ name: 'note', path: 'notes/estruturas/Grafos.md' })).toBe('notes')
     expect(areaOf({ name: 'note', path: 'daily/2026-12-01.md' })).toBe('notes')
-    expect(areaOf({ name: 'drawing', path: 'drawings/BFS.excalidraw' })).toBe('notes')
+    expect(areaOf(routeForFile('drawings/BFS.excalidraw'))).toBe('notes')
     expect(areaOf({ name: 'file', path: 'attachments/bfs.png' })).toBe('notes')
     // Estudar agora starts from Início and belongs to it.
     expect(areaOf({ name: 'study' })).toBe('home')
@@ -279,7 +279,7 @@ describe('the areas of the modules', () => {
     const inProbe: Route[] = [
       { name: 'note', path: 'sonda/Ensaio.md' },
       { name: 'note', path: 'Sonda/sub/Ensaio.md' },
-      { name: 'drawing', path: 'sonda/Fluxo.excalidraw' },
+      routeForFile('sonda/Fluxo.excalidraw'),
       { name: 'file', path: 'sonda/foto.png' },
     ]
     for (const route of inProbe) expect(areaOf(route)).toBe('notes')

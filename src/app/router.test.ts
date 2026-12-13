@@ -51,6 +51,14 @@ const decks = (path: readonly string[] = []): Route => ({
   query: '',
 })
 
+/** Desenhos' route (a module): a drawing by its path, in any folder of the vault. */
+const drawing = (path: string): Route => ({
+  name: 'module',
+  module: 'drawings',
+  path: path.split('/'),
+  query: '',
+})
+
 /** Cursos' route (a module): the list, of a category by the query, or a course by its folder. */
 const courses = (path: readonly string[] = [], query = ''): Route => ({
   name: 'module',
@@ -128,21 +136,20 @@ describe('hash routes', () => {
   })
 
   it('reads drawings, through their own path or the files path', () => {
-    expect(parseHash('#/desenhos/drawings/Fluxo%20BFS.excalidraw')).toEqual({
-      name: 'drawing',
-      path: 'drawings/Fluxo BFS.excalidraw',
-    })
-    expect(parseHash('#/arquivos/drawings/a.EXCALIDRAW')).toEqual({
-      name: 'drawing',
-      path: 'drawings/a.EXCALIDRAW',
-    })
-    // Another file under the drawings path is shown as the file it is.
-    expect(parseHash('#/desenhos/attachments/a.png')).toEqual({
-      name: 'file',
-      path: 'attachments/a.png',
-    })
-    expect(parseHash('#/desenhos/..%2Fx.excalidraw')).toEqual({ name: 'notes', resume: true })
+    expect(parseHash('#/desenhos/drawings/Fluxo%20BFS.excalidraw')).toEqual(
+      drawing('drawings/Fluxo BFS.excalidraw'),
+    )
+    expect(parseHash('#/arquivos/drawings/a.EXCALIDRAW')).toEqual(drawing('drawings/a.EXCALIDRAW'))
     expect(routeForFile('notes/a.md')).toEqual({ name: 'note', path: 'notes/a.md' })
+  })
+
+  it('reads an address under the drawings’ path that names no drawing as Desenhos with none', () => {
+    // Since Desenhos is a module (T37): its screen sends such an address to Início. Before, another
+    // file there was shown as the file it is, and a path that could not be read opened the notes.
+    const none: Route = { name: 'module', module: 'drawings', path: [], query: '' }
+    expect(parseHash('#/desenhos/attachments/a.png')).toEqual(none)
+    expect(parseHash('#/desenhos/..%2Fx.excalidraw')).toEqual(none)
+    expect(parseHash('#/desenhos')).toEqual(none)
   })
 
   it('writes the links it reads', () => {
@@ -160,7 +167,7 @@ describe('hash routes', () => {
       { name: 'trash' },
       { name: 'file', path: 'attachments/diagrama de camadas.png' },
       { name: 'file', path: 'anexos/Árvore.PDF' },
-      { name: 'drawing', path: 'drawings/Busca em largura.excalidraw' },
+      drawing('drawings/Busca em largura.excalidraw'),
       problems(),
       problems([], 'topico=Grafos+%26+%C3%A1rvores'),
       problems([], 'dificuldade=hard'),
@@ -564,9 +571,10 @@ describe('places', () => {
       name: 'file',
       path: 'attachments/a b.png',
     })
-    // A file is shown as its kind is: a drawing in Excalidraw, a note in the editor.
+    // A file is shown as its kind is: a note in the editor; without the module that owns its kind,
+    // a drawing is a file like any other.
     expect(routeOfPlace({ name: 'file', path: 'drawings/Fluxo.excalidraw' })).toEqual({
-      name: 'drawing',
+      name: 'file',
       path: 'drawings/Fluxo.excalidraw',
     })
     expect(routeOfPlace({ name: 'file', path: 'notes/a.md' })).toEqual({
@@ -598,10 +606,6 @@ describe('places', () => {
       path: 'notes/a.md',
     })
     expect(placeOfRoute({ name: 'file', path: 'a.png' })).toEqual({ name: 'file', path: 'a.png' })
-    expect(placeOfRoute({ name: 'drawing', path: 'drawings/a.excalidraw' })).toEqual({
-      name: 'file',
-      path: 'drawings/a.excalidraw',
-    })
     expect(
       placeOfRoute({ name: 'module', module: 'sonda', path: ['item', 'B'], query: '' }),
     ).toEqual({ name: 'module', module: 'sonda', path: ['item', 'B'], query: '' })
@@ -715,9 +719,23 @@ describe('the place of an item of the vault', () => {
     })
     // No module keeps the folder; or the file is at the top.
     expect(routeOfPlace(item('notes/Grafos.md'))).toEqual({ name: 'note', path: 'notes/Grafos.md' })
-    expect(routeOfPlace(item('Desenho.excalidraw'))).toEqual({
-      name: 'drawing',
-      path: 'Desenho.excalidraw',
+    expect(routeOfPlace(item('Desenho.excalidraw'))).toEqual(drawing('Desenho.excalidraw'))
+  })
+
+  it('shows a file of a module’s kind at the module’s place, which is the file’s place', () => {
+    expect(routeOfPlace({ name: 'file', path: 'drawings/Fluxo.excalidraw' })).toEqual(
+      drawing('drawings/Fluxo.excalidraw'),
+    )
+    expect(placeOfRoute(drawing('drawings/a.excalidraw'))).toEqual({
+      name: 'file',
+      path: 'drawings/a.excalidraw',
+    })
+    // An address under the drawings' path that names none is Desenhos' own place.
+    expect(placeOfRoute({ name: 'module', module: 'drawings', path: [], query: '' })).toEqual({
+      name: 'module',
+      module: 'drawings',
+      path: [],
+      query: '',
     })
   })
 })

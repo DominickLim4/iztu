@@ -17,7 +17,6 @@ import {
   FolderPlus,
   ListFilter,
   PaintBucket,
-  PenTool,
   Pencil,
   Pin,
   PinOff,
@@ -43,6 +42,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react'
+import { fileKindOf, type ModuleIcon } from '@/kernel'
 import type { LocalStore, VaultPath } from '@/platform/types'
 import { useVaultIndex } from '@/session'
 import { useNotesTreeLayout } from '@/session/personal'
@@ -122,7 +122,6 @@ const OPEN_ON_HOVER_MS = 700
 /** Where a note made from the tree goes when no folder is chosen: the app's notes folder. */
 export const DEFAULT_NOTE_DIR = NOTES_DIR
 const IMAGE = /\.(png|jpe?g|gif|webp|avif|bmp|svg)$/i
-const DRAWING = /\.excalidraw$/i
 const TREE_VIEWS: readonly TreeView[] = ['notes', 'all']
 const EMPTY_LAYOUT: NotesTreeLayout = { sections: [], loose: [] }
 const NONE: ReadonlySet<VaultPath> = new Set()
@@ -131,6 +130,18 @@ const EDGE = 0.3
 const NO_LEVEL = 'none'
 const LEVEL_CHOICES = ['alta', 'media', 'baixa', NO_LEVEL] as const
 type LevelChoice = (typeof LEVEL_CHOICES)[number]
+
+/** A file of another kind the tree offers to create on a folder ("Novo desenho aqui"). */
+export interface TreeCreate {
+  /** Unique among the items: keys it. */
+  id: string
+  label: string
+  icon: ModuleIcon
+  /** Makes one in `dir` (null: wherever its kind keeps new ones) and opens it. */
+  create: (dir: VaultPath | null) => void
+}
+
+const NO_CREATES: readonly TreeCreate[] = []
 
 export interface FileTreeProps {
   vaultId: string
@@ -156,10 +167,11 @@ export interface FileTreeProps {
   /** Called after a note or file was opened from the tree. */
   onNavigate?: () => void
   /**
-   * Creates a drawing in a folder (null: wherever the app keeps new drawings) and opens it;
-   * without it the tree offers no drawing.
+   * Files of other kinds the tree offers to create on a folder (a drawing), each after "Nova pasta"
+   * in the order given: `create` makes one in the folder (null: wherever its kind keeps new ones)
+   * and opens it. None without it.
    */
-  onCreateDrawing?: (dir: VaultPath | null) => void
+  creates?: readonly TreeCreate[]
   /** What the tree shows, remembered on the device; null until it is read. */
   view: TreeView | null
   onViewChange: (view: TreeView) => void
@@ -192,7 +204,9 @@ function NodeIcon({ node, expanded }: { node: TreeNode; expanded: boolean }) {
     return <FolderGlyph appearance={node.appearance} open={expanded} className="files-icon" />
   }
   if (node.kind === 'note') return <FileText className="files-icon" aria-hidden="true" />
-  if (DRAWING.test(node.path)) return <PenTool className="files-icon" aria-hidden="true" />
+  // A file of a kind a module owns (a drawing) shows the kind's icon.
+  const Kind = fileKindOf(node.path)?.kind.icon
+  if (Kind !== undefined) return <Kind className="files-icon" aria-hidden="true" />
   return IMAGE.test(node.path) ? (
     <FileImage className="files-icon" aria-hidden="true" />
   ) : (
@@ -377,7 +391,7 @@ export function FileTree({
   formatShortcut,
   variant = 'sidebar',
   onNavigate,
-  onCreateDrawing,
+  creates = NO_CREATES,
   view: chosenView,
   onViewChange,
   onOpenTrash,
@@ -1282,14 +1296,11 @@ export function FileTree({
             onCreate={(kind, node) => {
               startCreate(kind, node)
             }}
-            {...(onCreateDrawing === undefined
-              ? {}
-              : {
-                  onCreateDrawing: (node: TreeNode | null) => {
-                    onCreateDrawing(node === null ? null : folderFor(node, view))
-                    onNavigate?.()
-                  },
-                })}
+            creates={creates}
+            onCreateFile={(item, node) => {
+              item.create(node === null ? null : folderFor(node, view))
+              onNavigate?.()
+            }}
             onRename={(node) => {
               if (node.group?.type === 'section') {
                 setEditing({ mode: 'section', id: node.group.id, name: node.name })
@@ -1524,7 +1535,8 @@ interface TreeMenuProps {
   onOpen: (node: TreeNode, background: boolean) => void
   onOpenBeside: (node: TreeNode) => void
   onCreate: (kind: 'note' | 'dir', node: TreeNode | null) => void
-  onCreateDrawing?: (node: TreeNode | null) => void
+  creates: readonly TreeCreate[]
+  onCreateFile: (item: TreeCreate, node: TreeNode | null) => void
   onRename: (node: TreeNode) => void
   onMove: (node: TreeNode) => void
   onDelete: (node: TreeNode) => void
@@ -1559,16 +1571,17 @@ function TreeMenu(props: TreeMenuProps) {
       >
         {menu.newFolder}
       </ContextMenuItem>
-      {props.onCreateDrawing === undefined ? null : (
+      {props.creates.map((item) => (
         <ContextMenuItem
-          icon={<PenTool aria-hidden="true" />}
+          key={item.id}
+          icon={<item.icon aria-hidden="true" />}
           onSelect={later(() => {
-            props.onCreateDrawing?.(node)
+            props.onCreateFile(item, node)
           })}
         >
-          {menu.newDrawing}
+          {item.label}
         </ContextMenuItem>
-      )}
+      ))}
     </>
   )
   const orderItems = (target: TreeNode, canUp: boolean, canDown: boolean) => (

@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from 'react'
 import {
+  getCommands,
+  isAvailable,
   ModuleHostProvider,
   type MarkdownNode,
   type ModuleHost,
@@ -17,7 +19,9 @@ import {
 } from '@/kernel'
 import type { LocalStore } from '@/platform/types'
 import { useOpenVault } from '@/session'
+import { findByShortcut } from './commands/shortcuts'
 import { useEventsHost } from './events-host'
+import { FILE_CHROME } from './file-chrome'
 import { useFilesHost } from './files-host'
 import { createModuleTrash, type TrashPort } from './module-trash'
 import { NOTE_VIEWS, NoteViewsAppleContext } from './note-views'
@@ -29,9 +33,11 @@ import { builtInThemeOf } from './theme/theme'
 
 // The app's side of the module host port (src/kernel/host.ts): a module's screen announces on the
 // app's status line, records through the app's event log, shows the app's offline notice, keeps
-// what it needs on the device, reads Markdown as the notes do, learns the theme shown, draws a note
-// with the notes' reader and writer (whose code it may ask for ahead), sees the panes open now (each
-// lends itself here, `useLentPane`), and moves a folder of its own to the trash. The trash is the
+// what it needs on the device, reads Markdown as the notes do, learns the theme shown (and follows
+// its scheme), draws a note with the notes' reader and writer (whose code it may ask for ahead),
+// sees the panes open now (each lends itself here, `useLentPane`), lets the app's shortcuts answer
+// in an editor that takes the keys, shows a file of its own with the notes' menu and rename field,
+// and moves a folder of its own to the trash. The trash is the
 // module's own: `ModuleScope` lends it with the module's folders around its screen and its
 // provider; anywhere else it moves nothing.
 
@@ -148,6 +154,18 @@ export function AppModuleHost({
         },
         apple,
         panes: openPanes.view,
+        scheme: {
+          get: () => theme.getSnapshot().resolved,
+          subscribe: (listener) => theme.subscribe(listener),
+        },
+        // The app's keys first, in an editor that takes the keys (the canvas of a drawing).
+        shortcut: (event) => {
+          const command = findByShortcut(event, getCommands().filter(isAvailable), apple)
+          if (command === undefined) return false
+          void command.run()
+          return true
+        },
+        files: FILE_CHROME,
       },
       port: {
         fs,

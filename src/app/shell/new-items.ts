@@ -1,4 +1,4 @@
-import { CalendarDays, FilePlus2, PenTool } from 'lucide-react'
+import { CalendarDays, FilePlus2 } from 'lucide-react'
 import { getModules, type CreateEntry, type ModuleIcon } from '@/kernel'
 import { strings } from '@/app/strings'
 import { areaIcon } from './nav-model'
@@ -37,14 +37,6 @@ const APP_ITEMS: readonly Omit<Placed, 'app'>[] = [
     thing: text.things.note,
   },
   { section: 0, order: 20, command: 'notes.daily', label: text.daily, icon: CalendarDays },
-  {
-    section: 0,
-    order: 50,
-    command: 'drawings.new',
-    label: text.drawing,
-    icon: PenTool,
-    thing: text.things.drawing,
-  },
 ]
 
 const SECTIONS = [0, 1, 2] as const

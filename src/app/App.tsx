@@ -3,7 +3,6 @@ import type { Platform } from '@/platform/types'
 import { SessionProvider, type FolderBackup, type Session } from '@/session'
 import { TooltipProvider } from '@/ui'
 import { TypedNotesHostProvider } from './typed-notes-host'
-import { DrawingsHostProvider } from './drawings-host'
 import { EventsHostProvider } from './events-host'
 import { FocusHostProvider } from './focus-host'
 import { ProfileHostProvider } from './profile-host'
@@ -113,45 +112,43 @@ export function App({
                       <VaultGate local={platform.local}>
                         <PanesProvider local={platform.local}>
                           <EventsHostProvider local={platform.local}>
-                            <DrawingsHostProvider>
-                              <TypedNotesHostProvider>
-                                <NotesHostProvider local={platform.local}>
-                                  <FilesHostProvider local={platform.local}>
-                                    <FocusHostProvider local={platform.local}>
-                                      <OfflineProvider controller={offline ?? inactiveOffline}>
-                                        <AppUpdateProvider controller={appUpdates ?? null}>
-                                          <ProfileHostProvider local={platform.local}>
-                                            <AttentionHostProvider
-                                              state={attention}
-                                              sidebar={sidebar}
-                                              local={platform.local}
-                                            >
-                                              <GuidesHostProvider local={platform.local}>
-                                                <AppModuleHost local={platform.local} apple={apple}>
-                                                  <ModuleProviders starts={starts}>
-                                                    <Shell sidebar={sidebar} apple={apple} />
-                                                  </ModuleProviders>
-                                                </AppModuleHost>
-                                              </GuidesHostProvider>
-                                            </AttentionHostProvider>
-                                            {/* After the shell, so its commands come first in the palette. */}
-                                            <ThemeCommands />
-                                            <CustomThemesSync />
-                                            {/* Over the shell, once, after a vault is created here. */}
-                                            <VaultOpening local={platform.local} />
-                                            {SampleCommands === null ? null : (
-                                              <Suspense fallback={null}>
-                                                <SampleCommands />
-                                              </Suspense>
-                                            )}
-                                          </ProfileHostProvider>
-                                        </AppUpdateProvider>
-                                      </OfflineProvider>
-                                    </FocusHostProvider>
-                                  </FilesHostProvider>
-                                </NotesHostProvider>
-                              </TypedNotesHostProvider>
-                            </DrawingsHostProvider>
+                            <TypedNotesHostProvider>
+                              <NotesHostProvider local={platform.local}>
+                                <FilesHostProvider local={platform.local}>
+                                  <FocusHostProvider local={platform.local}>
+                                    <OfflineProvider controller={offline ?? inactiveOffline}>
+                                      <AppUpdateProvider controller={appUpdates ?? null}>
+                                        <ProfileHostProvider local={platform.local}>
+                                          <AttentionHostProvider
+                                            state={attention}
+                                            sidebar={sidebar}
+                                            local={platform.local}
+                                          >
+                                            <GuidesHostProvider local={platform.local}>
+                                              <AppModuleHost local={platform.local} apple={apple}>
+                                                <ModuleProviders starts={starts}>
+                                                  <Shell sidebar={sidebar} apple={apple} />
+                                                </ModuleProviders>
+                                              </AppModuleHost>
+                                            </GuidesHostProvider>
+                                          </AttentionHostProvider>
+                                          {/* After the shell, so its commands come first in the palette. */}
+                                          <ThemeCommands />
+                                          <CustomThemesSync />
+                                          {/* Over the shell, once, after a vault is created here. */}
+                                          <VaultOpening local={platform.local} />
+                                          {SampleCommands === null ? null : (
+                                            <Suspense fallback={null}>
+                                              <SampleCommands />
+                                            </Suspense>
+                                          )}
+                                        </ProfileHostProvider>
+                                      </AppUpdateProvider>
+                                    </OfflineProvider>
+                                  </FocusHostProvider>
+                                </FilesHostProvider>
+                              </NotesHostProvider>
+                            </TypedNotesHostProvider>
                           </EventsHostProvider>
                         </PanesProvider>
                       </VaultGate>

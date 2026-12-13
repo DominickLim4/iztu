@@ -11,17 +11,15 @@ import {
   type Ref,
 } from 'react'
 import { HomeScreen } from '@/features/home'
-import { EntryMenu, NameField, notesViewFolderName, parentPath } from '@/features/notes/files'
+import { notesViewFolderName, parentPath } from '@/features/notes/files'
 import { SettingsScreen } from '@/features/settings'
 import type { VaultPath } from '@/platform/types'
 import { useIndexData, useOpenVault, useSession, useToday, useVaultIndex } from '@/session'
 import { taskFacts, type IndexedTask, type ReviewInput, type VaultIndex } from '@/vault'
 import type { LooseItem } from '@/features/review'
 import { Button, Spinner } from '@/ui'
-import { fencedBlockSlot, getCommands, isAvailable, useModules } from '@/kernel'
-import { findByShortcut } from './commands/shortcuts'
+import { fencedBlockSlot, useModules } from '@/kernel'
 import { ProfileRoute } from './profile-host'
-import { useDrawingsHost, type LoadedDrawings } from './drawings-host'
 import { useEventsHost, useLogVersion } from './events-host'
 import { loadReviewModule, useReviewMix, type ReviewModule } from './review-host'
 import { loadLooseQuizzes, type LooseQuiz } from './loose-practice'
@@ -40,8 +38,8 @@ import { DiagnosticsSettingsSlot } from './diagnostics-host'
 import { useFilesHost } from './files-host'
 import { useNotesHost, type LoadedNotes } from './notes-host'
 import { usePaneActions } from './panes/pane-actions'
-import { usePaneScope, usePanes } from './panes/panes-host'
-import { routeForFile, routeHref, routeOfPlace, type Route } from './router'
+import { usePaneScope } from './panes/panes-host'
+import { moduleFile, routeForFile, routeHref, routeOfPlace, type Route } from './router'
 import { forgetNoteEdit, noteEditRequested } from './note-edit'
 import { useTypedNotes } from './typed-notes-host'
 import { OfflineHint, useOfflineControls } from './offline/OfflineContext'
@@ -103,15 +101,6 @@ export function RouteView({ route, headingRef, apple, paneChrome }: RouteViewPro
     case 'file':
       return (
         <NotesRoute route={route} headingRef={headingRef} apple={apple} paneChrome={paneChrome} />
-      )
-    case 'drawing':
-      return (
-        <DrawingRoute
-          path={route.path}
-          headingRef={headingRef}
-          apple={apple}
-          paneChrome={paneChrome}
-        />
       )
     case 'review':
       return <ReviewRoute start={route.start} headingRef={headingRef} />
@@ -308,8 +297,9 @@ function NotesRoute({
   const goTo = useCallback(
     (path: VaultPath | null, options?: { replace?: boolean }) => {
       const route: Route = path === null ? { name: 'notes', resume: false } : routeForFile(path)
-      // A drawing reached from a note (its embed, a link) opens beside the note.
-      if (route.name === 'drawing') void panes.openBeside(route)
+      // A file a module edits (a drawing), reached from a note (its embed, a link), opens beside
+      // the note.
+      if (moduleFile(route) !== null) void panes.openBeside(route)
       else navigate(route, options)
     },
     [navigate, panes],
@@ -472,180 +462,6 @@ function useLessonRedirect(
   return found === null
     ? null
     : routeOfPlace({ name: 'lesson', course: found.course.dir, lesson: found.lesson.target })
-}
-
-type DrawingsLoading =
-  { status: 'loading' } | { status: 'ready'; loaded: LoadedDrawings } | { status: 'error' }
-
-/** A drawing, with the drawings feature loaded on first use. */
-const DRAWING_FILE = /\.excalidraw$/i
-
-function DrawingRoute({
-  path,
-  headingRef,
-  apple,
-  paneChrome,
-}: {
-  path: VaultPath
-  headingRef: Ref<HTMLHeadingElement>
-  apple: boolean
-  paneChrome: ReactNode
-}) {
-  const { ensure, loaded } = useDrawingsHost()
-  const { resolved } = useTheme()
-  const pane = usePaneScope()
-  const panes = usePanes()
-  const announce = useAnnounce()
-  const { actions: files } = useFilesHost()
-  const [failed, setFailed] = useState(false)
-  const [attempt, setAttempt] = useState(0)
-  /** The drawing being renamed in its title; another path (after the rename) is not. */
-  const [renaming, setRenaming] = useState<VaultPath | null>(null)
-
-  useEffect(() => {
-    let current = true
-    ensure().catch(() => {
-      if (current) setFailed(true)
-    })
-    return () => {
-      current = false
-    }
-  }, [ensure, attempt])
-
-  // Keys pressed in the canvas reach the app's commands first (the palette, saving, the sidebar):
-  // the same shortcuts as everywhere else, and nothing Excalidraw would do with them instead.
-  const onAppShortcut = useCallback(
-    (event: KeyboardEvent) => {
-      const command = findByShortcut(event, getCommands().filter(isAvailable), apple)
-      if (command === undefined) return false
-      void command.run()
-      return true
-    },
-    [apple],
-  )
-  const onShowElsewhere = useCallback(
-    (shown: VaultPath) => {
-      const other = panes.store
-        .getSnapshot()
-        .panes.find(
-          (candidate) =>
-            candidate.id !== pane.id &&
-            candidate.route.name === 'drawing' &&
-            candidate.route.path === shown,
-        )
-      if (other === undefined) return false
-      panes.focus(other.id)
-      return true
-    },
-    [pane.id, panes],
-  )
-  const announceDrawing = useCallback(
-    (message: string, tone: 'positive' | 'negative' = 'positive') => {
-      announce(message, tone)
-    },
-    [announce],
-  )
-
-  const state: DrawingsLoading =
-    loaded !== null
-      ? { status: 'ready', loaded }
-      : failed
-        ? { status: 'error' }
-        : { status: 'loading' }
-
-  if (state.status !== 'ready') {
-    return (
-      <div className="notes-loading" aria-busy={state.status === 'loading'}>
-        <div className="notes-loading-tabs">{paneChrome}</div>
-        <div className="notes-loading-body">
-          <h1 ref={headingRef} tabIndex={-1}>
-            {path.slice(path.lastIndexOf('/') + 1).replace(/\.excalidraw$/i, '')}
-          </h1>
-          {state.status === 'loading' ? (
-            <p className="notes-loading-status" role="status">
-              <Spinner size={14} label={null} />
-              {strings.drawings.loading}
-            </p>
-          ) : (
-            <div className="notes-loading-status" role="alert">
-              <p>{strings.drawings.loadFailed}</p>
-              <OfflineHint
-                onOnline={() => {
-                  setFailed(false)
-                  setAttempt((value) => value + 1)
-                }}
-              />
-              <Button
-                size="sm"
-                onClick={() => {
-                  setFailed(false)
-                  setAttempt((value) => value + 1)
-                }}
-              >
-                {strings.notes.retry}
-              </Button>
-            </div>
-          )}
-        </div>
-      </div>
-    )
-  }
-
-  const { module, runtime } = state.loaded
-  const DrawingScreen = module.DrawingScreen
-  const fileName = path.slice(path.lastIndexOf('/') + 1)
-  const title = fileName.replace(DRAWING_FILE, '')
-  return (
-    <DrawingScreen
-      runtime={runtime}
-      path={path}
-      theme={resolved}
-      headingRef={headingRef}
-      {...(paneChrome === null || paneChrome === undefined ? {} : { chrome: paneChrome })}
-      fileMenu={
-        renaming === path ? null : (
-          <EntryMenu
-            path={path}
-            kind="file"
-            title={title}
-            files={files}
-            onRename={() => {
-              setRenaming(path)
-            }}
-          />
-        )
-      }
-      renameField={
-        renaming === path ? (
-          <NameField
-            kind="file"
-            className="drawing-title-field"
-            initial={title}
-            label={strings.drawings.renameLabel}
-            onCommit={async (typed) => {
-              // The name is typed without '.excalidraw', which the file keeps: it stays a drawing.
-              const name = DRAWING_FILE.test(typed.trim()) ? typed : `${typed.trim()}.excalidraw`
-              const outcome = await files.rename(path, 'file', name)
-              if (outcome.ok) setRenaming(null)
-              return outcome.ok
-            }}
-            onCancel={() => {
-              setRenaming(null)
-            }}
-          />
-        ) : null
-      }
-      onRename={() => {
-        setRenaming(path)
-      }}
-      onAppShortcut={onAppShortcut}
-      announce={announceDrawing}
-      onFollow={(next) => {
-        pane.navigate({ name: 'drawing', path: next }, { replace: true })
-      }}
-      onShowElsewhere={onShowElsewhere}
-    />
-  )
 }
 
 /** The loose quizzes of mixed sessions, by key: a session outlives its screen while the page lives. */

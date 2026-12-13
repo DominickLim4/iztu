@@ -63,10 +63,10 @@ import './panes.css'
  * note (a problem's statement, a lesson, a post) by its title, as its tab and heading show it.
  */
 export function paneTitle(route: Route, types: TypedNotes | null = null): string {
-  if (route.name === 'note' || route.name === 'file' || route.name === 'drawing') {
+  if (route.name === 'note' || route.name === 'file') {
     const name = route.path.slice(route.path.lastIndexOf('/') + 1)
     if (route.name === 'note') return types?.get(route.path)?.title ?? name.replace(/\.md$/i, '')
-    return route.name === 'drawing' ? name.replace(/\.excalidraw$/i, '') : name
+    return name
   }
   if (route.name === 'trash') return strings.panes.trash
   return moduleTitle(route) ?? routeLabel(route)
@@ -92,7 +92,6 @@ function ownsHeader(route: Route): boolean {
     route.name === 'note' ||
     route.name === 'trash' ||
     route.name === 'file' ||
-    route.name === 'drawing' ||
     moduleOwnsHeader(route)
   )
 }

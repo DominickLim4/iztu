@@ -1,5 +1,5 @@
 import type { VaultPath } from '@/platform/types'
-import { appPlaceOf, courseAreaRoute, type Route } from '@/app/router'
+import { appPlaceOf, courseAreaRoute, shownFile, type Route } from '@/app/router'
 import { pathKey } from '@/vault'
 import { setRoute, type PaneLayout } from './layout'
 
@@ -17,9 +17,8 @@ function within(path: VaultPath, dir: VaultPath): boolean {
  * not here: their tabs close with them.
  */
 export function fallbackAfterRemoval(route: Route, removed: VaultPath): Route | null {
-  if ((route.name === 'file' || route.name === 'drawing') && within(route.path, removed)) {
-    return { name: 'notes', resume: false }
-  }
+  const file = shownFile(route)
+  if (file !== null && within(file, removed)) return { name: 'notes', resume: false }
   const shown = appPlaceOf(route)
   if (shown !== null && within(shown.course, removed)) return courseAreaRoute(route)
   return null

@@ -7,7 +7,7 @@ import {
   type NavGroupId,
 } from '@/kernel'
 import { arrangeNavigation, flattenNavigation, type NavigationEntry } from '@/vault'
-import { routeOfPlace, type Route } from '@/app/router'
+import { moduleFile, routeOfPlace, type Route } from '@/app/router'
 import { strings } from '@/app/strings'
 
 // The app's areas, grouped by default in the order a study day goes: what is due now (Hoje), what
@@ -90,14 +90,7 @@ const APP_AREAS: readonly AppArea[] = [
     route: { name: 'notes', resume: true },
     // The tree's own commands go with it; those of an open note stay (a note still opens from a
     // link or a search), and so does the trash, which holds what every area moves there.
-    commands: [
-      'nav.notes',
-      'notes.new',
-      'notes.daily',
-      'drawings.new',
-      'files.new-folder',
-      'files.view',
-    ],
+    commands: ['nav.notes', 'notes.new', 'notes.daily', 'files.new-folder', 'files.view'],
   },
 ]
 
@@ -138,13 +131,21 @@ function current(): Joined {
   const registry = getModules()
   const kept = joined.get(registry)
   if (kept !== undefined) return kept
+  // A module with kinds of file and no place of its own lives in Notas, where its files are
+  // listed: its commands of the area go with Notas (hidden with it).
+  const amongNotes = registry.commands
+    .filter(
+      ({ module, command }) =>
+        module.nav === undefined && (module.files ?? []).length > 0 && command.area === true,
+    )
+    .map(({ command }) => command.id)
   const all: Area[] = APP_AREAS.map((area) => ({
     id: area.id,
     group: area.group,
     order: area.order,
     label: area.label,
     icon: area.icon,
-    commands: area.commands,
+    commands: area.id === 'notes' ? [...area.commands, ...amongNotes] : area.commands,
     app: true,
   }))
   for (const definition of registry.modules) {
@@ -201,22 +202,28 @@ const APP_FOLDERS: ReadonlyMap<string, AppAreaId> = new Map<string, AppAreaId>()
 /** The top folders of the vault no module may declare (see src/app/modules.ts). */
 export const CORE_FOLDERS: readonly string[] = [...APP_FOLDERS.keys()]
 
+/** The area of a file: Notas, unless a module or an area of the app keeps its top folder. */
+function fileArea(path: string): RouteArea {
+  const slash = path.indexOf('/')
+  const top = slash === -1 ? '' : path.slice(0, slash).toLowerCase()
+  if (top === '') return 'notes'
+  return getModules().byFolder(top)?.id ?? APP_FOLDERS.get(top) ?? 'notes'
+}
+
 /**
- * The area a route belongs to: a note, a file or a drawing to Notas, unless it lives in a folder a module or an area of the app keeps, which it
- * then belongs to (a lesson knows its course); a module's place to the module.
+ * The area a route belongs to: a note or a file (one a module edits too, a drawing) to Notas,
+ * unless it lives in a folder a module or an area of the app keeps, which it then belongs to (a
+ * lesson knows its course); any other place of a module to the module.
  */
 export function areaOf(route: Route): RouteArea {
   switch (route.name) {
-    case 'module':
-      return route.module
+    case 'module': {
+      const file = moduleFile(route)
+      return file === null ? route.module : fileArea(file)
+    }
     case 'note':
     case 'file':
-    case 'drawing': {
-      const slash = route.path.indexOf('/')
-      const top = slash === -1 ? '' : route.path.slice(0, slash).toLowerCase()
-      if (top === '') return 'notes'
-      return getModules().byFolder(top)?.id ?? APP_FOLDERS.get(top) ?? 'notes'
-    }
+      return fileArea(route.path)
     case 'trash':
       return 'notes'
     case 'study':

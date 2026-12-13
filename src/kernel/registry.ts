@@ -4,6 +4,7 @@ import {
   SETTINGS_SECTION_IDS,
   type AnyModule,
   type CommandSpec,
+  type FileKindSpec,
   type FirstStepSpec,
   type HomeBlockSpec,
   type ModuleMenu,
@@ -40,6 +41,8 @@ export interface ReservedNames {
   folders?: readonly string[]
   /** The ids of Início's own first steps; none when absent. */
   firstSteps?: readonly string[]
+  /** The extensions of the files the app opens itself ('.md'); none when absent. */
+  extensions?: readonly string[]
 }
 
 const NOTHING_RESERVED: ReservedNames = { slugs: [], areas: [] }
@@ -65,6 +68,10 @@ export interface ModuleRegistry {
   readonly firstSteps: readonly ModuleFirstStep[]
   /** The modules' providers in list order: the first is mounted outermost. */
   readonly providers: readonly ModuleProviderEntry[]
+  /** Every module's kinds of file, module by module in list order, as declared. */
+  readonly files: readonly ModuleFileKind[]
+  /** The kind of the file at `path`, by the extension of its name (in any case); none for a note. */
+  fileKind(path: string): ModuleFileKind | undefined
   /** What the modules put in a slot, by key, each with its module, in list order. */
   slot<T>(slot: Slot<T>): ReadonlyMap<string, SlotEntry<T>>
   /** What the modules draw in a place of the shell, by order; the same list each time. */
@@ -182,6 +189,48 @@ function checkShellPiece(
       `the order ${String(piece.order)} of the shell’s "${piece.place}" is taken by "${holder.id}"`,
     )
   }
+}
+
+/** A declared kind of file with the module that declared it. */
+export interface ModuleFileKind {
+  module: AnyModule
+  kind: FileKindSpec<unknown>
+}
+
+/** An extension: a dot and a name of lower-case letters, digits and dashes. */
+const EXTENSION = /^\.[a-z0-9][a-z0-9-]{0,19}$/
+
+/**
+ * A kind of file: an extension of the rule, none of the app's nor taken, with a label, opened at a
+ * place of the module's route whose location says its file.
+ */
+function checkFileKind(
+  definition: AnyModule,
+  kind: FileKindSpec<unknown>,
+  taken: ReadonlyMap<string, AnyModule>,
+  reserved: readonly string[],
+): void {
+  const name = `the file kind "${kind.extension}"`
+  if (!EXTENSION.test(kind.extension)) refuse(definition, `${name} must be a dot and a name`)
+  if (reserved.includes(kind.extension)) refuse(definition, `${name} is the app’s`)
+  const holder = taken.get(kind.extension)
+  if (holder === definition) refuse(definition, `${name} is declared twice`)
+  if (holder !== undefined) refuse(definition, `${name} belongs to "${holder.id}"`)
+  if (definition.route?.location.fileOf === undefined) {
+    refuse(definition, `${name} needs a route whose location says its file (fileOf)`)
+  }
+  if (kind.label.trim() === '') refuse(definition, `${name} needs a label`)
+  const create = kind.create
+  if (create !== undefined && (create.here.trim() === '' || create.failed.trim() === '')) {
+    refuse(definition, `${name} needs the texts of its item to create one`)
+  }
+}
+
+/** The extension of the last name of `path`, in lower case ('.excalidraw'); '' without a dot. */
+function extensionOf(path: string): string {
+  const name = path.slice(path.lastIndexOf('/') + 1)
+  const dot = name.lastIndexOf('.')
+  return dot === -1 ? '' : name.slice(dot).toLowerCase()
 }
 
 /** A declared first step with the module that declared it. */
@@ -381,6 +430,9 @@ export function createModuleRegistry(
   const providers: ModuleProviderEntry[] = []
   const addressOwners = new Map<string, AnyModule>()
   const byFolder = new Map<string, AnyModule>()
+  const files: ModuleFileKind[] = []
+  const byExtension = new Map<string, AnyModule>()
+  const kindByExtension = new Map<string, ModuleFileKind>()
   /** The guides of screens, by id: their ids share the namespace of the areas. */
   const tourIds = new Map<string, AnyModule>()
 
@@ -520,6 +572,14 @@ export function createModuleRegistry(
       checkFolder(definition, folder, byFolder, reserved.folders ?? [])
       byFolder.set(folder, definition)
     }
+
+    for (const kind of definition.files ?? []) {
+      checkFileKind(definition, kind, byExtension, reserved.extensions ?? [])
+      byExtension.set(kind.extension, definition)
+      const entry = { module: definition, kind }
+      kindByExtension.set(kind.extension, entry)
+      files.push(entry)
+    }
   }
 
   const shell = new Map<ShellPlace, readonly ShellEntry[]>(
@@ -541,6 +601,8 @@ export function createModuleRegistry(
     home: Object.freeze(home),
     firstSteps: Object.freeze(firstSteps),
     providers: Object.freeze(providers),
+    files: Object.freeze(files),
+    fileKind: (path) => kindByExtension.get(extensionOf(path)),
     slot: <T>(slot: Slot<T>) =>
       (slots.get(slot.id) ?? NO_SLOT_ENTRIES) as ReadonlyMap<string, SlotEntry<T>>,
     shell: (place) => shell.get(place) ?? NO_SHELL_ENTRIES,
@@ -590,6 +652,11 @@ export function subscribeModules(listener: () => void): () => void {
   return () => {
     listeners.delete(listener)
   }
+}
+
+/** The kind a module declares for the file at `path`, in the registry in use; none for a note. */
+export function fileKindOf(path: string): ModuleFileKind | undefined {
+  return getModules().fileKind(path)
 }
 
 /** The registry in use; re-renders when it changes. */

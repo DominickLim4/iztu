@@ -102,7 +102,7 @@ describe('where a finding of Saúde dos dados opens', () => {
     expect(
       placeOf({ finding: { kind: 'empty-file', path: 'notes/mapa.excalidraw', title: 'mapa' } })
         .route,
-    ).toEqual({ name: 'drawing', path: 'notes/mapa.excalidraw' })
+    ).toEqual({ name: 'module', module: 'drawings', path: ['notes', 'mapa.excalidraw'], query: '' })
     expect(
       placeOf({ finding: { kind: 'empty-file', path: 'notes/vazia.md', title: 'vazia' } }).route,
     ).toEqual({ name: 'note', path: 'notes/vazia.md' })

@@ -69,9 +69,9 @@ export function usePaneActions(): PaneActions {
     }
     const actions: PaneActions = {
       async openBeside(route) {
-        if (route.name === 'drawing' || moduleSingle(route)) {
-          // One editor per drawing (or a module's place only one pane may show, a problem): a
-          // pane that shows it already takes the focus.
+        if (moduleSingle(route)) {
+          // A module's place only one pane may show (one editor per drawing, a problem): a pane
+          // that shows it already takes the focus.
           const layout = store.getSnapshot()
           const shown = layout.panes.find((pane) => sameRoute(pane.route, route))
           if (shown !== undefined) {

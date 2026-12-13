@@ -24,6 +24,8 @@ export {
   type AnyModule,
   type CommandContext,
   type CommandSpec,
+  type FileKindSpec,
+  type FilePreview,
   type CreateEntry,
   type FirstStepSpec,
   type HomeBlockSpec,
@@ -46,6 +48,7 @@ export {
 } from './module'
 export {
   createModuleRegistry,
+  fileKindOf,
   getModules,
   installModules,
   loadModuleMenu,
@@ -55,6 +58,7 @@ export {
   subscribeModules,
   useModules,
   type ModuleCommand,
+  type ModuleFileKind,
   type ModuleFirstStep,
   type ModuleHomeBlock,
   type ModuleProviderEntry,
@@ -118,11 +122,13 @@ export {
   type AnnouncementExtras,
   type AnnouncementTone,
   type EventLogApi,
+  type FileChrome,
   type MarkdownNode,
   type ModuleHost,
   type ModulePane,
   type OpenPanes,
   type PaneNotes,
+  type ShownScheme,
   type TrashOutcome,
 } from './host'
 export type {

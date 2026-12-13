@@ -1,17 +1,42 @@
-import { FileTree } from '@/features/notes/files'
-import { useDrawingsHost } from '@/app/drawings-host'
+import { useMemo } from 'react'
+import { FileTree, type TreeCreate } from '@/features/notes/files'
+import { useModules, type Announce, type ModuleRegistry } from '@/kernel'
 import { shownPath, useFilesHost } from '@/app/files-host'
 import { formatShortcut } from '@/app/commands/shortcuts'
-import { navigate, type Route } from '@/app/router'
+import { navigate, routeForFile, type Route } from '@/app/router'
 import { useAnnounce } from '@/app/shell/Announcer'
 import { useTreeViewState } from '@/app/shell/tree-view'
-import { strings } from '@/app/strings'
 
 export interface SidebarFilesProps {
   route: Route
   apple: boolean
   variant?: 'sidebar' | 'sheet'
   onNavigate?: () => void
+}
+
+/** The files the modules in use offer to create in a folder of the tree, in the list's order. */
+function treeCreates(modules: ModuleRegistry, announce: Announce): TreeCreate[] {
+  return modules.files.flatMap(({ kind }): TreeCreate[] => {
+    const create = kind.create
+    if (create === undefined) return []
+    return [
+      {
+        id: kind.extension,
+        label: create.here,
+        icon: kind.icon,
+        create: (dir) => {
+          create.make(dir).then(
+            (path) => {
+              navigate(routeForFile(path))
+            },
+            () => {
+              announce(create.failed, 'negative')
+            },
+          )
+        },
+      },
+    ]
+  })
 }
 
 /**
@@ -21,8 +46,9 @@ export interface SidebarFilesProps {
 export function SidebarFiles({ route, apple, variant = 'sidebar', onNavigate }: SidebarFilesProps) {
   const { actions, local, vaultId, openEntry, treeView } = useFilesHost()
   const view = useTreeViewState(treeView)
-  const { create } = useDrawingsHost()
+  const modules = useModules()
   const announce = useAnnounce()
+  const creates = useMemo(() => treeCreates(modules, announce), [announce, modules])
   return (
     <FileTree
       vaultId={vaultId}
@@ -43,16 +69,7 @@ export function SidebarFiles({ route, apple, variant = 'sidebar', onNavigate }: 
       onOpenTrash={() => {
         navigate({ name: 'trash' })
       }}
-      onCreateDrawing={(dir) => {
-        create(dir ?? undefined).then(
-          (path) => {
-            navigate({ name: 'drawing', path })
-          },
-          () => {
-            announce(strings.drawings.createFailed, 'negative')
-          },
-        )
-      }}
+      creates={creates}
       {...(onNavigate === undefined ? {} : { onNavigate })}
     />
   )

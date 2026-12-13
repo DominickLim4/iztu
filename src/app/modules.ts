@@ -2,6 +2,7 @@ import { blogModule } from '@/features/blog'
 import { coursesModule } from '@/features/courses/module'
 import { dayCloseModule } from '@/features/day-close'
 import { decksModule } from '@/features/decks/module'
+import { drawingsModule } from '@/features/drawings/module'
 import { HOME_BLOCKS } from '@/features/home/blocks'
 import { musicModule } from '@/features/music'
 import { problemsModule } from '@/features/problems'
@@ -13,7 +14,7 @@ import { installModules, installNavigation, type AnyModule, type ReservedNames }
 import { TOUR_IDS } from './guides/tours'
 import { APP_SLOT_KEYS } from './note-slots'
 import { APP_FIRST_STEP_IDS } from './start/first-steps-model'
-import { CORE_SLUGS, appNavigation } from './router'
+import { APP_EXTENSIONS, CORE_SLUGS, appNavigation } from './router'
 import { CORE_AREAS, CORE_FOLDERS } from './shell/nav-model'
 
 // The modules the app runs with: a module enters the app with one line here (its `module.ts`,
@@ -24,8 +25,11 @@ export const APP_MODULES: readonly AnyModule[] = [
   // First, so its provider is outermost, where the player's was before it moved (its commands are
   // the provider's: they follow its state).
   musicModule,
-  // First of the declared commands: they come where they were before it moved, right after
-  // Estudar agora's.
+  // Its command comes first of the declared ones, right after Estudar agora's, the nearest to where
+  // it was before it moved (under Notas, where it stays). No place in the navigation: its drawings
+  // are listed among the notes.
+  drawingsModule,
+  // Then Flashcards', where they were before it moved (right after Estudar agora's and Desenhos').
   decksModule,
   // Right after Flashcards', near where they were before it moved.
   tracksModule,
@@ -45,7 +49,8 @@ export const APP_MODULES: readonly AnyModule[] = [
 /**
  * What the app keeps for itself: the first segments of its own URLs, the ids of its own areas and
  * guides (a module's id is also its area's and its guide's), the ids of Início's own blocks and
- * first steps, and the keys the app fills itself in the notes' slots. Also the blocks that were
+ * first steps, the keys the app fills itself in the notes' slots, and the extension of the files it
+ * opens itself (notes). Also the blocks that were
  * Início's own before a module took them over, each with the module it goes to: arrangements
  * saved in the vault keep them by these ids.
  */
@@ -54,6 +59,7 @@ export const RESERVED_NAMES: ReservedNames = {
   areas: [...new Set<string>([...CORE_AREAS, ...TOUR_IDS])],
   blocks: HOME_BLOCKS,
   inheritedBlocks: { 'close-day': dayCloseModule.id },
+  extensions: APP_EXTENSIONS,
   slotKeys: APP_SLOT_KEYS,
   folders: CORE_FOLDERS,
   firstSteps: APP_FIRST_STEP_IDS,

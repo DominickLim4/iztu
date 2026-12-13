@@ -9,14 +9,14 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import type { NotesRuntime, TypedNotes } from '@/features/notes'
+import type { EmbedPreviews, NotesRuntime, TypedNotes } from '@/features/notes'
 import type { LocalStore, VaultPath } from '@/platform/types'
 import { useOpenVault, useSession } from '@/session'
+import { DRAWING_EXTENSION } from '@/vault'
 import { ProblemFileBar } from './area-bars'
 import { appNoteSlots, withModuleSlots, withModuleTypedNotes } from './note-slots'
-import { registerCommands, useModules } from '@/kernel'
+import { registerCommands, useModules, type ModuleRegistry } from '@/kernel'
 import { useEventsHost } from './events-host'
-import { useDrawingsHost } from './drawings-host'
 import { usePanes } from './panes/panes-host'
 import { installNoteLineFocus } from './note-line'
 import { navigate, useRoute } from './router'
@@ -62,6 +62,22 @@ const NotesHostContext = createContext<NotesHost | null>(null)
 /** Tries again to adopt unsaved edits of a page that just reloaded and still held its lock. */
 const RECOVERY_RETRIES_MS = [300, 1500, 5000]
 
+/** What a note shows of an embedded file: the preview the module owning its kind draws, if any. */
+function filePreviews(modules: ModuleRegistry): EmbedPreviews {
+  return {
+    create: (path, label) => modules.fileKind(path)?.kind.preview?.(path, label) ?? null,
+  }
+}
+
+/**
+ * How the notes' / menu makes a drawing to embed (the vault's own embeddable format): the "create"
+ * of the module owning the kind, if one is installed; without it the menu offers none.
+ */
+function drawingMaker(modules: ModuleRegistry): (() => Promise<VaultPath>) | undefined {
+  const create = modules.files.find(({ kind }) => kind.extension === DRAWING_EXTENSION)?.kind.create
+  return create === undefined ? undefined : () => create.make(null)
+}
+
 function titleOf(path: VaultPath): string {
   return path.slice(path.lastIndexOf('/') + 1).replace(/\.md$/i, '')
 }
@@ -70,7 +86,6 @@ export function NotesHostProvider({ local, children }: { local: LocalStore; chil
   const session = useSession()
   const vault = useOpenVault()
   const announce = useAnnounce()
-  const { previews: drawingPreviews, create: createDrawing } = useDrawingsHost()
   const catalog = useTypedNotes()
   const events = useEventsHost()
   const modules = useModules()
@@ -92,6 +107,7 @@ export function NotesHostProvider({ local, children }: { local: LocalStore; chil
 
   const ensure = useCallback((): Promise<LoadedNotes> => {
     if (pending.current?.vault === vault) return pending.current.promise
+    const createDrawing = drawingMaker(modules)
     const promise = loadNotesModule().then(async (module) => {
       const fs = vault.fs
       const runtime = module.createNotesRuntime({
@@ -102,8 +118,8 @@ export function NotesHostProvider({ local, children }: { local: LocalStore; chil
         index: session.index,
         subscribeIndex: session.subscribeIndex,
         registerPendingWrite: session.registerPendingWrite,
-        embeds: drawingPreviews,
-        createDrawing: () => createDrawing(),
+        embeds: filePreviews(modules),
+        ...(createDrawing === undefined ? {} : { createDrawing }),
         // The app's pieces, then the installed modules' (installed before the first render).
         ...withModuleSlots(appNoteSlots({ problem: ProblemFileBar }), modules),
         types,
@@ -140,17 +156,7 @@ export function NotesHostProvider({ local, children }: { local: LocalStore; chil
       },
     )
     return promise
-  }, [
-    announce,
-    createDrawing,
-    defaultFaces,
-    drawingPreviews,
-    local,
-    modules,
-    session,
-    types,
-    vault,
-  ])
+  }, [announce, defaultFaces, local, modules, session, types, vault])
 
   // A new vault: the runtime of the previous one goes.
   useEffect(

@@ -1,4 +1,4 @@
-import { appPlaceOf, parseHash, routeHref, type Route } from '@/app/router'
+import { appPlaceOf, moduleFile, parseHash, routeHref, type Route } from '@/app/router'
 
 // The panes of the sheet, as plain data: which exist, in which order, which one has the focus,
 // which one is maximized and how the person sized the dividers. No DOM and no React: the shell
@@ -395,14 +395,14 @@ export function parseLayout(stored: unknown): PaneLayout | null {
 /** Which side of the course its notes are on. */
 export type NotesSide = 'left' | 'right'
 
-/** Routes of the notes area: what the notes beside a course may show. */
+/** Routes of the notes area: what the notes beside a course may show (a module's file too). */
 export function isNotesArea(route: Route): boolean {
   return (
     route.name === 'notes' ||
     route.name === 'note' ||
     route.name === 'trash' ||
     route.name === 'file' ||
-    route.name === 'drawing'
+    moduleFile(route) !== null
   )
 }
 

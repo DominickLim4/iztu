@@ -1,3 +1,4 @@
+import { fileKindOf } from '@/kernel'
 import type { VaultPath } from '@/platform/types'
 import {
   ATTACHMENTS_DIR,
@@ -116,11 +117,15 @@ export function isHiddenIn(view: TreeView, path: VaultPath): boolean {
   return OWN_AREAS.has(pathKey(top))
 }
 
-/** The nodes as the notes view shows them: drawings by their name alone, without '.excalidraw'. */
+/**
+ * The nodes as the notes view shows them: a file of a kind a module owns (a drawing) by its name
+ * alone, without the kind's extension, as a note is.
+ */
 function asNotesNode(node: TreeNode): TreeNode {
   if (node.kind === 'dir') return { ...node, children: node.children.map(asNotesNode) }
-  if (node.kind === 'file' && DRAWING_FILE.test(node.name)) {
-    return { ...node, name: node.name.replace(DRAWING_FILE, '') }
+  const extension = node.kind === 'file' ? fileKindOf(node.path)?.kind.extension : undefined
+  if (extension !== undefined && node.name.toLowerCase().endsWith(extension)) {
+    return { ...node, name: node.name.slice(0, -extension.length) }
   }
   return node
 }

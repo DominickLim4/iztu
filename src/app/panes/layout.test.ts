@@ -360,7 +360,8 @@ describe('notes beside a course', () => {
     expect(companionOf(layoutOf(course, note('a.md'), note('b.md')))).toBeNull()
     expect(companionOf(layoutOf(note('a.md'), course))).toMatchObject({ notesSide: 'left' })
     expect(companionOf(layoutOf(course, { name: 'trash' }))).toMatchObject({ notesSide: 'right' })
-    expect(companionOf(layoutOf(course, { name: 'drawing', path: 'x.excalidraw' }))).not.toBeNull()
+    const drawing: Route = { name: 'module', module: 'drawings', path: ['x.excalidraw'], query: '' }
+    expect(companionOf(layoutOf(course, drawing))).not.toBeNull()
   })
 
   it('swaps the sides and keeps the focus where it was', () => {
