@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { HealthGroup, HealthKind } from '@/vault'
-import { canCreateNote, healthSummary, kindWords, lineText } from './strings'
+import {
+  canCreateNote,
+  healthSummary,
+  kindWords,
+  lineText,
+  wordsOf,
+  type AreaTexts,
+} from './strings'
 
 function group(kind: HealthKind, count: number): HealthGroup {
   return { kind, count, findings: [] }
@@ -36,6 +43,23 @@ describe('healthSummary', () => {
 })
 
 describe('the words of a kind', () => {
+  const areas: AreaTexts = new Map([
+    [
+      'aviso',
+      { title: 'Avisos', one: 'aviso', many: 'avisos', about: 'Avisos.', details: () => [] },
+    ],
+  ])
+
+  it('are the core’s for its kinds, else the module’s, else said as other findings', () => {
+    expect(wordsOf('orphan', areas).title).toBe('Notas soltas')
+    expect(wordsOf('aviso', areas).title).toBe('Avisos')
+    expect(wordsOf('desconhecido', areas).title).toBe('Outros achados')
+    expect(wordsOf('constructor', areas).title).toBe('Outros achados')
+    expect(healthSummary([group('aviso', 2), group('desconhecido', 1)], areas)).toBe(
+      '3 coisas para arrumar: 2 avisos e 1 outro achado.',
+    )
+  })
+
   it('names every kind of note the loose notes leave out, the topics of questions too', () => {
     expect(kindWords.orphan.about).toMatch(/temas de questões/u)
   })

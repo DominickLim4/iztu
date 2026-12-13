@@ -1,81 +1,87 @@
 import type { VaultPath } from '@/platform/types'
-import { isCoursePath } from './course-format'
-import { isDeckPath } from './deck-format'
+import { ContributionError, type AreaFinding, type DomainContribution } from './contrib'
+import type { NoteRecord } from './indexer/record'
 import { basename } from './paths'
-import { isProblemPath } from './problem-format'
-import { isQuestionTopicPath } from './question-format'
-import { isTrackPath } from './tracks'
 
 // The vault's health: what to tidy, derived from what the index already knows (no file is read for
 // it, nothing is written). A pure function over plain facts, so the index's worker computes it and
 // the screens only show it.
 //
-// The rules:
-// - broken link: a wikilink of a note that resolves to no file (the vault's link rule). A course's
-//   outline and a roadmap are left out: their own screens say which lessons are still to write and
-//   which items point to nothing (the latter are listed here as roadmap items).
+// The rules of the core:
+// - broken link: a wikilink of a note that resolves to no file (the vault's link rule). The notes
+//   whose module checks their links on its own screen are left out (HealthContribution.ownLinks: a
+//   course's outline, a roadmap, whose items pointing to nothing Roadmaps reports as its own kind).
 // - orphan note: a plain note with no link out to another file and no link in from another note.
-//   A link to itself or to nothing does not count. Left out: notes that live by their date or on
-//   their own screen (the daily notes, the blog, roadmaps, lessons and courses, problem statements,
-//   flashcard packs, readings, topics of the question bank), a note the index could not read (its
-//   links are unknown) and an empty one (listed as an empty file instead).
+//   A link to itself or to nothing does not count. Left out: notes that live by their date (the
+//   daily notes) or on a screen of their own (every note a module keeps, HealthContribution
+//   .ownsNote), a note the index could not read (its links are unknown) and an empty one (listed as
+//   an empty file instead).
 // - cards: a card block that cannot be reviewed; a card id written in more than one note (one
 //   card, several sources: a copied block or a conflict copy).
 // - empty file: any file of 0 bytes (folders and the vault's own files aside).
-// - problems with issues, roadmap items that point to nothing, readings with something wrong.
+// Then the kinds the modules declare, in the order of their list (src/vault/contrib/list.ts), each
+// with the findings its module hands (HealthContribution.findings).
 //
-// A topic of the question bank is otherwise checked as a lesson is: its links, its card blocks and
-// its emptiness. Its quiz blocks that cannot be read are not listed here: Questões counts them on
-// the topic ("N questões com problema"), as a course's screen does for a lesson's activities.
+// A note a module keeps is otherwise checked as any note is: its links (unless its role keeps
+// them), its card blocks and its emptiness.
 
-/** The kinds of finding, in the order the report lists them. */
-export const HEALTH_KINDS = [
-  'broken-link',
-  'orphan',
-  'broken-card',
-  'duplicate-card',
-  'empty-file',
-  'problem',
-  'track-item',
-  'reading',
-] as const
-export type HealthKind = (typeof HEALTH_KINDS)[number]
+const CORE_KINDS = ['broken-link', 'orphan', 'broken-card', 'duplicate-card', 'empty-file'] as const
+export type CoreHealthKind = (typeof CORE_KINDS)[number]
+/** A kind of finding: one of the core's, or one a module declares (HealthContribution.kinds). */
+export type HealthKind = string
+/** The kinds of finding of the core, in the order the report lists them (the modules' come after). */
+export const HEALTH_KINDS: readonly HealthKind[] = CORE_KINDS
 
 /**
- * What a note is, for the orphan rule: 'note' is a plain note of the person's; the others live by
- * their date or on a screen of their own ('topic': a topic of the question bank, in Questões).
+ * What a note is, for the orphan rule: 'note' is a plain note of the person's, 'daily' a daily
+ * note; any other role is a module's own (HealthContribution.ownsNote), a note that lives on a
+ * screen of its own.
  */
-export type NoteRole =
-  | 'note'
-  | 'daily'
-  | 'blog'
-  | 'track'
-  | 'lesson'
-  | 'course'
-  | 'problem'
-  | 'deck'
-  | 'reading'
-  | 'topic'
+export type NoteRole = string
 
 const DAILY = /^daily\/\d{4}-\d{2}-\d{2}\.md$/iu
 
-function topFolder(path: VaultPath): string {
-  const slash = path.indexOf('/')
-  return slash === -1 ? '' : path.slice(0, slash).toLowerCase()
+/**
+ * What the note at `path` is: a daily note by its place; else the role the first module that keeps
+ * its place gives it; else the role the first module that keeps it by what it says (`record`, the
+ * index's reading of it) gives it; else a plain note.
+ */
+export function noteRole(
+  path: VaultPath,
+  record: NoteRecord | undefined,
+  modules: readonly DomainContribution[],
+): NoteRole {
+  if (DAILY.test(path)) return 'daily'
+  for (const module of modules) {
+    const role = module.health?.ownsNote?.place?.(path) ?? null
+    if (role !== null) return role
+  }
+  if (record !== undefined) {
+    for (const module of modules) {
+      const role = module.health?.ownsNote?.record?.(record) ?? null
+      if (role !== null) return role
+    }
+  }
+  return 'note'
 }
 
-/** What the note at `path` is, from its place and from its frontmatter's type. */
-export function noteRole(path: VaultPath, facts: { lesson: boolean; reading: boolean }): NoteRole {
-  if (DAILY.test(path)) return 'daily'
-  if (topFolder(path) === 'blog') return 'blog'
-  if (isTrackPath(path)) return 'track'
-  if (isCoursePath(path)) return 'course'
-  if (isProblemPath(path)) return 'problem'
-  if (isDeckPath(path)) return 'deck'
-  if (isQuestionTopicPath(path)) return 'topic'
-  if (facts.lesson) return 'lesson'
-  if (facts.reading) return 'reading'
-  return 'note'
+/** The roles whose links their module's own screen checks (HealthContribution.ownLinks). */
+export function ownLinksOf(modules: readonly DomainContribution[]): ReadonlySet<NoteRole> {
+  return new Set(modules.flatMap((module) => module.health?.ownLinks ?? []))
+}
+
+/**
+ * Refuses modules that declare a kind of finding of the core's (the registry of contributions
+ * checks the rest: the name, and one module per kind).
+ */
+export function checkHealthKinds(modules: readonly DomainContribution[]): void {
+  for (const module of modules) {
+    for (const kind of module.health?.kinds ?? []) {
+      if (HEALTH_KINDS.includes(kind)) {
+        throw new ContributionError(`"${module.id}" declares "${kind}", a kind of the core`)
+      }
+    }
+  }
 }
 
 export interface HealthLink {
@@ -105,25 +111,24 @@ export interface HealthNote {
   brokenCards: { line: number; message: string }[]
 }
 
+/** What each module found: the kinds it declares, in order, and its findings of them. */
+export interface AreaReport {
+  kinds: readonly string[]
+  findings: readonly AreaFinding[]
+}
+
 export interface HealthInput {
   notes: HealthNote[]
   /** Every file and folder of the vault, as the tree lists them. */
   files: { path: VaultPath; kind: 'file' | 'dir'; size: number }[]
-  problems: {
-    path: VaultPath
-    dir: VaultPath
-    title: string
-    issues: { field: string; message: string }[]
-  }[]
-  tracks: {
-    path: VaultPath
-    title: string
-    items: { target: string; line: number; kind: string }[]
-  }[]
-  readings: { path: VaultPath; title: string; issues: { field: string; message: string }[] }[]
+  /** The roles whose links their module's own screen checks (see ownLinksOf). */
+  ownLinks: ReadonlySet<NoteRole>
+  /** What each module found, in the order of the modules. */
+  areas: readonly AreaReport[]
 }
 
-export type HealthFinding =
+/** A finding of a kind of the core. */
+export type CoreFinding =
   | {
       kind: 'broken-link'
       path: VaultPath
@@ -144,20 +149,14 @@ export type HealthFinding =
       sources: { path: VaultPath; title: string; line: number }[]
     }
   | { kind: 'empty-file'; path: VaultPath; title: string }
-  | {
-      kind: 'problem'
-      path: VaultPath
-      dir: VaultPath
-      title: string
-      issues: { field: string; message: string }[]
-    }
-  | { kind: 'track-item'; path: VaultPath; title: string; target: string; line: number }
-  | {
-      kind: 'reading'
-      path: VaultPath
-      title: string
-      issues: { field: string; message: string }[]
-    }
+
+/** A finding of the core's kinds, or of a kind a module declares. */
+export type HealthFinding = CoreFinding | AreaFinding
+
+/** Whether a finding is of one of the core's kinds (the others are a module's). */
+export function isCoreFinding(finding: HealthFinding): finding is CoreFinding {
+  return HEALTH_KINDS.includes(finding.kind)
+}
 
 export interface HealthGroup {
   kind: HealthKind
@@ -166,14 +165,11 @@ export interface HealthGroup {
 }
 
 export interface HealthReport {
-  /** Only the kinds with findings, in HEALTH_KINDS order. */
+  /** Only the kinds with findings: the core's in HEALTH_KINDS order, then the modules'. */
   groups: HealthGroup[]
   /** Every finding of every group. */
   total: number
 }
-
-/** Roles whose links are checked by their own screen. */
-const OWN_LINKS: ReadonlySet<NoteRole> = new Set(['course', 'track'])
 
 const byPath = (a: { path: VaultPath }, b: { path: VaultPath }) =>
   a.path < b.path ? -1 : a.path > b.path ? 1 : 0
@@ -184,16 +180,16 @@ function titleOf(path: VaultPath): string {
 
 const targetKey = (target: string) => target.normalize('NFC').toLowerCase()
 
-function brokenLinks(note: HealthNote): HealthFinding[] {
-  if (OWN_LINKS.has(note.role)) return []
+function brokenLinks(note: HealthNote, ownLinks: ReadonlySet<NoteRole>): CoreFinding[] {
+  if (ownLinks.has(note.role)) return []
   const seen = new Map<string, number>()
-  const found: HealthFinding[] = []
+  const found: CoreFinding[] = []
   for (const link of note.links) {
     const key = targetKey(link.target)
     const occurrence = seen.get(key) ?? 0
     seen.set(key, occurrence + 1)
     if (link.resolved !== null) continue
-    const finding: HealthFinding = {
+    const finding: CoreFinding = {
       kind: 'broken-link',
       path: note.path,
       title: titleOf(note.path),
@@ -216,7 +212,7 @@ function isOrphan(note: HealthNote): boolean {
   return !note.links.some((link) => link.resolved !== null && link.resolved !== note.path)
 }
 
-function duplicateCards(notes: readonly HealthNote[]): HealthFinding[] {
+function duplicateCards(notes: readonly HealthNote[]): CoreFinding[] {
   const sources = new Map<string, { path: VaultPath; title: string; line: number }[]>()
   for (const note of notes) {
     for (const card of note.cards) {
@@ -231,11 +227,30 @@ function duplicateCards(notes: readonly HealthNote[]): HealthFinding[] {
     .map(([id, list]) => ({ kind: 'duplicate-card', id, sources: list.sort(byPath) }))
 }
 
+/** The findings of each module, grouped by its kinds in their order; a kind it did not declare fails. */
+function areaGroups(areas: readonly AreaReport[]): [string, HealthFinding[]][] {
+  const groups: [string, HealthFinding[]][] = []
+  for (const area of areas) {
+    const own = new Map(area.kinds.map((kind) => [kind, [] as HealthFinding[]]))
+    for (const finding of area.findings) {
+      const list = own.get(finding.kind)
+      if (list === undefined) {
+        throw new ContributionError(
+          `a finding of "${finding.kind}", a kind its module did not declare`,
+        )
+      }
+      list.push(finding)
+    }
+    groups.push(...own)
+  }
+  return groups
+}
+
 /** What to tidy in the vault, by kind (see the rules at the top of this file). */
 export function vaultHealth(input: HealthInput): HealthReport {
   const notes = [...input.notes].sort(byPath)
-  const found: Record<HealthKind, HealthFinding[]> = {
-    'broken-link': notes.flatMap(brokenLinks),
+  const core: Record<CoreHealthKind, CoreFinding[]> = {
+    'broken-link': notes.flatMap((note) => brokenLinks(note, input.ownLinks)),
     orphan: notes
       .filter(isOrphan)
       .map((note) => ({ kind: 'orphan', path: note.path, title: titleOf(note.path) })),
@@ -253,41 +268,12 @@ export function vaultHealth(input: HealthInput): HealthReport {
       .filter((file) => file.kind === 'file' && file.size === 0)
       .sort(byPath)
       .map((file) => ({ kind: 'empty-file', path: file.path, title: basename(file.path) })),
-    problem: input.problems
-      .filter((problem) => problem.issues.length > 0)
-      .sort(byPath)
-      .map(({ path, dir, title, issues }) => ({
-        kind: 'problem',
-        path,
-        dir,
-        title,
-        issues: issues.map((issue) => ({ ...issue })),
-      })),
-    'track-item': [...input.tracks].sort(byPath).flatMap((track) =>
-      track.items
-        .filter((item) => item.kind === 'unresolved')
-        .map((item) => ({
-          kind: 'track-item' as const,
-          path: track.path,
-          title: track.title,
-          target: item.target,
-          line: item.line,
-        })),
-    ),
-    reading: input.readings
-      .filter((reading) => reading.issues.length > 0)
-      .sort(byPath)
-      .map(({ path, title, issues }) => ({
-        kind: 'reading',
-        path,
-        title,
-        issues: issues.map((issue) => ({ ...issue })),
-      })),
   }
-  const groups = HEALTH_KINDS.filter((kind) => found[kind].length > 0).map((kind) => ({
-    kind,
-    count: found[kind].length,
-    findings: found[kind],
-  }))
+  const groups = [
+    ...CORE_KINDS.map((kind): [string, HealthFinding[]] => [kind, core[kind]]),
+    ...areaGroups(input.areas),
+  ]
+    .filter(([, findings]) => findings.length > 0)
+    .map(([kind, findings]) => ({ kind, count: findings.length, findings }))
   return { groups, total: groups.reduce((sum, group) => sum + group.count, 0) }
 }

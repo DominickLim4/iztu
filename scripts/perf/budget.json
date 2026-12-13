@@ -103,6 +103,8 @@
     "src/vault/contrib/questions.ts",
     "src/vault/contrib/courses.ts",
     "src/vault/contrib/tracks.ts",
+    "src/vault/contrib/decks.ts",
+    "src/vault/contrib/blog.ts",
     "node_modules/yaml/",
     "node_modules/hash-wasm/"
   ]

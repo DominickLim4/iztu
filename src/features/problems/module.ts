@@ -60,6 +60,7 @@ export const problemsModule: AnyModule = defineModule<ProblemsLocation>({
     opening: { order: 50, text: text.opening },
   },
   menu: () => import('./menu'),
+  health: () => import('./health'),
   commands: [
     {
       id: 'nav.problems',

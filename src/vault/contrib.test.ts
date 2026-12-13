@@ -106,6 +106,16 @@ describe('the registry of domain contributions', () => {
     )
   })
 
+  it('refuses a kind of finding outside the rule, or declared by two modules', () => {
+    const kinds = (id: string, list: string[]) => module(id, ['list'], { health: { kinds: list } })
+    expect(refusal([kinds('a', ['Aviso'])])).toContain('"Aviso"')
+    expect(refusal([kinds('a', ['aviso']), kinds('b', ['outro', 'aviso'])])).toContain('"aviso"')
+    expect(refusal([kinds('a', ['aviso', 'aviso'])])).toContain('"aviso"')
+    expect(
+      createContributionRegistry([kinds('a', ['aviso']), kinds('b', ['outro'])]).modules,
+    ).toHaveLength(2)
+  })
+
   it('refuses a query key outside the rule when it is made', () => {
     expect(() => defineQuery('Leituras', 'list')).toThrow(ContributionError)
     expect(() => defineQuery('readings', 'a list')).toThrow(ContributionError)
@@ -116,12 +126,14 @@ describe('the registry of domain contributions', () => {
   it('takes the list every index is made with', () => {
     const registry = createContributionRegistry(DOMAIN_CONTRIBUTIONS)
     expect(registry.modules.map((entry) => entry.id)).toEqual([
-      'readings',
       'tasks',
       'problems',
       'courses',
       'questions',
       'tracks',
+      'readings',
+      'decks',
+      'blog',
     ])
     expect(registry.module('tracks')?.needs).toEqual(['courses'])
     expect(registry.module('questions')?.needs).toEqual(['courses'])

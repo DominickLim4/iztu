@@ -154,3 +154,4 @@ export type {
   ReaderSelection,
   WriterControls,
 } from './note-views'
+export type { HealthKindTexts, ModuleHealth } from './module'

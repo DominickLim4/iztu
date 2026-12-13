@@ -104,5 +104,8 @@ async function bank(view: IndexView): Promise<QuestionBank> {
 export const questionsContribution: DomainContribution = {
   id: 'questions',
   needs: ['courses'],
+  // A topic of the bank lives in Questões, which counts its quizzes that cannot be read; its links,
+  // cards and emptiness are checked as any note's.
+  health: { ownsNote: { place: (path) => (isQuestionTopicPath(path) ? 'topic' : null) } },
   queries: [answer(QUESTIONS_BANK, z.tuple([]), bank)],
 }

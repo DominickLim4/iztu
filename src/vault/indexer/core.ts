@@ -41,9 +41,6 @@ import {
 } from '@/vault/contrib'
 import { DOMAIN_CONTRIBUTIONS } from '@/vault/contrib/list'
 import { COURSES_LIST } from '@/vault/contrib/courses-queries'
-import { PROBLEMS_LIST } from '@/vault/contrib/problems-queries'
-import { READINGS_LIST } from '@/vault/contrib/readings-queries'
-import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
 import {
   dayOf,
   reviewKey,
@@ -62,7 +59,15 @@ import {
 import { LOG_DIR, listLogFiles, mergeEvents, parseLog } from '@/vault/log/log'
 import { UNTRIED, problemProgress, type ProblemProgress } from '@/vault/log/progress'
 import { isFolderPlaceholder, isInMetaDir } from '@/vault/names'
-import { noteRole, vaultHealth, type HealthNote, type HealthReport } from '@/vault/health'
+import {
+  checkHealthKinds,
+  noteRole,
+  ownLinksOf,
+  vaultHealth,
+  type AreaReport,
+  type HealthNote,
+  type HealthReport,
+} from '@/vault/health'
 import {
   FOLDER_APPEARANCE_LIMITS,
   isFolderAppearanceName,
@@ -601,6 +606,7 @@ class Index implements VaultIndexHandle {
     this.options = { ...defaults, ...options }
     // A broken list of modules is refused before anything is watched or read.
     this.contributions = createContributionRegistry(this.options.contributions)
+    checkHealthKinds(this.contributions.modules)
     // Watch first: whatever changes while the vault is being scanned is applied right after.
     this.stopWatching = fs.watch((paths) => {
       this.onChange(paths)
@@ -797,22 +803,24 @@ class Index implements VaultIndexHandle {
   }
 
   async health(): Promise<HealthReport> {
-    const [problems, tracks, readings] = await Promise.all([
-      this.contribution(PROBLEMS_LIST),
-      this.contribution(TRACKS_LIST),
-      this.contribution(READINGS_LIST),
-    ])
     const picture = await this.ready()
+    const modules = this.contributions.modules
+    // Each module's findings, from its own view (its queries, as any caller asks them).
+    const areas = await Promise.all(
+      modules.map(async (contribution): Promise<AreaReport> => {
+        const kinds = contribution.health?.kinds ?? []
+        const findings = contribution.health?.findings
+        if (kinds.length === 0 || findings === undefined) return { kinds, findings: [] }
+        return { kinds, findings: await findings(this.viewOf(contribution, picture)) }
+      }),
+    )
     const notes: HealthNote[] = []
     for (const [path, note] of picture.notes) {
       const record = note.record
       const resolutions = picture.links.resolutions(path)
       notes.push({
         path,
-        role: noteRole(path, {
-          lesson: record?.lesson !== undefined,
-          reading: record?.reading !== undefined,
-        }),
+        role: noteRole(path, record, modules),
         readable: record !== undefined,
         size: note.size,
         links: (record?.links ?? []).map((link, index) => {
@@ -834,9 +842,8 @@ class Index implements VaultIndexHandle {
     return vaultHealth({
       notes,
       files: picture.tree().map(({ path, kind, size }) => ({ path, kind, size })),
-      problems,
-      tracks: tracks.map(({ path, title, items }) => ({ path, title, items })),
-      readings,
+      ownLinks: ownLinksOf(modules),
+      areas,
     })
   }
 

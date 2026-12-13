@@ -6,6 +6,7 @@ import type { Command } from './commands'
 import type { CoursePlace } from './places'
 import type { SlotContribution } from './slots'
 import type { ModuleStart } from './start'
+import type { AreaFinding } from '@/vault'
 
 // The module contract: what a module declares, in a light `module.ts` of its own, so the shell can
 // read the declarations instead of knowing each module. The declaration never imports the module's
@@ -243,6 +244,25 @@ export interface ScreenTour<L> {
   at(location: L): boolean
 }
 
+/**
+ * The words of one kind of finding in Saúde dos dados: its section's heading, a count of its
+ * findings ("1 leitura com problema", "2 leituras com problema"), what the section lists and why
+ * it matters, and what a finding's row says under its name.
+ */
+export interface HealthKindTexts {
+  title: string
+  one: string
+  many: string
+  about: string
+  /** The parts of a finding's line, one per thing to say; `finding` is of this kind. */
+  details(finding: AreaFinding): readonly string[]
+}
+
+/** The texts of the kinds of finding a module reports, by kind. */
+export interface ModuleHealth {
+  kinds: Readonly<Record<string, HealthKindTexts>>
+}
+
 export interface ModuleDefinition<L = unknown> {
   /** Also the area id in the vault's navigation layout: `^[a-z][a-z0-9-]{0,39}$`. */
   id: string
@@ -263,6 +283,11 @@ export interface ModuleDefinition<L = unknown> {
   }
   /** Its menu in the menu bar, loaded when the bar is shown; without it, one item to the area. */
   menu?: () => Promise<{ menu: ModuleMenu<L, unknown> }>
+  /**
+   * What Saúde dos dados says of the kinds of finding the module's domain part reports (its
+   * `health.kinds` in src/vault/contrib), loaded with the screen.
+   */
+  health?: () => Promise<{ health: ModuleHealth }>
   commands?: readonly CommandSpec<L>[]
   create?: readonly CreateEntry[]
   tour?: { steps: readonly TourStep[] }

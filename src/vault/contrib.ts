@@ -1,6 +1,7 @@
 import type { z } from 'zod'
 import type { VaultPath } from '@/platform/types'
 import type { NoteEntry } from '@/vault/indexer/picture'
+import type { NoteRecord } from '@/vault/indexer/record'
 import type { TreeEntry } from '@/vault/indexer/types'
 import type { CourseProgress } from '@/vault/log/course-progress'
 import type { ExtEvent, WritableEvent } from '@/vault/log/events'
@@ -17,7 +18,8 @@ import type { ProblemProgress } from '@/vault/log/progress'
 // and the name of an `ext` kind follow NAME (the rule of the navigation's area ids and of the `ext`
 // kinds of the log); a module is listed once; a query's name is used once in its module and the
 // query belongs to the module that answers it; a module needs only listed modules, and never
-// itself through a chain of needs.
+// itself through a chain of needs; a kind of finding of Saúde dos dados follows NAME and is
+// declared by one module only (none of the core's: the index checks that, see health.ts).
 
 /** A module id, a query's name, the name part of an `ext` kind: a-z first, at most 40. */
 export const CONTRIBUTION_NAME = /^[a-z][a-z0-9-]{0,39}$/u
@@ -122,6 +124,43 @@ export function answer<A extends readonly unknown[], R>(
   }
 }
 
+/**
+ * A finding of one of a module's kinds in Saúde dos dados: about one file of the vault (where it
+ * opens), with whatever else the module tells of it (the screen says it with the module's texts).
+ */
+export interface AreaFinding {
+  readonly kind: string
+  readonly path: VaultPath
+  readonly title: string
+  readonly [field: string]: unknown
+}
+
+/**
+ * What a module adds to Saúde dos dados (src/vault/health.ts): the kinds of finding it reports and
+ * the notes that are its own. A note it keeps is never a loose note; the links of the roles in
+ * `ownLinks` are checked by its own screen, so they are not listed as broken.
+ */
+export interface HealthContribution {
+  /**
+   * The kinds it reports, in the order the report lists them: after the core's, and after those of
+   * the modules listed before it. Each follows CONTRIBUTION_NAME and is this module's only.
+   */
+  readonly kinds?: readonly string[]
+  /** Its findings, each of one of its `kinds`, in the order it lists them (by path). */
+  readonly findings?: (view: IndexView) => readonly AreaFinding[] | Promise<readonly AreaFinding[]>
+  /**
+   * The role of a note that is its own, null for one that is not: by the note's place in the vault
+   * (every module is asked of a place before any is asked of a note's record), else by what the
+   * index read of the note (its frontmatter's type), wherever it is.
+   */
+  readonly ownsNote?: {
+    readonly place?: (path: VaultPath) => string | null
+    readonly record?: (record: NoteRecord) => string | null
+  }
+  /** The roles of its notes whose links its own screen checks. */
+  readonly ownLinks?: readonly string[]
+}
+
 /** The domain part of one module. */
 export interface DomainContribution {
   /** The module's id (its `ModuleDefinition.id`). */
@@ -131,6 +170,7 @@ export interface DomainContribution {
   readonly queries: readonly QueryAnswer[]
   /** The `ext` events it reads, by the name after '<id>.' in their kind, with their data's schema. */
   readonly ext?: Readonly<Record<string, z.ZodType>>
+  readonly health?: HealthContribution
 }
 
 export interface ContributionRegistry {
@@ -147,6 +187,7 @@ export function createContributionRegistry(
 ): ContributionRegistry {
   const byId = new Map<string, DomainContribution>()
   const answers = new Map<string, Map<string, QueryAnswer>>()
+  const kinds = new Map<string, string>()
   for (const contribution of list) {
     checkName('module', contribution.id)
     if (byId.has(contribution.id)) {
@@ -169,6 +210,16 @@ export function createContributionRegistry(
     }
     answers.set(contribution.id, own)
     for (const name of Object.keys(contribution.ext ?? {})) checkName('ext kind', name)
+    for (const kind of contribution.health?.kinds ?? []) {
+      checkName('kind of finding', kind)
+      const owner = kinds.get(kind)
+      if (owner !== undefined) {
+        throw new ContributionError(
+          `kind of finding "${kind}" is declared by "${owner}" and "${contribution.id}"`,
+        )
+      }
+      kinds.set(kind, contribution.id)
+    }
   }
   for (const contribution of list) {
     for (const need of contribution.needs ?? []) {

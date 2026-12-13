@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { VaultPath } from '@/platform/types'
-import { answer, type DomainContribution, type IndexView } from '@/vault/contrib'
+import { answer, type AreaFinding, type DomainContribution, type IndexView } from '@/vault/contrib'
 import { byPath } from '@/vault/indexer/picture'
 import type { IndexedProblem } from '@/vault/indexer/types'
 import { UNTRIED } from '@/vault/log/progress'
@@ -79,8 +79,42 @@ function problemList(view: IndexView): IndexedProblem[] {
   return problems
 }
 
+/** Saúde dos dados' finding of a problem with something wrong (kind 'problem', a legacy id). */
+export interface ProblemFinding extends AreaFinding {
+  readonly kind: 'problem'
+  readonly dir: VaultPath
+  readonly issues: readonly { field: string; message: string }[]
+}
+
+/** The problems with issues, by path, as Saúde dos dados lists them. */
+export function problemFindings(
+  problems: readonly {
+    path: VaultPath
+    dir: VaultPath
+    title: string
+    issues: readonly { field: string; message: string }[]
+  }[],
+): ProblemFinding[] {
+  return problems
+    .filter((problem) => problem.issues.length > 0)
+    .sort((a, b) => byPath(a.path, b.path))
+    .map(({ path, dir, title, issues }) => ({
+      kind: 'problem',
+      path,
+      dir,
+      title,
+      issues: issues.map((issue) => ({ ...issue })),
+    }))
+}
+
 export const problemsContribution: DomainContribution = {
   id: 'problems',
+  // A problem's statement lives on its workspace; a problem with issues is a finding of its own.
+  health: {
+    kinds: ['problem'],
+    ownsNote: { place: (path) => (isProblemPath(path) ? 'problem' : null) },
+    findings: async (view) => problemFindings(await view.ask(PROBLEMS_LIST)),
+  },
   queries: [
     answer(PROBLEMS_LIST, z.tuple([]), problemList),
     answer(PROBLEMS_PATTERNS, z.tuple([time, timeZone.optional()]), (view, now, zone) =>

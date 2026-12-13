@@ -31,7 +31,8 @@ import { ProbeAccessory, ProbeFencedBlock, probePiece } from './probe-slots'
 // read before the first render, `?sonda=…` taken out of the address); with `shell`, it draws a piece
 // in each place of the shell; with `section`, it adds a section to Configurações; with `firstStep`,
 // a step to Início's first steps; with `files`, it owns the kind of file '.ensaio' (any folder),
-// shown at '#/sonda/arquivo/<path>' by one pane at a time.
+// shown at '#/sonda/arquivo/<path>' by one pane at a time. Its kind of finding in Saúde dos dados
+// is told in probe-health; an index made with probe-contribution reports it.
 
 export const PROBE_ID = 'sonda'
 
@@ -207,6 +208,8 @@ export function createProbeModule(
       ...(options.count === undefined ? {} : { count: options.count }),
     },
     menu: options.menu ?? (() => import('./probe-menu')),
+    // The words of its kind of finding in Saúde dos dados (its domain part: probe-contribution).
+    health: () => import('./probe-health'),
     commands: [
       {
         id: 'nav.sonda',

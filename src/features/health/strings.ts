@@ -1,8 +1,14 @@
-import type { HealthGroup, HealthKind } from '@/vault'
+import type { HealthKindTexts } from '@/kernel'
+import type { CoreHealthKind, HealthGroup } from '@/vault'
 
 const num = new Intl.NumberFormat('pt-BR')
 
-interface KindWords {
+/** The words of the kinds the modules report, by kind, as their definitions give them. */
+export type AreaTexts = ReadonlyMap<string, HealthKindTexts>
+
+export const NO_AREAS: AreaTexts = new Map()
+
+export interface KindWords {
   /** The section's heading. */
   title: string
   one: string
@@ -11,7 +17,8 @@ interface KindWords {
   about: string
 }
 
-export const kindWords: Record<HealthKind, KindWords> = {
+/** The words of the core's kinds; the modules' come from their definitions (AreaTexts). */
+export const kindWords: Record<CoreHealthKind, KindWords> = {
   'broken-link': {
     title: 'Links quebrados',
     one: 'link quebrado',
@@ -44,28 +51,25 @@ export const kindWords: Record<HealthKind, KindWords> = {
     many: 'arquivos vazios',
     about: 'Arquivos sem nenhum conteúdo.',
   },
-  problem: {
-    title: 'Problemas com erro',
-    one: 'problema com erro',
-    many: 'problemas com erro',
-    about: 'Problemas com algo no enunciado que não pôde ser lido por inteiro.',
-  },
-  'track-item': {
-    title: 'Itens de roadmap sem destino',
-    one: 'item de roadmap sem destino',
-    many: 'itens de roadmap sem destino',
-    about: 'Itens de roadmap que apontam para algo que não existe.',
-  },
-  reading: {
-    title: 'Leituras com problema',
-    one: 'leitura com problema',
-    many: 'leituras com problema',
-    about: 'Leituras com um link que não é http nem https, ou com um campo que o app não entende.',
-  },
 }
 
-function counted(group: HealthGroup): string {
-  const words = kindWords[group.kind]
+/** For a kind no module gave words to: said, not hidden. */
+const otherKind: KindWords = {
+  title: 'Outros achados',
+  one: 'outro achado',
+  many: 'outros achados',
+  about: 'Achados de uma área do app.',
+}
+
+/** The words of a kind: the core's, else those its module gives. */
+export function wordsOf(kind: string, areas: AreaTexts): KindWords {
+  return Object.hasOwn(kindWords, kind)
+    ? kindWords[kind as CoreHealthKind]
+    : (areas.get(kind) ?? otherKind)
+}
+
+function counted(group: HealthGroup, areas: AreaTexts): string {
+  const words = wordsOf(group.kind, areas)
   return `${num.format(group.count)} ${group.count === 1 ? words.one : words.many}`
 }
 
@@ -75,15 +79,16 @@ function joined(parts: readonly string[]): string {
 }
 
 /** The screen's one sentence, said from the report: the kinds with most findings first. */
-export function healthSummary(groups: readonly HealthGroup[]): string {
+export function healthSummary(groups: readonly HealthGroup[], areas: AreaTexts = NO_AREAS): string {
   const total = groups.reduce((sum, group) => sum + group.count, 0)
   if (total === 0) return 'Tudo em ordem.'
   const largest = [...groups].sort((a, b) => b.count - a.count)
   const head = total === 1 ? 'Uma coisa para arrumar' : `${num.format(total)} coisas para arrumar`
-  if (largest.length <= 3) return `${head}: ${joined(largest.map(counted))}.`
+  const say = (group: HealthGroup) => counted(group, areas)
+  if (largest.length <= 3) return `${head}: ${joined(largest.map(say))}.`
   const named = largest.slice(0, 2)
   const rest = total - named.reduce((sum, group) => sum + group.count, 0)
-  return `${head}: ${named.map(counted).join(', ')} e mais ${num.format(rest)}.`
+  return `${head}: ${named.map(say).join(', ')} e mais ${num.format(rest)}.`
 }
 
 export function lineText(line: number): string {
@@ -98,49 +103,6 @@ const NOT_A_NOTE =
 export function canCreateNote(link: { target: string; embed: boolean }): boolean {
   if (link.embed || link.target.trim() === '') return false
   return !NOT_A_NOTE.test(link.target.trim())
-}
-
-/** A problem's issue, in words; the field names are those of problem.md and tests.json. */
-export function problemIssueText(issue: { field: string; message: string }): string {
-  switch (issue.field) {
-    case 'file':
-      return 'o enunciado não pôde ser lido como texto'
-    case 'frontmatter':
-      return 'o cabeçalho do enunciado não pode ser lido'
-    case 'type':
-      return 'falta "type: problem" no cabeçalho'
-    case 'id':
-      return 'sem id no cabeçalho: tentativas não são registradas'
-    case 'title':
-      return 'o título não é texto'
-    case 'difficulty':
-      return 'a dificuldade não é easy, medium ou hard'
-    case 'topics':
-    case 'patterns':
-      return 'há tópicos ou padrões que não são texto curto'
-    case 'source':
-      return 'a fonte não é um link http(s)'
-    default:
-      return issue.message
-  }
-}
-
-/** A reading's issue, in words. */
-export function readingIssueText(issue: { field: string; message: string }): string {
-  switch (issue.field) {
-    case 'url':
-      return 'o link não é http nem https e foi ignorado'
-    case 'kind':
-      return 'o tipo não é artigo, vídeo, livro nem curso'
-    case 'status':
-      return 'o estado não é quero, lendo nem lido'
-    case 'added':
-      return 'a data em que foi adicionada não é uma data'
-    case 'title':
-      return 'o título não está numa linha só'
-    default:
-      return issue.message
-  }
 }
 
 export const healthStrings = {

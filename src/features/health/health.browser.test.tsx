@@ -6,6 +6,7 @@ import { page } from 'vitest/browser'
 import { TooltipProvider } from '@/ui'
 import type { HealthFinding, HealthReport } from '@/vault'
 import { HealthScreen, SHOWN_AT_FIRST, type BrokenLink, type FindingPlace } from './HealthScreen'
+import type { AreaTexts } from './strings'
 
 // Saúde dos dados over a report the test hands in: the sentence that sums it up, a section per
 // kind with its count, each finding a link to where it is, "Criar a nota" for a broken link, and
@@ -70,6 +71,26 @@ const report: HealthReport = {
   ],
 }
 
+/**
+ * The words a module gives its kind of finding, as the app hands them to the screen (here, those of
+ * Leituras' 'reading'; the app's own come from each module's definition, see module-health).
+ */
+const areas: AreaTexts = new Map([
+  [
+    'reading',
+    {
+      title: 'Leituras com problema',
+      one: 'leitura com problema',
+      many: 'leituras com problema',
+      about: 'Leituras com um link que não é http nem https.',
+      details: (finding) =>
+        (finding['issues'] as { field: string }[]).map((issue) =>
+          issue.field === 'url' ? 'o link não é http nem https e foi ignorado' : issue.field,
+        ),
+    },
+  ],
+])
+
 interface Calls {
   opened: FindingPlace[]
   created: BrokenLink[]
@@ -79,6 +100,7 @@ function screen(data: Parameters<typeof HealthScreen>[0]['data'], calls: Calls) 
   return (
     <HealthScreen
       data={data}
+      areas={areas}
       onRetry={() => undefined}
       placeHref={(place) => `#/note/${'path' in place.finding ? place.finding.path : ''}`}
       onOpen={(place) => calls.opened.push(place)}

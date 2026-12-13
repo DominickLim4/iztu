@@ -62,6 +62,7 @@ export const readingsModule: AnyModule = defineModule<ReadingsLocation>({
   },
   nav: { group: 'library', order: 50, icon: BookMarked },
   menu: () => import('./menu'),
+  health: () => import('./health'),
   commands: [
     {
       id: 'nav.readings',

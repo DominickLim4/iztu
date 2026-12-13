@@ -3,15 +3,14 @@ import { useId, useState, type CSSProperties, type MouseEvent, type Ref } from '
 import type { VaultPath } from '@/platform/types'
 import { Button, Spinner } from '@/ui'
 import { useEntrance } from '@/ui/motion'
-import type { HealthFinding, HealthGroup, HealthReport } from '@/vault'
+import { isCoreFinding, type HealthFinding, type HealthGroup, type HealthReport } from '@/vault'
 import {
   canCreateNote,
   healthStrings as text,
   healthSummary,
-  kindWords,
   lineText,
-  problemIssueText,
-  readingIssueText,
+  wordsOf,
+  type AreaTexts,
 } from './strings'
 import './health.css'
 
@@ -23,7 +22,7 @@ export type HealthData =
 
 export type BrokenLink = Extract<HealthFinding, { kind: 'broken-link' }>
 
-/** Where a finding opens: a note at a link or a card, a problem, a roadmap, any other file. */
+/** Where a finding opens: a note at a link or a card, a module's thing, any other file. */
 export interface FindingPlace {
   finding: HealthFinding
   /** For a repeated card: which of its places. */
@@ -33,6 +32,8 @@ export interface FindingPlace {
 export interface HealthScreenProps {
   headingRef?: Ref<HTMLHeadingElement>
   data: HealthData
+  /** The words of the kinds the modules report (their sections and rows), by kind. */
+  areas: AreaTexts
   onRetry: () => void
   /** The address of a place, for the link's href (opening in a new pane or tab). */
   placeHref: (place: FindingPlace) => string
@@ -58,7 +59,7 @@ function folderOf(path: VaultPath): string {
  * from the index; nothing here writes, except "Criar a nota" when the person asks.
  */
 export function HealthScreen(props: HealthScreenProps) {
-  const { headingRef, data, onRetry } = props
+  const { headingRef, data, areas, onRetry } = props
   const report = data.status === 'ready' ? data.report : null
   const entering = useEntrance(report !== null)
   return (
@@ -80,7 +81,7 @@ export function HealthScreen(props: HealthScreenProps) {
         <>
           <div className="hl-intro">
             <p className="hl-lede" data-rise="">
-              {healthSummary(report.groups)}
+              {healthSummary(report.groups, areas)}
             </p>
             <p className="hl-quiet">{text.quiet}</p>
           </div>
@@ -122,7 +123,7 @@ function Group({
   const heading = useId()
   const about = useId()
   const [all, setAll] = useState(false)
-  const words = kindWords[group.kind]
+  const words = wordsOf(group.kind, props.areas)
   const shown = all ? group.findings : group.findings.slice(0, SHOWN_AT_FIRST)
   return (
     <section
@@ -186,11 +187,30 @@ function PlaceLink({ place, placeHref, onOpen, children }: PlaceLinkProps) {
 
 function Finding({
   finding,
+  areas,
   placeHref,
   onOpen,
   onCreateNote,
 }: HealthScreenProps & { finding: HealthFinding }) {
   const link = { placeHref, onOpen }
+  if (!isCoreFinding(finding)) {
+    // A module's kind: its name, and what its module says of it, a part per thing.
+    const details = areas.get(finding.kind)?.details(finding) ?? []
+    return (
+      <li className="hl-row">
+        <div className="hl-main">
+          <PlaceLink place={{ finding }} {...link}>
+            {finding.title}
+          </PlaceLink>
+          <p className="hl-meta">
+            {details.map((detail, at) => (
+              <span key={String(at)}>{detail}</span>
+            ))}
+          </p>
+        </div>
+      </li>
+    )
+  }
   switch (finding.kind) {
     case 'broken-link':
       return (
@@ -264,49 +284,6 @@ function Finding({
                 </li>
               ))}
             </ul>
-          </div>
-        </li>
-      )
-    case 'problem':
-      return (
-        <li className="hl-row">
-          <div className="hl-main">
-            <PlaceLink place={{ finding }} {...link}>
-              {finding.title}
-            </PlaceLink>
-            <p className="hl-meta">
-              {finding.issues.map((issue, at) => (
-                <span key={`${issue.field}:${String(at)}`}>{problemIssueText(issue)}</span>
-              ))}
-            </p>
-          </div>
-        </li>
-      )
-    case 'track-item':
-      return (
-        <li className="hl-row">
-          <div className="hl-main">
-            <PlaceLink place={{ finding }} {...link}>
-              {finding.title}
-            </PlaceLink>
-            <p className="hl-meta">
-              <span>{text.wants(finding.target)}</span>
-            </p>
-          </div>
-        </li>
-      )
-    case 'reading':
-      return (
-        <li className="hl-row">
-          <div className="hl-main">
-            <PlaceLink place={{ finding }} {...link}>
-              {finding.title}
-            </PlaceLink>
-            <p className="hl-meta">
-              {finding.issues.map((issue, at) => (
-                <span key={`${issue.field}:${String(at)}`}>{readingIssueText(issue)}</span>
-              ))}
-            </p>
           </div>
         </li>
       )

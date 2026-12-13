@@ -152,6 +152,15 @@ function courseList(view: IndexView): IndexedCourse[] {
 
 export const coursesContribution: DomainContribution = {
   id: 'courses',
+  // A course's course.md and its lessons live on the course's screen, which also says which
+  // lessons of the outline are still to write: the outline's links are not listed as broken.
+  health: {
+    ownsNote: {
+      place: (path) => (isCoursePath(path) ? 'course' : null),
+      record: (record) => (record.lesson === undefined ? null : 'lesson'),
+    },
+    ownLinks: ['course'],
+  },
   queries: [
     answer(COURSES_LIST, z.tuple([]), courseList),
     answer(COURSES_MARKS, z.tuple([lessonId]), (view, lesson) =>

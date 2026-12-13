@@ -18,7 +18,7 @@ import {
 // places in each file; a place more and a place less both fail, so the list shrinks with the work.
 
 const EXCEPTIONS: readonly LeakException[] = [
-  // The index, the palette's catalog and Saúde dos dados (B2).
+  // The index and the palette's catalog (B2).
   {
     file: 'src/app/commands/findables.ts',
     token: 'readings',

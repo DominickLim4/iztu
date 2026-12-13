@@ -699,6 +699,9 @@ export {
 } from './patterns'
 export {
   HEALTH_KINDS,
+  isCoreFinding,
+  type CoreFinding,
+  type CoreHealthKind,
   type HealthFinding,
   type HealthGroup,
   type HealthKind,
@@ -858,8 +861,10 @@ export {
   answer,
   createContributionRegistry,
   defineQuery,
+  type AreaFinding,
   type ContributionRegistry,
   type DomainContribution,
+  type HealthContribution,
   type IndexQuery,
   type IndexView,
   type QueryAnswer,

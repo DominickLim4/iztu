@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { VaultPath } from '@/platform/types'
-import { answer, type DomainContribution, type IndexView } from '@/vault/contrib'
+import { answer, type AreaFinding, type DomainContribution, type IndexView } from '@/vault/contrib'
 import { isCoursePath } from '@/vault/course-format'
 import { DRAWING_EXTENSION } from '@/vault/drawings'
 import { byPath, titleOf } from '@/vault/indexer/picture'
@@ -242,8 +242,45 @@ async function trackList(view: IndexView): Promise<IndexedTrack[]> {
   return tracks
 }
 
+/** Saúde dos dados' finding of a roadmap item that points to nothing ('track-item', a legacy id). */
+export interface TrackItemFinding extends AreaFinding {
+  readonly kind: 'track-item'
+  readonly target: string
+  readonly line: number
+}
+
+/** The items that point to nothing of every roadmap, by path, as Saúde dos dados lists them. */
+export function trackItemFindings(
+  tracks: readonly {
+    path: VaultPath
+    title: string
+    items: readonly { target: string; line: number; kind: string }[]
+  }[],
+): TrackItemFinding[] {
+  return [...tracks]
+    .sort((a, b) => byPath(a.path, b.path))
+    .flatMap((track) =>
+      track.items
+        .filter((item) => item.kind === 'unresolved')
+        .map((item) => ({
+          kind: 'track-item' as const,
+          path: track.path,
+          title: track.title,
+          target: item.target,
+          line: item.line,
+        })),
+    )
+}
+
 export const tracksContribution: DomainContribution = {
   id: 'tracks',
   needs: ['courses'],
+  // A roadmap lives on its map, which shows its items; those pointing to nothing are its findings.
+  health: {
+    kinds: ['track-item'],
+    ownsNote: { place: (path) => (isTrackPath(path) ? 'track' : null) },
+    ownLinks: ['track'],
+    findings: async (view) => trackItemFindings(await view.ask(TRACKS_LIST)),
+  },
   queries: [answer(TRACKS_LIST, z.tuple([]), trackList)],
 }

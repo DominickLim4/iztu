@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { HEALTH_KINDS, noteRole, vaultHealth, type HealthInput, type HealthNote } from './health'
+import type { VaultPath } from '@/platform/types'
+import { DOMAIN_CONTRIBUTIONS } from './contrib/list'
+import { problemFindings } from './contrib/problems'
+import { readingFindings } from './contrib/readings'
+import { trackItemFindings } from './contrib/tracks'
+import {
+  HEALTH_KINDS,
+  noteRole,
+  ownLinksOf,
+  vaultHealth,
+  type HealthInput,
+  type HealthNote,
+} from './health'
+import type { NoteRecord } from './indexer/record'
 
 function note(path: string, fields: Partial<HealthNote> = {}): HealthNote {
   return {
@@ -19,13 +32,48 @@ function link(target: string, line: number, resolved: string | null) {
   return { target, embed: false, line, resolved, context: `ver ${target}` }
 }
 
-const EMPTY: HealthInput = { notes: [], files: [], problems: [], tracks: [], readings: [] }
+type Issues = { field: string; message: string }[]
 
-function health(input: Partial<HealthInput>) {
-  return vaultHealth({ ...EMPTY, ...input })
+/**
+ * What a test hands in: the notes and files, and the lists the app's modules read their findings
+ * from (Problemas, Roadmaps and Leituras: their contributions make the findings of their kinds).
+ */
+interface Input extends Pick<HealthInput, 'notes' | 'files'> {
+  problems: { path: VaultPath; dir: VaultPath; title: string; issues: Issues }[]
+  tracks: {
+    path: VaultPath
+    title: string
+    items: { target: string; line: number; kind: string }[]
+  }[]
+  readings: { path: VaultPath; title: string; issues: Issues }[]
 }
 
-function kinds(input: Partial<HealthInput>) {
+const EMPTY: Input = { notes: [], files: [], problems: [], tracks: [], readings: [] }
+
+function health(input: Partial<Input>) {
+  const { notes, files, problems, tracks, readings } = { ...EMPTY, ...input }
+  return vaultHealth({
+    notes,
+    files,
+    ownLinks: ownLinksOf(DOMAIN_CONTRIBUTIONS),
+    areas: [
+      { kinds: ['problem'], findings: problemFindings(problems) },
+      { kinds: ['track-item'], findings: trackItemFindings(tracks) },
+      { kinds: ['reading'], findings: readingFindings(readings) },
+    ],
+  })
+}
+
+/** The role of the note at `path` among the app's modules, with what its record says. */
+function role(path: VaultPath, facts: { lesson: boolean; reading: boolean }) {
+  const record = {
+    ...(facts.lesson ? { lesson: {} } : {}),
+    ...(facts.reading ? { reading: {} } : {}),
+  } as NoteRecord
+  return noteRole(path, record, DOMAIN_CONTRIBUTIONS)
+}
+
+function kinds(input: Partial<Input>) {
   return health(input).groups.map((group) => [group.kind, group.count])
 }
 
@@ -205,30 +253,30 @@ describe('vault health: orphan notes', () => {
 describe('vault health: what each note is', () => {
   const plain = { lesson: false, reading: false }
   it('knows the daily notes, the blog and the roadmaps by their place', () => {
-    expect(noteRole('daily/2026-12-06.md', plain)).toBe('daily')
-    expect(noteRole('Daily/2026-12-06.md', plain)).toBe('daily')
-    expect(noteRole('daily/Ideias.md', plain)).toBe('note')
-    expect(noteRole('blog/Primeiro post.md', plain)).toBe('blog')
-    expect(noteRole('tracks/Python.md', plain)).toBe('track')
+    expect(role('daily/2026-12-06.md', plain)).toBe('daily')
+    expect(role('Daily/2026-12-06.md', plain)).toBe('daily')
+    expect(role('daily/Ideias.md', plain)).toBe('note')
+    expect(role('blog/Primeiro post.md', plain)).toBe('blog')
+    expect(role('tracks/Python.md', plain)).toBe('track')
   })
 
   it("knows a course's file, a problem's statement and a pack by their place", () => {
-    expect(noteRole('courses/py/course.md', plain)).toBe('course')
-    expect(noteRole('problems/two-sum/problem.md', plain)).toBe('problem')
-    expect(noteRole('flashcards/Redes/TCP/deck.md', plain)).toBe('deck')
+    expect(role('courses/py/course.md', plain)).toBe('course')
+    expect(role('problems/two-sum/problem.md', plain)).toBe('problem')
+    expect(role('flashcards/Redes/TCP/deck.md', plain)).toBe('deck')
   })
 
   it('knows a topic of the question bank by its place, at any depth', () => {
-    expect(noteRole('questions/Redes.md', plain)).toBe('topic')
-    expect(noteRole('Questions/Informática/Redes/TCP.md', plain)).toBe('topic')
-    expect(noteRole('questions/Redes.md', { lesson: true, reading: true })).toBe('topic')
-    expect(noteRole('notes/questions/Redes.md', plain)).toBe('note')
+    expect(role('questions/Redes.md', plain)).toBe('topic')
+    expect(role('Questions/Informática/Redes/TCP.md', plain)).toBe('topic')
+    expect(role('questions/Redes.md', { lesson: true, reading: true })).toBe('topic')
+    expect(role('notes/questions/Redes.md', plain)).toBe('note')
   })
 
   it('knows a lesson and a reading by their type, wherever they are', () => {
-    expect(noteRole('notes/aula.md', { lesson: true, reading: false })).toBe('lesson')
-    expect(noteRole('notes/Livro.md', { lesson: false, reading: true })).toBe('reading')
-    expect(noteRole('notes/Livro.md', plain)).toBe('note')
+    expect(role('notes/aula.md', { lesson: true, reading: false })).toBe('lesson')
+    expect(role('notes/Livro.md', { lesson: false, reading: true })).toBe('reading')
+    expect(role('notes/Livro.md', plain)).toBe('note')
   })
 })
 
