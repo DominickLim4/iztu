@@ -32,13 +32,16 @@ export interface Leak {
   line: number
 }
 
-/** A place the core may still name a module until a task moves that part to the registry. */
+/**
+ * A place the core may name a module: until a task moves that part to the registry, or for good
+ * when the name is the core's own ('core').
+ */
 export interface LeakException {
   file: string
   token: string
   /** How many places in the file, exactly. */
   count: number
-  /** The task that removes it ('T6', 'B2'). */
+  /** The task that removes it ('T6', 'B2'), or 'core' when it stays. */
   until: string
   why: string
 }

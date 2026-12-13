@@ -39,6 +39,12 @@ const mcpOnly = [
   { regex: '^@modelcontextprotocol/', message: 'Only src/mcp uses the MCP SDK.' },
 ]
 // The Node adapter uses Node's file system: only the server (and platform's own tests) take it.
+// The example content (src/samples) is a development tool: only src/app loads it, on demand (the
+// palette's command in development, the Mac probe build), so nothing else of the app may reach it.
+const samplesFromAppOnly = {
+  regex: '^@/samples(/|$)',
+  message: 'src/samples is example content for development: only src/app loads it.',
+}
 const nodeOnly = {
   regex: '^@/platform/node(/|$)',
   message: 'Only src/mcp and src/platform use the Node adapter; it does not run in a page.',
@@ -142,10 +148,13 @@ export default defineConfig(
   { ignores: ['src/vault/testing/compat/*/tree/**'] },
 
   restrictImports(['src/**/*.{ts,tsx}'], []),
-  restrictImports(['src/platform/**/*.{ts,tsx}'], [appShell], { node: true }),
-  restrictImports(['src/platform/tauri/**/*.{ts,tsx}'], [appShell], { tauri: true, node: true }),
+  restrictImports(['src/platform/**/*.{ts,tsx}'], [appShell, samplesFromAppOnly], { node: true }),
+  restrictImports(['src/platform/tauri/**/*.{ts,tsx}'], [appShell, samplesFromAppOnly], {
+    tauri: true,
+    node: true,
+  }),
   {
-    ...restrictImports(['src/**/*.{ts,tsx}'], [platformAdapter, appShell]),
+    ...restrictImports(['src/**/*.{ts,tsx}'], [platformAdapter, appShell, samplesFromAppOnly]),
     ignores: ['src/main.tsx', 'src/app/**', 'src/platform/**', 'src/mcp/**'],
   },
   // The MCP server: the vault's domain code over the Node adapter, and nothing of the app.
@@ -329,6 +338,32 @@ export default defineConfig(
       },
     ],
   ),
+  // The example content writes a vault through the domain alone, as a person's files would be: it
+  // knows every area's format (it is not the app's core) but nothing of the app, the platform or
+  // the screens.
+  restrictImports(
+    ['src/samples/**/*.{ts,tsx}'],
+    [
+      {
+        regex: '^@/(?!vault(/|$)|platform/types$)',
+        message: 'src/samples may only import from itself, @/vault and @/platform/types.',
+      },
+      {
+        regex: '^react(-dom)?(/|$)',
+        message: 'src/samples writes files and must not depend on React.',
+      },
+    ],
+  ),
+  restrictImports(
+    ['src/samples/**/*.test.{ts,tsx}'],
+    [
+      {
+        regex: '^@/(?!vault(/|$)|platform/(types|memory/memory|testing/[^/]+)$)',
+        message:
+          'Tests in src/samples may also use the memory adapter and @/platform/testing, nothing else.',
+      },
+    ],
+  ),
   {
     files: ['src/vault/**/*.{ts,tsx}'],
     rules: {
@@ -360,6 +395,7 @@ export default defineConfig(
         },
         platformAdapter,
         appShell,
+        samplesFromAppOnly,
       ],
     ),
   ),
@@ -374,6 +410,7 @@ export default defineConfig(
         },
         platformAdapterInTests,
         appShell,
+        samplesFromAppOnly,
       ],
     ),
   ),
@@ -385,6 +422,7 @@ export default defineConfig(
       'src/session/**/*.{ts,tsx}',
       'src/kernel/**/*.{ts,tsx}',
       'src/features/**/*.{ts,tsx}',
+      'src/samples/**/*.{ts,tsx}',
     ],
     rules: noDynamicProjectImports,
   },

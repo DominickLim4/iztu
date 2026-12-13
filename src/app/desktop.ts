@@ -18,7 +18,7 @@ export function createDesktopEnvironment(): AppEnvironment {
       __studyDomProbe: {
         platform,
         runner: () => import('@/runner'),
-        seed: () => import('./samples/seed'),
+        seed: () => import('@/samples/seed'),
       },
     })
   }

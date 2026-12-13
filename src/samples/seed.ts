@@ -10,8 +10,13 @@ import { Clock, SampleWriter, type SampleKind } from './writer'
 
 // Example content for trying the whole app on a real vault: notes, drawings, problems, courses,
 // roadmaps (tracks), flashcards, a blog and months of study history. DEVELOPMENT ONLY: reached
-// through a
-// dynamic import behind `import.meta.env.DEV`, so none of it is in the build.
+// through a dynamic import behind `import.meta.env.DEV` (the palette's command in src/app) or the
+// Mac probe build's flag, so none of it is in the build.
+//
+// It is not the app's core (src/app, src/kernel): it writes the files of every area through the
+// domain alone (@/vault and @/platform/types, a lint rule), as the development screens' seeds in
+// dev/screens do, and the core only loads it by this file. Its other readers are tools: the example
+// vault of the compatibility test (scripts/compat/make-fixture.test.ts).
 //
 // It never destroys anything: every file is created, never written over; an item whose first file
 // exists is left as it is; nothing is deleted. A second load adds nothing (the content's own paths

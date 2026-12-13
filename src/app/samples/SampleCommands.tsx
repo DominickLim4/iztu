@@ -6,8 +6,9 @@ import { strings } from '@/app/strings'
 import { useOpenVault } from '@/session'
 
 // DEVELOPMENT ONLY. The palette's "Carregar conteúdo de exemplo": fills the open vault with the
-// example content (see ./seed). App.tsx mounts this only when `import.meta.env.DEV` holds, and the
-// content itself is a dynamic import, so neither reaches the build.
+// example content (src/samples, which writes every area's example files through the domain and is
+// not the app's core). App.tsx mounts this only when `import.meta.env.DEV` holds, and the content
+// itself is a dynamic import, so neither reaches the build.
 
 export function SampleCommands(): null {
   const vault = useOpenVault()
@@ -25,7 +26,7 @@ export function SampleCommands(): null {
           if (running) return
           running = true
           try {
-            const { seedSampleContent, describeReport } = await import('./seed')
+            const { seedSampleContent, describeReport } = await import('@/samples/seed')
             const report = await seedSampleContent(vault.fs)
             // The index sees the new files; the screens that read the log's totals need telling.
             events.changed()

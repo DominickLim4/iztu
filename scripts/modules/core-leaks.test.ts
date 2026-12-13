@@ -13,57 +13,18 @@ import {
 } from './core-leaks'
 
 // The guard of the module registry: a module that moved to the registry is not named again by the
-// app's core (src/app, src/kernel, src/main.tsx) outside the list of modules. What the core still
-// says of a moved module, until the task that moves that part, is listed here, with the count of
-// places in each file; a place more and a place less both fail, so the list shrinks with the work.
-
-const EXCEPTIONS: readonly LeakException[] = [
-  // The sample vault (development only) writes problems and the attempts of its history.
-  {
-    file: 'src/app/samples/history.ts',
-    token: 'problems',
-    count: 2,
-    until: 'B2',
-    why: 'the sample history’s attempts at the sample problems',
-  },
-  {
-    file: 'src/app/samples/seed.ts',
-    token: 'problems',
-    count: 1,
-    until: 'B2',
-    why: 'the sample problems handed to the sample history',
-  },
-  // Cursos: the sample vault (development only) writes courses and the lessons done of its history.
-  {
-    file: 'src/app/samples/history.ts',
-    token: 'courses',
-    count: 2,
-    until: 'B2',
-    why: 'the sample history’s lessons done of the sample courses',
-  },
-  {
-    file: 'src/app/samples/seed.ts',
-    token: 'courses',
-    count: 1,
-    until: 'B2',
-    why: 'the sample courses handed to the sample history',
-  },
-  // Revisão: the sample history's reviews.
-  {
-    file: 'src/app/samples/history.ts',
-    token: 'review',
-    count: 1,
-    until: 'B2',
-    why: 'the sample history’s reviews, written to the log as `review` events',
-  },
-]
+// app's core (src/app, src/kernel, src/main.tsx) outside the list of modules. Since the B2 no
+// exception waits for a task: the core names no module, but for the few names below that are its
+// own for good. A name the core gains is a failure, not an entry to add; the work that needs one
+// moves that part to its module instead (the B2's last ones were the example content, which left
+// src/app for src/samples: development only, written through the domain, loaded by its one file).
 
 /**
  * Names of the core's own that are also a module's id, for good: not exceptions to remove, but the
  * core's index (src/app/workers) answering for Perfil's numbers with methods of its own (`profile`,
  * which Fechar o dia and Revisão read too, as `profileHistory` and `activity`): the index's methods
- * stay the core's (see docs/plans/2026-12-10-b1-modulos-interface.md, T42). Each with its count, as
- * the exceptions; a place more or less fails the same way.
+ * stay the core's (see docs/plans/2026-12-10-b1-modulos-interface.md, T42). Each with its count in
+ * the file: a place more and a place less both fail.
  */
 const CORE_OWN: readonly LeakException[] = [
   {
@@ -125,7 +86,7 @@ describe('the core of the app and the modules of the registry', () => {
     expect(guarded.map((module) => module.id)).toContain('profile')
     expect(guarded.map((module) => module.id)).toContain('attention')
     const leaks = findCoreLeaks(ts.sys.getCurrentDirectory(), guarded)
-    expect(checkLeaks(leaks, [...EXCEPTIONS, ...CORE_OWN])).toEqual({ unlisted: [], leftover: [] })
+    expect(checkLeaks(leaks, CORE_OWN)).toEqual({ unlisted: [], leftover: [] })
   })
 
   it('names no module among the methods of the index: every area asks its module’s queries', () => {
@@ -158,11 +119,11 @@ describe('the core of the app and the modules of the registry', () => {
     }
   })
 
-  it('lists each exception once, with the task that removes it', () => {
-    const keys = [...EXCEPTIONS, ...CORE_OWN].map((entry) => `${entry.file} ${entry.token}`)
+  it('lists each of the core’s own names once, and none waits for a task (no B2 left)', () => {
+    const keys = CORE_OWN.map((entry) => `${entry.file} ${entry.token}`)
     expect(new Set(keys).size).toBe(keys.length)
-    for (const entry of EXCEPTIONS) {
-      expect(entry.until).toMatch(/^(T\d+|B\d+)$/u)
+    expect(CORE_OWN.filter((entry) => entry.until !== 'core')).toEqual([])
+    for (const entry of CORE_OWN) {
       expect(entry.count).toBeGreaterThan(0)
       expect(entry.why.trim()).not.toBe('')
     }

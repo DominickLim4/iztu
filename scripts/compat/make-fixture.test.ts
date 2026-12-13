@@ -3,7 +3,7 @@
 // beside it, which `src/vault/compat.test.ts` checks the current code against. It is meant to run
 // on the code of the release's tag, never on main (here it is skipped: it runs only when
 // STUDY_DOM_COMPAT_OUT names an output folder). Everything in it is synthetic: the app's example
-// content (src/app/samples) and a few more items written by the domain API of that version, with a
+// content (src/samples) and a few more items written by the domain API of that version, with a
 // fixed clock, a fixed time zone and ULIDs drawn from a fixed seed, so two runs write the same bytes.
 //
 // To make the fixture again (v0.30.0 as the example), from the repository's folder:
@@ -11,6 +11,8 @@
 //   git worktree add --detach ../study-dom-wt/v0.30.0 v0.30.0
 //   cd ../study-dom-wt/v0.30.0 && npm ci
 //   mkdir -p scripts/compat && cp <main>/scripts/compat/make-fixture.test.ts scripts/compat/
+//   sed -i '' 's#@/samples/#@/app/samples/#' scripts/compat/make-fixture.test.ts   (tags up to
+//     v0.30.x, where the example content was still in src/app/samples)
 //   STUDY_DOM_COMPAT_OUT=/tmp/compat-out npx vitest run --project unit scripts/compat/make-fixture.test.ts
 //   rm -rf <main>/src/vault/testing/compat/v0.30.0
 //   mkdir -p <main>/src/vault/testing/compat/v0.30.0
@@ -24,11 +26,11 @@ import { mkdir, readdir, stat, utimes, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { INDEX_METHODS } from '@/app/workers/index-protocol'
-import { COURSES } from '@/app/samples/courses'
-import { NOTE_IDS, NOTES_DIR, WELCOME_NOTE } from '@/app/samples/notes'
-import { PROBLEMS } from '@/app/samples/problems'
-import { seedSampleContent } from '@/app/samples/seed'
-import { stableId } from '@/app/samples/writer'
+import { COURSES } from '@/samples/courses'
+import { NOTE_IDS, NOTES_DIR, WELCOME_NOTE } from '@/samples/notes'
+import { PROBLEMS } from '@/samples/problems'
+import { seedSampleContent } from '@/samples/seed'
+import { stableId } from '@/samples/writer'
 import { openNodeFolderVault } from '@/platform/node/folder'
 import type { VaultFS } from '@/platform/types'
 import {
