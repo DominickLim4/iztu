@@ -61,10 +61,11 @@ export interface OfflineOptions {
 }
 
 /**
- * The tabs of the app talk on a channel named after the app's folder. The app's pages of v0.26.0
- * and earlier (served from the site's root folder, before the app moved to app/) use
- * 'study-dom-app' and act on what they hear there; the retiring worker at that address uses it to
- * have them save before it carries them over. This app's tabs must neither hear nor answer that.
+ * The tabs of the app talk on a channel named after the app's folder, so that they never hear nor
+ * are heard by tabs of the app at another folder of the same origin: the app's pages of v0.26.0
+ * and earlier, which a worker left at a former address may still serve (see former-addresses.ts),
+ * use 'study-dom-app' and act on what they hear there. The name does not change: tabs of two
+ * versions talk on it during an update.
  */
 function channelName(scope: string): string {
   return `study-dom-app:${new URL(scope).pathname}`
@@ -167,25 +168,6 @@ function activated(worker: ServiceWorker): Promise<void> {
   })
 }
 
-/**
- * Asks every worker registered for a folder that encloses the app's (the site's root, where the
- * app lived before it moved to app/) to look for a new version of itself. What the site serves
- * there now is a worker that retires the old registration and its caches; browsers look for it
- * when a page of that folder opens, and this makes it happen also for someone who only opens the
- * app at its new address. An update check changes nothing when the script is the same.
- */
-async function updateEnclosingWorkers(container: ServiceWorkerContainer, scope: string) {
-  try {
-    for (const other of await container.getRegistrations()) {
-      if (other.scope !== scope && scope.startsWith(other.scope)) {
-        other.update().catch(() => undefined)
-      }
-    }
-  } catch {
-    // Nothing to ask, or the browser refuses: the old worker still retires on a visit to its folder.
-  }
-}
-
 export function startOffline(options: OfflineOptions): OfflineController {
   const listeners = new Set<() => void>()
   let snapshot: OfflineSnapshot = { ...INACTIVE, support: 'starting' }
@@ -206,9 +188,8 @@ export function startOffline(options: OfflineOptions): OfflineController {
   const container = 'serviceWorker' in navigator ? navigator.serviceWorker : null
   /**
    * The worker controlling this page, when it is the app's own. A page can be controlled by the
-   * worker of an enclosing folder (the app's worker from before it moved to app/, until it retires,
-   * on the first visit to the new address): that one is not a version of this app, and nothing is
-   * asked of it.
+   * worker of an enclosing folder of the same origin (another project published on the same host):
+   * that one is not a version of this app, and nothing is asked of it.
    */
   const ownController = (): ServiceWorker | null => {
     const controller = container?.controller ?? null
@@ -531,7 +512,6 @@ export function startOffline(options: OfflineOptions): OfflineController {
     }
     check()
     setInterval(check, CHECK_EVERY_MS)
-    void updateEnclosingWorkers(container, scope)
     if (current === null) return
 
     const controller = ownController()

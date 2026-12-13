@@ -4,7 +4,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net'
 import { extname, join, normalize, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { APP_BASE, PAGES_BASE } from '../../build/pages.ts'
+import { APP_BASE } from '../../build/pages.ts'
 
 const distDir = fileURLToPath(new URL('../../dist', import.meta.url))
 /** The app's address, as on GitHub Pages. */
@@ -31,16 +31,8 @@ export interface AppServer {
   origin: string
   /** The app's address, under the same subpath as on GitHub Pages. */
   url: string
-  /** The project's address on GitHub Pages, where the site is (the app's folder is inside it). */
-  pagesUrl: string
   /** Serves another build from now on, at the same address (a new version being published). */
   serve: (dir: string) => void
-  /**
-   * Serves a whole published folder from now on at the project's address, as GitHub Pages does:
-   * a folder's index.html, a redirect to the folder for its address without the slash, and the
-   * folder's 404.html for anything missing.
-   */
-  servePages: (dir: string) => void
   /**
    * Answers this path with this script, outside the served folder, until set to null (a page of
    * another address of the same origin: the worker of an address that no longer exists).
@@ -70,7 +62,7 @@ export interface AppServer {
  * storage no other test can touch, in every browser.
  */
 export async function startAppServer(): Promise<AppServer> {
-  let mount = { prefix: basePath, root: distDir, pages: false }
+  let served = distDir
   let reachable = true
   let unavailable = new Set<string>()
   let portal = new Set<string>()
@@ -111,16 +103,12 @@ export async function startAppServer(): Promise<AppServer> {
           .end('<!doctype html><title>Sign in to the network</title>')
         return
       }
-      const { prefix, root, pages } = mount
-      if (pages && `${path}/` === prefix) {
-        response.writeHead(301, { location: prefix }).end()
-        return
-      }
-      if (!path.startsWith(prefix)) {
+      const root = served
+      if (!path.startsWith(basePath)) {
         response.writeHead(404).end()
         return
       }
-      const relative = path.slice(prefix.length)
+      const relative = path.slice(basePath.length)
       const file = normalize(
         join(root, relative === '' || relative.endsWith('/') ? `${relative}index.html` : relative),
       )
@@ -129,17 +117,7 @@ export async function startAppServer(): Promise<AppServer> {
         return
       }
       const info = await stat(file).catch(() => null)
-      if (info?.isFile() === true) {
-        sendFile(response, 200, file, info.size)
-        return
-      }
-      if (pages && info?.isDirectory() === true) {
-        response.writeHead(301, { location: `${path}/` }).end()
-        return
-      }
-      const missing = join(root, '404.html')
-      const notFound = pages ? await stat(missing).catch(() => null) : null
-      if (notFound?.isFile() === true) sendFile(response, 404, missing, notFound.size)
+      if (info?.isFile() === true) sendFile(response, 200, file, info.size)
       else response.writeHead(404).end()
     })()
   }
@@ -151,12 +129,8 @@ export async function startAppServer(): Promise<AppServer> {
   return {
     origin,
     url: `${origin}${basePath}`,
-    pagesUrl: `${origin}${PAGES_BASE}`,
     serve: (dir) => {
-      mount = { prefix: basePath, root: normalize(dir), pages: false }
-    },
-    servePages: (dir) => {
-      mount = { prefix: PAGES_BASE, root: normalize(dir), pages: true }
+      served = normalize(dir)
     },
     serveScript: (path, source) => {
       if (source === null) scripts.delete(path)

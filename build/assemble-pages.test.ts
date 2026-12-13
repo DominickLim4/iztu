@@ -2,14 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import {
-  assemblePages,
-  headSnippet,
-  injectHeadSnippet,
-  legacyManifest,
-  retiringWorker,
-} from './assemble-pages.ts'
-import { APP_BASE, PAGES_BASE } from './pages.ts'
+import { assemblePages } from './assemble-pages.ts'
 
 let work = ''
 
@@ -57,53 +50,56 @@ afterEach(() => {
 })
 
 describe('assembling the published folder', () => {
-  it('puts the site at the root, the app in app/ and the root pieces beside the site', () => {
+  it('puts the site at the root and the app in app/, both as they were built', () => {
+    const app = makeApp()
+    const site = makeSite()
     const out = join(work, 'out')
-    const result = assemblePages({ app: makeApp(), site: makeSite(), out })
+    assemblePages({ app, site, out })
 
-    expect(result.pages).toEqual(['404.html', 'index.html'])
     expect(readFileSync(join(out, 'app', 'assets', 'index-a.js'), 'utf8')).toBe('app()')
     expect(readFileSync(join(out, 'app', 'sw.js'), 'utf8')).toBe('/* the app worker */')
+    expect(readFileSync(join(out, 'app', 'manifest.webmanifest'), 'utf8')).toBe(APP_MANIFEST)
     expect(readFileSync(join(out, 'icons', 'icon.svg'), 'utf8')).toBe('<svg/>')
-    expect(readFileSync(join(out, 'sw.js'), 'utf8')).toBe(retiringWorker())
-    expect(JSON.parse(readFileSync(join(out, 'manifest.webmanifest'), 'utf8'))).toMatchObject({
-      id: './',
-      start_url: APP_BASE,
-      scope: APP_BASE,
-      icons: [{ src: `${APP_BASE}icons/icon-192.png` }],
-    })
-    // The script goes into the site's root pages only, right after the charset declaration.
-    const index = readFileSync(join(out, 'index.html'), 'utf8')
-    expect(index).toContain(`<meta charset="utf-8"><script>${headSnippet()}</script>\n<title>`)
-    expect(readFileSync(join(out, '404.html'), 'utf8')).toContain(headSnippet())
-    expect(readFileSync(join(out, 'precos', 'index.html'), 'utf8')).not.toContain('<script>')
-    expect(readFileSync(join(out, 'app', 'index.html'), 'utf8')).not.toContain('<script>')
+    for (const page of ['index.html', '404.html', join('precos', 'index.html')]) {
+      expect(readFileSync(join(out, page), 'utf8'), page).toBe(
+        readFileSync(join(site, page), 'utf8'),
+      )
+    }
+    expect(readFileSync(join(out, 'app', 'index.html'), 'utf8')).toBe(
+      readFileSync(join(app, 'index.html'), 'utf8'),
+    )
+    // Nothing of the app's at the site's root: no worker there, no manifest.
+    expect(readdirSync(out).sort()).toEqual(
+      ['.study-dom-pages', '404.html', 'app', 'icons', 'index.html', 'precos'].sort(),
+    )
   })
 
   it('fails loudly, and writes nothing, when the site was not built', () => {
     const out = join(work, 'out')
-    expect(() => assemblePages({ app: makeApp(), site: join(work, 'nowhere'), out })).toThrow(
-      /index\.html is missing\. Build the site first/u,
-    )
+    expect(() => {
+      assemblePages({ app: makeApp(), site: join(work, 'nowhere'), out })
+    }).toThrow(/index\.html is missing\. Build the site first/u)
     const site = makeSite()
     rmSync(join(site, '404.html'))
-    expect(() => assemblePages({ app: makeApp(), site, out })).toThrow(/404\.html is missing/u)
+    expect(() => {
+      assemblePages({ app: makeApp(), site, out })
+    }).toThrow(/404\.html is missing/u)
     expect(() => readdirSync(out)).toThrow()
   })
 
   it('fails when the app was not built', () => {
-    expect(() =>
-      assemblePages({ app: join(work, 'dist'), site: makeSite(), out: join(work, 'out') }),
-    ).toThrow(/Build the app first/u)
+    expect(() => {
+      assemblePages({ app: join(work, 'dist'), site: makeSite(), out: join(work, 'out') })
+    }).toThrow(/Build the app first/u)
   })
 
-  it("refuses a site that has, at its root, what belongs to the app's addresses", () => {
-    for (const name of ['app/index.html', 'sw.js', 'manifest.webmanifest']) {
+  it("refuses a site that has, at its root, the app's folder or the assembly's marker", () => {
+    for (const name of ['app/index.html', '.study-dom-pages']) {
       rmSync(join(work, 'site-dist'), { recursive: true, force: true })
       const site = makeSite({ [name]: 'x' })
-      expect(() => assemblePages({ app: makeApp(), site, out: join(work, 'out') }), name).toThrow(
-        /belong to the app/u,
-      )
+      expect(() => {
+        assemblePages({ app: makeApp(), site, out: join(work, 'out') })
+      }, name).toThrow(/which the assembly writes itself/u)
     }
   })
 
@@ -112,7 +108,9 @@ describe('assembling the published folder', () => {
     const site = makeSite()
     const out = join(work, 'out')
     write(join(out, 'keep.txt'), 'someone else’s')
-    expect(() => assemblePages({ app, site, out })).toThrow(/was not made by this script/u)
+    expect(() => {
+      assemblePages({ app, site, out })
+    }).toThrow(/was not made by this script/u)
     expect(readFileSync(join(out, 'keep.txt'), 'utf8')).toBe('someone else’s')
 
     rmSync(out, { recursive: true })
@@ -125,66 +123,17 @@ describe('assembling the published folder', () => {
   it('refuses an output folder that overlaps an input', () => {
     const app = makeApp()
     const site = makeSite()
-    expect(() => assemblePages({ app, site, out: site })).toThrow(/overlaps/u)
-    expect(() => assemblePages({ app, site, out: join(app, 'pages') })).toThrow(/overlaps/u)
-    expect(() => assemblePages({ app, site, out: work })).toThrow(/overlaps/u)
-    expect(() => assemblePages({ app, site, out: dirname(dirname(import.meta.dirname)) })).toThrow(
-      /contains the repository/u,
-    )
-  })
-})
-
-describe('the script in the head', () => {
-  it('goes first in the head when there is no charset declaration', () => {
-    expect(injectHeadSnippet('<html><head data-x="1"><title>t</title></head></html>', 'p')).toBe(
-      `<html><head data-x="1"><script>${headSnippet()}</script><title>t</title></head></html>`,
-    )
-  })
-
-  it('does not take a charset declaration of the body', () => {
-    const html = '<head><title>t</title></head><body><meta charset="utf-8"></body>'
-    expect(injectHeadSnippet(html, 'p').indexOf('<script>')).toBe('<head>'.length)
-  })
-
-  it('refuses a page without a head, and one with a policy that would block it', () => {
-    expect(() => injectHeadSnippet('<p>no head</p>', 'odd.html')).toThrow(
-      /odd\.html has no <head>/u,
-    )
-    expect(() =>
-      injectHeadSnippet(
-        `<head><meta http-equiv="Content-Security-Policy" content="script-src 'self'"></head>`,
-        'csp.html',
-      ),
-    ).toThrow(/csp\.html declares a Content-Security-Policy; allow .*'sha256-/u)
-  })
-})
-
-describe("the app's manifest at its old address", () => {
-  it("points at the app's new address and keeps the app's identity", () => {
-    const moved = JSON.parse(legacyManifest(APP_MANIFEST)) as Record<string, unknown>
-    expect(moved).toEqual({
-      id: './',
-      name: 'Iztu',
-      start_url: APP_BASE,
-      scope: APP_BASE,
-      display: 'standalone',
-      icons: [{ src: `${APP_BASE}icons/icon-192.png`, sizes: '192x192', type: 'image/png' }],
-    })
-  })
-
-  it('keeps the same identity as the manifest the app serves (resolved as browsers do)', () => {
-    // The id is parsed against the origin of start_url (Web App Manifest, "processing the id
-    // member"), so the old address, the legacy manifest and the app's own manifest agree.
-    const origin = 'https://user.github.io'
-    const idOf = (manifestUrl: string, text: string) => {
-      const manifest = JSON.parse(text) as { id: string; start_url: string }
-      const start = new URL(manifest.start_url, manifestUrl)
-      return new URL(manifest.id, start.origin).href
-    }
-    const appManifest = idOf(`${origin}${APP_BASE}manifest.webmanifest`, APP_MANIFEST)
-    expect(idOf(`${origin}${PAGES_BASE}manifest.webmanifest`, APP_MANIFEST)).toBe(appManifest)
-    expect(idOf(`${origin}${PAGES_BASE}manifest.webmanifest`, legacyManifest(APP_MANIFEST))).toBe(
-      appManifest,
-    )
+    expect(() => {
+      assemblePages({ app, site, out: site })
+    }).toThrow(/overlaps/u)
+    expect(() => {
+      assemblePages({ app, site, out: join(app, 'pages') })
+    }).toThrow(/overlaps/u)
+    expect(() => {
+      assemblePages({ app, site, out: work })
+    }).toThrow(/overlaps/u)
+    expect(() => {
+      assemblePages({ app, site, out: dirname(dirname(import.meta.dirname)) })
+    }).toThrow(/contains the repository/u)
   })
 })

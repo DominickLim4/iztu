@@ -36,5 +36,5 @@
     "build",
     "scripts/perf"
   ],
-  "exclude": ["e2e/harness/main.ts", "e2e/migration/legacy"]
+  "exclude": ["e2e/harness/main.ts"]
 }
