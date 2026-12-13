@@ -223,9 +223,9 @@ describe('a module’s area in the navigation', () => {
   it('shows its count beside it, said as one phrase with its name', async () => {
     const days: string[] = []
     const count = {
-      read: (source: { index: { tasks(): Promise<unknown> } }, today: string) => {
+      read: (source: { index: { noteList(): Promise<unknown> } }, today: string) => {
         days.push(today)
-        return source.index.tasks().then(() => 3)
+        return source.index.noteList().then(() => 3)
       },
       spoken: (n: number) => `${String(n)} sondas abertas`,
     }

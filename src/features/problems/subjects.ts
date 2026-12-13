@@ -1,5 +1,6 @@
 import type { SubjectSpec } from '@/kernel'
 import { pathKey } from '@/vault'
+import { PROBLEMS_LIST } from '@/vault/contrib/problems-queries'
 import type { ProblemsLocation } from './places'
 
 // What a focus session is about on a problem (peça 13): the problem, by its statement and the id
@@ -9,7 +10,7 @@ import type { ProblemsLocation } from './places'
 export const problemsSubjects: SubjectSpec<ProblemsLocation> = {
   kinds: ['problem'],
   async note(path, index) {
-    const problems = (await index?.problems().catch(() => [])) ?? []
+    const problems = (await index?.contribution(PROBLEMS_LIST).catch(() => [])) ?? []
     const found = problems.find((problem) => pathKey(problem.path) === pathKey(path))
     if (found === undefined) return null
     return found.id === undefined

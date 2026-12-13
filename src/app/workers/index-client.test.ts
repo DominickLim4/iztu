@@ -15,6 +15,7 @@ import {
   type VaultIndexHandle,
 } from '@/vault'
 import { DOMAIN_CONTRIBUTIONS } from '@/vault/contrib/list'
+import { PROBLEMS_LIST, PROBLEMS_PATTERNS } from '@/vault/contrib/problems-queries'
 import { READINGS_LIST } from '@/vault/contrib/readings-queries'
 import { seedDeckSample } from '@/vault/testing/deck-sample'
 import { fullSnapshot } from '@/vault/testing/index-helpers'
@@ -162,7 +163,7 @@ describe('index client and worker host', () => {
     expect((await remote.profile('2026-12-02T12:00:00.000Z')).totals).toEqual(
       snapshot.profile.totals,
     )
-    expect(await remote.problems()).toMatchObject([
+    expect(await remote.contribution(PROBLEMS_LIST)).toMatchObject([
       {
         path: 'problems/Dois/problem.md',
         title: 'Dois',
@@ -196,9 +197,6 @@ describe('index client and worker host', () => {
       search: () => Promise.reject(new TypeError('consulta inválida')),
       rebuild: () => base.rebuild(),
       catalog: () => base.catalog(),
-      tasks: () => base.tasks(),
-      problems: () => base.problems(),
-      patterns: (now, timeZone) => base.patterns(now, timeZone),
       courses: () => base.courses(),
       reviewQueue: (now, timeZone) => base.reviewQueue(now, timeZone),
       tracks: () => base.tracks(),
@@ -208,7 +206,6 @@ describe('index client and worker host', () => {
       profile: (now, timeZone) => base.profile(now, timeZone),
       profileHistory: (cursor, limit, timeZone) => base.profileHistory(cursor, limit, timeZone),
       contribution: (query, ...args) => base.contribution(query, ...args),
-      questions: () => base.questions(),
       health: () => base.health(),
       marks: (lesson) => base.marks(lesson),
       subscribe: (listener) => base.subscribe(listener),
@@ -691,6 +688,26 @@ describe('queries of modules across the worker', () => {
       ['reading/Artigo.md', 'lendo'],
     ])
     expect(readings).toEqual(await direct.contribution(READINGS_LIST))
+  })
+
+  it("carries a query's own arguments to the worker and checks them there", async () => {
+    const fs = await sampleFs()
+    const direct = coreOn(fs)
+    await whenIdle(direct)
+    const remote = client(() => inProcessWorker(() => Promise.resolve(coreOn(fs))))
+    await readyOf(remote)
+
+    const now = '2026-12-03T12:00:00.000Z'
+    expect(await remote.contribution(PROBLEMS_PATTERNS, now, 'UTC')).toEqual(
+      await direct.contribution(PROBLEMS_PATTERNS, now, 'UTC'),
+    )
+    expect(await remote.contribution(PROBLEMS_PATTERNS, now)).toEqual(
+      await direct.contribution(PROBLEMS_PATTERNS, now),
+    )
+    expect(await rejectionOf(remote.contribution(PROBLEMS_PATTERNS, 'ontem'))).toMatchObject({
+      name: 'TypeError',
+    })
+    expect(await remote.contribution(PROBLEMS_LIST)).toHaveLength(1)
   })
 
   it('carries a query four arguments of its own, no more', async () => {

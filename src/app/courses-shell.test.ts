@@ -416,7 +416,7 @@ describe('the focus subject of a course', () => {
   const indexOf = (lessons: IndexedLesson[] = [lesson]) =>
     ({
       courses: () => Promise.resolve([{ ...course, lessons }]),
-      problems: () => Promise.resolve([]),
+      contribution: () => Promise.resolve([]),
       note: (path: VaultPath) =>
         Promise.resolve(pathKey(path) === pathKey(COURSE) ? { id: 'c-py' } : null),
     }) as unknown as VaultIndex

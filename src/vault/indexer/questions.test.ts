@@ -4,6 +4,7 @@ import type { VaultFS } from '@/platform/types'
 import { newActivityEvent } from '@/vault/log/events'
 import { appendEvent } from '@/vault/log/log'
 import { fullSnapshot } from '@/vault/testing/index-helpers'
+import { QUESTIONS_BANK } from '@/vault/contrib/questions-queries'
 import { createIndex, whenIdle, type IndexOptions } from './core'
 import { createMemoryIndexCache } from './memory-cache'
 import type { IndexEvent, VaultIndexHandle } from './types'
@@ -63,7 +64,7 @@ describe('questions', () => {
   it('lists each topic of the bank and each lesson with quizzes, with its questions and counts', async () => {
     const fs = await sample()
     const index = await start(fs)
-    const bank = await index.questions()
+    const bank = await index.contribution(QUESTIONS_BANK)
     expect(
       bank.topics.map((topic) => [topic.source, topic.path, topic.title, topic.groups]),
     ).toEqual([
@@ -111,7 +112,7 @@ describe('questions', () => {
     await whenIdle(index)
     expect(new Set(events.flatMap((event) => event.changed))).toContain('questions/Redes/TCP.md')
 
-    const [tcp, , intro] = (await index.questions()).topics
+    const [tcp, , intro] = (await index.contribution(QUESTIONS_BANK)).topics
     expect(tcp?.questions).toEqual([
       { id: 'q-1', state: 'right', lastAt: last },
       { id: 'q-2', state: 'wrong', lastAt: expect.any(String) as string },
@@ -130,10 +131,78 @@ describe('questions', () => {
     await fs.remove('questions/Vazio.md')
     await fs.write('questions/Redes/TCP.md', `# TCP\n\n${quiz('q-1')}`)
     await whenIdle(index)
-    const own = (await index.questions()).topics.filter((topic) => topic.source === 'own')
+    const own = (await index.contribution(QUESTIONS_BANK)).topics.filter(
+      (topic) => topic.source === 'own',
+    )
     expect(own.map((topic) => [topic.title, topic.total])).toEqual([
       ['Novo', 1],
       ['TCP', 1],
+    ])
+  })
+
+  it('names a lesson, its course and its module as Cursos does, with their fallbacks', async () => {
+    const fs = createMemoryVaultFS()
+    // No course title (the folder's name), a lesson before any module, a lesson without a title
+    // (the outline's), one without either (its target), a link to nothing and a note that is no
+    // lesson (both left out: no quiz to practice).
+    await fs.write(
+      'courses/Grafos/course.md',
+      '---\ntype: course\nid: C2\n---\n- [[00-antes]]\n\n## Busca\n\n- [[01-bfs|Largura]]\n- [[02-dfs]]\n- [[03-nada]]\n- [[04-solta]]\n',
+    )
+    const lesson = (id: string, title: string | null, body: string) =>
+      `---\ntype: lesson\nid: ${id}\ncourse: C2\n${title === null ? '' : `title: ${title}\n`}---\n${body}`
+    await fs.write('courses/Grafos/00-antes.md', lesson('G0', 'Antes', quiz('g-0')))
+    await fs.write('courses/Grafos/01-bfs.md', lesson('G1', null, quiz('g-1')))
+    await fs.write('courses/Grafos/02-dfs.md', lesson('G2', null, quiz('g-2')))
+    await fs.write('courses/Grafos/04-solta.md', `# Solta\n\n${quiz('g-4')}`)
+    const index = await start(fs)
+
+    const topics = (await index.contribution(QUESTIONS_BANK)).topics
+    expect(topics.map((topic) => [topic.path, topic.title, topic.groups, topic.course])).toEqual([
+      [
+        'courses/Grafos/00-antes.md',
+        'Antes',
+        ['Grafos'],
+        { dir: 'courses/Grafos', title: 'Grafos', lesson: 'G0', target: '00-antes' },
+      ],
+      [
+        'courses/Grafos/01-bfs.md',
+        'Largura',
+        ['Grafos', 'Busca'],
+        { dir: 'courses/Grafos', title: 'Grafos', lesson: 'G1', target: '01-bfs' },
+      ],
+      [
+        'courses/Grafos/02-dfs.md',
+        '02-dfs',
+        ['Grafos', 'Busca'],
+        { dir: 'courses/Grafos', title: 'Grafos', lesson: 'G2', target: '02-dfs' },
+      ],
+    ])
+    // The same names as the course's own lessons.
+    const [course] = await index.courses()
+    for (const topic of topics) {
+      const lessonOf = course?.lessons.find((item) => item.path === topic.path)
+      const groups = [course?.title]
+      if (lessonOf?.moduleName !== undefined) groups.push(lessonOf.moduleName)
+      expect([topic.title, topic.course?.lesson, topic.groups]).toEqual([
+        lessonOf?.title,
+        lessonOf?.id,
+        groups,
+      ])
+    }
+
+    // A course retitled, a lesson that gains a quiz: the bank follows.
+    await fs.write(
+      'courses/Grafos/course.md',
+      '---\ntype: course\nid: C2\ntitle: Grafos I\n---\n## Busca\n\n- [[02-dfs]]\n- [[05-nova]]\n',
+    )
+    await fs.write('courses/Grafos/05-nova.md', lesson('G5', 'Nova', quiz('g-5')))
+    await whenIdle(index)
+    expect(
+      (await index.contribution(QUESTIONS_BANK)).topics.map((topic) => [topic.title, topic.groups]),
+    ).toEqual([
+      ['02-dfs', ['Grafos I', 'Busca']],
+      ['Nova', ['Grafos I', 'Busca']],
     ])
   })
 })

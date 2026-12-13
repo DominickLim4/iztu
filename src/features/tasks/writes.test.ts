@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createMemoryVaultFS } from '@/platform/memory/memory'
 import { VaultFsError, type VaultFS } from '@/platform/types'
 import { createIndex, createMemoryIndexCache, type IndexedTask } from '@/vault'
+import { TASKS_LIST } from '@/vault/contrib/tasks-queries'
 import { createTaskWriter, type TaskFeedback } from './writes'
 
 const now = new Date(2026, 11, 1, 10, 0, 0)
@@ -10,7 +11,7 @@ async function setup(files: Record<string, string>, options: { flushes?: boolean
   const fs = createMemoryVaultFS()
   for (const [path, text] of Object.entries(files)) await fs.write(path, text)
   const index = createIndex(fs, 'vault', createMemoryIndexCache())
-  const tasks = await index.tasks()
+  const tasks = await index.contribution(TASKS_LIST)
   index.dispose()
   const reports: TaskFeedback[] = []
   const opened: string[] = []

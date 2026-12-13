@@ -27,60 +27,18 @@ const EXCEPTIONS: readonly LeakException[] = [
     why: 'where a reading found by the palette opens (the catalog)',
   },
   {
-    file: 'src/app/workers/index-protocol.ts',
-    token: 'questions',
-    count: 3,
-    until: 'B2',
-    why: 'the index’s method for the bank of questions',
-  },
-  {
-    file: 'src/app/workers/index-host.ts',
-    token: 'questions',
-    count: 4,
-    until: 'B2',
-    why: 'the index’s method for the bank of questions',
-  },
-  {
-    file: 'src/app/workers/index-client.ts',
-    token: 'questions',
-    count: 2,
-    until: 'B2',
-    why: 'the index’s method for the bank of questions',
-  },
-  {
-    file: 'src/app/workers/index-protocol.ts',
-    token: 'problems',
-    count: 3,
-    until: 'B2',
-    why: 'the index’s method for the problems',
-  },
-  {
-    file: 'src/app/workers/index-host.ts',
-    token: 'problems',
-    count: 4,
-    until: 'B2',
-    why: 'the index’s method for the problems',
-  },
-  {
-    file: 'src/app/workers/index-client.ts',
-    token: 'problems',
-    count: 2,
-    until: 'B2',
-    why: 'the index’s method for the problems',
-  },
-  {
     file: 'src/app/typed-notes.ts',
-    token: 'problems',
+    token: '@/vault/contrib/problems-queries',
     count: 1,
     until: 'B2',
-    why: 'the titles of the problems’ statements, read from the index',
+    why: 'the titles of the problems’ statements, asked of the index by Problemas’ query',
   },
   {
     file: 'src/app/study-host.tsx',
-    token: 'problems',
+    token: '@/vault/contrib/problems-queries',
     count: 1,
     until: 'B2',
-    why: 'Estudar agora reads its problem step’s attempts from the index',
+    why: 'Estudar agora asks Problemas’ queries for its plan (weak points) and its problem step’s attempts',
   },
   {
     file: 'src/app/workers/index-protocol.ts',
@@ -154,40 +112,20 @@ const EXCEPTIONS: readonly LeakException[] = [
     until: 'B2',
     why: 'the sample problems handed to the sample history',
   },
-  {
-    file: 'src/app/workers/index-protocol.ts',
-    token: 'tasks',
-    count: 2,
-    until: 'B2',
-    why: 'the index’s method for the tasks of every note',
-  },
-  {
-    file: 'src/app/workers/index-host.ts',
-    token: 'tasks',
-    count: 4,
-    until: 'B2',
-    why: 'the index’s method for the tasks of every note',
-  },
-  {
-    file: 'src/app/workers/index-client.ts',
-    token: 'tasks',
-    count: 2,
-    until: 'B2',
-    why: 'the index’s method for the tasks of every note',
-  },
+  // Tarefas: Início's greeting and the Atenção strip ask its query of the index (B2).
   {
     file: 'src/app/attention-host.tsx',
-    token: 'tasks',
+    token: '@/vault/contrib/tasks-queries',
     count: 1,
     until: 'B2',
-    why: 'the strip of the Atenção mode takes its steps from the tasks in the index',
+    why: 'the strip of the Atenção mode asks Tarefas’ query for its steps',
   },
   {
     file: 'src/app/routes.tsx',
-    token: 'tasks',
+    token: '@/vault/contrib/tasks-queries',
     count: 1,
     until: 'B2',
-    why: 'the count of tasks in Início’s greeting, read from the index',
+    why: 'the count of tasks in Início’s greeting, asked of the index by Tarefas’ query',
   },
   // Cursos: the index's courses, which the core still reads for the palette's catalog, the focus
   // timer, Estudar agora, Revisão's loose quizzes and the sample vault (B2).
@@ -287,10 +225,12 @@ describe('the core of the app and the modules of the registry', () => {
   it('names no module among the methods of the index, but those still to move (B2)', () => {
     // Each of these leaves INDEX_METHODS for a query of its module (index.contribution) in T-B2-3,
     // and this list with it.
-    const stillInCore = ['courses', 'decks', 'problems', 'questions', 'tasks', 'tracks']
+    const stillInCore = ['courses', 'decks', 'tracks']
     const ids = new Set(guarded.map((module) => module.id))
     const named = INDEX_METHODS.filter((method) => ids.has(method))
-    expect(named).not.toContain('readings')
+    for (const moved of ['readings', 'tasks', 'problems', 'questions']) {
+      expect(named).not.toContain(moved)
+    }
     expect([...named].sort()).toEqual(stillInCore)
   })
 

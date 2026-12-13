@@ -5,6 +5,7 @@ import { newAttemptEvent, type AttemptEvent } from '@/vault/log/events'
 import { LOG_DIR, appendEvent } from '@/vault/log/log'
 import { createProblem } from '@/vault/problems'
 import { countReads, fullSnapshot, readOnly } from '@/vault/testing/index-helpers'
+import { PROBLEMS_LIST, PROBLEMS_PATTERNS } from '@/vault/contrib/problems-queries'
 import { createIndex, whenIdle, type IndexOptions } from './core'
 import { createMemoryIndexCache } from './memory-cache'
 import { INDEX_VERSION } from './record'
@@ -108,7 +109,7 @@ describe('index: problems', () => {
     const { fs, events } = await sample()
     const index = await start(fs)
 
-    const problems = await index.problems()
+    const problems = await index.contribution(PROBLEMS_LIST)
 
     expect(problems.map((problem) => problem.path)).toEqual([
       'problems/Binário/problem.md',
@@ -182,10 +183,12 @@ describe('index: problems', () => {
     expect(result.status).toBe('appended')
     expect(counted.reads).toEqual([`${LOG_DIR}/${DEVICE}/2026-12.jsonl`])
     expect(events.flatMap((event) => event.changed)).toEqual(['problems/Heap/problem.md'])
-    expect(await index.problems()).toEqual(
+    expect(await index.contribution(PROBLEMS_LIST)).toEqual(
       await fullSnapshot(await start(fs)).then((s) => s.problems),
     )
-    expect((await index.problems()).find((problem) => problem.id === ID_B)).toMatchObject({
+    expect(
+      (await index.contribution(PROBLEMS_LIST)).find((problem) => problem.id === ID_B),
+    ).toMatchObject({
       status: 'solved',
       attempts: 3,
     })
@@ -208,13 +211,17 @@ describe('index: problems', () => {
     const index = await start(fs)
     await fs.remove(`${LOG_DIR}/win-b2`)
     await whenIdle(index)
-    expect((await index.problems()).find((problem) => problem.id === ID_A)).toMatchObject({
+    expect(
+      (await index.contribution(PROBLEMS_LIST)).find((problem) => problem.id === ID_A),
+    ).toMatchObject({
       status: 'attempted',
       attempts: 2,
     })
     await fs.remove('.studydom')
     await whenIdle(index)
-    expect((await index.problems()).every((problem) => problem.status === 'untried')).toBe(true)
+    expect(
+      (await index.contribution(PROBLEMS_LIST)).every((problem) => problem.status === 'untried'),
+    ).toBe(true)
   })
 
   it('reports a problem whose solutions changed, and lists them', async () => {
@@ -231,9 +238,9 @@ describe('index: problems', () => {
       'problems/Heap/solutions',
       'problems/Heap/solutions/heap.js',
     ])
-    expect((await index.problems()).find((problem) => problem.id === ID_B)?.solutions).toEqual([
-      { path: 'problems/Heap/solutions/heap.js', name: 'heap.js', lang: 'js' },
-    ])
+    expect(
+      (await index.contribution(PROBLEMS_LIST)).find((problem) => problem.id === ID_B)?.solutions,
+    ).toEqual([{ path: 'problems/Heap/solutions/heap.js', name: 'heap.js', lang: 'js' }])
   })
 
   it('lists a problem created by createProblem', async () => {
@@ -241,7 +248,7 @@ describe('index: problems', () => {
     const index = await start(fs)
     const created = await createProblem(fs, { title: 'Novo', difficulty: 'hard' })
     await whenIdle(index)
-    expect(await index.problems()).toMatchObject([
+    expect(await index.contribution(PROBLEMS_LIST)).toMatchObject([
       { path: created.path, id: created.id, title: 'Novo', difficulty: 'hard', issues: [] },
     ])
   })
@@ -274,7 +281,9 @@ describe('index: problems', () => {
       'problems/Binário/problem.md',
       `${LOG_DIR}/win-b2/2026-12.jsonl`,
     ])
-    expect((await warm.problems()).find((problem) => problem.id === ID_B)?.status).toBe('solved')
+    expect(
+      (await warm.contribution(PROBLEMS_LIST)).find((problem) => problem.id === ID_B)?.status,
+    ).toBe('solved')
   })
 
   it('discards the whole cache when a cached log file is not what this version writes', async () => {
@@ -297,14 +306,14 @@ describe('index: problems', () => {
       const counted = countReads(fs)
       const index = await start(counted.fs, cache)
       expect(counted.reads.length).toBeGreaterThan(5)
-      expect((await index.problems()).find((p) => p.id === ID_A)?.attempts).toBe(3)
+      expect((await index.contribution(PROBLEMS_LIST)).find((p) => p.id === ID_A)?.attempts).toBe(3)
       index.dispose()
     }
   })
 
   it('reads again a log cached by version 17, which left its ext lines out, and counts none', async () => {
     const { fs } = await sample()
-    const plain = await (await start(fs)).problems()
+    const plain = await (await start(fs)).contribution(PROBLEMS_LIST)
     const path: VaultPath = `${LOG_DIR}/win-b2/2026-12.jsonl`
     // A module's event, its data shaped like a passed attempt, and one with an attempt's id.
     const ext = {
@@ -323,7 +332,7 @@ describe('index: problems', () => {
     )
     const cache = createMemoryIndexCache()
 
-    expect(await (await start(fs, cache)).problems()).toEqual(plain)
+    expect(await (await start(fs, cache)).contribution(PROBLEMS_LIST)).toEqual(plain)
     const stored = await cache.load(VAULT_ID)
     if (stored === null) throw new Error('nothing cached')
     const logs = stored.logs as Record<string, { events: { type: string }[] }>
@@ -343,7 +352,7 @@ describe('index: problems', () => {
     const warm = await start(counted.fs, cache)
 
     expect(counted.reads).toContain(path)
-    expect(await warm.problems()).toEqual(plain)
+    expect(await warm.contribution(PROBLEMS_LIST)).toEqual(plain)
     const again = (await cache.load(VAULT_ID))?.logs as Record<string, { events: unknown[] }>
     expect(again[path]?.events).toEqual(cached.events)
   })
@@ -354,7 +363,7 @@ describe('index: problems', () => {
     const index = await start(guarded.fs)
     await appendEvent(fs, DEVICE, attempt(ID_A, 0, 1))
     await whenIdle(index)
-    await index.problems()
+    await index.contribution(PROBLEMS_LIST)
     await index.rebuild()
     expect(guarded.attempts).toEqual([])
   })
@@ -368,7 +377,7 @@ describe('index: weak points by pattern', () => {
       problemText(ID_B, 'title: Heap', 'patterns: [Complemento, heap]'),
     )
     const index = await start(fs)
-    const report = await index.patterns('2026-12-03T12:00:00.000Z', 'UTC')
+    const report = await index.contribution(PROBLEMS_PATTERNS, '2026-12-03T12:00:00.000Z', 'UTC')
     expect(report.tried).toBe(2)
     expect(report.ready).toBe(false)
     expect(
@@ -385,5 +394,15 @@ describe('index: weak points by pattern', () => {
       daysSincePractice: 2,
       practice: { title: 'Heap', reason: 'unsolved' },
     })
+  })
+
+  it('refuses a time that is not one, and fails only that call', async () => {
+    const { fs } = await sample()
+    const index = await start(fs)
+    await expect(index.contribution(PROBLEMS_PATTERNS, 'ontem', 'UTC')).rejects.toThrow(TypeError)
+    await expect(
+      index.contribution(PROBLEMS_PATTERNS, '2026-12-03T12:00:00.000Z', ''),
+    ).rejects.toThrow(TypeError)
+    expect((await index.contribution(PROBLEMS_PATTERNS, '2026-12-03T12:00:00.000Z')).tried).toBe(1)
   })
 })

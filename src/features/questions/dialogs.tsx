@@ -22,6 +22,7 @@ import {
   updateQuestion,
   type TopicQuestion,
 } from '@/vault/lazy'
+import { QUESTIONS_BANK } from '@/vault/contrib/questions-queries'
 import {
   checkQuestionForm,
   emptyQuestionForm,
@@ -38,7 +39,7 @@ const f = questionsStrings.form
 const t = questionsStrings.topicDialog
 const p = questionsStrings.paste
 
-const readBank = (index: VaultIndex) => index.questions()
+const readBank = (index: VaultIndex) => index.contribution(QUESTIONS_BANK)
 
 /** My topics, for the "Tema" and "Gravar em" choices. */
 function useOwnTopics(): IndexedQuestionTopic[] {

@@ -24,7 +24,7 @@ import {
 import { DRAWING_EXTENSION } from '@/vault/drawings'
 import { headingKey } from '@/vault/links'
 import { isTrackPath } from '@/vault/tracks'
-import { isQuestionTopicPath, topicGroups, topicTitle } from '@/vault/question-format'
+import { isQuestionTopicPath } from '@/vault/question-format'
 import { roadmapMarks, roadmapProgress, type RoadmapItemState } from '@/vault/roadmap-progress'
 import { lessonMarkEvents } from '@/vault/marks'
 import type { MarkChangeEvent, MarkEvent } from '@/vault/log/events'
@@ -46,6 +46,7 @@ import {
   type IndexView,
 } from '@/vault/contrib'
 import { DOMAIN_CONTRIBUTIONS } from '@/vault/contrib/list'
+import { PROBLEMS_LIST } from '@/vault/contrib/problems-queries'
 import { READINGS_LIST } from '@/vault/contrib/readings-queries'
 import {
   dayOf,
@@ -65,7 +66,6 @@ import {
 import { LOG_DIR, listLogFiles, mergeEvents, parseLog } from '@/vault/log/log'
 import { UNTRIED, problemProgress, type ProblemProgress } from '@/vault/log/progress'
 import { isFolderPlaceholder, isInMetaDir } from '@/vault/names'
-import { patternReport, type PatternReport } from '@/vault/patterns'
 import { noteRole, vaultHealth, type HealthNote, type HealthReport } from '@/vault/health'
 import {
   FOLDER_APPEARANCE_LIMITS,
@@ -74,14 +74,7 @@ import {
   parseFolderAppearance,
 } from '@/vault/folder-appearance'
 import { basename, dirname, pathKey } from '@/vault/paths'
-import {
-  PROBLEMS_DIR,
-  SOLUTIONS_DIR,
-  isProblemPath,
-  problemDirOf,
-  solutionLang,
-} from '@/vault/problem-format'
-import type { ProblemFacts, SolutionFile } from '@/vault/problems'
+import { isProblemPath, problemDirOf } from '@/vault/problem-format'
 import { buildProfileModel, type ProfileModel } from '@/vault/profile/model'
 import {
   historyPage,
@@ -114,19 +107,13 @@ import type {
   IndexStatus,
   IndexedCourse,
   IndexedLesson,
-  IndexedProblem,
-  IndexedQuestion,
-  IndexedQuestionTopic,
-  IndexedTask,
   IndexedRoadmapNode,
-  QuestionBank,
   IndexedTrack,
   IndexedTrackItem,
   StudyActivity,
   NoteListItem,
   NoteMeta,
   SearchHit,
-  TaskIndex,
   TreeEntry,
   Backlink,
   VaultIndexHandle,
@@ -449,39 +436,6 @@ function sameValue(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b)
 }
 
-/** The questions of a topic, each with the state its last answer gives, and the topic's counts. */
-function questionTopic(
-  topic: Omit<IndexedQuestionTopic, 'questions' | 'total' | 'answered' | 'right' | 'wrong'>,
-  quizzes: readonly { id: string }[],
-  progress: CourseProgress,
-): IndexedQuestionTopic {
-  let lastAt: string | undefined
-  const questions = quizzes.map((quiz): IndexedQuestion => {
-    const answers = progress.activities.get(quiz.id)
-    const question: IndexedQuestion = {
-      id: quiz.id,
-      state: answers === undefined ? 'new' : answers.correct ? 'right' : 'wrong',
-    }
-    if (answers !== undefined) {
-      question.lastAt = answers.lastAt
-      if (lastAt === undefined || answers.lastAt > lastAt) lastAt = answers.lastAt
-    }
-    return question
-  })
-  const count = (state: IndexedQuestion['state']) =>
-    questions.filter((question) => question.state === state).length
-  const result: IndexedQuestionTopic = {
-    ...topic,
-    questions,
-    total: questions.length,
-    answered: questions.length - count('new'),
-    right: count('right'),
-    wrong: count('wrong'),
-  }
-  if (lastAt !== undefined) result.lastAt = lastAt
-  return result
-}
-
 /** The lesson ids and activity ids whose state differs between two readings of the log. */
 function courseChanges(before: CourseProgress, after: CourseProgress): Set<string> {
   const ids = new Set<string>()
@@ -621,7 +575,7 @@ function openAttempt(): OpenAttempt {
   return { listed: deferred(), done: deferred() }
 }
 
-class Index implements VaultIndexHandle, TaskIndex {
+class Index implements VaultIndexHandle {
   private readonly options: Required<IndexOptions>
   private picture: Picture | null = null
   /** The picture of the first scan once the vault is listed, before its notes are read. */
@@ -738,20 +692,6 @@ class Index implements VaultIndexHandle, TaskIndex {
     return (await this.ready()).links.resolve(target, from.normalize('NFC'))?.path ?? null
   }
 
-  async tasks(): Promise<IndexedTask[]> {
-    const picture = await this.ready()
-    const tasks: IndexedTask[] = []
-    for (const path of [...picture.notes.keys()].sort(byPath)) {
-      const record = picture.notes.get(path)?.record
-      if (record === undefined) continue
-      const title = titleOf(path)
-      for (const task of record.tasks) {
-        tasks.push({ ...task, path, title, stat: { size: record.size, mtime: record.mtime } })
-      }
-    }
-    return tasks
-  }
-
   async catalog(): Promise<CatalogEntry[]> {
     const picture = await this.ready()
     const entries: CatalogEntry[] = []
@@ -811,118 +751,6 @@ class Index implements VaultIndexHandle, TaskIndex {
       }
     }
     return entries
-  }
-
-  async problems(): Promise<IndexedProblem[]> {
-    const picture = await this.ready()
-    const solutions = new Map<string, SolutionFile[]>()
-    for (const entry of picture.entries.values()) {
-      const parts = entry.path.split('/')
-      const name = parts[3] ?? ''
-      const lang = solutionLang(name)
-      if (entry.kind !== 'file' || parts.length !== 4 || lang === null) continue
-      if (pathKey(parts[0] ?? '') !== PROBLEMS_DIR || pathKey(parts[2] ?? '') !== SOLUTIONS_DIR) {
-        continue
-      }
-      const key = pathKey(parts.slice(0, 2).join('/'))
-      const list = solutions.get(key) ?? []
-      list.push({ path: entry.path, name, lang })
-      solutions.set(key, list)
-    }
-    const problems: IndexedProblem[] = []
-    for (const path of [...picture.notes.keys()].sort(byPath)) {
-      const note = picture.notes.get(path)
-      if (note === undefined || !isProblemPath(path)) continue
-      const dir = dirname(path)
-      const facts: ProblemFacts = note.record?.problem ?? { topics: [], patterns: [], issues: [] }
-      const issues = facts.issues.map((issue) => ({ ...issue }))
-      if (note.issue !== undefined) issues.unshift({ field: 'file', message: note.issue.message })
-      const progress =
-        (facts.id === undefined ? undefined : picture.progress.get(facts.id)) ?? UNTRIED
-      const problem: IndexedProblem = {
-        path,
-        dir,
-        title: facts.title ?? basename(dir),
-        topics: [...facts.topics],
-        patterns: [...facts.patterns],
-        solutions: (solutions.get(pathKey(dir)) ?? [])
-          .map((file) => ({ ...file }))
-          .sort((a, b) => byPath(a.name, b.name)),
-        size: note.size,
-        mtime: note.mtime,
-        issues,
-        status: progress.status,
-        attempts: progress.attempts,
-      }
-      if (facts.id !== undefined) problem.id = facts.id
-      if (facts.difficulty !== undefined) problem.difficulty = facts.difficulty
-      if (facts.source !== undefined) problem.source = facts.source
-      if (progress.lastAttemptAt !== undefined) problem.lastAttemptAt = progress.lastAttemptAt
-      if (progress.best !== undefined) problem.best = { ...progress.best }
-      problems.push(problem)
-    }
-    return problems
-  }
-
-  async patterns(now: string, timeZone?: string): Promise<PatternReport> {
-    const time = new Date(now)
-    if (!Number.isFinite(time.getTime())) throw new RangeError(`"${now}" is not a time`)
-    const problems = await this.problems()
-    const picture = await this.ready()
-    return patternReport(problems, picture.events, time, timeZone === undefined ? {} : { timeZone })
-  }
-
-  async questions(): Promise<QuestionBank> {
-    const picture = await this.ready()
-    const progress = picture.courseProgress
-    const topics: IndexedQuestionTopic[] = []
-    for (const path of [...picture.notes.keys()].sort(byPath)) {
-      const note = picture.notes.get(path)
-      if (note === undefined || !isQuestionTopicPath(path)) continue
-      const record = note.record?.questions
-      topics.push(
-        questionTopic(
-          {
-            path,
-            source: 'own',
-            title: topicTitle(path, note.record?.headings ?? []),
-            groups: topicGroups(path),
-            broken: (record?.broken ?? []).map((item) => ({ ...item })),
-          },
-          record?.quizzes ?? [],
-          progress,
-        ),
-      )
-    }
-    for (const course of await this.courses()) {
-      for (const lesson of course.lessons) {
-        const quizzes = lesson.activities.filter((activity) => activity.kind === 'quiz')
-        if (lesson.path === null || quizzes.length === 0) continue
-        const groups = [course.title]
-        if (lesson.moduleName !== undefined) groups.push(lesson.moduleName)
-        const owner: NonNullable<IndexedQuestionTopic['course']> = {
-          dir: course.dir,
-          title: course.title,
-          target: lesson.target,
-        }
-        if (lesson.id !== undefined) owner.lesson = lesson.id
-        topics.push(
-          questionTopic(
-            {
-              path: lesson.path,
-              source: 'course',
-              title: lesson.title,
-              groups,
-              course: owner,
-              broken: [],
-            },
-            quizzes.map((quiz) => ({ id: quiz.id })),
-            progress,
-          ),
-        )
-      }
-    }
-    return { topics }
   }
 
   contribution<A extends readonly unknown[], R>(query: IndexQuery<A, R>, ...args: A): Promise<R> {
@@ -1010,7 +838,7 @@ class Index implements VaultIndexHandle, TaskIndex {
 
   async health(): Promise<HealthReport> {
     const [problems, tracks, readings] = await Promise.all([
-      this.problems(),
+      this.contribution(PROBLEMS_LIST),
       this.tracks(),
       this.contribution(READINGS_LIST),
     ])

@@ -22,12 +22,14 @@ describe('vault_overview', () => {
       '---\ntype: track\ntitle: "Git"\ncategory: Ferramentas\n---\n# Git\n',
     )
     await writeRoadmapCategory(fs, 'tracks/Git.md', 'ferramentas')
+    await fs.write('problems/Soma/problem.md', '---\ntype: problem\ntitle: Soma\n---\nEnunciado.\n')
 
     const { text } = await withVault(sourceOf(fs, 'Estudos'), (vault) => vaultOverview(vault))
     expect(text).toContain('Cofre: Estudos')
     expect(text).toContain('Notas: 2')
     expect(text).toContain('Cursos: 1 (2 aulas, 1 pendentes)')
     expect(text).toContain('Roadmaps: 1')
+    expect(text).toContain('Problemas: 1')
     expect(text).toContain('Categorias de curso: Backend/Python')
     expect(text).toMatch(/Categorias de roadmap: [Ff]erramentas\n/u)
   })
@@ -35,6 +37,7 @@ describe('vault_overview', () => {
   it('says when there is nothing yet', async () => {
     const { text } = await withVault(sourceOf(await memoryVault()), (vault) => vaultOverview(vault))
     expect(text).toContain('Cursos: 0 (0 aulas, 0 pendentes)')
+    expect(text).toContain('Problemas: 0')
     expect(text).toContain('Categorias de curso: (nenhuma)')
   })
 })

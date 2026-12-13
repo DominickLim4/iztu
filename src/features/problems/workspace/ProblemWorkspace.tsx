@@ -42,6 +42,7 @@ import {
   type SolutionLang,
   type VaultIndex,
 } from '@/vault'
+import { PROBLEMS_LIST } from '@/vault/contrib/problems-queries'
 import { useIndexData } from '@/session'
 import { readTestsText, type TestsText } from '@/features/problems/case-input'
 import { DifficultyMark } from '@/features/problems/marks'
@@ -130,7 +131,7 @@ const lastChosen = new Map<string, VaultPath>()
 /** Python loads once per page; after that a run starts at once. */
 let pythonReady = false
 
-const readProblems = (index: VaultIndex) => index.problems()
+const readProblems = (index: VaultIndex) => index.contribution(PROBLEMS_LIST)
 
 /** A problem of the vault in a pane: the code, its cases, the output and the attempt. */
 export function ProblemWorkspace(props: ProblemWorkspaceProps) {

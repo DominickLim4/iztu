@@ -4,10 +4,11 @@ import { VaultFsError, type VaultFS, type VaultPath } from '@/platform/types'
 import { withHooks } from '@/vault/testing/fs-helpers'
 import { countReads, fullSnapshot, readOnly } from '@/vault/testing/index-helpers'
 import { compose, pick, seededRandom } from '@/vault/testing/random'
+import { TASKS_LIST } from '@/vault/contrib/tasks-queries'
 import { createIndex, whenIdle, type IndexOptions } from './core'
 import { createMemoryIndexCache } from './memory-cache'
 import { INDEX_VERSION, MAX_TASKS, analyzeNote } from './record'
-import type { IndexCache, StoredIndex, TaskIndex, VaultIndexHandle } from './types'
+import type { IndexCache, StoredIndex, VaultIndexHandle } from './types'
 
 // G4: the index is derived data. It must never be stale, never be trusted over the files, and
 // never break on what it finds in the vault or in its cache.
@@ -22,7 +23,7 @@ const fast: IndexOptions = {
   progressIntervalMs: 0,
 }
 
-type Handle = VaultIndexHandle & TaskIndex
+type Handle = VaultIndexHandle
 
 const open: Handle[] = []
 afterEach(() => {
@@ -143,7 +144,7 @@ describe('index: what a scan finds', () => {
     const index = await start(fs)
     const daily = await fs.stat('daily/2026-12-01.md')
 
-    const tasks = await index.tasks()
+    const tasks = await index.contribution(TASKS_LIST)
 
     expect(tasks.map((task) => `${task.path}:${String(task.line)} ${task.text}`)).toEqual([
       'A.md:0 primeira nota em ordem',
@@ -175,13 +176,13 @@ describe('index: what a scan finds', () => {
     await fs.write('binária.md', Uint8Array.of(0xff, 0xfe))
     const index = await start(fs, createMemoryIndexCache(), { maxIndexedBytes: 100 })
 
-    expect((await index.tasks()).map((task) => task.path)).toEqual(['pequena.md'])
+    expect((await index.contribution(TASKS_LIST)).map((task) => task.path)).toEqual(['pequena.md'])
   })
 
   it('keeps at most MAX_TASKS tasks of one note', async () => {
     const fs = await vault({ 'muitas.md': '- [ ] t\n'.repeat(MAX_TASKS + 10) })
     const index = await start(fs)
-    const tasks = await index.tasks()
+    const tasks = await index.contribution(TASKS_LIST)
     expect(tasks).toHaveLength(MAX_TASKS)
     expect(tasks.at(-1)?.line).toBe(MAX_TASKS - 1)
   })

@@ -3,15 +3,15 @@ import type {
   CatalogIndex,
   CourseIndex,
   DeckIndex,
-  ProblemIndex,
   ProfileIndex,
   ActivityIndex,
-  QuestionIndex,
   ReviewIndex,
-  TaskIndex,
   TrackIndex,
   VaultIndex,
 } from '@/vault/indexer/types'
+import { PROBLEMS_LIST } from '@/vault/contrib/problems-queries'
+import { QUESTIONS_BANK } from '@/vault/contrib/questions-queries'
+import { TASKS_LIST } from '@/vault/contrib/tasks-queries'
 
 /** A handle to the same vault that records every file whose content is read. */
 export function countReads(fs: VaultFS): { fs: VaultFS; reads: VaultPath[] } {
@@ -103,15 +103,12 @@ export const SNAPSHOT_NOW = '2026-12-03T12:00:00.000Z'
 export async function fullSnapshot(
   index: VaultIndex &
     CatalogIndex &
-    TaskIndex &
-    ProblemIndex &
     CourseIndex &
     ReviewIndex &
     TrackIndex &
     ActivityIndex &
     DeckIndex &
-    ProfileIndex &
-    QuestionIndex,
+    ProfileIndex,
   queries: string[] = QUERIES,
 ) {
   const decks = await index.decks(SNAPSHOT_NOW, 'UTC')
@@ -119,8 +116,8 @@ export async function fullSnapshot(
     ...(await indexSnapshot(index, queries)),
     noteList: await index.noteList(),
     catalog: await index.catalog(),
-    tasks: await index.tasks(),
-    problems: await index.problems(),
+    tasks: await index.contribution(TASKS_LIST),
+    problems: await index.contribution(PROBLEMS_LIST),
     courses: await index.courses(),
     reviews: await index.reviewQueue(SNAPSHOT_NOW, 'UTC'),
     tracks: await index.tracks(),
@@ -131,6 +128,6 @@ export async function fullSnapshot(
     ),
     profile: await index.profile(SNAPSHOT_NOW, 'UTC'),
     history: await index.profileHistory(null, 200, 'UTC'),
-    questions: await index.questions(),
+    questions: await index.contribution(QUESTIONS_BANK),
   }
 }

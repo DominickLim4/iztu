@@ -16,6 +16,7 @@ import { SettingsScreen } from '@/features/settings'
 import type { VaultPath } from '@/platform/types'
 import { useIndexData, useOpenVault, useSession, useToday, useVaultIndex } from '@/session'
 import { taskFacts, type IndexedTask, type ReviewInput, type VaultIndex } from '@/vault'
+import { TASKS_LIST } from '@/vault/contrib/tasks-queries'
 import type { LooseItem } from '@/features/review'
 import { Button, Spinner } from '@/ui'
 import { fencedBlockSlot, useModules } from '@/kernel'
@@ -206,7 +207,7 @@ const readReviewCount = (index: VaultIndex): Promise<number> =>
     .then((queue) => queue.counts.due + queue.fresh.length)
 
 /** Every task of the vault, for the greeting's count (Início's own reading until the B2). */
-const readTasks = (index: VaultIndex): Promise<IndexedTask[]> => index.tasks()
+const readTasks = (index: VaultIndex): Promise<IndexedTask[]> => index.contribution(TASKS_LIST)
 
 /** Where a note sits in "Minhas notas"; null for a lesson, a statement or a track. */
 const notePlace = (path: VaultPath): string | null => notesViewFolderName(parentPath(path))

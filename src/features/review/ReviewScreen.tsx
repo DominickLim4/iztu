@@ -26,6 +26,7 @@ import {
   type ReviewRating,
   type VaultIndex,
 } from '@/vault'
+import { PROBLEMS_LIST } from '@/vault/contrib/problems-queries'
 import { mixQueue, sourceOf, type ProblemFacets } from './mix'
 import {
   continuePractice,
@@ -79,7 +80,7 @@ const readNoFacets = () => Promise.resolve(NO_FACETS)
 /** Each problem's patterns and topics by folder: what a problem's source is, when mixing. */
 const readFacets = (index: VaultIndex): Promise<ReadonlyMap<string, ProblemFacets>> =>
   index
-    .problems()
+    .contribution(PROBLEMS_LIST)
     .then(
       (problems) =>
         new Map(

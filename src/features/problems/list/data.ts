@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useIndexData, useIndexStatus, type Measured } from '@/session'
 import type { IndexedProblem, PatternReport, VaultIndex } from '@/vault'
+import { PROBLEMS_LIST, PROBLEMS_PATTERNS } from '@/vault/contrib/problems-queries'
 
 export type ProblemsData =
   | { status: 'loading' }
@@ -14,7 +15,7 @@ export function useProblemsData(): { data: ProblemsData; refresh: () => void } {
   const [version, setVersion] = useState(0)
   // A new reader for each `version`: useIndexData reads the index again when its reader changes.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const read = useMemo(() => (index: VaultIndex) => index.problems(), [version])
+  const read = useMemo(() => (index: VaultIndex) => index.contribution(PROBLEMS_LIST), [version])
   const problems = useIndexData(read)
   const status = useIndexStatus()
   const refresh = useCallback(() => {
@@ -34,7 +35,7 @@ export function useProblemsData(): { data: ProblemsData; refresh: () => void } {
 const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 const readPatterns = (index: VaultIndex): Promise<PatternReport> =>
-  index.patterns(new Date().toISOString(), TIME_ZONE)
+  index.contribution(PROBLEMS_PATTERNS, new Date().toISOString(), TIME_ZONE)
 
 /** Weak points by pattern, read again on every change the index reports (attempts included). */
 export function usePatternReport(): Measured<PatternReport> {

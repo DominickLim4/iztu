@@ -13,6 +13,7 @@ import {
 } from '@/ui'
 import { affectsQuestions, isTrueFalse, type QuestionState, type VaultIndex } from '@/vault'
 import { removeQuestion } from '@/vault/lazy'
+import { QUESTIONS_BANK } from '@/vault/contrib/questions-queries'
 import { readTopic, undoRemoval, type TopicQuestion } from './data'
 import { QuestionDialog, type QuestionDialogMode } from './dialogs'
 import { pickQuestions } from './plan'
@@ -48,7 +49,10 @@ export function TopicScreen({ path, headingRef, services }: TopicScreenProps) {
   const session = useSession()
   const read = useCallback(
     async (index: VaultIndex) => {
-      const [bank, file] = await Promise.all([index.questions(), readTopic(vault.fs, path)])
+      const [bank, file] = await Promise.all([
+        index.contribution(QUESTIONS_BANK),
+        readTopic(vault.fs, path),
+      ])
       return { topic: bank.topics.find((topic) => topic.path === path) ?? null, file }
     },
     [path, vault.fs],

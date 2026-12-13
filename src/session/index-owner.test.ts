@@ -41,9 +41,6 @@ function fakeIndexes() {
       search: () => Promise.resolve([]),
       rebuild: () => Promise.resolve(),
       catalog: () => Promise.resolve([]),
-      tasks: () => Promise.resolve([]),
-      problems: () => Promise.resolve([]),
-      patterns: () => Promise.resolve({ patterns: [], tried: 0, ready: false }),
       courses: () => Promise.resolve([]),
       reviewQueue: () => Promise.reject(new Error('not used')),
       tracks: () => Promise.resolve([]),
@@ -53,7 +50,6 @@ function fakeIndexes() {
       profile: () => Promise.reject(new Error('not used')),
       profileHistory: () => Promise.reject(new Error('not used')),
       contribution: () => Promise.reject(new Error('no module here')),
-      questions: () => Promise.resolve({ topics: [] }),
       health: () => Promise.resolve({ groups: [], total: 0 }),
       marks: () => Promise.resolve([]),
       subscribe(listener) {

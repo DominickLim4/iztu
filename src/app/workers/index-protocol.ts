@@ -16,9 +16,6 @@ export const INDEX_METHODS = [
   'search',
   'rebuild',
   'catalog',
-  'tasks',
-  'problems',
-  'patterns',
   'courses',
   'reviewQueue',
   'tracks',
@@ -29,7 +26,6 @@ export const INDEX_METHODS = [
   'profileHistory',
   'health',
   'marks',
-  'questions',
   'contribution',
 ] as const
 
@@ -87,32 +83,6 @@ export const resultSchemas = {
       title: z.string(),
     }),
   ),
-  tasks: z.array(
-    z.looseObject({ path: z.string(), line: z.number(), raw: z.string(), checked: z.boolean() }),
-  ),
-  problems: z.array(
-    z.looseObject({
-      path: z.string(),
-      title: z.string(),
-      status: z.enum(['untried', 'attempted', 'solved']),
-      attempts: z.number(),
-      solutions: z.array(z.looseObject({ path: z.string(), lang: z.string() })),
-      issues: z.array(z.looseObject({ field: z.string(), message: z.string() })),
-    }),
-  ),
-  patterns: z.looseObject({
-    patterns: z.array(
-      z.looseObject({
-        label: z.string(),
-        problems: z.number(),
-        tried: z.number(),
-        solved: z.number(),
-        practice: z.looseObject({ dir: z.string(), title: z.string() }).nullable(),
-      }),
-    ),
-    tried: z.number(),
-    ready: z.boolean(),
-  }),
   courses: z.array(
     z.looseObject({
       path: z.string(),
@@ -253,24 +223,6 @@ export const resultSchemas = {
       lesson: z.string(),
     }),
   ),
-  questions: z.looseObject({
-    topics: z.array(
-      z.looseObject({
-        path: z.string(),
-        source: z.enum(['own', 'course']),
-        title: z.string(),
-        groups: z.array(z.string()),
-        questions: z.array(
-          z.looseObject({ id: z.string(), state: z.enum(['new', 'right', 'wrong']) }),
-        ),
-        broken: z.array(z.looseObject({ line: z.number(), message: z.string() })),
-        total: z.number(),
-        answered: z.number(),
-        right: z.number(),
-        wrong: z.number(),
-      }),
-    ),
-  }),
 } satisfies Record<CoreIndexMethod, z.ZodType>
 
 const ulid = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/u

@@ -3,6 +3,7 @@ import type { StudyState, StudyStep } from '@/features/study'
 import type { LocalStore } from '@/platform/types'
 import { useIndexData, useOpenVault, useVaultIndex } from '@/session'
 import { pathKey, type FocusSubject, type VaultIndex } from '@/vault'
+import { PROBLEMS_LIST, PROBLEMS_PATTERNS } from '@/vault/contrib/problems-queries'
 import { Spinner } from '@/ui'
 import { registerCommands } from '@/kernel'
 import { createDeviceValue, studySessionKey, type DeviceValue } from './device-store'
@@ -248,7 +249,7 @@ async function readPlan(index: VaultIndex): Promise<StudyStep[]> {
     loadStudyModule(),
     loadReviewModule(),
     index.reviewQueue(now.toISOString(), TIME_ZONE),
-    index.patterns(now.toISOString(), TIME_ZONE),
+    index.contribution(PROBLEMS_PATTERNS, now.toISOString(), TIME_ZONE),
     index.courses(),
     index.tracks(),
   ])
@@ -397,7 +398,7 @@ function useStepFacts(loaded: Loaded, state: StudyState) {
         facts.reviewReady = !review.nothingToReview(queue, now.getTime())
         reviews = Math.max(0, queue.counts.doneToday - state.reviewsBefore)
       } else if (step?.kind === 'problem') {
-        const problem = (await index.problems()).find(
+        const problem = (await index.contribution(PROBLEMS_LIST)).find(
           (item) => pathKey(item.dir) === pathKey(step.dir),
         )
         facts.attemptAt = problem?.lastAttemptAt ?? null

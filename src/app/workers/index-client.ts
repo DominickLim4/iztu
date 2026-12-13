@@ -13,16 +13,12 @@ import type {
   ReviewQueue,
   IndexedTrack,
   StudyActivity,
-  IndexedProblem,
-  QuestionBank,
   HealthReport,
   MarkChangeEvent,
   MarkEvent,
-  IndexedTask,
   IndexQuery,
   NoteListItem,
   NoteMeta,
-  PatternReport,
   SearchHit,
   TreeEntry,
   VaultIndexHandle,
@@ -178,24 +174,6 @@ class IndexClient implements VaultIndexHandle {
 
   catalog(): Promise<CatalogEntry[]> {
     return this.call('catalog')
-  }
-
-  tasks(): Promise<IndexedTask[]> {
-    return this.call('tasks')
-  }
-
-  problems(): Promise<IndexedProblem[]> {
-    return this.call('problems')
-  }
-
-  patterns(now: string, timeZone?: string): Promise<PatternReport> {
-    return timeZone === undefined
-      ? this.call('patterns', now)
-      : this.call('patterns', now, timeZone)
-  }
-
-  questions(): Promise<QuestionBank> {
-    return this.call('questions')
   }
 
   health(): Promise<HealthReport> {

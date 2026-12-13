@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createMemoryVaultFS } from '@/platform/memory/memory'
 import type { VaultFS, VaultPath } from '@/platform/types'
 import { expectUntouched } from '@/vault/testing/fs-helpers'
+import { QUESTIONS_BANK } from '@/vault/contrib/questions-queries'
 import { READINGS_LIST } from '@/vault/contrib/readings-queries'
 import { createIndex, whenIdle, type IndexOptions } from './core'
 import { createMemoryIndexCache } from './memory-cache'
@@ -191,7 +192,7 @@ describe('index: vault health', () => {
     })
     const index = await start(fs)
     // The broken quiz is there, and Questões is where it is told.
-    expect((await index.questions()).topics[1]?.broken).toHaveLength(1)
+    expect((await index.contribution(QUESTIONS_BANK)).topics[1]?.broken).toHaveLength(1)
     expect(await index.health()).toEqual({ groups: [], total: 0 })
   })
 

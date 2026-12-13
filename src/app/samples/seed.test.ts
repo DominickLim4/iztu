@@ -14,6 +14,8 @@ import {
   type VaultIndexHandle,
 } from '@/vault'
 import { readBlog } from '@/vault/blog'
+import { PROBLEMS_LIST } from '@/vault/contrib/problems-queries'
+import { TASKS_LIST } from '@/vault/contrib/tasks-queries'
 import { readProfile, writeProfile } from '@/vault/profile/identity'
 import { SAMPLE_DEVICE } from './history'
 import { WELCOME_NOTE } from './notes'
@@ -87,7 +89,7 @@ describe('the example content', () => {
     const notes = await index.notes()
     expect(notes.filter((note) => note.issue !== undefined)).toEqual([])
 
-    const problems = await index.problems()
+    const problems = await index.contribution(PROBLEMS_LIST)
     expect(problems).toHaveLength(8)
     expect(problems.flatMap((problem) => problem.issues)).toEqual([])
     expect(new Set(problems.map((problem) => problem.difficulty))).toEqual(
@@ -163,7 +165,7 @@ describe('the example content', () => {
     expect(queue.counts.fresh).toBeGreaterThan(0)
     expect(queue.forecast.slice(1).some((day) => day.due > 0)).toBe(true)
 
-    const tasks = await index.tasks()
+    const tasks = await index.contribution(TASKS_LIST)
     const dues = tasks.flatMap((task) => (task.due === undefined ? [] : [task.due]))
     expect(dues.some((due) => due < TODAY)).toBe(true)
     expect(dues).toContain(TODAY)

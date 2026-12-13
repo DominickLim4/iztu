@@ -1,3 +1,4 @@
+import { PROBLEMS_LIST } from '@/vault/contrib/problems-queries'
 import { categoryKey, formatCourseCategory } from '@/vault/course-category'
 import { readRoadmapCategories, roadmapCategoryKey } from '@/vault/roadmap-categories'
 import type { ToolOutput } from './output'
@@ -20,7 +21,7 @@ export async function vaultOverview(vault: OpenedVault): Promise<ToolOutput> {
     index.catalog(),
     index.courses(),
     index.tracks(),
-    index.problems(),
+    index.contribution(PROBLEMS_LIST),
   ])
   const typed = new Set(catalog.map((entry) => entry.path))
   const plain = notes.filter((note) => !typed.has(note.path) && !note.path.startsWith('courses/'))

@@ -8,6 +8,7 @@ import {
   type IndexedProblem,
   type VaultIndex,
 } from '@/vault'
+import { PROBLEMS_LIST } from '@/vault/contrib/problems-queries'
 import { APP_SUBJECT_KINDS, topicOfRoute, type FocusCatalog } from './focus-subject'
 import { APP_MODULES, startModules } from './modules'
 import { parseHash } from './router'
@@ -33,7 +34,10 @@ function catalogOf(typed: Readonly<Record<string, { type: string; title: string 
 /** An index that knows the problems given, and no note's id. */
 function indexOf(problems: Partial<IndexedProblem>[]): VaultIndex {
   return {
-    problems: () => Promise.resolve(problems as IndexedProblem[]),
+    contribution: (query: unknown) =>
+      query === PROBLEMS_LIST
+        ? Promise.resolve(problems as IndexedProblem[])
+        : Promise.reject(new Error('not asked here')),
     note: () => Promise.resolve(null),
   } as unknown as VaultIndex
 }
@@ -102,7 +106,7 @@ describe('the focus subject of a roadmap', () => {
   const ROADMAP = 'tracks/Sub/Caminhos.md'
   /** An index that knows the id of the roadmap's note, and no problem. */
   const index = {
-    problems: () => Promise.resolve([]),
+    contribution: () => Promise.resolve([]),
     note: (path: VaultPath) =>
       Promise.resolve(pathKey(path) === pathKey(ROADMAP) ? { id: 't-caminhos' } : null),
   } as unknown as VaultIndex
@@ -166,7 +170,7 @@ describe('the subject a module gives at its places and on its notes (peça 13)',
   }
 
   const noteIndex = {
-    problems: () => Promise.resolve([]),
+    contribution: () => Promise.resolve([]),
     note: (path: VaultPath) =>
       Promise.resolve(pathKey(path) === pathKey('notes/Solta.md') ? { id: 'n-solta' } : null),
   } as unknown as VaultIndex

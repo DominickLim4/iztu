@@ -2,6 +2,7 @@ import type { ModuleMenu } from '@/kernel'
 import type { VaultPath } from '@/platform/types'
 import { heading, quiet, separator, withMeta, type MenuBarEntry } from '@/ui/menu-bar-entries'
 import { DIFFICULTIES, type Difficulty } from '@/vault'
+import { PROBLEMS_LIST } from '@/vault/contrib/problems-queries'
 import { facets } from './filters'
 import { problemsLabels } from './labels'
 import type { ProblemsLocation } from './places'
@@ -48,7 +49,7 @@ export function problemsSummary(problems: Parameters<typeof facets>[0]): Problem
 const all: ProblemsLocation = { kind: 'list' }
 
 export const menu: ModuleMenu<ProblemsLocation, ProblemsSummary> = {
-  read: async ({ index }) => problemsSummary(await index.problems()),
+  read: async ({ index }) => problemsSummary(await index.contribution(PROBLEMS_LIST)),
   log: true,
   entries: (context, problems) => {
     if (problems === null) return [quiet('problems-loading', text.reading)]

@@ -115,7 +115,16 @@ describe('the registry of domain contributions', () => {
 
   it('takes the list every index is made with', () => {
     const registry = createContributionRegistry(DOMAIN_CONTRIBUTIONS)
-    expect(registry.modules.map((entry) => entry.id)).toEqual(['readings'])
+    expect(registry.modules.map((entry) => entry.id)).toEqual([
+      'readings',
+      'tasks',
+      'problems',
+      'questions',
+    ])
     expect(registry.answer('readings', 'list')).toBeDefined()
+    expect(registry.answer('tasks', 'list')).toBeDefined()
+    expect(registry.answer('problems', 'list')).toBeDefined()
+    expect(registry.answer('problems', 'patterns')).toBeDefined()
+    expect(registry.answer('questions', 'bank')).toBeDefined()
   })
 })

@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import type { VaultPath } from '@/platform/types'
 import { useIndexData, useIndexStatus } from '@/session'
 import type { IndexedTask, VaultIndex } from '@/vault'
+import { TASKS_LIST } from '@/vault/contrib/tasks-queries'
 
 export type TaskData =
   | { status: 'loading' }
@@ -17,7 +18,7 @@ export function useTaskData(): { data: TaskData; refresh: () => void } {
   const [version, setVersion] = useState(0)
   // A new reader for each `version`: useIndexData reads the index again when its reader changes.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const readTasks = useMemo(() => (index: VaultIndex) => index.tasks(), [version])
+  const readTasks = useMemo(() => (index: VaultIndex) => index.contribution(TASKS_LIST), [version])
   const tasks = useIndexData(readTasks, anyNote)
   const status = useIndexStatus()
   const refresh = useCallback(() => {

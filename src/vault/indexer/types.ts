@@ -10,7 +10,6 @@ import type { CourseMediaProblem } from '@/vault/course-media'
 import type { StudySummary } from '@/vault/activity-summary'
 import type { ReviewMemory, ReviewQueue } from '@/vault/review-format'
 import type { ProblemProgress } from '@/vault/log/progress'
-import type { PatternReport } from '@/vault/patterns'
 import type { Difficulty, ProblemIssue, SolutionFile } from '@/vault/problems'
 import type { ParsedTask } from '@/vault/tasks'
 import type { RoadmapNodeStatus } from '@/vault/roadmap-progress'
@@ -203,8 +202,6 @@ export interface CatalogIndex {
 export interface VaultIndex
   extends
     CatalogIndex,
-    TaskIndex,
-    ProblemIndex,
     CourseIndex,
     ReviewIndex,
     TrackIndex,
@@ -212,8 +209,7 @@ export interface VaultIndex
     DeckIndex,
     ProfileIndex,
     HealthIndex,
-    MarkIndex,
-    QuestionIndex {
+    MarkIndex {
   status(): Promise<IndexStatus>
   /** Available as soon as the vault is listed, before the notes are read. */
   tree(): Promise<TreeEntry[]>
@@ -251,12 +247,6 @@ export interface IndexedTask extends ParsedTask {
   stat: Stat
 }
 
-/** Task queries of the index. */
-export interface TaskIndex {
-  /** Every task of every readable note, by note path, then by line. */
-  tasks(): Promise<IndexedTask[]>
-}
-
 /**
  * A problem as the index knows it: from its problem.md, the files beside it and the event log. A
  * problem whose problem.md cannot be read, or whose frontmatter is wrong, is still listed with
@@ -280,21 +270,6 @@ export interface IndexedProblem extends ProblemProgress {
   size: number
   mtime: number
   issues: ProblemIssue[]
-}
-
-/** Problem queries of the index. */
-export interface ProblemIndex {
-  /**
-   * Every 'problems/<slug>/problem.md', by path, with its status from the event log of every
-   * device. Problems that share an id (a copied folder) share their progress.
-   */
-  problems(): Promise<IndexedProblem[]>
-  /**
-   * Weak points by pattern (see patternReport): the problems' `patterns` against the merged log,
-   * weakest first, each with the problem to practice. Days are calendar days at `now` (ISO) in
-   * `timeZone` (IANA), or in the local zone.
-   */
-  patterns(now: string, timeZone?: string): Promise<PatternReport>
 }
 
 /** An activity of a lesson with what the log says about it. */
@@ -652,12 +627,6 @@ export interface IndexedQuestionTopic {
 export interface QuestionBank {
   /** The own topics by path, then each course's lessons in its outline's order. */
   topics: IndexedQuestionTopic[]
-}
-
-/** Question bank queries of the index. */
-export interface QuestionIndex {
-  /** Every topic of the bank and every lesson with quizzes, with each question's state. */
-  questions(): Promise<QuestionBank>
 }
 
 /** Highlighter marks of lessons (see marks.ts): they live in the event log, never in a lesson. */

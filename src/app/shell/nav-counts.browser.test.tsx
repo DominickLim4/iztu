@@ -104,7 +104,7 @@ describe('a module’s count in the navigation', () => {
       counted('sonda', {
         read: (source, today) => {
           days.push(today)
-          return source.index.tasks().then(() => 3)
+          return source.index.noteList().then(() => 3)
         },
       }),
       counted('falha', { read: () => Promise.reject(new Error('unreadable')) }),

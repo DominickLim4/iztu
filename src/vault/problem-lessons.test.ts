@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createMemoryVaultFS } from '@/platform/memory/memory'
 import type { VaultFS } from '@/platform/types'
 import { extractActivities } from './activities'
+import { PROBLEMS_LIST } from './contrib/problems-queries'
 import { createIndex, whenIdle } from './indexer/core'
 import { createMemoryIndexCache } from './indexer/memory-cache'
 import type { VaultIndexHandle } from './indexer/types'
@@ -200,7 +201,7 @@ Dado um vetor…
       sources: [{ path: PATH, title: 'problem' }],
     })
     // The problem itself is still read from the same file.
-    const [problem] = await index.problems()
+    const [problem] = await index.contribution(PROBLEMS_LIST)
     expect(problem).toMatchObject({ path: PATH, title: 'Two Sum', patterns: ['hash map'] })
   })
 })

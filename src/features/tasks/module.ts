@@ -1,6 +1,7 @@
 import { ListChecks, ListPlus } from 'lucide-react'
 import { contribute, dayTasksSlot, defineModule, go, type AnyModule } from '@/kernel'
 import { taskFacts } from '@/vault'
+import { TASKS_LIST } from '@/vault/contrib/tasks-queries'
 import { DayCapture, DayList } from './day'
 import { tasksLabels as text } from './labels'
 import { TASKS_ID, formatTasks, parseTasks, tasksPlace, type TasksLocation } from './places'
@@ -38,7 +39,8 @@ export const tasksModule: AnyModule = defineModule<TasksLocation>({
     opening: { order: 60, text: text.opening },
     // Open tasks due today or earlier: the number Início states.
     count: {
-      read: ({ index }, today) => index.tasks().then((tasks) => taskFacts(tasks, today).today),
+      read: ({ index }, today) =>
+        index.contribution(TASKS_LIST).then((tasks) => taskFacts(tasks, today).today),
       spoken: text.countSpoken,
       anywhere: true,
     },

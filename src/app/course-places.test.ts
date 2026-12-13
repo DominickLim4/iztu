@@ -172,7 +172,7 @@ describe('the focus subject of a module’s screen that shows a course', () => {
   }
   const index = {
     courses: () => Promise.resolve([course]),
-    problems: () => Promise.resolve([]),
+    contribution: () => Promise.resolve([]),
     note: () => Promise.resolve(null),
   } as unknown as VaultIndex
 

@@ -15,7 +15,10 @@ import {
   type VaultIndexHandle,
   type IndexQuery,
 } from '@/vault'
+import { PROBLEMS_LIST, PROBLEMS_PATTERNS } from '@/vault/contrib/problems-queries'
+import { QUESTIONS_BANK } from '@/vault/contrib/questions-queries'
 import { READINGS_LIST } from '@/vault/contrib/readings-queries'
+import { TASKS_LIST } from '@/vault/contrib/tasks-queries'
 
 // Compatibility with the vaults of released versions (layer A of the round trip between versions):
 // the example vault written by v0.30.0 (testing/compat/v0.30.0/tree, made on the tag's code by
@@ -113,6 +116,11 @@ function asStored(answer: unknown): unknown {
  */
 const MOVED: Readonly<Record<string, IndexQuery<readonly unknown[], unknown>>> = {
   readings: READINGS_LIST,
+  tasks: TASKS_LIST,
+  problems: PROBLEMS_LIST,
+  // A key with arguments of its own is asked here with the arguments the call recorded.
+  patterns: PROBLEMS_PATTERNS as unknown as IndexQuery<readonly unknown[], unknown>,
+  questions: QUESTIONS_BANK,
 }
 
 const label = (call: ExpectedCall) =>

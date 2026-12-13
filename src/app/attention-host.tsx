@@ -15,6 +15,7 @@ import type { LocalStore } from '@/platform/types'
 import { useIndexData, useOpenVault, useToday, useVaultIndex } from '@/session'
 import { Spinner, Tooltip } from '@/ui'
 import type { IndexedTask, VaultIndex } from '@/vault'
+import { TASKS_LIST } from '@/vault/contrib/tasks-queries'
 import { loadAttention, type AttentionModule } from './attention-loader'
 import type { AttentionState } from './attention-state'
 import { registerCommands, useModules } from '@/kernel'
@@ -37,7 +38,7 @@ import { leanFoldsOf } from './lean-folds'
 // module that gives the day's tasks.
 
 /** Every task of the vault: the strip's steps are taken from them (its own reading until the B2). */
-const readTasks = (index: VaultIndex): Promise<IndexedTask[]> => index.tasks()
+const readTasks = (index: VaultIndex): Promise<IndexedTask[]> => index.contribution(TASKS_LIST)
 
 /** The layout as it was before Tela enxuta, kept on the device so a reload can still restore it. */
 const LAYOUT_KEY = 'attention-layout'

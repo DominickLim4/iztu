@@ -6,9 +6,10 @@ import { pathKey } from '@/vault/paths'
 import { withHooks } from '@/vault/testing/fs-helpers'
 import { toggleTask } from '@/vault/tasks'
 import { countReads, fullSnapshot } from '@/vault/testing/index-helpers'
+import { TASKS_LIST } from '@/vault/contrib/tasks-queries'
 import { createIndex, whenIdle, type IndexOptions } from './core'
 import { createMemoryIndexCache } from './memory-cache'
-import type { IndexEvent, TaskIndex, VaultIndexHandle } from './types'
+import type { IndexEvent, VaultIndexHandle } from './types'
 
 const VAULT_ID = '01JE5Z1AXRQ2N4V6B8D0F2H4K6'
 const fast: IndexOptions = {
@@ -19,7 +20,7 @@ const fast: IndexOptions = {
   progressIntervalMs: 0,
 }
 
-type Handle = VaultIndexHandle & TaskIndex
+type Handle = VaultIndexHandle
 
 const open: Handle[] = []
 afterEach(() => {
@@ -102,7 +103,7 @@ describe('index: change events', () => {
     const fs = await vault({ 'a.md': '- [ ] estudar\n- [ ] revisar\n', 'b.md': 'Outra.' })
     const index = await started(fs)
     const events = record(index)
-    const [, second] = await index.tasks()
+    const [, second] = await index.contribution(TASKS_LIST)
     if (second === undefined) throw new Error('no task')
 
     const result = await toggleTask(fs, second, true, new Date(2026, 11, 1))
@@ -110,7 +111,9 @@ describe('index: change events', () => {
 
     expect(result).toMatchObject({ status: 'saved', line: 1 })
     expect(events.at(-1)?.changed).toEqual(['a.md'])
-    expect((await index.tasks()).map((task) => [task.text, task.checked, task.done])).toEqual([
+    expect(
+      (await index.contribution(TASKS_LIST)).map((task) => [task.text, task.checked, task.done]),
+    ).toEqual([
       ['estudar', false, undefined],
       ['revisar', true, '2026-12-01'],
     ])

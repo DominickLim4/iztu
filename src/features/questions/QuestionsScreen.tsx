@@ -4,6 +4,7 @@ import { useIndexData } from '@/session'
 import { Button, EmptyState, MenuItem, MoreMenu, Spinner } from '@/ui'
 import { useEntrance } from '@/ui/motion'
 import { affectsQuestions, type IndexedQuestionTopic, type VaultIndex } from '@/vault'
+import { QUESTIONS_BANK } from '@/vault/contrib/questions-queries'
 import { pickQuestions } from './plan'
 import { Practice } from './Practice'
 import { PracticePanel, type PanelSettings } from './PracticePanel'
@@ -27,7 +28,7 @@ export interface QuestionsScreenProps {
   services: QuestionsServices
 }
 
-const readBank = (index: VaultIndex) => index.questions()
+const readBank = (index: VaultIndex) => index.contribution(QUESTIONS_BANK)
 
 const DEFAULT_SETTINGS: PanelSettings = { mix: false, amount: 20, which: 'all', check: 'now' }
 

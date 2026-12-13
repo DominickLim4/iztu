@@ -3,6 +3,7 @@ import type { LocalStore } from '@/platform/types'
 import { go, useModuleHost } from '@/kernel'
 import { createDeviceDraft, useOpenVault, useSession, type DeviceDraft } from '@/session'
 import { dayCloseFacts, localDate } from '@/vault'
+import { TASKS_LIST } from '@/vault/contrib/tasks-queries'
 import type { DayCloseData } from './CloseDayDialog'
 import { closingsToday } from './closed'
 import { dayCloseLabels as text } from './labels'
@@ -122,7 +123,7 @@ function DayCloseDialogHost({ dialog, state }: { dialog: DialogModule; state: Da
       const today = localDate(time)
       const [profile, tasks, closings] = await Promise.all([
         index.profile(time.toISOString(), TIME_ZONE),
-        index.tasks(),
+        index.contribution(TASKS_LIST),
         closingsToday(vault.fs, time),
       ])
       const stats = profile.series.find((day) => day.date === today)

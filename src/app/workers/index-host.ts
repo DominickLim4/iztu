@@ -26,9 +26,6 @@ const argsSchemas = {
   search: z.tuple([z.string().max(10_000), z.number().int().min(0).max(100_000).optional()]),
   rebuild: z.tuple([]),
   catalog: z.tuple([]),
-  tasks: z.tuple([]),
-  problems: z.tuple([]),
-  patterns: z.tuple([z.iso.datetime(), z.string().min(1).max(100).optional()]),
   courses: z.tuple([]),
   reviewQueue: z.tuple([z.iso.datetime(), z.string().min(1).max(100).optional()]),
   tracks: z.tuple([]),
@@ -43,7 +40,6 @@ const argsSchemas = {
   ]),
   health: z.tuple([]),
   marks: z.tuple([z.string().min(1).max(128)]),
-  questions: z.tuple([]),
   // The module, the query's name, then the query's own arguments, checked by the module's schema.
   contribution: z.tuple([contributionName, contributionName], z.unknown()),
 } satisfies Record<IndexMethod, z.ZodType>
@@ -91,22 +87,9 @@ function dispatch(index: VaultIndex, method: IndexMethod, args: unknown[]): Prom
     case 'catalog':
       argsSchemas.catalog.parse(args)
       return index.catalog()
-    case 'tasks':
-      argsSchemas.tasks.parse(args)
-      return index.tasks()
-    case 'problems':
-      argsSchemas.problems.parse(args)
-      return index.problems()
-    case 'patterns': {
-      const [now, timeZone] = argsSchemas.patterns.parse(args)
-      return timeZone === undefined ? index.patterns(now) : index.patterns(now, timeZone)
-    }
     case 'courses':
       argsSchemas.courses.parse(args)
       return index.courses()
-    case 'questions':
-      argsSchemas.questions.parse(args)
-      return index.questions()
     case 'health':
       argsSchemas.health.parse(args)
       return index.health()

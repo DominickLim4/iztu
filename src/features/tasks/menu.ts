@@ -1,6 +1,7 @@
 import type { ModuleMenu } from '@/kernel'
 import { withMeta } from '@/ui/menu-bar-entries'
 import { localDate, taskFacts } from '@/vault'
+import { TASKS_LIST } from '@/vault/contrib/tasks-queries'
 import type { TasksLocation } from './places'
 import { TASK_VIEWS, type TaskViewName } from './views'
 
@@ -34,7 +35,7 @@ export interface TasksSummary {
 
 export const menu: ModuleMenu<TasksLocation, TasksSummary> = {
   read: async ({ index }) => {
-    const tasks = await index.tasks()
+    const tasks = await index.contribution(TASKS_LIST)
     const facts = taskFacts(tasks, localDate(new Date()))
     const notes = new Set(tasks.filter((task) => !task.checked).map((task) => task.path))
     return { today: facts.today, upcoming: facts.open - facts.today, notes: notes.size }

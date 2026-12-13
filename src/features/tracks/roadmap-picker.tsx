@@ -2,6 +2,7 @@ import { Search } from 'lucide-react'
 import { useEffect, useId, useMemo, useState, type Ref } from 'react'
 import { Button, Spinner } from '@/ui'
 import { isLinkTarget, type RoadmapLink, type SearchHit, type VaultIndex } from '@/vault'
+import { PROBLEMS_LIST } from '@/vault/contrib/problems-queries'
 import {
   candidateKey,
   isLinkHeading,
@@ -24,7 +25,7 @@ function useCandidates(index: VaultIndex | null): Candidates {
   useEffect(() => {
     if (index === null) return
     let alive = true
-    Promise.all([index.noteList(), index.problems(), index.courses()]).then(
+    Promise.all([index.noteList(), index.contribution(PROBLEMS_LIST), index.courses()]).then(
       ([notes, problems, courses]) => {
         if (alive) setState({ status: 'ready', items: trackCandidates(notes, problems, courses) })
       },
