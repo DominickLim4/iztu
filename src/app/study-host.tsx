@@ -14,6 +14,8 @@ import { loadReviewModule } from './review-host'
 import { appPlaceOf, moduleNotePath, navigate, routeOfPlace, useRoute, type Route } from './router'
 import { useAnnounce } from './shell/Announcer'
 import { strings } from './strings'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
+import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
 
 // Estudar agora, composed here: the study feature plans and follows the session, and each step is
 // done in the screen that already exists for it (Revisão, a problem's workspace, the course screen).
@@ -250,8 +252,8 @@ async function readPlan(index: VaultIndex): Promise<StudyStep[]> {
     loadReviewModule(),
     index.reviewQueue(now.toISOString(), TIME_ZONE),
     index.contribution(PROBLEMS_PATTERNS, now.toISOString(), TIME_ZONE),
-    index.courses(),
-    index.tracks(),
+    index.contribution(COURSES_LIST),
+    index.contribution(TRACKS_LIST),
   ])
   return study.planStudy({
     review: {
@@ -403,7 +405,7 @@ function useStepFacts(loaded: Loaded, state: StudyState) {
         )
         facts.attemptAt = problem?.lastAttemptAt ?? null
       } else if (step?.kind === 'lesson') {
-        const course = (await index.courses()).find(
+        const course = (await index.contribution(COURSES_LIST)).find(
           (item) => pathKey(item.dir) === pathKey(step.dir),
         )
         const lesson = course?.lessons.find((item) => item.target === step.target)

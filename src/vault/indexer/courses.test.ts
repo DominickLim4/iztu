@@ -12,6 +12,7 @@ import { countReads, fullSnapshot, readOnly } from '@/vault/testing/index-helper
 import { createIndex, whenIdle, type IndexOptions } from './core'
 import { createMemoryIndexCache } from './memory-cache'
 import type { IndexCache, IndexEvent, StoredIndex, VaultIndexHandle } from './types'
+import { COURSES_LIST, COURSES_MARKS } from '@/vault/contrib/courses-queries'
 
 const VAULT_ID = '01JE5Z1AXRQ2N4V6B8D0F2H4K6'
 const DEVICE = 'mac-a1'
@@ -96,7 +97,7 @@ describe('index: courses', () => {
   it('lists each course with its outline, lessons, pending lessons and progress', async () => {
     const fs = await sample()
     const index = await start(fs)
-    const courses = await index.courses()
+    const courses = await index.contribution(COURSES_LIST)
     expect(courses.map((course) => course.path)).toEqual([
       'courses/Binário/course.md',
       'courses/Heap/course.md',
@@ -199,7 +200,9 @@ describe('index: courses', () => {
       `${lesson('L1', 'Intro')}![[./assets/ok.png]] ![[./assets/falta.png]] ![[figura.png]] ![[./assets/velho.bmp]] ![[geral]]\n`,
     )
     const index = await start(fs)
-    const heap = (await index.courses()).find((course) => course.dir === 'courses/Heap')
+    const heap = (await index.contribution(COURSES_LIST)).find(
+      (course) => course.dir === 'courses/Heap',
+    )
     expect(
       heap?.lessons[0]?.mediaProblems?.map((problem) => [problem.target, problem.code]),
     ).toEqual([
@@ -213,7 +216,7 @@ describe('index: courses', () => {
   it("gives a lesson's highlighter marks and reports the lesson when they change", async () => {
     const fs = await sample()
     const index = await start(fs)
-    expect(await index.marks('L1')).toEqual([])
+    expect(await index.contribution(COURSES_MARKS, 'L1')).toEqual([])
     const events: IndexEvent[] = []
     index.subscribe((event) => events.push(event))
     const anchor = { exact: 'Texto', prefix: '', suffix: '.', start: 0 }
@@ -236,8 +239,13 @@ describe('index: courses', () => {
     )
     await appendEvent(fs, DEVICE, change)
     await whenIdle(index)
-    expect((await index.marks('L1')).map((event) => event.id)).toEqual([mark.id, change.id])
-    expect((await index.marks('L9')).map((event) => event.id)).toEqual([other.id])
+    expect((await index.contribution(COURSES_MARKS, 'L1')).map((event) => event.id)).toEqual([
+      mark.id,
+      change.id,
+    ])
+    expect((await index.contribution(COURSES_MARKS, 'L9')).map((event) => event.id)).toEqual([
+      other.id,
+    ])
     const changed = new Set(events.flatMap((event) => event.changed))
     expect(changed).toContain('courses/Heap/01-intro.md')
     expect(changed).toContain('courses/Outro/01-intro.md')
@@ -273,7 +281,7 @@ describe('index: courses', () => {
         'courses/Quebrado/course.md',
       ]),
     )
-    const heap = (await index.courses())[1]
+    const heap = (await index.contribution(COURSES_LIST))[1]
     expect(heap).toMatchObject({ done: 1, total: 5, next: { target: '02-heap', path: null } })
     expect(heap?.lessons[0]).toMatchObject({
       done: true,
@@ -292,7 +300,7 @@ describe('index: courses', () => {
     await fs.write('courses/Heap/02-heap.md', lesson('L2', 'Heap', 'C1', card('c-2')))
     await whenIdle(index)
     expect(events.flatMap((event) => event.changed)).toContain('courses/Heap/course.md')
-    expect((await index.courses())[1]?.lessons[1]).toMatchObject({
+    expect((await index.contribution(COURSES_LIST))[1]?.lessons[1]).toMatchObject({
       path: 'courses/Heap/02-heap.md',
       id: 'L2',
     })
@@ -301,13 +309,19 @@ describe('index: courses', () => {
     await fs.write('notes/geral.md', '---\nid: N1\ntype: lesson\ntitle: Geral\ncourse: C1\n---\n')
     await whenIdle(index)
     expect(events.flatMap((event) => event.changed)).toContain('courses/Heap/course.md')
-    expect((await index.courses())[1]?.lessons[3]).toMatchObject({ title: 'Geral', issues: [] })
+    expect((await index.contribution(COURSES_LIST))[1]?.lessons[3]).toMatchObject({
+      title: 'Geral',
+      issues: [],
+    })
 
     events.length = 0
     await fs.remove('courses/Heap/03-fila.md')
     await whenIdle(index)
     expect(events.flatMap((event) => event.changed)).toContain('courses/Heap/course.md')
-    expect((await index.courses())[1]?.lessons[2]).toMatchObject({ target: '03-fila', path: null })
+    expect((await index.contribution(COURSES_LIST))[1]?.lessons[2]).toMatchObject({
+      target: '03-fila',
+      path: null,
+    })
     expect(await fullSnapshot(index)).toEqual(await fullSnapshot(await start(fs)))
   })
 
@@ -360,7 +374,7 @@ describe('index: courses', () => {
       const counted = countReads(fs)
       const index = await start(counted.fs, cache)
       expect(counted.reads.length).toBeGreaterThan(5)
-      expect((await index.courses())[1]?.lessons[0]?.activities).toHaveLength(2)
+      expect((await index.contribution(COURSES_LIST))[1]?.lessons[0]?.activities).toHaveLength(2)
       index.dispose()
     }
   })
@@ -375,7 +389,7 @@ describe('index: courses', () => {
       newLessonDoneEvent({ lesson: 'L1', course: 'C1' }, DEVICE, next()),
     )
     await whenIdle(index)
-    await index.courses()
+    await index.contribution(COURSES_LIST)
     await index.rebuild()
     expect(guarded.attempts).toEqual([])
   })

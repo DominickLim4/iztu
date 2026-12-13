@@ -16,6 +16,7 @@ import { findCourse, titleKey } from './lookup'
 import type { ToolOutput } from './output'
 import { revisionOf } from './revision'
 import type { OpenedVault } from './vault'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 
 // Courses through the MCP server. A new course is planned by the app's own planCourse (ids, file
 // names, outline, frontmatter), its written lessons get the model's text, and the whole course is
@@ -147,7 +148,7 @@ export async function createCourse(
 }
 
 export async function listCourses(vault: OpenedVault): Promise<ToolOutput> {
-  const courses = await vault.index().courses()
+  const courses = await vault.index().contribution(COURSES_LIST)
   if (courses.length === 0) return { text: 'Nenhum curso no cofre ainda.' }
   const lines = [`${String(courses.length)} curso(s):`]
   for (const course of courses) {

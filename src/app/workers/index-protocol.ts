@@ -16,16 +16,13 @@ export const INDEX_METHODS = [
   'search',
   'rebuild',
   'catalog',
-  'courses',
   'reviewQueue',
-  'tracks',
   'activity',
   'decks',
   'deck',
   'profile',
   'profileHistory',
   'health',
-  'marks',
   'contribution',
 ] as const
 
@@ -83,31 +80,6 @@ export const resultSchemas = {
       title: z.string(),
     }),
   ),
-  courses: z.array(
-    z.looseObject({
-      path: z.string(),
-      dir: z.string(),
-      title: z.string(),
-      modules: z.array(z.string()),
-      lessons: z.array(
-        z.looseObject({
-          target: z.string(),
-          path: z.string().nullable(),
-          title: z.string(),
-          module: z.number(),
-          done: z.boolean(),
-          activities: z.array(
-            z.looseObject({ id: z.string(), kind: z.string(), attempts: z.number() }),
-          ),
-          issues: z.array(z.looseObject({ field: z.string(), message: z.string() })),
-        }),
-      ),
-      done: z.number(),
-      total: z.number(),
-      next: z.looseObject({ target: z.string(), path: z.string().nullable() }).nullable(),
-      issues: z.array(z.looseObject({ field: z.string(), message: z.string() })),
-    }),
-  ),
   reviewQueue: (() => {
     const item = z.looseObject({
       key: z.string(),
@@ -136,26 +108,6 @@ export const resultSchemas = {
       skipped: z.array(z.looseObject({ event: z.string(), reason: z.string() })),
     })
   })(),
-  tracks: z.array(
-    z.looseObject({
-      path: z.string(),
-      title: z.string(),
-      items: z.array(
-        z.looseObject({
-          target: z.string(),
-          kind: z.string(),
-          path: z.string().nullable(),
-          title: z.string(),
-          status: z.enum(['done', 'open', 'none']),
-        }),
-      ),
-      repeated: z.array(z.looseObject({ target: z.string(), line: z.number() })),
-      done: z.number(),
-      total: z.number(),
-      next: z.looseObject({ target: z.string(), path: z.string().nullable() }).nullable(),
-      issues: z.array(z.looseObject({ field: z.string(), message: z.string() })),
-    }),
-  ),
   activity: z.looseObject({
     now: z.string(),
     today: z.string(),
@@ -215,14 +167,6 @@ export const resultSchemas = {
     ),
     total: z.number(),
   }),
-  marks: z.array(
-    z.looseObject({
-      type: z.enum(['mark', 'mark-change']),
-      id: z.string(),
-      at: z.string(),
-      lesson: z.string(),
-    }),
-  ),
 } satisfies Record<CoreIndexMethod, z.ZodType>
 
 const ulid = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/u

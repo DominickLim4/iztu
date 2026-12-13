@@ -11,6 +11,7 @@ import { createCourseInput, updateLessonInput, type CreateCourseInput } from './
 import { updateLesson } from './lesson-update'
 import { memoryVault, sourceOf } from './testing/memory-vault'
 import { withVault } from './vault'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 
 const NOW = new Date(Date.UTC(2026, 11, 9, 12))
 
@@ -151,7 +152,7 @@ describe('update_lesson', () => {
 
     const index = createIndex(fs, 'check', createMemoryIndexCache())
     try {
-      const [course] = await index.courses()
+      const [course] = await index.contribution(COURSES_LIST)
       expect(course?.lessons[0]?.activities.map((activity) => activity.id)).toEqual(
         blocks.map((block) => block.id),
       )

@@ -9,6 +9,7 @@ import { addLesson, createCourse, getCourse, listCourses, writeLesson } from './
 import { createCourseInput, type CreateCourseInput } from './inputs'
 import { memoryVault, sourceOf, vaultFiles } from './testing/memory-vault'
 import { withVault } from './vault'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 
 const NOW = new Date(Date.UTC(2026, 11, 8, 12))
 
@@ -58,7 +59,7 @@ function create(fs: VaultFS, input: unknown) {
 async function indexed(fs: VaultFS, dir: string) {
   const index = createIndex(fs, 'test', createMemoryIndexCache())
   try {
-    const course = (await index.courses()).find((item) => item.dir === dir)
+    const course = (await index.contribution(COURSES_LIST)).find((item) => item.dir === dir)
     if (course === undefined) throw new Error(`no course at ${dir}`)
     return course
   } finally {

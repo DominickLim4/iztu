@@ -5,6 +5,7 @@ import { separator } from '@/ui/menu-bar-entries'
 import type { IndexedCourse, VaultIndex } from '@/vault'
 import { FEW_COURSES, courseSummary, menu, type CourseSummary } from './menu'
 import { formatCourses, type CoursesLocation } from './places'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 
 // Cursos' menu in the menu bar, as the bar lists it today (src/app/shell/menubar/menus.test.ts,
 // "menu bar: Cursos"): the same ids, words, order and disabled items. The context stands for the
@@ -306,7 +307,9 @@ describe('what the menu reads', () => {
   })
 
   it('reads every course from the index, and again when the event log changes', async () => {
-    const index = { courses: () => Promise.resolve([indexed]) } as unknown as VaultIndex
+    const index = {
+      contribution: (query: unknown) => Promise.resolve(query === COURSES_LIST ? [indexed] : []),
+    } as unknown as VaultIndex
     const source = { index } as ModuleMenuSource
     expect(await menu.read?.(source)).toEqual([courseSummary(indexed)])
     expect(menu.log).toBe(true)

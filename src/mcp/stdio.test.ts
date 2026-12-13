@@ -11,6 +11,8 @@ import { createIndex, createMemoryIndexCache } from '@/vault'
 import { readRoadmap } from '@/vault/roadmap-format'
 import { listTrash } from '@/vault/trash'
 import { createVault } from '@/vault/vault'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
+import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
 
 // The server as the person runs it: `npm run build:mcp`'s bundle, started by node over stdio and
 // driven by the SDK's own client, on a vault the app's createVault made in a temporary folder. What
@@ -180,7 +182,7 @@ describe('the built server over stdio', () => {
 
     const index = createIndex(await openNodeFolderVault(vault), 'check', createMemoryIndexCache())
     try {
-      const [track] = await index.tracks()
+      const [track] = await index.contribution(TRACKS_LIST)
       expect(track).toMatchObject({ path: 'tracks/Rust do zero.md', category: 'Linguagens' })
       expect(track?.nodes.map((node) => [node.key, node.title])).toEqual([
         ['base', 'Base'],
@@ -189,7 +191,7 @@ describe('the built server over stdio', () => {
       ])
       const text = (await setup.readText('tracks/Rust do zero.md')).text
       expect(readRoadmap(text).format).toBe('roadmap')
-      const [indexed] = await index.courses()
+      const [indexed] = await index.contribution(COURSES_LIST)
       expect(indexed?.dir).toBe('courses/Rust na prática')
       expect(indexed?.category).toEqual(['Linguagens', 'Rust'])
       expect(indexed?.level).toBe('iniciante')

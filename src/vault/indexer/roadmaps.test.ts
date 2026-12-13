@@ -15,6 +15,7 @@ import { createIndex, whenIdle, type IndexOptions } from './core'
 import { createMemoryIndexCache } from './memory-cache'
 import { MAX_ROADMAP_ISSUES, analyzeNote, parseRecord } from './record'
 import type { VaultIndexHandle } from './types'
+import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
 
 const VAULT_ID = '01JE5Z1AXRQ2N4V6B8D0F2H4K6'
 const DEVICE = 'mac-a1'
@@ -93,7 +94,7 @@ describe('index: tracks read as roadmaps', () => {
   it("gives each block of a roadmap its mark only, and an old track's its items", async () => {
     const fs = await sample()
     const index = await start(fs)
-    let [python] = await index.tracks()
+    let [python] = await index.contribution(TRACKS_LIST)
     expect(python?.format).toBe('roadmap')
     expect(python?.issues).toEqual([
       {
@@ -147,7 +148,7 @@ describe('index: tracks read as roadmaps', () => {
       newRoadmapNodeEvent({ track: 'T2', node: 'dois', status: 'skip' }, DEVICE, now),
     )
     await whenIdle(index)
-    ;[python] = await index.tracks()
+    ;[python] = await index.contribution(TRACKS_LIST)
     // The items done are counted, but only the marks decide.
     expect(python?.nodes.map((node) => [node.key, node.status, node.done, node.total])).toEqual([
       ['fundamentos', null, 1, 2],
@@ -175,7 +176,7 @@ describe('index: tracks read as roadmaps', () => {
       newRoadmapNodeEvent({ track: 'R1', node: 'num', status: null }, DEVICE, now),
     )
     await whenIdle(index)
-    const [last, old] = await index.tracks()
+    const [last, old] = await index.contribution(TRACKS_LIST)
     python = last
     expect(python?.roadmap).toEqual({
       done: 1,
@@ -199,7 +200,7 @@ describe('index: tracks read as roadmaps', () => {
   it('dates a roadmap by its latest block mark, a cleared one included', async () => {
     const fs = await sample()
     const index = await start(fs)
-    let [python, old] = await index.tracks()
+    let [python, old] = await index.contribution(TRACKS_LIST)
     expect(python?.markedAt).toBeUndefined()
     expect(old?.markedAt).toBeUndefined()
 
@@ -211,7 +212,7 @@ describe('index: tracks read as roadmaps', () => {
       newRoadmapNodeEvent({ track: 'T2', node: 'dois', status: 'skip' }, DEVICE, now),
     )
     await whenIdle(index)
-    ;[python, old] = await index.tracks()
+    ;[python, old] = await index.contribution(TRACKS_LIST)
     expect(python?.markedAt).toBe(first)
     expect(old?.markedAt).toBeDefined()
 
@@ -220,7 +221,7 @@ describe('index: tracks read as roadmaps', () => {
     )
     const cleared = new Date(clock).toISOString()
     await whenIdle(index)
-    ;[python, old] = await index.tracks()
+    ;[python, old] = await index.contribution(TRACKS_LIST)
     expect(python?.markedAt).toBe(cleared)
     expect(old?.markedAt).not.toBe(cleared)
   })
@@ -293,7 +294,7 @@ describe('index: tracks read as roadmaps', () => {
       ),
     )
     await whenIdle(index)
-    const [map] = await index.tracks()
+    const [map] = await index.contribution(TRACKS_LIST)
     expect(
       map?.items.map((item) => [
         item.title,

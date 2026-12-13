@@ -26,9 +26,7 @@ const argsSchemas = {
   search: z.tuple([z.string().max(10_000), z.number().int().min(0).max(100_000).optional()]),
   rebuild: z.tuple([]),
   catalog: z.tuple([]),
-  courses: z.tuple([]),
   reviewQueue: z.tuple([z.iso.datetime(), z.string().min(1).max(100).optional()]),
-  tracks: z.tuple([]),
   activity: z.tuple([z.iso.datetime(), z.string().min(1).max(100).optional()]),
   decks: z.tuple([z.iso.datetime(), z.string().min(1).max(100).optional()]),
   deck: z.tuple([path, z.iso.datetime(), z.string().min(1).max(100).optional()]),
@@ -39,7 +37,6 @@ const argsSchemas = {
     z.string().min(1).max(100).optional(),
   ]),
   health: z.tuple([]),
-  marks: z.tuple([z.string().min(1).max(128)]),
   // The module, the query's name, then the query's own arguments, checked by the module's schema.
   contribution: z.tuple([contributionName, contributionName], z.unknown()),
 } satisfies Record<IndexMethod, z.ZodType>
@@ -87,19 +84,9 @@ function dispatch(index: VaultIndex, method: IndexMethod, args: unknown[]): Prom
     case 'catalog':
       argsSchemas.catalog.parse(args)
       return index.catalog()
-    case 'courses':
-      argsSchemas.courses.parse(args)
-      return index.courses()
     case 'health':
       argsSchemas.health.parse(args)
       return index.health()
-    case 'marks': {
-      const [lesson] = argsSchemas.marks.parse(args)
-      return index.marks(lesson)
-    }
-    case 'tracks':
-      argsSchemas.tracks.parse(args)
-      return index.tracks()
     case 'activity': {
       const [now, timeZone] = argsSchemas.activity.parse(args)
       return timeZone === undefined ? index.activity(now) : index.activity(now, timeZone)

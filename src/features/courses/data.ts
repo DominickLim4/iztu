@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import type { VaultPath } from '@/platform/types'
 import { pathKey, type IndexedCourse, type IndexedLesson, type VaultIndex } from '@/vault'
 import { useIndexData, useIndexStatus } from '@/session'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 
 export type CoursesData =
   | { status: 'loading' }
@@ -15,7 +16,7 @@ export function useCoursesData(): { data: CoursesData; refresh: () => void } {
   const [version, setVersion] = useState(0)
   // A new reader for each `version`: useIndexData reads the index again when its reader changes.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const read = useMemo(() => (index: VaultIndex) => index.courses(), [version])
+  const read = useMemo(() => (index: VaultIndex) => index.contribution(COURSES_LIST), [version])
   const courses = useIndexData(read)
   const status = useIndexStatus()
   const refresh = useCallback(() => {

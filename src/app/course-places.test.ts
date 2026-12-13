@@ -18,6 +18,7 @@ import {
 } from './router'
 import { showsStep } from './study-host'
 import { createProbeModule } from './testing/probe-module'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 
 // The places of a course (`lesson`, `course`) shown by a module: the module that keeps the folder
 // says where they are and which of its screens show one, and the app's own rules about a course's
@@ -171,8 +172,7 @@ describe('the focus subject of a module’s screen that shows a course', () => {
           : null,
   }
   const index = {
-    courses: () => Promise.resolve([course]),
-    contribution: () => Promise.resolve([]),
+    contribution: (query: unknown) => Promise.resolve(query === COURSES_LIST ? [course] : []),
     note: () => Promise.resolve(null),
   } as unknown as VaultIndex
 

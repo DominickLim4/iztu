@@ -3,6 +3,8 @@ import { categoryKey, formatCourseCategory } from '@/vault/course-category'
 import { readRoadmapCategories, roadmapCategoryKey } from '@/vault/roadmap-categories'
 import type { ToolOutput } from './output'
 import type { OpenedVault } from './vault'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
+import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
 
 function unique(names: readonly string[], key: (name: string) => string): string[] {
   const seen = new Set<string>()
@@ -19,8 +21,8 @@ export async function vaultOverview(vault: OpenedVault): Promise<ToolOutput> {
   const [notes, catalog, courses, tracks, problems] = await Promise.all([
     index.noteList(),
     index.catalog(),
-    index.courses(),
-    index.tracks(),
+    index.contribution(COURSES_LIST),
+    index.contribution(TRACKS_LIST),
     index.contribution(PROBLEMS_LIST),
   ])
   const typed = new Set(catalog.map((entry) => entry.path))

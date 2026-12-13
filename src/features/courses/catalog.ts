@@ -6,6 +6,7 @@ import {
   type IndexedLesson,
   type VaultIndex,
 } from '@/vault'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 
 // What Cursos' provider knows of the courses before its screens are loaded, from the index: the
 // lesson a note is (to conclude it from the palette, to open a link to it on its course's screen)
@@ -51,7 +52,7 @@ export function createCoursesCatalog(source: {
     const current = index
     if (current === null) return
     try {
-      const all = await current.courses()
+      const all = await current.contribution(COURSES_LIST)
       if (mine !== generation || !running) return
       const nextLessons = new Map<string, FoundLesson>()
       const nextCourses = new Map<string, IndexedCourse>()

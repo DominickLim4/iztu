@@ -12,6 +12,7 @@ import {
   type Candidate,
 } from './picker'
 import { roadmapStrings as text } from './roadmap-strings'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 
 // Finding a note, lesson, problem, course or section of a course to link to a block: by title (and
 // by text, through the index's search), each written as the link the roadmap's reader resolves
@@ -25,7 +26,11 @@ function useCandidates(index: VaultIndex | null): Candidates {
   useEffect(() => {
     if (index === null) return
     let alive = true
-    Promise.all([index.noteList(), index.contribution(PROBLEMS_LIST), index.courses()]).then(
+    Promise.all([
+      index.noteList(),
+      index.contribution(PROBLEMS_LIST),
+      index.contribution(COURSES_LIST),
+    ]).then(
       ([notes, problems, courses]) => {
         if (alive) setState({ status: 'ready', items: trackCandidates(notes, problems, courses) })
       },

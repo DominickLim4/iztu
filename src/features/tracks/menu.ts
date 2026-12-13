@@ -3,6 +3,7 @@ import type { VaultPath } from '@/platform/types'
 import { quiet, withMeta } from '@/ui/menu-bar-entries'
 import { tracksLabels } from './labels'
 import type { TracksLocation } from './places'
+import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
 
 // Roadmaps' menu in the menu bar: each roadmap with its blocks done, cut with "Ver todos". Read in
 // the background from the vault's index, again after a block is marked (the event log), so this
@@ -23,7 +24,7 @@ const all: TracksLocation = { kind: 'list' }
 export const menu: ModuleMenu<TracksLocation, TrackLine[]> = {
   // A roadmap counts its blocks (see IndexedTrack.roadmap), not its items.
   read: async ({ index }) =>
-    (await index.tracks()).map(({ path, title, roadmap }) => ({
+    (await index.contribution(TRACKS_LIST)).map(({ path, title, roadmap }) => ({
       path,
       title,
       done: roadmap.done,

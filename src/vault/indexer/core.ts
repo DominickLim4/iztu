@@ -10,7 +10,6 @@ import { summarizeStudy } from '@/vault/activity-summary'
 import { readReviewSettings } from '@/vault/settings'
 import { isInBlogDir } from '@/vault/blog'
 import { courseDirOf, isCoursePath, resolveOutline } from '@/vault/course-format'
-import { courseImageProblem, type CourseMediaProblem } from '@/vault/course-media'
 import {
   DECKS_DIR,
   DECK_LIMITS,
@@ -21,13 +20,8 @@ import {
   resolveDeckMedia,
   type DeckMedia,
 } from '@/vault/deck-format'
-import { DRAWING_EXTENSION } from '@/vault/drawings'
-import { headingKey } from '@/vault/links'
 import { isTrackPath } from '@/vault/tracks'
 import { isQuestionTopicPath } from '@/vault/question-format'
-import { roadmapMarks, roadmapProgress, type RoadmapItemState } from '@/vault/roadmap-progress'
-import { lessonMarkEvents } from '@/vault/marks'
-import type { MarkChangeEvent, MarkEvent } from '@/vault/log/events'
 import { courseProgress, type CourseProgress } from '@/vault/log/course-progress'
 import {
   isExtEvent,
@@ -46,8 +40,10 @@ import {
   type IndexView,
 } from '@/vault/contrib'
 import { DOMAIN_CONTRIBUTIONS } from '@/vault/contrib/list'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 import { PROBLEMS_LIST } from '@/vault/contrib/problems-queries'
 import { READINGS_LIST } from '@/vault/contrib/readings-queries'
+import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
 import {
   dayOf,
   reviewKey,
@@ -105,11 +101,6 @@ import type {
   IndexedDeckCard,
   IndexEvent,
   IndexStatus,
-  IndexedCourse,
-  IndexedLesson,
-  IndexedRoadmapNode,
-  IndexedTrack,
-  IndexedTrackItem,
   StudyActivity,
   NoteListItem,
   NoteMeta,
@@ -332,32 +323,6 @@ function filesByKey(picture: Picture): Map<string, TreeEntry> {
     if (entry.kind === 'file') files.set(pathKey(entry.path), entry)
   }
   return files
-}
-
-/** The image embeds of the lesson at `path` that will not show or not travel with its course. */
-function lessonMediaProblems(
-  picture: Picture,
-  dir: VaultPath,
-  path: VaultPath | null,
-  files: ReadonlyMap<string, TreeEntry>,
-): CourseMediaProblem[] {
-  const links = path === null ? undefined : picture.notes.get(path)?.record?.links
-  if (path === null || links === undefined) return []
-  const resolutions = picture.links.resolutions(path)
-  const problems: CourseMediaProblem[] = []
-  links.forEach((link, index) => {
-    if (!link.embed) return
-    const resolved = resolutions[index]
-    const file =
-      resolved === null || resolved === undefined ? undefined : files.get(pathKey(resolved.path))
-    const problem = courseImageProblem(
-      dir,
-      link.target,
-      file === undefined ? null : { path: file.path, size: file.size },
-    )
-    if (problem !== null) problems.push(problem)
-  })
-  return problems
 }
 
 /** A media path of a card or cover, relative to `dir`, checked against the vault's files. */
@@ -831,15 +796,10 @@ class Index implements VaultIndexHandle {
     return value
   }
 
-  async marks(lesson: string): Promise<(MarkEvent | MarkChangeEvent)[]> {
-    const picture = await this.ready()
-    return lessonMarkEvents(picture.events, lesson)
-  }
-
   async health(): Promise<HealthReport> {
     const [problems, tracks, readings] = await Promise.all([
       this.contribution(PROBLEMS_LIST),
-      this.tracks(),
+      this.contribution(TRACKS_LIST),
       this.contribution(READINGS_LIST),
     ])
     const picture = await this.ready()
@@ -880,324 +840,6 @@ class Index implements VaultIndexHandle {
     })
   }
 
-  async courses(): Promise<IndexedCourse[]> {
-    const picture = await this.ready()
-    const courses: IndexedCourse[] = []
-    let filesOnce: Map<string, TreeEntry> | undefined
-    for (const path of [...picture.notes.keys()].sort(byPath)) {
-      const note = picture.notes.get(path)
-      if (note === undefined || !isCoursePath(path)) continue
-      const facts = note.record?.course
-      const dir = dirname(path)
-      const issues = (facts?.issues ?? []).map((issue) => ({ ...issue }))
-      if (note.issue !== undefined) issues.unshift({ field: 'file', message: note.issue.message })
-      const resolved = resolveOutline(
-        path,
-        facts?.lessons ?? [],
-        (target, from) => picture.links.resolve(target, from)?.path ?? null,
-      )
-      issues.push(...resolved.issues)
-      const files = (filesOnce ??= filesByKey(picture))
-      const lessons = resolved.lessons.map((entry) => {
-        const lesson = this.lesson(picture, entry, facts?.id)
-        const moduleName = facts?.modules[entry.module]
-        if (moduleName !== undefined) lesson.moduleName = moduleName
-        const media = lessonMediaProblems(picture, dir, entry.path, files)
-        if (media.length > 0) lesson.mediaProblems = media
-        return lesson
-      })
-      const next = lessons.find((lesson) => !lesson.done)
-      const course: IndexedCourse = {
-        path,
-        dir,
-        title: facts?.title ?? basename(dir),
-        modules: [...(facts?.modules ?? [])],
-        lessons,
-        done: lessons.filter((lesson) => lesson.done).length,
-        total: lessons.length,
-        next: next === undefined ? null : { target: next.target, path: next.path },
-        size: note.size,
-        mtime: note.mtime,
-        issues,
-      }
-      if (facts?.id !== undefined) course.id = facts.id
-      if (facts?.level !== undefined) course.level = facts.level
-      if (facts?.language !== undefined) course.language = facts.language
-      if (facts?.origin !== undefined) course.origin = { ...facts.origin }
-      if (facts?.category !== undefined) course.category = [...facts.category]
-      if (facts?.description !== undefined) course.description = facts.description
-      courses.push(course)
-    }
-    return courses
-  }
-
-  /** One lesson of an outline, from its note (if written) and the log. */
-  private lesson(
-    picture: Picture,
-    entry: { target: string; title?: string; module: number; path: VaultPath | null },
-    courseId: string | undefined,
-  ): IndexedLesson {
-    const note = entry.path === null ? undefined : picture.notes.get(entry.path)
-    const record = note?.record
-    const facts = record?.lesson
-    const issues = (facts?.issues ?? []).map((issue) => ({ ...issue }))
-    if (note?.issue !== undefined) issues.unshift({ field: 'file', message: note.issue.message })
-    if (entry.path !== null && note === undefined) {
-      issues.push({ field: 'file', message: 'the outline links to a file that is not a note' })
-    } else if (record !== undefined && facts === undefined) {
-      issues.push({ field: 'type', message: 'the note has no "type: lesson"' })
-    }
-    if (facts?.course !== undefined && courseId !== undefined && facts.course !== courseId) {
-      issues.push({
-        field: 'course',
-        message: `the lesson belongs to the course "${facts.course}"`,
-      })
-    }
-    const id = facts?.id ?? record?.id
-    const { lessonsDone, activities } = picture.courseProgress
-    const doneAt = id === undefined ? undefined : lessonsDone.get(id)
-    const lesson: IndexedLesson = {
-      target: entry.target,
-      path: entry.path,
-      title: facts?.title ?? entry.title ?? entry.target,
-      module: entry.module,
-      done: doneAt !== undefined,
-      activities: (facts?.activities ?? []).map((activity) => {
-        const progress = activities.get(activity.id)
-        const result: IndexedLesson['activities'][number] = {
-          id: activity.id,
-          kind: activity.kind,
-          attempts: progress?.attempts ?? 0,
-          correct: progress?.correct ?? null,
-          everCorrect: progress?.everCorrect ?? false,
-        }
-        if (progress !== undefined) result.lastAt = progress.lastAt
-        return result
-      }),
-      brokenActivities: facts?.broken ?? 0,
-      issues,
-    }
-    if (id !== undefined) lesson.id = id
-    if (doneAt !== undefined) lesson.doneAt = doneAt
-    return lesson
-  }
-
-  async tracks(): Promise<IndexedTrack[]> {
-    const picture = await this.ready()
-    const courses = new Map((await this.courses()).map((course) => [course.path, course]))
-    const folders = new Map<string, VaultPath>()
-    for (const path of [...picture.notes.keys()].sort(byPath)) {
-      if (!isProblemPath(path) && !isCoursePath(path)) continue
-      const dir = dirname(path)
-      for (const key of [pathKey(dir), pathKey(basename(dir))])
-        if (!folders.has(key)) folders.set(key, path)
-    }
-    const studied = new Set<string>()
-    for (const event of picture.events) if (event.type === 'studied') studied.add(event.note)
-    const marks = roadmapMarks(picture.events)
-    // The time of each track's latest block mark (a cleared one too): when it was last worked on.
-    const markedAt = new Map<string, string>()
-    for (const event of picture.events) {
-      if (event.type !== 'roadmap-node') continue
-      const latest = markedAt.get(event.track)
-      if (latest === undefined || event.at > latest) markedAt.set(event.track, event.at)
-    }
-    const tracks: IndexedTrack[] = []
-    for (const path of [...picture.notes.keys()].sort(byPath)) {
-      const note = picture.notes.get(path)
-      if (note === undefined || !isTrackPath(path)) continue
-      const facts = note.record?.track
-      const issues: IndexedTrack['issues'] = (facts?.issues ?? []).map((issue) => ({ ...issue }))
-      if (note.issue !== undefined) issues.unshift({ field: 'file', message: note.issue.message })
-      const items: IndexedTrackItem[] = []
-      const repeated: IndexedTrack['repeated'] = []
-      // Positions in `items`, by what an item points to (a file, or a heading of it).
-      const byKey = new Map<string, number>()
-      const blockItems = new Map<string, number[]>()
-      const states = new Map<string, RoadmapItemState[]>()
-      const itemTitles = new Map<string, string>()
-      for (const entry of facts?.items ?? []) {
-        const resolved =
-          picture.links.resolve(entry.target, path)?.path ??
-          folders.get(pathKey(entry.target)) ??
-          null
-        const file = resolved === null ? `?${pathKey(entry.target)}` : pathKey(resolved)
-        const key = entry.heading === undefined ? file : `${file}#${headingKey(entry.heading)}`
-        let at = byKey.get(key)
-        if (at === undefined) {
-          at = items.length
-          byKey.set(key, at)
-          items.push(this.trackItem(picture, entry, resolved, courses, studied))
-        } else repeated.push({ target: entry.target, line: entry.line })
-        const item = items[at]
-        const own = blockItems.get(entry.node) ?? []
-        if (item !== undefined && !own.includes(at)) {
-          own.push(at)
-          blockItems.set(entry.node, own)
-          states.set(entry.node, [...(states.get(entry.node) ?? []), item.status])
-          if (!itemTitles.has(entry.node)) itemTitles.set(entry.node, item.title)
-        }
-      }
-      const counted = items.filter((item) => item.status !== 'none')
-      const next = counted.find((item) => item.status === 'open')
-      const id = note.record?.id
-      const blocks = facts?.nodes ?? []
-      const format = facts?.format ?? 'track'
-      // In a roadmap the items are references and the marks decide; in an old track, each block
-      // is an item and goes by it.
-      const progress = roadmapProgress(
-        blocks.map((node) => ({ key: node.key, items: states.get(node.key) ?? [] })),
-        (id === undefined ? undefined : marks.get(id)) ?? new Map(),
-        format === 'track' ? 'items' : 'marks',
-      )
-      const track: IndexedTrack = {
-        path,
-        title: facts?.title ?? titleOf(path),
-        items,
-        repeated,
-        done: counted.length - counted.filter((item) => item.status === 'open').length,
-        total: counted.length,
-        next: next === undefined ? null : { target: next.target, path: next.path, kind: next.kind },
-        size: note.size,
-        mtime: note.mtime,
-        issues,
-        format,
-        nodes: blocks.map((node, index) => {
-          const state = progress.nodes[index]
-          const block: IndexedRoadmapNode = {
-            key: node.key,
-            title: format === 'track' ? (itemTitles.get(node.key) ?? node.title) : node.title,
-            kind: node.kind,
-            status: state?.status ?? null,
-            source: state?.source ?? 'none',
-            done: state?.done ?? 0,
-            total: state?.total ?? 0,
-            items: blockItems.get(node.key) ?? [],
-          }
-          if (node.parent !== undefined) block.parent = node.parent
-          return block
-        }),
-        roadmap: {
-          done: progress.done,
-          doing: progress.doing,
-          skipped: progress.skipped,
-          total: progress.total,
-          next: progress.next,
-        },
-      }
-      if (id !== undefined) track.id = id
-      const marked = id === undefined ? undefined : markedAt.get(id)
-      if (marked !== undefined) track.markedAt = marked
-      if (facts?.category !== undefined) track.category = facts.category
-      tracks.push(track)
-    }
-    return tracks
-  }
-
-  /** One item of a track: what it points to and its state from the log. */
-  private trackItem(
-    picture: Picture,
-    entry: {
-      target: string
-      heading?: string
-      alias?: string
-      text: string
-      line: number
-      node: string
-    },
-    path: VaultPath | null,
-    courses: ReadonlyMap<VaultPath, IndexedCourse>,
-    studied: ReadonlySet<string>,
-  ): IndexedTrackItem {
-    const item = this.trackItemOf(picture, entry, path, courses, studied)
-    if (entry.heading !== undefined && path !== null) {
-      item.title = `${item.title} › ${entry.heading}`
-    }
-    return item
-  }
-
-  private trackItemOf(
-    picture: Picture,
-    entry: {
-      target: string
-      heading?: string
-      alias?: string
-      text: string
-      line: number
-      node: string
-    },
-    path: VaultPath | null,
-    courses: ReadonlyMap<VaultPath, IndexedCourse>,
-    studied: ReadonlySet<string>,
-  ): IndexedTrackItem {
-    const base = {
-      target: entry.target,
-      text: entry.text,
-      line: entry.line,
-      node: entry.node,
-      path,
-    }
-    const item: IndexedTrackItem = {
-      ...base,
-      ...(entry.heading === undefined ? {} : { heading: entry.heading }),
-      ...(entry.alias === undefined ? {} : { alias: entry.alias }),
-      kind: 'unresolved',
-      title: entry.alias ?? entry.target,
-      status: 'none',
-    }
-    if (path === null) return item
-    const note = picture.notes.get(path)
-    const record = note?.record
-    if (note === undefined) {
-      item.kind = path.toLowerCase().endsWith(DRAWING_EXTENSION) ? 'drawing' : 'file'
-      item.title = titleOf(path)
-      return item
-    }
-    const id = record?.problem?.id ?? record?.lesson?.id ?? record?.id
-    if (id !== undefined) item.id = id
-    if (isProblemPath(path)) {
-      item.kind = 'problem'
-      item.title = record?.problem?.title ?? basename(dirname(path))
-      if (id === undefined) item.issue = 'the problem has no id'
-      else {
-        const status = picture.progress.get(id)?.status
-        item.status = status === 'solved' ? 'done' : 'open'
-        if (status === 'attempted') item.started = true
-      }
-    } else if (isCoursePath(path)) {
-      const course = courses.get(path)
-      item.kind = 'course'
-      item.title = course?.title ?? basename(dirname(path))
-      // A course (or a section of it) is done when every lesson of it is; one without lessons
-      // never is.
-      let lessons = course?.lessons ?? []
-      if (entry.heading !== undefined && course !== undefined) {
-        const wanted = headingKey(entry.heading)
-        const module = course.modules.findIndex((name) => headingKey(name) === wanted)
-        if (module === -1) {
-          item.issue = `the course has no section "${entry.heading}"`
-          return item
-        }
-        lessons = lessons.filter((lesson) => lesson.module === module)
-      }
-      const done = lessons.filter((lesson) => lesson.done).length
-      item.lessons = { done, total: lessons.length }
-      item.status = lessons.length > 0 && done === lessons.length ? 'done' : 'open'
-      if (done > 0 && item.status === 'open') item.started = true
-    } else if (record?.lesson !== undefined) {
-      item.kind = 'lesson'
-      item.title = record.lesson.title ?? titleOf(path)
-      if (id === undefined) item.issue = 'the lesson has no id, so it cannot be marked done'
-      else item.status = picture.courseProgress.lessonsDone.has(id) ? 'done' : 'open'
-    } else {
-      item.kind = 'note'
-      item.title = titleOf(path)
-      if (id === undefined) item.issue = 'the note has no id, so it cannot be marked as studied'
-      else item.status = studied.has(id) ? 'done' : 'open'
-    }
-    return item
-  }
-
   async activity(now: string, timeZone?: string): Promise<StudyActivity> {
     const queue = await this.reviewQueue(now, timeZone)
     const picture = await this.ready()
@@ -1228,7 +870,7 @@ class Index implements VaultIndexHandle {
    * log, those facts or the time zone changed since the last time.
    */
   private async profileModel(timeZone: string | undefined) {
-    const courses = await this.courses()
+    const courses = await this.contribution(COURSES_LIST)
     const picture = await this.ready()
     const facts = profileFacts(picture, courses)
     const key = factsKey(facts)

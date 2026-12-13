@@ -20,6 +20,8 @@ import { readProfile, writeProfile } from '@/vault/profile/identity'
 import { SAMPLE_DEVICE } from './history'
 import { WELCOME_NOTE } from './notes'
 import { describeReport, seedSampleContent } from './seed'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
+import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
 
 const NOW = new Date(2026, 11, 3, 15, 30)
 const TODAY = '2026-12-03'
@@ -97,7 +99,7 @@ describe('the example content', () => {
     )
     expect(problems.filter((problem) => problem.status === 'solved').length).toBeGreaterThan(3)
 
-    const courses = await index.courses()
+    const courses = await index.contribution(COURSES_LIST)
     expect(courses).toHaveLength(3)
     expect(courses.flatMap((course) => course.issues)).toEqual([])
     expect(courses.flatMap((course) => course.lessons.flatMap((lesson) => lesson.issues))).toEqual(
@@ -109,7 +111,7 @@ describe('the example content', () => {
       ['Python do zero', 3, 6],
     ])
 
-    const tracks = await index.tracks()
+    const tracks = await index.contribution(TRACKS_LIST)
     expect(tracks).toHaveLength(4)
     expect(tracks.flatMap((track) => track.issues)).toEqual([])
     expect(tracks.every((track) => track.format === 'roadmap')).toBe(true)

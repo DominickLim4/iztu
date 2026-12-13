@@ -1,17 +1,17 @@
 import type { VaultFS, VaultPath } from '@/platform/types'
 import type {
   CatalogIndex,
-  CourseIndex,
   DeckIndex,
   ProfileIndex,
   ActivityIndex,
   ReviewIndex,
-  TrackIndex,
   VaultIndex,
 } from '@/vault/indexer/types'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 import { PROBLEMS_LIST } from '@/vault/contrib/problems-queries'
 import { QUESTIONS_BANK } from '@/vault/contrib/questions-queries'
 import { TASKS_LIST } from '@/vault/contrib/tasks-queries'
+import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
 
 /** A handle to the same vault that records every file whose content is read. */
 export function countReads(fs: VaultFS): { fs: VaultFS; reads: VaultPath[] } {
@@ -101,14 +101,7 @@ export const SNAPSHOT_NOW = '2026-12-03T12:00:00.000Z'
  * the review queue and the study activity at SNAPSHOT_NOW.
  */
 export async function fullSnapshot(
-  index: VaultIndex &
-    CatalogIndex &
-    CourseIndex &
-    ReviewIndex &
-    TrackIndex &
-    ActivityIndex &
-    DeckIndex &
-    ProfileIndex,
+  index: VaultIndex & CatalogIndex & ReviewIndex & ActivityIndex & DeckIndex & ProfileIndex,
   queries: string[] = QUERIES,
 ) {
   const decks = await index.decks(SNAPSHOT_NOW, 'UTC')
@@ -118,9 +111,9 @@ export async function fullSnapshot(
     catalog: await index.catalog(),
     tasks: await index.contribution(TASKS_LIST),
     problems: await index.contribution(PROBLEMS_LIST),
-    courses: await index.courses(),
+    courses: await index.contribution(COURSES_LIST),
     reviews: await index.reviewQueue(SNAPSHOT_NOW, 'UTC'),
-    tracks: await index.tracks(),
+    tracks: await index.contribution(TRACKS_LIST),
     activity: await index.activity(SNAPSHOT_NOW, 'UTC'),
     decks,
     deckDetails: await Promise.all(

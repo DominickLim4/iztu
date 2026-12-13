@@ -15,8 +15,10 @@ import {
   type VaultIndexHandle,
 } from '@/vault'
 import { DOMAIN_CONTRIBUTIONS } from '@/vault/contrib/list'
+import { COURSES_MARKS } from '@/vault/contrib/courses-queries'
 import { PROBLEMS_LIST, PROBLEMS_PATTERNS } from '@/vault/contrib/problems-queries'
 import { READINGS_LIST } from '@/vault/contrib/readings-queries'
+import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
 import { seedDeckSample } from '@/vault/testing/deck-sample'
 import { fullSnapshot } from '@/vault/testing/index-helpers'
 import { IndexWorkerError, createIndexClient, type WorkerLike } from './index-client'
@@ -197,9 +199,7 @@ describe('index client and worker host', () => {
       search: () => Promise.reject(new TypeError('consulta inválida')),
       rebuild: () => base.rebuild(),
       catalog: () => base.catalog(),
-      courses: () => base.courses(),
       reviewQueue: (now, timeZone) => base.reviewQueue(now, timeZone),
-      tracks: () => base.tracks(),
       activity: (now, timeZone) => base.activity(now, timeZone),
       decks: (now, timeZone) => base.decks(now, timeZone),
       deck: (dir, now, timeZone) => base.deck(dir, now, timeZone),
@@ -207,7 +207,6 @@ describe('index client and worker host', () => {
       profileHistory: (cursor, limit, timeZone) => base.profileHistory(cursor, limit, timeZone),
       contribution: (query, ...args) => base.contribution(query, ...args),
       health: () => base.health(),
-      marks: (lesson) => base.marks(lesson),
       subscribe: (listener) => base.subscribe(listener),
       dispose: () => {
         base.dispose()
@@ -708,6 +707,16 @@ describe('queries of modules across the worker', () => {
       name: 'TypeError',
     })
     expect(await remote.contribution(PROBLEMS_LIST)).toHaveLength(1)
+
+    // Cursos' marks of a lesson: a lesson id is 1 to 128 characters, as in the log.
+    expect(await remote.contribution(COURSES_MARKS, 'L1')).toEqual(
+      await direct.contribution(COURSES_MARKS, 'L1'),
+    )
+    expect(await rejectionOf(remote.contribution(COURSES_MARKS, ''))).toMatchObject({
+      name: 'TypeError',
+    })
+    // Roadmaps asks Cursos inside the worker: the same answer as in the same thread.
+    expect(await remote.contribution(TRACKS_LIST)).toEqual(await direct.contribution(TRACKS_LIST))
   })
 
   it('carries a query four arguments of its own, no more', async () => {

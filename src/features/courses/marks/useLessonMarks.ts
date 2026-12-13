@@ -22,6 +22,7 @@ import {
 } from '@/vault'
 import type { CoursesServices } from '@/features/courses/services'
 import { marksStrings as words } from './strings'
+import { COURSES_MARKS } from '@/vault/contrib/courses-queries'
 
 // A lesson's highlighter, as state: the marks the log has for it (from the index, plus what this
 // screen just recorded, so a mark shows at once), found again in the lesson's text as it is now,
@@ -114,7 +115,7 @@ export function useLessonMarks({
 }): LessonMarksState {
   const read = useCallback(
     (index: VaultIndex): Promise<readonly MarkLogEvent[]> =>
-      lesson === null ? Promise.resolve([]) : index.marks(lesson),
+      lesson === null ? Promise.resolve([]) : index.contribution(COURSES_MARKS, lesson),
     [lesson],
   )
   const key = pathKey(path)

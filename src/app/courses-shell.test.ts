@@ -32,6 +32,7 @@ import {
 } from './shell/nav-model'
 import { newMenuGroups } from './shell/new-items'
 import { showsStep, stepRoute } from './study-host'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 
 // Cursos as the rest of the app knows it, wherever its code lives: its addresses and what each
 // opens, its area, the title and the screen of its panes, its recent entries, its two guides, and
@@ -415,8 +416,8 @@ describe('the focus subject of a course', () => {
   /** An index that knows the course (and, unless `lessons` says otherwise, its lesson). */
   const indexOf = (lessons: IndexedLesson[] = [lesson]) =>
     ({
-      courses: () => Promise.resolve([{ ...course, lessons }]),
-      contribution: () => Promise.resolve([]),
+      contribution: (query: unknown) =>
+        Promise.resolve(query === COURSES_LIST ? [{ ...course, lessons }] : []),
       note: (path: VaultPath) =>
         Promise.resolve(pathKey(path) === pathKey(COURSE) ? { id: 'c-py' } : null),
     }) as unknown as VaultIndex

@@ -8,6 +8,8 @@ import {
   type VaultIndex,
 } from '@/vault'
 import { PROBLEMS_LIST } from '@/vault/contrib/problems-queries'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
+import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
 
 // What the app knows of typed notes (lessons, courses, problems, tracks) from the index: their
 // frontmatter titles, for the notes' headers and tabs, and the courses, for the lesson bar's
@@ -46,9 +48,9 @@ export function createCourseCatalog(source: {
     if (current === null) return
     try {
       const [allCourses, problems, tracks] = await Promise.all([
-        current.courses(),
+        current.contribution(COURSES_LIST),
         current.contribution(PROBLEMS_LIST),
-        current.tracks(),
+        current.contribution(TRACKS_LIST),
       ])
       if (mine !== generation || !running) return
       const nextNotes = new Map<string, TypedNote>()

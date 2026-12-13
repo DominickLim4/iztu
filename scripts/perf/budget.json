@@ -85,6 +85,12 @@
     "src/vault/packages.ts",
     "src/vault/questions.ts",
     "src/vault/activities.ts",
+    "src/vault/contrib/readings.ts",
+    "src/vault/contrib/tasks.ts",
+    "src/vault/contrib/problems.ts",
+    "src/vault/contrib/questions.ts",
+    "src/vault/contrib/courses.ts",
+    "src/vault/contrib/tracks.ts",
     "node_modules/yaml/",
     "node_modules/hash-wasm/"
   ]

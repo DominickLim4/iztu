@@ -9,13 +9,9 @@ import type {
   ProfileSummary,
   IndexEvent,
   IndexStatus,
-  IndexedCourse,
   ReviewQueue,
-  IndexedTrack,
   StudyActivity,
   HealthReport,
-  MarkChangeEvent,
-  MarkEvent,
   IndexQuery,
   NoteListItem,
   NoteMeta,
@@ -178,18 +174,6 @@ class IndexClient implements VaultIndexHandle {
 
   health(): Promise<HealthReport> {
     return this.call('health')
-  }
-
-  marks(lesson: string): Promise<(MarkEvent | MarkChangeEvent)[]> {
-    return this.call('marks', lesson)
-  }
-
-  courses(): Promise<IndexedCourse[]> {
-    return this.call('courses')
-  }
-
-  tracks(): Promise<IndexedTrack[]> {
-    return this.call('tracks')
   }
 
   activity(now: string, timeZone?: string): Promise<StudyActivity> {

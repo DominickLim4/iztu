@@ -20,6 +20,7 @@ import {
   writeRoadmapCategory,
 } from './roadmap-categories'
 import { SETTINGS_PATH } from './settings'
+import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
 
 const roadmap = (extra = '', title = 'Python') =>
   `---\ntype: track\nid: R-${title}\ntitle: ${title}\n${extra}---\nDo zero.\n\n## Começo\n\n- Variáveis\n`
@@ -386,7 +387,7 @@ describe('roadmap categories: the index', () => {
     })
     open.push(index)
     await whenIdle(index)
-    const tracks = await index.tracks()
+    const tracks = await index.contribution(TRACKS_LIST)
     const by = new Map(tracks.map((track) => [track.title, track]))
     expect(by.get('Python')?.category).toBe('Linguagens')
     expect(by.get('Go')?.category).toBeUndefined()

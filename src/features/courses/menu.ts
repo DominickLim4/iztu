@@ -10,6 +10,7 @@ import {
 } from '@/ui/menu-bar-entries'
 import { categoryTree, formatCourseCategory, type CategoryNode, type IndexedCourse } from '@/vault'
 import type { CoursesLocation } from './places'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 
 // Cursos' menu in the menu bar: with a few courses, the courses themselves; with more, their
 // categories (submenus, each a place), then the courses, then each course's next lesson and its
@@ -159,7 +160,7 @@ function categoryItem(context: Context, node: CategoryNode<CourseSummary>): Menu
 }
 
 export const menu: ModuleMenu<CoursesLocation, CourseSummary[]> = {
-  read: async ({ index }) => (await index.courses()).map(courseSummary),
+  read: async ({ index }) => (await index.contribution(COURSES_LIST)).map(courseSummary),
   // A lesson done changes a course's progress and its next lesson.
   log: true,
   entries: (context, courses) => {

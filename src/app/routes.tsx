@@ -56,6 +56,7 @@ import { faceInfo, type FaceId } from '@/ui'
 import { useNoteFaces, useNoteFacesState } from './NoteFacesContext'
 import { useNavMode, useNavModeState } from './NavModeContext'
 import { useNavLayout } from './shell/nav-layout'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 
 /**
  * "Áreas do app" in Configurações › Aparência loads apart: the first page never carries the reorder
@@ -495,7 +496,7 @@ function ReviewRoute({
     () => ({
       load: async (): Promise<LooseItem[]> => {
         if (index === null || module === null) return []
-        const courseList = await index.courses()
+        const courseList = await index.contribution(COURSES_LIST)
         const found = await loadLooseQuizzes(vault.fs, module.pickLooseQuizzes(courseList))
         for (const quiz of found) looseQuizzes.set(quiz.key, quiz)
         return found.map(({ key, lesson, course }) => ({ key, lesson, course }))

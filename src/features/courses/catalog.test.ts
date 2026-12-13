@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { IndexEvent, IndexedCourse, VaultIndex } from '@/vault'
 import { createCoursesCatalog } from './catalog'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 
 // What Cursos' provider knows of the courses before its screens are loaded: the lesson a note is,
 // and a course's lesson by its outline target, read from the index again when it changes.
@@ -28,7 +29,7 @@ function fakeIndex(first: IndexedCourse[]) {
   let courses = first
   const listeners = new Set<(event: IndexEvent) => void>()
   const index = {
-    courses: vi.fn(() => Promise.resolve(courses)),
+    contribution: vi.fn((query: unknown) => Promise.resolve(query === COURSES_LIST ? courses : [])),
     subscribe: (listener: (event: IndexEvent) => void) => {
       listeners.add(listener)
       return () => {
@@ -38,7 +39,7 @@ function fakeIndex(first: IndexedCourse[]) {
   } as unknown as VaultIndex
   return {
     index,
-    reads: () => (index.courses as ReturnType<typeof vi.fn>).mock.calls.length,
+    reads: () => (index.contribution as ReturnType<typeof vi.fn>).mock.calls.length,
     change(next: IndexedCourse[], changed: string[] = ['courses/py/02.md']) {
       courses = next
       for (const listener of [...listeners]) listener({ changed, status: READY })

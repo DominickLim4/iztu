@@ -8,6 +8,8 @@ import {
 } from '@/vault'
 import { basename, dirname, normalizePath, pathKey } from '@/vault/paths'
 import { ToolInputError } from './errors'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
+import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
 
 // Finding what the model names: a course, a roadmap or any item of the vault, by its
 // vault-relative path or by its exact title (case and accents ignored). Names that match nothing
@@ -165,7 +167,7 @@ export async function linkTargetOf(
 
 /** The course the model names: its folder, its course.md or its exact title. */
 export async function findCourse(index: VaultIndex, query: string): Promise<IndexedCourse> {
-  const courses = await index.courses()
+  const courses = await index.contribution(COURSES_LIST)
   if (looksLikePath(query)) {
     const path = vaultPathOf(query)
     const key = path === null ? null : pathKey(path)
@@ -192,7 +194,7 @@ export async function findCourse(index: VaultIndex, query: string): Promise<Inde
 
 /** The roadmap the model names: its path in tracks/ or its exact title. */
 export async function findRoadmap(index: VaultIndex, query: string): Promise<IndexedTrack> {
-  const tracks = await index.tracks()
+  const tracks = await index.contribution(TRACKS_LIST)
   if (looksLikePath(query)) {
     const path = vaultPathOf(query)
     const key = path === null ? null : pathKey(path)

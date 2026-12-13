@@ -9,6 +9,7 @@ import {
   type RoadmapLink,
   type VaultIndex,
 } from '@/vault'
+import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
 
 export type TracksData =
   | { status: 'loading' }
@@ -21,7 +22,7 @@ export function useTracksData(): { data: TracksData; refresh: () => void } {
   const [version, setVersion] = useState(0)
   // A new reader for each `version`: useIndexData reads the index again when its reader changes.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const read = useMemo(() => (index: VaultIndex) => index.tracks(), [version])
+  const read = useMemo(() => (index: VaultIndex) => index.contribution(TRACKS_LIST), [version])
   const tracks = useIndexData(read)
   const status = useIndexStatus()
   const refresh = useCallback(() => {

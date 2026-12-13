@@ -41,39 +41,53 @@ const EXCEPTIONS: readonly LeakException[] = [
     why: 'Estudar agora asks Problemas’ queries for its plan (weak points) and its problem step’s attempts',
   },
   {
-    file: 'src/app/workers/index-protocol.ts',
-    token: 'tracks',
-    count: 2,
+    file: 'src/app/typed-notes.ts',
+    token: '@/vault/contrib/courses-queries',
+    count: 1,
     until: 'B2',
-    why: 'the index’s method for the roadmaps',
-  },
-  {
-    file: 'src/app/workers/index-host.ts',
-    token: 'tracks',
-    count: 4,
-    until: 'B2',
-    why: 'the index’s method for the roadmaps',
-  },
-  {
-    file: 'src/app/workers/index-client.ts',
-    token: 'tracks',
-    count: 2,
-    until: 'B2',
-    why: 'the index’s method for the roadmaps',
+    why: 'the lessons and courses of the catalog, asked of the index by Cursos’ query (the palette, the focus timer)',
   },
   {
     file: 'src/app/typed-notes.ts',
-    token: 'tracks',
+    token: '@/vault/contrib/tracks-queries',
     count: 1,
     until: 'B2',
-    why: 'the titles of the roadmaps’ notes, read from the index (the focus timer names them so)',
+    why: 'the titles of the roadmaps’ notes, asked of the index by Roadmaps’ query (the focus timer names them so)',
+  },
+  {
+    file: 'src/app/study-host.tsx',
+    token: '@/vault/contrib/courses-queries',
+    count: 1,
+    until: 'B2',
+    why: 'Estudar agora asks Cursos’ query for its plan and its next lesson',
+  },
+  {
+    file: 'src/app/study-host.tsx',
+    token: '@/vault/contrib/tracks-queries',
+    count: 1,
+    until: 'B2',
+    why: 'Estudar agora asks Roadmaps’ query for its plan',
+  },
+  {
+    file: 'src/app/study-host.tsx',
+    token: 'courses',
+    count: 1,
+    until: 'B2',
+    why: 'the courses handed to Estudar agora’s plan',
   },
   {
     file: 'src/app/study-host.tsx',
     token: 'tracks',
-    count: 2,
+    count: 1,
     until: 'B2',
-    why: 'Estudar agora reads the roadmaps from the index for its plan',
+    why: 'the roadmaps handed to Estudar agora’s plan',
+  },
+  {
+    file: 'src/app/routes.tsx',
+    token: '@/vault/contrib/courses-queries',
+    count: 1,
+    until: 'B2',
+    why: 'Revisão’s loose quizzes, picked from the courses Cursos’ query answers',
   },
   // Flashcards: the index's method for the packs of the library and a pack's page (B2).
   {
@@ -127,50 +141,7 @@ const EXCEPTIONS: readonly LeakException[] = [
     until: 'B2',
     why: 'the count of tasks in Início’s greeting, asked of the index by Tarefas’ query',
   },
-  // Cursos: the index's courses, which the core still reads for the palette's catalog, the focus
-  // timer, Estudar agora, Revisão's loose quizzes and the sample vault (B2).
-  {
-    file: 'src/app/workers/index-protocol.ts',
-    token: 'courses',
-    count: 2,
-    until: 'B2',
-    why: 'the index’s method for the courses',
-  },
-  {
-    file: 'src/app/workers/index-host.ts',
-    token: 'courses',
-    count: 4,
-    until: 'B2',
-    why: 'the index’s method for the courses',
-  },
-  {
-    file: 'src/app/workers/index-client.ts',
-    token: 'courses',
-    count: 2,
-    until: 'B2',
-    why: 'the index’s method for the courses',
-  },
-  {
-    file: 'src/app/typed-notes.ts',
-    token: 'courses',
-    count: 1,
-    until: 'B2',
-    why: 'the lessons and courses of the catalog, read from the index (the palette, the focus timer)',
-  },
-  {
-    file: 'src/app/study-host.tsx',
-    token: 'courses',
-    count: 3,
-    until: 'B2',
-    why: 'Estudar agora reads the courses from the index for its plan and its next lesson',
-  },
-  {
-    file: 'src/app/routes.tsx',
-    token: 'courses',
-    count: 1,
-    until: 'B2',
-    why: 'Revisão’s loose quizzes, picked from the courses in the index',
-  },
+  // Cursos: the sample vault (development only) writes courses and the lessons done of its history.
   {
     file: 'src/app/samples/history.ts',
     token: 'courses',
@@ -225,10 +196,10 @@ describe('the core of the app and the modules of the registry', () => {
   it('names no module among the methods of the index, but those still to move (B2)', () => {
     // Each of these leaves INDEX_METHODS for a query of its module (index.contribution) in T-B2-3,
     // and this list with it.
-    const stillInCore = ['courses', 'decks', 'tracks']
+    const stillInCore = ['decks']
     const ids = new Set(guarded.map((module) => module.id))
     const named = INDEX_METHODS.filter((method) => ids.has(method))
-    for (const moved of ['readings', 'tasks', 'problems', 'questions']) {
+    for (const moved of ['readings', 'tasks', 'problems', 'questions', 'courses', 'tracks']) {
       expect(named).not.toContain(moved)
     }
     expect([...named].sort()).toEqual(stillInCore)

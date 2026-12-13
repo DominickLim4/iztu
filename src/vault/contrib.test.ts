@@ -119,12 +119,19 @@ describe('the registry of domain contributions', () => {
       'readings',
       'tasks',
       'problems',
+      'courses',
       'questions',
+      'tracks',
     ])
+    expect(registry.module('tracks')?.needs).toEqual(['courses'])
+    expect(registry.module('questions')?.needs).toEqual(['courses'])
     expect(registry.answer('readings', 'list')).toBeDefined()
     expect(registry.answer('tasks', 'list')).toBeDefined()
     expect(registry.answer('problems', 'list')).toBeDefined()
     expect(registry.answer('problems', 'patterns')).toBeDefined()
     expect(registry.answer('questions', 'bank')).toBeDefined()
+    expect(registry.answer('courses', 'list')).toBeDefined()
+    expect(registry.answer('courses', 'marks')).toBeDefined()
+    expect(registry.answer('tracks', 'list')).toBeDefined()
   })
 })

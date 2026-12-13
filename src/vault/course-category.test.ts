@@ -18,6 +18,7 @@ import { createIndex, whenIdle } from './indexer/core'
 import { createMemoryIndexCache } from './indexer/memory-cache'
 import type { VaultIndexHandle } from './indexer/types'
 import { splitFrontmatter } from './notes'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 
 const course = (extra: string) =>
   `---\ntype: course\nid: C1\ntitle: Heaps\n${extra}---\nApresentação.\n\n## Base\n- [[01-intro|Introdução]]\n`
@@ -235,7 +236,7 @@ describe('course category in the index', () => {
     })
     open.push(index)
     await whenIdle(index)
-    const courses = await index.courses()
+    const courses = await index.contribution(COURSES_LIST)
     expect(courses.map((item) => [item.dir, item.category ?? null])).toEqual([
       ['courses/a', ['Backend', 'Python']],
       ['courses/b', null],

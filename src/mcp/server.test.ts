@@ -11,6 +11,8 @@ import { createVault } from '@/vault/vault'
 import { createIztuServer, SERVER_NAME } from './server'
 import { memoryVault, sourceOf, vaultFiles } from './testing/memory-vault'
 import type { VaultSource } from './vault'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
+import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
 
 const TOOLS = [
   'add_lesson',
@@ -169,8 +171,11 @@ describe('Iztu MCP server', () => {
 
     const index = createIndex(setup, 'check', createMemoryIndexCache())
     try {
-      expect((await index.tracks()).map((track) => track.title).sort()).toEqual(['Redes', 'Redes'])
-      const [course] = await index.courses()
+      expect((await index.contribution(TRACKS_LIST)).map((track) => track.title).sort()).toEqual([
+        'Redes',
+        'Redes',
+      ])
+      const [course] = await index.contribution(COURSES_LIST)
       expect(course?.lessons.map((lesson) => lesson.path !== null)).toEqual([true, false, true])
     } finally {
       index.dispose()

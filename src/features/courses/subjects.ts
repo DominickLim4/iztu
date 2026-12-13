@@ -2,6 +2,7 @@ import type { SubjectSpec } from '@/kernel'
 import type { VaultPath } from '@/platform/types'
 import { pathKey, type FocusSubject } from '@/vault'
 import { coursesPlaceOf, type CoursesLocation } from './places'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 
 // What a focus session is about on a course (peça 13): the lesson studied on a lesson's screen, read
 // or written; the course on its presentation, or while the lesson is not known; and a lesson's note,
@@ -16,7 +17,7 @@ export const coursesSubjects: SubjectSpec<CoursesLocation> = {
   async at(location, index) {
     const place = coursesPlaceOf(location)
     if (place === null) return null
-    const courses = (await index?.courses().catch(() => [])) ?? []
+    const courses = (await index?.contribution(COURSES_LIST).catch(() => [])) ?? []
     const course = courses.find((candidate) => pathKey(candidate.dir) === pathKey(place.course))
     if (place.name === 'lesson') {
       const key = place.lesson.normalize('NFC').toLowerCase()
@@ -29,7 +30,7 @@ export const coursesSubjects: SubjectSpec<CoursesLocation> = {
     return subject('course', course?.path ?? `${place.course}/course.md`, course?.id)
   },
   async note(path, index) {
-    const courses = (await index?.courses().catch(() => [])) ?? []
+    const courses = (await index?.contribution(COURSES_LIST).catch(() => [])) ?? []
     const key = pathKey(path)
     for (const course of courses) {
       if (pathKey(course.path) === key) {

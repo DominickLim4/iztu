@@ -8,6 +8,7 @@ import { QUESTIONS_BANK } from '@/vault/contrib/questions-queries'
 import { createIndex, whenIdle, type IndexOptions } from './core'
 import { createMemoryIndexCache } from './memory-cache'
 import type { IndexEvent, VaultIndexHandle } from './types'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 
 const VAULT_ID = '01JE5Z1AXRQ2N4V6B8D0F2H4K6'
 const DEVICE = 'pc-a1'
@@ -179,7 +180,7 @@ describe('questions', () => {
       ],
     ])
     // The same names as the course's own lessons.
-    const [course] = await index.courses()
+    const [course] = await index.contribution(COURSES_LIST)
     for (const topic of topics) {
       const lessonOf = course?.lessons.find((item) => item.path === topic.path)
       const groups = [course?.title]

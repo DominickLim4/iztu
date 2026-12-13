@@ -25,6 +25,7 @@ import { findItem, findRoadmap, kindName, linkTargetOf, vaultItems, type VaultIt
 import type { ToolOutput } from './output'
 import { revisionOf } from './revision'
 import type { OpenedVault } from './vault'
+import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
 
 // Roadmaps through the MCP server: listed and read from the index and the file, and created by
 // the app's own path (planRoadmap, then createPlannedTrack: a new file under the first free name in
@@ -224,7 +225,7 @@ export async function verifyRoadmap(
 }
 
 export async function listRoadmaps(vault: OpenedVault): Promise<ToolOutput> {
-  const tracks = await vault.index().tracks()
+  const tracks = await vault.index().contribution(TRACKS_LIST)
   if (tracks.length === 0) return { text: 'Nenhum roadmap no cofre ainda.' }
   const lines = [`${String(tracks.length)} roadmap(s):`]
   for (const track of tracks) {

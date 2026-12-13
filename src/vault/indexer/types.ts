@@ -4,7 +4,7 @@ import type { ActivityKind } from '@/vault/activity-format'
 import type { DeckColor, DeckIssue, DeckMedia } from '@/vault/deck-format'
 import type { FolderAppearance } from '@/vault/folder-appearance'
 import type { NoteMarker } from '@/vault/note-marker'
-import type { MarkChangeEvent, MarkEvent, ReviewRating } from '@/vault/log/events'
+import type { ReviewRating } from '@/vault/log/events'
 import type { CourseIssue, LessonIssue } from '@/vault/course-format'
 import type { CourseMediaProblem } from '@/vault/course-media'
 import type { StudySummary } from '@/vault/activity-summary'
@@ -200,16 +200,7 @@ export interface CatalogIndex {
 }
 
 export interface VaultIndex
-  extends
-    CatalogIndex,
-    CourseIndex,
-    ReviewIndex,
-    TrackIndex,
-    ActivityIndex,
-    DeckIndex,
-    ProfileIndex,
-    HealthIndex,
-    MarkIndex {
+  extends CatalogIndex, ReviewIndex, ActivityIndex, DeckIndex, ProfileIndex, HealthIndex {
   status(): Promise<IndexStatus>
   /** Available as soon as the vault is listed, before the notes are read. */
   tree(): Promise<TreeEntry[]>
@@ -343,12 +334,6 @@ export interface IndexedCourse {
   issues: CourseIssue[]
 }
 
-/** Course queries of the index. */
-export interface CourseIndex {
-  /** Every 'courses/<folder>/course.md', by path, with its lessons and progress from the log. */
-  courses(): Promise<IndexedCourse[]>
-}
-
 /** Spaced repetition queries of the index. */
 export interface ReviewIndex {
   /**
@@ -449,12 +434,6 @@ export interface IndexedRoadmapNode {
   total: number
   /** The block's items, as positions in the track's `items`, in order, each once. */
   items: number[]
-}
-
-/** Track queries of the index. */
-export interface TrackIndex {
-  /** Every Markdown file under tracks/, by path. */
-  tracks(): Promise<IndexedTrack[]>
 }
 
 /** Days with study, focus minutes, totals and the review forecast, for the progress screens. */
@@ -627,12 +606,6 @@ export interface IndexedQuestionTopic {
 export interface QuestionBank {
   /** The own topics by path, then each course's lessons in its outline's order. */
   topics: IndexedQuestionTopic[]
-}
-
-/** Highlighter marks of lessons (see marks.ts): they live in the event log, never in a lesson. */
-export interface MarkIndex {
-  /** The `mark` and `mark-change` events of the lesson whose id is `lesson`, in log order. */
-  marks(lesson: string): Promise<(MarkEvent | MarkChangeEvent)[]>
 }
 
 /** Vault health queries of the index. */

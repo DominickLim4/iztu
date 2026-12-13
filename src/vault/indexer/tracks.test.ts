@@ -13,6 +13,7 @@ import { fullSnapshot, readOnly } from '@/vault/testing/index-helpers'
 import { createIndex, whenIdle, type IndexOptions } from './core'
 import { createMemoryIndexCache } from './memory-cache'
 import type { IndexEvent, VaultIndexHandle } from './types'
+import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
 
 const VAULT_ID = '01JE5Z1AXRQ2N4V6B8D0F2H4K6'
 const DEVICE = 'mac-a1'
@@ -89,7 +90,7 @@ describe('index: tracks (F2)', () => {
   it('resolves each item once, with its kind and state, and counts only items with a state', async () => {
     const fs = await sample()
     const index = await start(fs)
-    const [loose, track] = await index.tracks()
+    const [loose, track] = await index.contribution(TRACKS_LIST)
     expect(loose).toMatchObject({
       path: 'tracks/Sem tipo.md',
       title: 'Sem tipo',
@@ -147,7 +148,7 @@ describe('index: tracks (F2)', () => {
     )
     await whenIdle(index)
     expect(events.flatMap((event) => event.changed)).toContain('tracks/Trilha.md')
-    let track = (await index.tracks())[1]
+    let track = (await index.contribution(TRACKS_LIST))[1]
     expect(track?.items.map((item) => item.status)).toEqual([
       'done',
       'none',
@@ -166,14 +167,14 @@ describe('index: tracks (F2)', () => {
     await record(fs, (now) => newLessonDoneEvent({ lesson: 'L2', course: 'C1' }, DEVICE, now))
     await whenIdle(index)
     expect(events.flatMap((event) => event.changed)).toContain('tracks/Trilha.md')
-    track = (await index.tracks())[1]
+    track = (await index.contribution(TRACKS_LIST))[1]
     expect(track).toMatchObject({ done: 4, total: 5, next: { target: 'Vazio' } })
 
     events.length = 0
     await fs.write('notes/Falta.md', '---\nid: N9\n---\n')
     await whenIdle(index)
     expect(events.flatMap((event) => event.changed)).toContain('tracks/Trilha.md')
-    track = (await index.tracks())[1]
+    track = (await index.contribution(TRACKS_LIST))[1]
     expect(track?.items.at(-1)).toMatchObject({
       kind: 'note',
       path: 'notes/Falta.md',

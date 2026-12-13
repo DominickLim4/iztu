@@ -7,6 +7,8 @@ import { listTrash, moveToTrash, restoreFromTrash } from '@/vault/trash'
 import { createIndex, whenIdle, type IndexOptions } from './core'
 import { createMemoryIndexCache } from './memory-cache'
 import type { VaultIndexHandle } from './types'
+import { COURSES_LIST, COURSES_MARKS } from '@/vault/contrib/courses-queries'
+import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
 
 // A course moved to the trash and restored, as the index sees it: everything built from the
 // course's files goes with them (the courses list and "Continuar", the review queue, search,
@@ -78,9 +80,9 @@ async function start(fs: VaultFS) {
 
 /** What the screens build from the index, for the course and its lessons. */
 async function seen(index: VaultIndexHandle) {
-  const courses = await index.courses()
+  const courses = await index.contribution(COURSES_LIST)
   const queue = await index.reviewQueue(NOW, 'UTC')
-  const [track] = await index.tracks()
+  const [track] = await index.contribution(TRACKS_LIST)
   const health = await index.health()
   const items = [...queue.due, ...queue.fresh]
   return {
@@ -100,7 +102,7 @@ async function seen(index: VaultIndexHandle) {
           'path' in finding ? `${finding.kind} ${finding.path}` : finding.kind,
         ),
       ),
-    marks: (await index.marks('L1')).length,
+    marks: (await index.contribution(COURSES_MARKS, 'L1')).length,
   }
 }
 
