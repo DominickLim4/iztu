@@ -502,6 +502,14 @@ export function startOffline(options: OfflineOptions): OfflineController {
       if (notice?.type === 'missing') set({ missing: notice.group })
     })
     container.startMessages()
+    // The app's workers and caches at its former address (/study-dom/), which would go on serving
+    // the old version there. Loaded apart and not awaited: the opening needs nothing from it. It
+    // never fails; offline before its file was ever fetched it waits for the next opening.
+    import('./former-addresses')
+      .then(({ retireFormerAddresses }) =>
+        retireFormerAddresses(container, 'caches' in window ? caches : undefined, scope),
+      )
+      .catch(() => undefined)
     let current: ServiceWorkerRegistration | null = null
     try {
       current = await register()

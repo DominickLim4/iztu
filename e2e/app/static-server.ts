@@ -41,6 +41,11 @@ export interface AppServer {
    * folder's 404.html for anything missing.
    */
   servePages: (dir: string) => void
+  /**
+   * Answers this path with this script, outside the served folder, until set to null (a page of
+   * another address of the same origin: the worker of an address that no longer exists).
+   */
+  serveScript: (path: string, source: string | null) => void
   /** Answers these paths with 503 Service Unavailable while set (a deploy half-propagated). */
   setUnavailable: (paths: string[]) => void
   /** Answers these paths with an HTML page while set (a captive portal's sign-in page). */
@@ -70,6 +75,7 @@ export async function startAppServer(): Promise<AppServer> {
   let unavailable = new Set<string>()
   let portal = new Set<string>()
   const held = new Map<string, { arrive: () => void; released: Promise<void> }>()
+  const scripts = new Map<string, string>()
   const handle = (request: IncomingMessage, response: ServerResponse) => {
     if (!reachable) {
       request.socket.destroy()
@@ -87,6 +93,13 @@ export async function startAppServer(): Promise<AppServer> {
         held.delete(path)
         hold.arrive()
         await hold.released
+      }
+      const script = scripts.get(path)
+      if (script !== undefined) {
+        response
+          .writeHead(200, { 'content-type': types['.js'], 'cache-control': 'no-store' })
+          .end(script)
+        return
       }
       if (unavailable.has(path)) {
         response.writeHead(503, { 'cache-control': 'no-store' }).end()
@@ -144,6 +157,10 @@ export async function startAppServer(): Promise<AppServer> {
     },
     servePages: (dir) => {
       mount = { prefix: PAGES_BASE, root: normalize(dir), pages: true }
+    },
+    serveScript: (path, source) => {
+      if (source === null) scripts.delete(path)
+      else scripts.set(path, source)
     },
     setUnavailable: (paths) => {
       unavailable = new Set(paths)

@@ -12,6 +12,7 @@
     "max": 513024
   },
   "forbiddenInitial": [
+    "src/app/offline/former-addresses.ts",
     "src/features/readings/route.tsx",
     "src/features/readings/ReadingsScreen.tsx",
     "src/features/questions/route.tsx",
