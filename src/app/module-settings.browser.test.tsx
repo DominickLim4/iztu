@@ -104,6 +104,7 @@ describe('Configurações without modules that add rows', () => {
     musica: ['Player de música', 'Minhas músicas', 'Contas'],
     dados: [
       'Cópia de segurança',
+      'Cofres neste navegador',
       'Saúde dos dados',
       'Onde ficam',
       'Uso',
@@ -147,6 +148,7 @@ describe('Configurações with a module that adds rows', () => {
       .poll(rowTitles)
       .toEqual([
         'Cópia de segurança',
+        'Cofres neste navegador',
         'Saúde dos dados',
         'Onde ficam',
         'Uso',

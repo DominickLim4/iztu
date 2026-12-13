@@ -1,0 +1,152 @@
+/*
+ * Cofres neste navegador: rows divided by hairlines like the facts of the other Dados panels, the
+ * open vault marked in words ("Aberto") and by the accent bar at its left edge, the app's mark for
+ * "where you are" (as the current lesson's). The bar glides to the vault opened next.
+ */
+.settings-panel > .vaults {
+  align-self: stretch;
+}
+
+.vaults {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+
+.vaults-loading,
+.vaults-meta {
+  color: var(--muted);
+}
+
+.vaults-list-wrap {
+  position: relative;
+}
+
+.vaults-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.vaults-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 63px;
+  padding: 10px 0 10px 14px;
+  border-top: 1px solid var(--border);
+}
+
+.vaults-item:first-child {
+  border-top: 0;
+}
+
+.vaults-text {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vaults-name {
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+
+.vaults-item[aria-current='true'] .vaults-name {
+  font-weight: 600;
+}
+
+.vaults-name:focus {
+  outline: none;
+}
+
+.vaults-name:focus-visible {
+  border-radius: 4px;
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}
+
+.vaults-meta {
+  font: var(--type-small);
+}
+
+.vaults-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
+/* "Aberto": a state, not an action. The words carry it; the check repeats it. */
+.vaults-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--control-height-sm);
+  padding: 0 12px 0 10px;
+  border-radius: var(--radius-control);
+  background: var(--active);
+  color: var(--text);
+  font: var(--type-label);
+  user-select: none;
+}
+
+.vaults-open svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* The loading row keeps the open row's actions' size without showing them. */
+.vaults-unseen {
+  visibility: hidden;
+}
+
+.vaults-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: calc(var(--vaults-bar-height) - 20px);
+  border-radius: 2px;
+  background: var(--accent);
+  transform: translateY(calc(var(--vaults-bar-top) + 10px));
+  pointer-events: none;
+}
+
+.vaults-bar[data-glide] {
+  transition: transform var(--duration-screen) var(--ease-out);
+}
+
+:root[data-motion='reduce'] .vaults-bar {
+  transition: none;
+}
+
+/* In the page all the time (a live region must be there before it speaks); empty, it takes no room. */
+.vaults-status {
+  color: var(--muted);
+  font: var(--type-small);
+}
+
+.vaults-status:empty {
+  margin-top: calc(-1 * var(--gap));
+}
+
+.vaults .settings-actions {
+  padding-top: 4px;
+}
+
+.vaults-paragraphs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vaults-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}

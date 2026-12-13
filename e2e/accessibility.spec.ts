@@ -761,7 +761,54 @@ const screens: {
       await expect(button).toHaveAttribute('aria-pressed', 'false')
     },
   },
+  {
+    name: 'Configurações › Dados, um nome de cofre recusado',
+    open: async (page) => {
+      await go(page, '#/configuracoes/dados')
+      await expect(vaultList(page)).toBeVisible()
+      await page.getByRole('button', { name: 'Novo cofre', exact: true }).click()
+      const dialog = page.getByRole('dialog', { name: 'Novo cofre' })
+      await dialog.getByRole('textbox', { name: 'Nome' }).fill('a'.repeat(61))
+      await dialog.getByRole('button', { name: 'Criar e abrir' }).click()
+      await expect(dialog.getByText('Use até 60 caracteres.')).toBeVisible()
+    },
+  },
+  {
+    // After the screens that read the vault: a second vault opens, empty, in its place.
+    name: 'Configurações › Dados, com dois cofres',
+    open: async (page) => {
+      await go(page, '#/configuracoes/dados')
+      await expect(vaultList(page)).toBeVisible()
+      if ((await vaultList(page).getByRole('listitem').count()) < 2) {
+        await page.getByRole('button', { name: 'Novo cofre', exact: true }).click()
+        const dialog = page.getByRole('dialog', { name: 'Novo cofre' })
+        await dialog.getByRole('textbox', { name: 'Nome' }).fill('Faculdade')
+        await dialog.getByRole('button', { name: 'Criar e abrir' }).click()
+        await expect(dialog).toBeHidden()
+      }
+      await expect(vaultList(page).locator('[aria-current="true"]')).toContainText('Faculdade')
+    },
+    close: () => Promise.resolve(),
+  },
+  {
+    name: 'a confirmação de apagar um cofre',
+    open: async (page) => {
+      await go(page, '#/configuracoes/dados')
+      await vaultList(page)
+        .getByRole('listitem')
+        .filter({ hasText: /^Cofre de/ })
+        .getByRole('button', { name: /^Mais ações de/ })
+        .click()
+      await page.getByRole('menuitem', { name: 'Apagar este cofre…' }).click()
+      await expect(
+        page.getByRole('alertdialog').getByRole('button', { name: 'Cancelar' }),
+      ).toBeFocused()
+    },
+  },
 ]
+
+const vaultList = (page: Page) =>
+  page.getByRole('list', { name: 'Cofres guardados neste navegador' })
 
 /** A created theme, as another device would have written it in the vault's settings. */
 const CREATED = {

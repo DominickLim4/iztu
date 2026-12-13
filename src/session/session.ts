@@ -1,6 +1,8 @@
 import {
   isVaultFsError,
   isUsableFolder,
+  isWorkspacesError,
+  type KeptVault,
   type PickedVaultFolder,
   type Platform,
   type RecoveryStore,
@@ -8,8 +10,11 @@ import {
   type VaultFsErrorCode,
   type VaultFolders,
   type VaultPath,
+  type Workspaces,
+  type WorkspacesRefusal,
 } from '@/platform/types'
 import {
+  addVault,
   ArchiveError,
   createVault,
   exportFileName,
@@ -50,8 +55,11 @@ export type SessionState =
 /** Whether the browser promised not to evict the vault under storage pressure. */
 export type Persistence = 'unknown' | 'asking' | 'granted' | 'not-granted'
 
-/** 'copying': the archive going to the folder chosen for automatic copies. */
-export type SessionTask = 'creating' | 'importing' | 'exporting' | 'copying'
+/**
+ * 'copying': the archive going to the folder chosen for automatic copies. 'switching': another
+ * kept vault becoming the open one (Workspaces).
+ */
+export type SessionTask = 'creating' | 'importing' | 'exporting' | 'copying' | 'switching'
 
 export interface SessionSnapshot {
   state: SessionState
@@ -72,10 +80,56 @@ export type ActionFailure =
    * before leaving the folder in use ('unsaved'), or there are no folders here ('unsupported').
    */
   | { kind: 'folder'; problem: 'not-empty' | 'unsaved' | 'unsupported' }
+  /**
+   * The vaults kept in this browser refused the change (nothing changed): `folder` is the kept
+   * vault it is about (for 'already-kept', the one that already has the archive's vault).
+   */
+  | { kind: 'vaults'; refusal: WorkspacesRefusal; folder: string | null }
   | { kind: 'unexpected'; detail: string }
 
 export type ActionResult<T extends object = object> =
   ({ ok: true } & T) | { ok: false; failure: ActionFailure }
+
+/** A vault kept in this browser, with what this device knows of it. */
+export interface KeptVaultEntry extends KeptVault {
+  /** The name the person gave it on this device; null when none. */
+  readonly name: string | null
+  /**
+   * Whether it is the vault this page has open. It can differ from `active` for a moment: while
+   * this page follows a switch made in another tab.
+   */
+  readonly open: boolean
+}
+
+/**
+ * The vaults kept in this browser (the web), as the person manages them: every change that opens
+ * another vault saves the text the editor holds first, and then this page (and every other tab)
+ * opens the vault that is now active. Names are this device's, kept by vaultId outside the vault.
+ */
+export interface SessionVaults {
+  /**
+   * The vaults kept, in the order they were kept. Rejects WorkspacesError('registry-unreadable')
+   * when the record of the vaults kept does not read well, VaultFsError when storage fails.
+   */
+  list: () => Promise<KeptVaultEntry[]>
+  /** Called after each change made through this session (a failed one too: see list). */
+  subscribe: (listener: () => void) => () => void
+  /** Opens the kept vault `id` here and in every tab. */
+  switchTo: (id: string) => Promise<ActionResult>
+  /**
+   * A new empty vault, named `name` on this device (null: no name), then opened. `named` is
+   * false when the name could not be kept (the vault is there all the same).
+   */
+  create: (name: string | null) => Promise<ActionResult<{ id: string; named: boolean }>>
+  /** The archive as one more vault kept here, then opened; the vaults kept stay as they are. */
+  importAsNew: (zip: Uint8Array) => Promise<ActionResult>
+  /** Names the vault `vaultId` on this device; empty or null takes the name away. */
+  rename: (vaultId: string, name: string | null) => Promise<ActionResult>
+  /** The kept vault `id` (open or not) as a zip, handed to `save`. */
+  exportKept: (id: string) => Promise<ActionResult<{ fileName: string; at: Date }>>
+  /** Removes the kept vault `id` for good. Refuses the vault open here (and the active one). */
+  forget: (id: string) => Promise<ActionResult>
+}
 
 export interface SessionOptions {
   /** Hands the exported archive to the person (a download on the web). */
@@ -103,6 +157,11 @@ export interface Session {
   importArchive: (zip: Uint8Array) => Promise<ActionResult>
   /** Desktop: the vault folder of this computer; null where the platform keeps the vault. */
   vaultFolders: () => VaultFolders | null
+  /**
+   * Web: the vaults kept in this browser's own storage; null elsewhere (the computer, whose vaults
+   * are folders it picks).
+   */
+  vaults: () => SessionVaults | null
   /**
    * Desktop: makes a picked folder this computer's vault folder and opens it. An empty folder
    * becomes a new vault; a folder with a vault opens as it is; any other folder is refused.
@@ -151,6 +210,8 @@ export interface Session {
 }
 
 const lastExportKey = (vaultId: string) => `last-export:${vaultId}`
+/** Where this device keeps the name of the vault `vaultId` (never in the vault). */
+export const vaultNameKey = (vaultId: string) => `vault-name:${vaultId}`
 
 function describe(error: unknown): string {
   return error instanceof Error ? `${error.name}: ${error.message}` : String(error)
@@ -158,6 +219,9 @@ function describe(error: unknown): string {
 
 function toFailure(error: unknown): ActionFailure {
   if (error instanceof ArchiveError) return { kind: 'archive', problem: error.problem }
+  if (isWorkspacesError(error)) {
+    return { kind: 'vaults', refusal: error.code, folder: error.folder ?? null }
+  }
   if (isVaultFsError(error)) return { kind: 'storage', code: error.code }
   return { kind: 'unexpected', detail: describe(error) }
 }
@@ -218,8 +282,9 @@ export function createSession(platform: Platform, options: SessionOptions): Sess
 
   function watch(target: VaultFS, status: 'first-run' | 'ready'): void {
     stopWatching = target.watch((paths) => {
-      // Creating and importing reload the vault themselves when they finish.
-      if (snapshot.task === 'creating' || snapshot.task === 'importing') return
+      // Creating, importing and switching reload the vault themselves when they finish.
+      const task = snapshot.task
+      if (task === 'creating' || task === 'importing' || task === 'switching') return
       // [''] means the whole vault was replaced (an import in another tab): this handle is dead.
       // Before a vault exists, any change means another tab created or imported one.
       if (status === 'first-run' ? paths.length > 0 : paths.includes('')) void load()
@@ -353,6 +418,158 @@ export function createSession(platform: Platform, options: SessionOptions): Sess
     })
   }
 
+  /** The vaults kept in this browser, managed through this session; see SessionVaults. */
+  function createVaults(workspaces: Workspaces): SessionVaults {
+    const local = platform.local
+    const changes = new Set<() => void>()
+    const changed = () => {
+      for (const listener of [...changes]) listener()
+    }
+    /** After a change, whatever came of it: a failure can leave the vaults kept changed too. */
+    async function reporting<T extends object>(
+      work: () => Promise<ActionResult<T>>,
+    ): Promise<ActionResult<T>> {
+      try {
+        return await work()
+      } finally {
+        changed()
+      }
+    }
+    /** The vault this page has open (it may no longer be the active one); null when none. */
+    const openFolder = () => (fs === null ? null : workspaces.folderOf(fs))
+    const nameOf = async (vaultId: string | null): Promise<string | null> => {
+      if (vaultId === null) return null
+      const stored = await local.get<unknown>(vaultNameKey(vaultId)).catch(() => undefined)
+      return typeof stored === 'string' && stored.trim() !== '' ? stored : null
+    }
+    const unsaved: ActionResult = { ok: false, failure: { kind: 'folder', problem: 'unsaved' } }
+
+    return {
+      async list() {
+        const kept = await workspaces.list()
+        const open = openFolder()
+        return Promise.all(
+          kept.map(async (vault) => ({
+            ...vault,
+            name: await nameOf(vault.vaultId),
+            open: vault.id === open,
+          })),
+        )
+      },
+
+      subscribe(listener) {
+        changes.add(listener)
+        return () => {
+          changes.delete(listener)
+        }
+      },
+
+      switchTo: (id) =>
+        reporting(() =>
+          runTask('switching', async (): Promise<ActionResult> => {
+            if (!(await pending.flush())) return unsaved
+            await workspaces.switchTo(id)
+            await load()
+            return { ok: true }
+          }),
+        ),
+
+      create: (name) =>
+        reporting(() =>
+          runTask('creating', async (): Promise<ActionResult<{ id: string; named: boolean }>> => {
+            // Saved before anything is made: a vault is never created only to be refused.
+            if (!(await pending.flush())) return unsaved
+            const kept = await workspaces.create()
+            const wanted = name?.trim() ?? ''
+            // Kept before the vault opens, so it shows by its name from its first frame.
+            const vaultId = kept.vaultId
+            const named =
+              wanted === '' ||
+              (vaultId !== null &&
+                (await local.set(vaultNameKey(vaultId), wanted).then(
+                  () => true,
+                  () => false,
+                )))
+            await workspaces.switchTo(kept.id)
+            await load()
+            return { ok: true, id: kept.id, named }
+          }),
+        ),
+
+      importAsNew: (zip) =>
+        reporting(() =>
+          runTask('importing', async (): Promise<ActionResult> => {
+            if (!(await pending.flush())) return unsaved
+            await addVault(workspaces, zip)
+            await load()
+            requestPersistence()
+            return { ok: true }
+          }),
+        ),
+
+      rename: (vaultId, name) =>
+        reporting(async (): Promise<ActionResult> => {
+          const wanted = name?.trim() ?? ''
+          try {
+            if (wanted === '') await local.delete(vaultNameKey(vaultId))
+            else await local.set(vaultNameKey(vaultId), wanted)
+            return { ok: true }
+          } catch (error) {
+            return { ok: false, failure: toFailure(error) }
+          }
+        }),
+
+      exportKept: (id) =>
+        runTask('exporting', async (): Promise<ActionResult<{ fileName: string; at: Date }>> => {
+          const state = snapshot.state
+          const here = id === openFolder() ? fs : null
+          const source = here ?? (await workspaces.open(id))
+          const bytes = await exportVault(source)
+          const at = now()
+          const fileName = exportFileName(at)
+          options.save(bytes, fileName)
+          if (here !== null && state.status === 'ready') {
+            await rememberExport(state.vault.info.vaultId, at)
+          } else {
+            const kept = (await workspaces.list().catch(() => [])).find((vault) => vault.id === id)
+            if (kept?.vaultId != null) {
+              await local.set(lastExportKey(kept.vaultId), at.toISOString()).catch(() => undefined)
+            }
+          }
+          return { ok: true, fileName, at }
+        }),
+
+      forget: (id) =>
+        reporting(async (): Promise<ActionResult> => {
+          if (id === openFolder()) {
+            return { ok: false, failure: { kind: 'vaults', refusal: 'active', folder: id } }
+          }
+          try {
+            const vaultId =
+              (await workspaces.list()).find((vault) => vault.id === id)?.vaultId ?? null
+            await workspaces.forget(id)
+            // What this device kept of it goes with it; a failure here leaves only leftovers.
+            if (vaultId !== null) {
+              await Promise.all([
+                local.delete(vaultNameKey(vaultId)),
+                local.delete(lastExportKey(vaultId)),
+              ]).catch(() => undefined)
+            }
+            return { ok: true }
+          } catch (error) {
+            return { ok: false, failure: toFailure(error) }
+          }
+        }),
+    }
+  }
+  // Only vaults the platform keeps in its own storage (the browser). Folders of a computer
+  // (`kind: 'folders'`, the desktop) are switched and kept otherwise, and are not offered here.
+  const workspaces = platform.workspaces
+  const vaults =
+    workspaces === null || ('kind' in workspaces && workspaces.kind !== 'storage')
+      ? null
+      : createVaults(workspaces)
+
   return {
     getSnapshot: () => snapshot,
 
@@ -388,6 +605,8 @@ export function createSession(platform: Platform, options: SessionOptions): Sess
     },
 
     vaultFolders: () => folders,
+
+    vaults: () => vaults,
 
     useFolder: (folder) =>
       switchFolder('creating', folder, isUsableFolder, async (staged) => {

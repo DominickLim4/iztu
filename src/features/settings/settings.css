@@ -69,6 +69,26 @@
   color: var(--muted);
 }
 
+/*
+ * The vaults panel's height with one vault (a row and its buttons) while its code arrives: the
+ * panels below do not move down under the pointer when it shows up. In a narrow panel the row's
+ * actions go under the name, with the phone's 44px targets (measured: 179px).
+ */
+.settings-vaults-wait {
+  container-type: inline-size;
+  align-self: stretch;
+}
+
+.settings-vaults-wait > p {
+  min-height: calc(63px + var(--gap) + 4px + var(--control-height));
+}
+
+@container (max-width: 388px) {
+  .settings-vaults-wait > p {
+    min-height: 179px;
+  }
+}
+
 .settings-row {
   display: grid;
   grid-template-columns: minmax(200px, 320px) minmax(0, 1fr);

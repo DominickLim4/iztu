@@ -1,5 +1,10 @@
 import type { ActionFailure } from '@/session'
-import type { DesktopSystem, PickedVaultFolder, VaultFsErrorCode } from '@/platform/types'
+import type {
+  DesktopSystem,
+  PickedVaultFolder,
+  VaultFsErrorCode,
+  WorkspacesRefusal,
+} from '@/platform/types'
 import { ARCHIVE_LIMITS, type ArchiveProblem } from '@/vault'
 import { formatBytes } from './format'
 
@@ -26,6 +31,15 @@ const importStorage: Partial<Record<VaultFsErrorCode, string>> = {
 }
 
 const busy = 'Já há uma cópia sendo feita ou restaurada. Espere ela terminar.'
+
+/** Why the vaults kept in this browser refused a change; nothing changed. */
+export const vaultRefusals: Record<WorkspacesRefusal, string> = {
+  'already-kept': 'Esse cofre já está neste navegador. Nada foi criado.',
+  active: 'O cofre aberto não pode ser apagado. Abra outro antes.',
+  'not-kept': 'Esse cofre não está mais neste navegador (foi apagado em outra aba?).',
+  'registry-unreadable':
+    'Não foi possível ler a lista de cofres deste navegador, então nada foi alterado.',
+}
 
 const folderProblems: Record<'not-empty' | 'unsaved' | 'unsupported', string> = {
   'not-empty':
@@ -57,6 +71,8 @@ export function folderFailureMessage(failure: ActionFailure): string {
       return 'Seus dados ainda não foram abertos. Tente de novo em seguida.'
     case 'unexpected':
       return `Não foi possível usar esta pasta: ${failure.detail}.`
+    case 'vaults':
+      return vaultRefusals[failure.refusal]
   }
 }
 
@@ -77,6 +93,8 @@ export function importFailureMessage(failure: ActionFailure): string {
       return `A restauração falhou: ${failure.detail}. Nada foi substituído.`
     case 'folder':
       return folderProblems[failure.problem]
+    case 'vaults':
+      return vaultRefusals[failure.refusal]
   }
 }
 
@@ -92,6 +110,7 @@ export function exportFailureMessage(failure: ActionFailure): string {
       return 'Seus dados ainda não foram abertos; não há o que copiar.'
     case 'archive':
     case 'folder':
+    case 'vaults':
     case 'unexpected':
       return 'A cópia falhou. Seus dados não foram alterados.'
   }
@@ -207,6 +226,11 @@ export const settingsStrings = {
   },
 
   data: {
+    vaultsTitle: 'Cofres neste navegador',
+    vaultsText:
+      'Cada cofre guarda estudos à parte. O que está aberto vale para todas as abas deste navegador.',
+    vaultsLoading: 'Lendo os cofres…',
+    vaultsLoadFailed: 'Esta parte não carregou. Confira a conexão e abra Dados de novo.',
     healthTitle: 'Saúde dos dados',
     healthText:
       'Links quebrados, notas soltas, cartões com defeito e o que mais houver para arrumar.',

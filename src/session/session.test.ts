@@ -1,8 +1,19 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createMemoryPlatform, createMemoryVaultFS } from '@/platform/memory/memory'
+import {
+  createMemoryPlatform,
+  createMemoryVaultFolders,
+  createMemoryVaultFS,
+  MemoryVaultStorage,
+} from '@/platform/memory/memory'
 import { VaultFsError, type Platform, type VaultFS } from '@/platform/types'
-import { createVault, exportVault } from '@/vault'
-import { createSession, type Session, type SessionSnapshot } from './session'
+import { createVault, exportVault, importVault } from '@/vault'
+import {
+  createSession,
+  vaultNameKey,
+  type Session,
+  type SessionSnapshot,
+  type SessionVaults,
+} from './session'
 
 const vaultFile = '.studydom/vault.json'
 const now = new Date('2026-12-01T22:10:03.120Z')
@@ -438,6 +449,206 @@ describe('switching vaults in another tab', () => {
         state.status === 'ready' && state.vault.info.vaultId === first.vault.info.vaultId,
     )
     expect((await platform.workspaces.list()).map((kept) => kept.id)).toEqual([before, created.id])
+  })
+})
+
+describe('the vaults kept in this browser', () => {
+  /** A session on a vault of its own, its vaults, and the folder of the vault it opened. */
+  async function opened(platform: Platform = createMemoryPlatform()) {
+    const { session, saved } = setup(platform)
+    await session.open()
+    await session.create()
+    const vaults = session.vaults()
+    if (vaults === null || platform.workspaces === null) throw new Error('no vaults here')
+    const first = await platform.workspaces.active()
+    return { platform, workspaces: platform.workspaces, session, saved, vaults, first }
+  }
+
+  function openVaultId(session: Session): string {
+    const { state } = session.getSnapshot()
+    if (state.status !== 'ready') throw new Error('not ready')
+    return state.vault.info.vaultId
+  }
+
+  async function names(vaults: SessionVaults) {
+    return (await vaults.list()).map(({ name, open }) => ({ name, open }))
+  }
+
+  it('is there only where the browser keeps the vaults (not on the computer)', () => {
+    expect(setup().session.vaults()).not.toBeNull()
+    const desktop = createMemoryPlatform({ vaultFolders: createMemoryVaultFolders() })
+    expect(setup(desktop).session.vaults()).toBeNull()
+    // A computer whose vaults are folders it picks keeps them otherwise, not here.
+    const browser = createMemoryPlatform()
+    if (browser.workspaces === null) throw new Error('no workspaces')
+    const folders = Object.assign({}, browser.workspaces, { kind: 'folders' as const })
+    expect(setup({ ...browser, workspaces: folders }).session.vaults()).toBeNull()
+  })
+
+  it('creates a named vault, opens it, and keeps the one open before', async () => {
+    const { session, vaults, first, platform } = await opened()
+    const before = openVaultId(session)
+    await session.vaultFs()?.write('notes/antes.md', 'do primeiro\n')
+
+    const result = await vaults.create('  Trabalho  ')
+
+    expect(result).toEqual({ ok: true, id: expect.any(String) as string, named: true })
+    expect(openVaultId(session)).not.toBe(before)
+    expect(await names(vaults)).toEqual([
+      { name: null, open: false },
+      { name: 'Trabalho', open: true },
+    ])
+    // The new vault is empty; the first one still holds its note.
+    expect(await session.vaultFs()?.stat('notes/antes.md')).toBeNull()
+    const kept = await platform.workspaces?.open(first)
+    expect((await kept?.readText('notes/antes.md'))?.text).toBe('do primeiro\n')
+  })
+
+  it('switches to another kept vault after saving what the editor holds', async () => {
+    const { session, vaults, first } = await opened()
+    const flushed: string[] = []
+    const stop = session.registerPendingWrite('notes/a.md', async () => {
+      flushed.push(openVaultId(session))
+      await session.vaultFs()?.write('notes/a.md', 'salvo antes de trocar\n')
+      return true
+    })
+    const before = openVaultId(session)
+    const other = await vaults.create(null)
+    stop()
+    if (!other.ok) throw new Error('not created')
+    expect(flushed).toEqual([before])
+
+    const back = await vaults.switchTo(first)
+
+    expect(back).toEqual({ ok: true })
+    expect(openVaultId(session)).toBe(before)
+    expect((await session.vaultFs()?.readText('notes/a.md'))?.text).toBe('salvo antes de trocar\n')
+  })
+
+  it('does not switch while some text cannot be saved', async () => {
+    const { session, vaults, workspaces } = await opened()
+    const other = await workspaces.create()
+    const before = openVaultId(session)
+    session.registerPendingWrite('notes/a.md', () => Promise.resolve(false))
+
+    const result = await vaults.switchTo(other.id)
+
+    expect(result).toEqual({ ok: false, failure: { kind: 'folder', problem: 'unsaved' } })
+    expect(openVaultId(session)).toBe(before)
+    expect((await workspaces.list()).find((vault) => vault.active)?.id).not.toBe(other.id)
+  })
+
+  it('imports an archive as one more vault and opens it', async () => {
+    const { session, vaults } = await opened()
+    const { zip, vaultId } = await archiveOfNewVault()
+
+    const result = await vaults.importAsNew(zip)
+
+    expect(result).toEqual({ ok: true })
+    expect(openVaultId(session)).toBe(vaultId)
+    expect((await vaults.list()).map((vault) => vault.open)).toEqual([false, true])
+    expect(await session.vaultFs()?.stat('notes/grafos.md')).not.toBeNull()
+  })
+
+  it('refuses an archive of a vault already kept, naming it, and adds nothing', async () => {
+    const { session, vaults, first } = await opened()
+    const zip = await exportVault(session.vaultFs() ?? createMemoryVaultFS())
+    const other = await vaults.create(null)
+    if (!other.ok) throw new Error('not created')
+
+    const result = await vaults.importAsNew(zip)
+
+    expect(result).toEqual({
+      ok: false,
+      failure: { kind: 'vaults', refusal: 'already-kept', folder: first },
+    })
+    expect(await vaults.list()).toHaveLength(2)
+  })
+
+  it('keeps a name on the device, written before it is listed, and takes it away when empty', async () => {
+    const { session, vaults, platform } = await opened()
+    const vaultId = openVaultId(session)
+
+    expect(await vaults.rename(vaultId, ' Faculdade ')).toEqual({ ok: true })
+    expect(await platform.local.get(vaultNameKey(vaultId))).toBe('Faculdade')
+    expect(await names(vaults)).toEqual([{ name: 'Faculdade', open: true }])
+
+    expect(await vaults.rename(vaultId, '   ')).toEqual({ ok: true })
+    expect(await platform.local.get(vaultNameKey(vaultId))).toBeUndefined()
+    expect(await names(vaults)).toEqual([{ name: null, open: true }])
+  })
+
+  it('reports a name the device refused, and lists the vault as it was', async () => {
+    const { session, vaults, platform } = await opened()
+    platform.local.set = () => Promise.reject(new VaultFsError('quota'))
+
+    const result = await vaults.rename(openVaultId(session), 'Faculdade')
+
+    expect(result).toEqual({ ok: false, failure: { kind: 'storage', code: 'quota' } })
+    expect(await names(vaults)).toEqual([{ name: null, open: true }])
+  })
+
+  it('removes another vault for good, with its name, and never the open one', async () => {
+    const { session, vaults, workspaces, platform, first } = await opened()
+    const other = await workspaces.create()
+    if (other.vaultId === null) throw new Error('no vaultId')
+    await vaults.rename(other.vaultId, 'Velho')
+    const told = vi.fn()
+    vaults.subscribe(told)
+
+    expect(await vaults.forget(first)).toEqual({
+      ok: false,
+      failure: { kind: 'vaults', refusal: 'active', folder: first },
+    })
+    expect(await vaults.forget(other.id)).toEqual({ ok: true })
+
+    expect((await vaults.list()).map((vault) => vault.id)).toEqual([first])
+    expect(await platform.local.get(vaultNameKey(other.vaultId))).toBeUndefined()
+    await expect(workspaces.open(other.id)).rejects.toThrow()
+    expect(told).toHaveBeenCalledTimes(2)
+    expect(session.getSnapshot().state.status).toBe('ready')
+  })
+
+  it('exports a kept vault that is not the open one', async () => {
+    const { session, vaults, workspaces, saved } = await opened()
+    const other = await workspaces.create()
+    const before = openVaultId(session)
+
+    const result = await vaults.exportKept(other.id)
+
+    expect(result).toMatchObject({ ok: true, fileName: 'iztu-export-2026-12-01.zip' })
+    const target = createMemoryVaultFS()
+    const info = await importVault(target, saved[0]?.bytes ?? new Uint8Array())
+    expect(info.vaultId).toBe(other.vaultId)
+    expect(openVaultId(session)).toBe(before)
+  })
+
+  it('lists nothing and changes nothing when the record of the vaults kept does not read well', async () => {
+    const storage = new MemoryVaultStorage()
+    const { vaults } = await opened(createMemoryPlatform({ vaultStorage: storage }))
+    storage.registry = '{ isto não é json'
+
+    await expect(vaults.list()).rejects.toMatchObject({ code: 'registry-unreadable' })
+    expect(await vaults.create('Novo')).toEqual({
+      ok: false,
+      failure: { kind: 'vaults', refusal: 'registry-unreadable', folder: null },
+    })
+    expect(storage.registry).toBe('{ isto não é json')
+    expect(storage.vaults.size).toBe(1)
+  })
+
+  it('makes another tab open the vault this one switched to', async () => {
+    const { platform, session, vaults } = await opened()
+    const other = setup(platform).session
+    await other.open()
+
+    const created = await vaults.create('Segundo')
+    if (!created.ok) throw new Error('not created')
+
+    await until(
+      other,
+      ({ state }) => state.status === 'ready' && state.vault.info.vaultId === openVaultId(session),
+    )
   })
 })
 

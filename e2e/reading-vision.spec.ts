@@ -491,6 +491,17 @@ test.describe('Leitura e visão', () => {
         ready: () => expect(page.getByRole('button', { name: 'Maior' })).toBeVisible(),
       },
       {
+        name: 'Configurações › Dados, com os cofres',
+        hash: '#/configuracoes/dados',
+        ready: () =>
+          expect(
+            page
+              .getByRole('list', { name: 'Cofres guardados neste navegador' })
+              .getByRole('button', { name: /^Mais ações de/ })
+              .first(),
+          ).toBeVisible(),
+      },
+      {
         name: 'Configurações › Sobre, diagnóstico medido',
         hash: '#/configuracoes/sobre',
         ready: async () => {
@@ -516,6 +527,35 @@ test.describe('Leitura e visão', () => {
           ...(await layoutProblems(page)).map((line) => `${String(width)} ${screen.name}: ${line}`),
         )
       }
+    }
+    expect(found).toEqual([])
+  })
+
+  test('at 150% and the WCAG spacing the list of vaults, with two, is not cut off', async ({
+    app,
+  }) => {
+    const page = await createVault(app)
+    await openReading(page)
+    await textSize(page, 150)
+    await radio(page, 'Espaçamento', 'Máximo').click()
+    await go(page, '#/configuracoes/dados')
+    const list = page.getByRole('list', { name: 'Cofres guardados neste navegador' })
+    await page.getByRole('button', { name: 'Novo cofre', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Novo cofre' })
+    await dialog
+      .getByRole('textbox', { name: 'Nome' })
+      .fill('Concurso de 2027, direito administrativo')
+    await dialog.getByRole('button', { name: 'Criar e abrir' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(list.getByRole('button', { name: /^Abrir / })).toBeVisible()
+
+    const found: string[] = []
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 800 })
+      await list.scrollIntoViewIfNeeded()
+      await page.evaluate(() => document.fonts.ready)
+      await page.waitForTimeout(300)
+      found.push(...(await layoutProblems(page)).map((line) => `${String(width)}: ${line}`))
     }
     expect(found).toEqual([])
   })

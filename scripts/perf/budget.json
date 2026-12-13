@@ -117,6 +117,8 @@
     "src/features/music/MusicAccountSettings.tsx",
     "src/features/music/settings-rows.tsx",
     "src/features/settings/DeviceDiagnostics.tsx",
+    "src/features/settings/VaultsSection.tsx",
+    "src/features/settings/vaults-strings.ts",
     "src/features/settings/diagnostics-report.ts",
     "src/features/settings/diagnostics-view.ts",
     "src/platform/web/diagnostics.ts",

@@ -1,5 +1,5 @@
 import { Download, Upload } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState, type ComponentType } from 'react'
 import {
   useOpenVault,
   useSession,
@@ -18,6 +18,17 @@ import { exportFailureMessage, settingsStrings } from './strings'
 
 const text = settingsStrings.data
 
+/**
+ * Cofres neste navegador loads with the Dados tab, never with the first page. If it cannot load
+ * (offline before it was ever fetched), the row says so; the next visit tries again.
+ */
+const VaultsPanel = lazy<ComponentType>(() =>
+  import('./VaultsSection').then(
+    (module) => ({ default: module.VaultsPanel }),
+    () => ({ default: () => <p className="settings-muted">{text.vaultsLoadFailed}</p> }),
+  ),
+)
+
 export function DataSection({
   offline,
   healthHref,
@@ -28,7 +39,10 @@ export function DataSection({
 }) {
   // On the computer the vault is a folder the person picked: no browser storage to explain, no
   // copies into another folder and no offline download (the app's files are already there).
-  const onComputer = useSession().vaultFolders() !== null
+  const session = useSession()
+  const onComputer = session.vaultFolders() !== null
+  // Only where the browser keeps the vaults (on the computer, `vaults()` is null).
+  const kept = session.vaults() !== null
   const health =
     healthHref === undefined ? null : (
       <SettingRow title={text.healthTitle} text={text.healthText}>
@@ -63,6 +77,19 @@ export function DataSection({
       <SettingRow title={text.exportTitle} text={text.exportText}>
         <ExportVault />
       </SettingRow>
+      {kept ? (
+        <SettingRow title={text.vaultsTitle} text={text.vaultsText}>
+          <Suspense
+            fallback={
+              <div className="settings-vaults-wait">
+                <p className="settings-muted">{text.vaultsLoading}</p>
+              </div>
+            }
+          >
+            <VaultsPanel />
+          </Suspense>
+        </SettingRow>
+      ) : null}
       <FolderCopy />
       {health}
       <SettingRow title={text.whereTitle} text={text.whereText}>

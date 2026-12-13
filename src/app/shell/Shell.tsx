@@ -23,6 +23,7 @@ import { useNotesCommands } from '@/app/notes-host'
 import { useModuleCommands } from '@/app/module-commands'
 import { useHealthCommands } from '@/app/health-host'
 import { useHomeCommands } from '@/app/home-host'
+import { useVaultCommands } from '@/app/vault-commands'
 import { usePaneCommands, usePaneNotes } from '@/app/panes/commands'
 import { useCompanion } from '@/app/panes/panes-host'
 import { PaneSwitcher, Workspace } from '@/app/panes/Workspace'
@@ -232,6 +233,7 @@ export function Shell({ sidebar, apple }: ShellProps) {
   useModuleCommands()
   useHealthCommands()
   useHomeCommands()
+  useVaultCommands()
   const paletteVault = usePaletteVault()
   const { actions } = useFilesHost()
   const today = useToday()

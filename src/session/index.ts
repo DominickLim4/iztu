@@ -1,7 +1,9 @@
 export {
   createSession,
+  vaultNameKey,
   type ActionFailure,
   type ActionResult,
+  type KeptVaultEntry,
   type Persistence,
   type Session,
   type SessionOptions,
@@ -9,6 +11,7 @@ export {
   type SessionSnapshot,
   type SessionState,
   type SessionTask,
+  type SessionVaults,
 } from './session'
 export {
   createFolderBackup,

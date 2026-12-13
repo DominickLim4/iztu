@@ -7,3 +7,5 @@ export type { AppearanceControls, NavigationChoice, ThemeChoice } from './Appear
 export { exportFailureMessage, settingsStrings } from './strings'
 export type { OfflineControls, OfflineDownload } from './OfflineRows'
 export type { AppUpdateControls } from './AppUpdateStatus'
+export { vaultLabels } from './vault-labels'
+export { askForNewVault } from './vault-requests'

@@ -55,6 +55,9 @@ const COMMAND_IDS_AFTER_OPENING = [
   'notes.face.text.quicksand',
   'notes.face.text.cormorant',
   'notes.face.text.eb-garamond',
+  // The vaults kept in this browser (Seus dados): "Novo cofre…"; one "Abrir o cofre …" per other
+  // vault joins it when there is one.
+  'vault.new',
   'panes.new',
   'panes.close',
   'panes.maximize',

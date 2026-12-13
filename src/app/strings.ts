@@ -133,6 +133,8 @@ export const strings = {
     useMenuBar: 'Usar barra de menus',
     useSidebar: 'Usar barra lateral',
     exportVault: 'Fazer cópia de segurança',
+    newVault: 'Novo cofre…',
+    openVault: (name: string) => `Abrir o cofre “${name}”`,
     goNotes: 'Ir para Notas',
     newNote: 'Nova nota',
     closeTab: 'Fechar aba',
@@ -215,6 +217,9 @@ export const strings = {
     rebuildFailed: 'Não foi possível ler os dados de novo.',
     exported: (fileName: string) => `Cópia de segurança salva: ${fileName}`,
     exportFailed: 'A cópia de segurança falhou. Abra Configurações › Dados para tentar de novo.',
+    vaultOpened: (name: string) => `Agora você está no cofre “${name}”.`,
+    vaultOpenFailed: (name: string) =>
+      `Não foi possível abrir o cofre “${name}”. Abra Configurações › Dados para ver por quê.`,
     savedAll: 'Tudo salvo.',
     faceRefused:
       'A fonte não mudou: o cabeçalho desta nota está escrito de um jeito que o app só alteraria reescrevendo-o.',
