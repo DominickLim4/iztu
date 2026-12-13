@@ -58,6 +58,13 @@ export interface OfflineOptions {
   entryUrl: string
   /** The app's address (document.baseURI): the worker's scope. */
   base: string
+  /**
+   * Whether a worker controlled the page when its script began, read before anything else is
+   * awaited. The first worker may take the page over while it still prepares its first screen,
+   * before the controller listens for the takeover; what the page fetched until then went past the
+   * worker, and the controller asks it to store those files once it starts.
+   */
+  controlledAtLoad: boolean
 }
 
 /**
@@ -497,6 +504,8 @@ export function startOffline(options: OfflineOptions): OfflineController {
     container.addEventListener('controllerchange', () => {
       void onControllerChange()
     })
+    // A takeover before this point was not heard: it is handled now, as if heard.
+    if (!options.controlledAtLoad && ownController() !== null) void onControllerChange()
     container.addEventListener('message', (event: MessageEvent<unknown>) => {
       const notice = event.data as MissingNotice | null
       if (notice?.type === 'missing') set({ missing: notice.group })

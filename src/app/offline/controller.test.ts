@@ -16,6 +16,8 @@ interface FakeWorker {
   scriptURL: string
   state: ServiceWorkerState
   received: PageRequest['type'][]
+  /** The paths of every 'warm' request, in order. */
+  warmed: string[]
   postMessage: (request: PageRequest, ports?: { postMessage: (reply: unknown) => void }[]) => void
   addEventListener: () => void
   removeEventListener: () => void
@@ -26,8 +28,10 @@ function fakeWorker(entry: string): FakeWorker {
     scriptURL: `${BASE}sw.js`,
     state: 'activated',
     received: [],
+    warmed: [],
     postMessage(request, ports) {
       worker.received.push(request.type)
+      if (request.type === 'warm') worker.warmed.push(...request.paths)
       const reply =
         request.type === 'hello'
           ? { type: 'hello', version: '1.0.0', build: entry, entry }
@@ -90,7 +94,12 @@ describe('startOffline', () => {
   it('lets older builds go a few seconds after it starts, when no newer worker waits', async () => {
     const running = fakeWorker('assets/index-old.js')
     browserWith({ active: running, waiting: null, installing: null })
-    startOffline({ flush: () => Promise.resolve(true), entryUrl: ENTRY, base: BASE })
+    startOffline({
+      flush: () => Promise.resolve(true),
+      entryUrl: ENTRY,
+      base: BASE,
+      controlledAtLoad: true,
+    })
     await vi.advanceTimersByTimeAsync(5000)
     expect(running.received).toContain('cleanup')
   })
@@ -100,7 +109,12 @@ describe('startOffline', () => {
     const waiting = fakeWorker('assets/index-new.js')
     waiting.state = 'installed'
     browserWith({ active: running, waiting, installing: null })
-    startOffline({ flush: () => Promise.resolve(true), entryUrl: ENTRY, base: BASE })
+    startOffline({
+      flush: () => Promise.resolve(true),
+      entryUrl: ENTRY,
+      base: BASE,
+      controlledAtLoad: true,
+    })
     await vi.advanceTimersByTimeAsync(5000)
     expect(running.received).toContain('hello')
     expect(running.received).not.toContain('cleanup')
@@ -111,8 +125,58 @@ describe('startOffline', () => {
     const installing = fakeWorker('assets/index-new.js')
     installing.state = 'installing'
     browserWith({ active: running, waiting: null, installing })
-    startOffline({ flush: () => Promise.resolve(true), entryUrl: ENTRY, base: BASE })
+    startOffline({
+      flush: () => Promise.resolve(true),
+      entryUrl: ENTRY,
+      base: BASE,
+      controlledAtLoad: true,
+    })
     await vi.advanceTimersByTimeAsync(5000)
     expect(running.received).not.toContain('cleanup')
+  })
+
+  describe('a page the first worker took over before the controller started', () => {
+    // The first worker takes over the pages open when it activates. A page loading then may be
+    // taken over while it still prepares its first screen (the theme's fonts already asked for),
+    // before startOffline listens for the takeover: it hears none, yet what it fetched before went
+    // past the worker and is stored nowhere (offline.spec.ts "after one visit", 2 in 120).
+    const FONTS = `${BASE}assets/dobra-fonts-x.css`
+
+    function fetched(names: string[]): void {
+      vi.stubGlobal('performance', {
+        now: () => 1000,
+        getEntriesByType: (type: string) =>
+          type === 'resource' ? names.map((name, at) => ({ name, startTime: at })) : [],
+      })
+      vi.stubGlobal('PerformanceObserver', undefined)
+    }
+
+    it('asks the worker to store what the page fetched before it was taken over', async () => {
+      const first = fakeWorker('assets/index-old.js')
+      browserWith({ active: first, waiting: null, installing: null })
+      fetched([FONTS, 'https://elsewhere.test/x.css'])
+      startOffline({
+        flush: () => Promise.resolve(true),
+        entryUrl: ENTRY,
+        base: BASE,
+        controlledAtLoad: false,
+      })
+      await vi.advanceTimersByTimeAsync(100)
+      expect(first.warmed).toEqual(['assets/dobra-fonts-x.css'])
+    })
+
+    it('asks nothing of the kind of a worker that controlled the page from its start', async () => {
+      const running = fakeWorker('assets/index-old.js')
+      browserWith({ active: running, waiting: null, installing: null })
+      fetched([FONTS])
+      startOffline({
+        flush: () => Promise.resolve(true),
+        entryUrl: ENTRY,
+        base: BASE,
+        controlledAtLoad: true,
+      })
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(running.received).not.toContain('warm')
+    })
   })
 })

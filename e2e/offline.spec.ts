@@ -2,7 +2,14 @@ import { execFileSync } from 'node:child_process'
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Locator, Page } from '@playwright/test'
-import { expect, test, vaultFiles, writeVaultFile, type AppFixture } from './app/fixtures'
+import {
+  expect,
+  holdDeviceStore,
+  test,
+  vaultFiles,
+  writeVaultFile,
+  type AppFixture,
+} from './app/fixtures'
 
 // The installed app with its service worker active, on the production build: it opens and works
 // offline after one visit (W2), a part never downloaded says so in place and loads once the
@@ -196,6 +203,49 @@ test.describe('offline', () => {
       timeout: 10_000,
     })
     // What it loaded before, and while, it came under the worker is stored too.
+    await expect.poll(() => notCachedYet(page), { timeout: 20_000 }).toEqual([])
+  })
+
+  test('a page the first worker takes over while it opens stores what it fetched before', async ({
+    app,
+  }) => {
+    // The first worker takes over the pages open when it activates. A page still preparing its
+    // first screen has already asked for the theme's fonts (past the worker, which was not in
+    // control yet) and does not listen for the takeover yet: it learns of it when it starts.
+    const { page, server, context } = app
+    const folder = new URL(server.url).pathname
+    const install = server.hold(`${folder}index.html`)
+    await app.open()
+    await install.arrived
+    const watcher = await context.newPage()
+    await watcher.goto(`${server.origin}/blank`)
+    // The page's start waits on its device state while the takeover happens.
+    const releaseStore = await holdDeviceStore(watcher)
+    // The page loads again; the document it leaves had asked for the fonts too.
+    await page.evaluate(() => {
+      ;(window as unknown as { left?: boolean }).left = true
+    })
+    const loading = page.goto(server.url)
+    await expect
+      .poll(() =>
+        page
+          .evaluate(
+            () =>
+              (window as unknown as { left?: boolean }).left !== true &&
+              performance
+                .getEntriesByType('resource')
+                .some((entry) => /\/dobra-fonts-[^/]*\.css$/u.test(entry.name)),
+          )
+          .catch(() => false),
+      )
+      .toBe(true)
+    install.release()
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, {
+      timeout: 30_000,
+    })
+    await releaseStore()
+    await loading
+    await page.getByRole('heading', { level: 1 }).waitFor()
     await expect.poll(() => notCachedYet(page), { timeout: 20_000 }).toEqual([])
   })
 

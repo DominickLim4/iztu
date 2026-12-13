@@ -9,6 +9,10 @@ import { createAppEnvironment } from '@/app/platform'
 import { startOffline } from '@/app/offline/controller'
 import { startAppUpdates } from '@/app/updates/controller'
 
+// Read before anything is awaited: the first service worker may take the page over while it opens
+// (see startOffline).
+const controlledAtLoad = 'serviceWorker' in navigator && navigator.serviceWorker.controller !== null
+
 const container = document.getElementById('root')
 if (!container) {
   throw new Error('Missing #root element in index.html')
@@ -27,6 +31,7 @@ const offline = environment.offline
       flush: () => props.session.flushPending(),
       entryUrl: import.meta.url,
       base: document.baseURI,
+      controlledAtLoad,
     })
   : undefined
 

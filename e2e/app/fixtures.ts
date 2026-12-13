@@ -66,6 +66,44 @@ export async function writeDeviceValues(
   )
 }
 
+/**
+ * Keeps a write to the device-state database open from `page` (another tab of the same origin), as
+ * another tab writing or a slow disk would: the app's reads of its device state wait, and so does
+ * its start, until the returned function is called.
+ */
+export async function holdDeviceStore(page: Page): Promise<() => Promise<void>> {
+  await page.evaluate(
+    (database) =>
+      new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open(database)
+        request.onerror = () => {
+          reject(new Error('no device store'))
+        }
+        request.onsuccess = () => {
+          const db = request.result
+          const holder = window as unknown as { releaseDeviceStore?: () => void }
+          let held = true
+          holder.releaseDeviceStore = () => {
+            held = false
+          }
+          const store = db.transaction('values', 'readwrite').objectStore('values')
+          // The transaction stays open while it has a request pending.
+          const keep = () => {
+            if (held) store.get('').onsuccess = keep
+            else db.close()
+          }
+          keep()
+          resolve()
+        }
+      }),
+    LOCAL_DATABASE,
+  )
+  return () =>
+    page.evaluate(() => {
+      ;(window as unknown as { releaseDeviceStore?: () => void }).releaseDeviceStore?.()
+    })
+}
+
 /** Reads one value of the device-state database; undefined when it is not there. */
 export async function readDeviceValue(page: Page, key: string): Promise<unknown> {
   return page.evaluate(
