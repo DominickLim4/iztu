@@ -4,7 +4,7 @@ import { answer, type DomainContribution, type IndexView } from '@/vault/contrib
 import { isCoursePath, resolveOutline } from '@/vault/course-format'
 import { courseImageProblem, type CourseMediaProblem } from '@/vault/course-media'
 import { byPath } from '@/vault/indexer/picture'
-import type { IndexedCourse, IndexedLesson, TreeEntry } from '@/vault/indexer/types'
+import type { CatalogEntry, IndexedCourse, IndexedLesson, TreeEntry } from '@/vault/indexer/types'
 import { lessonMarkEvents } from '@/vault/marks'
 import { basename, dirname, pathKey } from '@/vault/paths'
 import { COURSES_LIST, COURSES_MARKS } from './courses-queries'
@@ -113,9 +113,7 @@ function courseList(view: IndexView): IndexedCourse[] {
     const dir = dirname(path)
     const issues = (facts?.issues ?? []).map((issue) => ({ ...issue }))
     if (note.issue !== undefined) issues.unshift({ field: 'file', message: note.issue.message })
-    const resolved = resolveOutline(path, facts?.lessons ?? [], (target, from) =>
-      view.resolve(target, from),
-    )
+    const resolved = resolveOutline(path, facts?.lessons ?? [], view.resolve)
     issues.push(...resolved.issues)
     const lessons = resolved.lessons.map((entry) => {
       const lesson = lessonOf(view, entry, facts?.id)
@@ -160,6 +158,32 @@ export const coursesContribution: DomainContribution = {
       record: (record) => (record.lesson === undefined ? null : 'lesson'),
     },
     ownLinks: ['course'],
+  },
+  // Each course, then its written lessons in its outline's order, each with the course and its
+  // section; a lesson of two outlines is listed once, with the first course by path.
+  catalog: (view) => {
+    const listed = new Set<string>()
+    return (path, note) => {
+      if (!isCoursePath(path)) return undefined
+      const facts = note.record?.course
+      const dir = dirname(path)
+      const title = facts?.title ?? basename(dir)
+      const entries: CatalogEntry[] = [{ kind: 'course', path, dir, title }]
+      for (const entry of resolveOutline(path, facts?.lessons ?? [], view.resolve).lessons) {
+        if (entry.path === null || listed.has(pathKey(entry.path))) continue
+        listed.add(pathKey(entry.path))
+        const module = facts?.modules[entry.module]
+        entries.push({
+          kind: 'lesson',
+          path: entry.path,
+          dir,
+          target: entry.target,
+          title: view.notes().get(entry.path)?.record?.lesson?.title ?? entry.title ?? entry.target,
+          context: module === undefined ? title : `${title} › ${module}`,
+        })
+      }
+      return entries
+    }
   },
   queries: [
     answer(COURSES_LIST, z.tuple([]), courseList),

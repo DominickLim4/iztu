@@ -3,10 +3,10 @@ import type { VaultFS, VaultPath } from '@/platform/types'
 import type { FocusSubject, VaultIndex } from '@/vault'
 import type { MenuBarEntry, MenuBarItem } from '@/ui/menu-bar-entries'
 import type { Command } from './commands'
-import type { CoursePlace } from './places'
+import type { CoursePlace, Place } from './places'
 import type { SlotContribution } from './slots'
 import type { ModuleStart } from './start'
-import type { AreaFinding } from '@/vault'
+import type { AreaFinding, CatalogEntry } from '@/vault'
 
 // The module contract: what a module declares, in a light `module.ts` of its own, so the shell can
 // read the declarations instead of knowing each module. The declaration never imports the module's
@@ -263,6 +263,24 @@ export interface ModuleHealth {
   kinds: Readonly<Record<string, HealthKindTexts>>
 }
 
+/**
+ * One kind of the things a module's domain part lists in the catalog (its contribution's
+ * `catalog`, in src/vault/contrib): how the palette shows one found by name, and where it opens.
+ */
+export interface CatalogKindSpec {
+  /** What one is called, beside its name ("Problema"). */
+  label: string
+  icon: ModuleIcon
+  /** Where one opens, from the palette (its recent key is that of the place's screen). */
+  place(entry: CatalogEntry): Place
+  /**
+   * The type of typed note its file is (a problem's statement is a 'problem'), when it is one: the
+   * notes show the file by the entry's title and keep its header from renaming or moving it, and
+   * the focus timer names a session on it so. Without it, its file is a plain note.
+   */
+  note?: string
+}
+
 export interface ModuleDefinition<L = unknown> {
   /** Also the area id in the vault's navigation layout: `^[a-z][a-z0-9-]{0,39}$`. */
   id: string
@@ -310,6 +328,11 @@ export interface ModuleDefinition<L = unknown> {
   slots?: readonly SlotContribution[]
   /** Top folders of the vault that are this module's: a file inside one is shown under its area. */
   folders?: readonly string[]
+  /**
+   * The kinds of the things its domain part lists in the catalog, by kind (the entries' `kind`):
+   * each its own, none the app shows itself (a note).
+   */
+  catalog?: Readonly<Record<string, CatalogKindSpec>>
   /**
    * Kinds of file the module opens and edits, by extension, wherever they live in the vault (a
    * drawing among the notes). Needs a route whose location says its file (`fileOf`). Without `nav`,

@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { NoteMarker, NoteMeta, NotesTreeLayout, TreeEntry } from '@/vault'
 import { arrangeNotesTree } from '@/features/notes/files/tree-arrange'
 import { buildTree, viewTree, visibleRows, type TreeNode } from '@/features/notes/files/tree-model'
+import { installAreaFolders } from '@/features/notes/files/testing/area-folders'
 import {
   canDropInto,
   folderContents,
@@ -54,6 +55,15 @@ const LAYOUT: NotesTreeLayout = {
 function arranged(layout: NotesTreeLayout = LAYOUT): TreeNode {
   return arrangeNotesTree(viewTree(buildTree(VAULT), 'notes'), layout, { pinned: 'Fixadas' })
 }
+
+// The top folders the app's modules keep, as the notes find them in the registry.
+let undoAreas: () => void = () => undefined
+beforeEach(() => {
+  undoAreas = installAreaFolders()
+})
+afterEach(() => {
+  undoAreas()
+})
 
 describe('folderShelves', () => {
   it('lists the folders not in a separator first, then each separator with its folders in order', () => {

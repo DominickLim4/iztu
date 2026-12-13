@@ -5,6 +5,8 @@
 // own texts (./strings).
 export const problemsLabels = {
   name: 'Problemas',
+  /** A problem found by name, beside its name in the palette. */
+  found: 'Problema',
   goProblems: 'Ir para Problemas',
   newProblem: 'Novo problema',
   runTests: 'Executar testes',

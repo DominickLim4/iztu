@@ -4,10 +4,10 @@ import type { VaultPath } from '@/platform/types'
 import { pathKey, type CatalogEntry } from '@/vault'
 
 // What the palette finds by name and where each kind opens: a note, or an entry of the index's
-// catalog (a problem, a course, a lesson, a pack of cards, a roadmap, a reading). A new kind is one
-// more member of CatalogEntry, one more case in routeOf and in recentKeyOfRoute, and an icon and a
-// label in the palette (CommandPalette's KIND_ICONS and strings.palette.kinds); TypeScript points at
-// each of these places, and index-protocol.test.ts at the kinds the worker's answer may carry.
+// catalog (a problem, a course, a lesson, a pack of cards, a roadmap, a reading…). Each kind of the
+// catalog is a module's: its definition says how the palette shows one and where it opens
+// (ModuleDefinition.catalog, looked up in the registry); the palette knows only notes. An entry of
+// a kind no installed module declares opens as its file does.
 //
 // A reading opens Leituras at its row, not its note: the row holds what a reading is about (its
 // state, its link, the way to its note), and the note is one step on. As with every entry's file,
@@ -28,26 +28,9 @@ export const legacyRecentNotesKey = (vaultId: string): string => `recent-notes:$
 
 /** The screen a thing opens on. */
 export function routeOf(item: Findable): Route {
-  switch (item.kind) {
-    case 'note':
-      return { name: 'note', path: item.path }
-    case 'problem':
-      // Its workspace: what Problemas shows of the problem's statement.
-      return routeOfPlace({ name: 'item', path: `${item.dir}/problem.md` })
-    case 'course':
-      return routeOfPlace({ name: 'course', course: item.dir })
-    case 'lesson':
-      return routeOfPlace({ name: 'lesson', course: item.dir, lesson: item.target })
-    case 'deck':
-      // Its page: what the area keeping flashcards/ shows of the pack's deck.md.
-      return routeOfPlace({ name: 'item', path: item.path })
-    case 'roadmap':
-      // Its map: what the area keeping tracks/ shows of the roadmap's note.
-      return routeOfPlace({ name: 'item', path: item.path })
-    case 'reading':
-      // Leituras' own address for a reading: the path of its note below the module's segment.
-      return { name: 'module', module: 'readings', path: item.path.split('/'), query: '' }
-  }
+  if (item.kind === 'note') return { name: 'note', path: item.path }
+  const found = getModules().catalogKind(item.kind)
+  return routeOfPlace(found?.spec.place(item) ?? { name: 'file', path: item.path })
 }
 
 /**

@@ -60,6 +60,15 @@ export const tracksModule: AnyModule = defineModule<TracksLocation>({
     icon: RouteIcon,
     opening: { order: 30, text: text.opening },
   },
+  catalog: {
+    // A roadmap found by name opens on its map: what this area shows of its note.
+    roadmap: {
+      label: text.found,
+      icon: RouteIcon,
+      note: 'track',
+      place: (entry) => ({ name: 'item', path: entry.path }),
+    },
+  },
   menu: () => import('./menu'),
   health: () => import('./health'),
   commands: [

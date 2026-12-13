@@ -131,8 +131,9 @@ describe('the registry of domain contributions', () => {
       'courses',
       'questions',
       'tracks',
-      'readings',
+      // Flashcards before Leituras: a pack's deck.md is listed in the catalog as a pack.
       'decks',
+      'readings',
       'blog',
     ])
     expect(registry.module('tracks')?.needs).toEqual(['courses'])

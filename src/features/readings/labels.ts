@@ -3,6 +3,8 @@
 // (through ./module), never the screen's own texts (./strings).
 export const readingsLabels = {
   name: 'Leituras',
+  /** A reading found by name, beside its name in the palette. */
+  found: 'Leitura',
   goReadings: 'Abrir fila de leitura',
   newReading: 'Nova leitura',
   /** The item of "Novo". */

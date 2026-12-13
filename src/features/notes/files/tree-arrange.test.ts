@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { NoteMarker, NotesTreeLayout, TreeEntry } from '@/vault'
 import {
   PINNED_GROUP,
@@ -12,6 +12,16 @@ import {
   shiftFolder,
 } from './tree-arrange'
 import { buildTree, viewTree, visibleRows, type TreeNode } from './tree-model'
+import { installAreaFolders } from './testing/area-folders'
+
+// The top folders the app's modules keep, as the notes find them in the registry.
+let undoAreas: () => void = () => undefined
+beforeEach(() => {
+  undoAreas = installAreaFolders()
+})
+afterEach(() => {
+  undoAreas()
+})
 
 function file(path: string, mtime = 1): TreeEntry {
   return { path, kind: 'file', size: 10, mtime }

@@ -1,4 +1,4 @@
-import { FileUp, GraduationCap } from 'lucide-react'
+import { BookOpenText, FileUp, GraduationCap } from 'lucide-react'
 import {
   contribute,
   defineModule,
@@ -14,7 +14,9 @@ import { coursesLabels as text, coursesTours } from './labels'
 import {
   COURSES_FOLDER,
   COURSES_ID,
+  coursesFound,
   coursesListPlace,
+  coursesOfPath,
   coursesOfPlace,
   coursesPlaceOf,
   coursesRecentKey,
@@ -37,9 +39,10 @@ import { importPackage, newCourse } from './requests'
 // menu nor the vault's lazy readers.
 //
 // A course's pane is titled by the area, as before: no `title`. Two panes may show the same course
-// (a lesson beside another): no `single`. Its screen shows a course or a lesson, places of the app,
-// not a note: no `ofPath` nor `pathOf`. What a focus session is about there, and on a lesson's or
-// a course's note, it says itself (`subjects`).
+// (a lesson beside another): no `single`. Its screen shows a course or a lesson, places of the app:
+// the one file it shows is a lesson's note, read in its course (`ofPath`, by what the app's catalog
+// says of the note), and no location is about a note (no `pathOf`). What a focus session is about
+// there, and on a lesson's or a course's note, it says itself (`subjects`).
 
 export { COURSES_ID, type CoursesLocation } from './places'
 
@@ -54,6 +57,7 @@ export const coursesModule: AnyModule = defineModule<CoursesLocation>({
       startsTour: coursesStartsTour,
       // A course is one screen whatever lesson, section or mode it shows.
       screen: coursesScreen,
+      ofPath: coursesOfPath,
       ofPlace: coursesOfPlace,
       placeOf: coursesPlaceOf,
     },
@@ -67,6 +71,10 @@ export const coursesModule: AnyModule = defineModule<CoursesLocation>({
     order: 20,
     icon: GraduationCap,
     opening: { order: 20, text: text.opening },
+  },
+  catalog: {
+    course: { label: text.found.course, icon: GraduationCap, note: 'course', place: coursesFound },
+    lesson: { label: text.found.lesson, icon: BookOpenText, note: 'lesson', place: coursesFound },
   },
   menu: () => import('./menu'),
   commands: [

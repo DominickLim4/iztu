@@ -5,6 +5,8 @@
 // screens' own texts (./roadmap-strings).
 export const tracksLabels = {
   name: 'Roadmaps',
+  /** A roadmap found by name, beside its name in the palette. */
+  found: 'Roadmap',
   goTracks: 'Ir para Roadmaps',
   newTrack: 'Novo roadmap',
   importTrack: 'Importar roadmap',

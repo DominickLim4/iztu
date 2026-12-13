@@ -1,6 +1,12 @@
-import type { CoursePlace, Place } from '@/kernel'
+import { catalogEntry, type CoursePlace, type Place } from '@/kernel'
 import type { VaultPath } from '@/platform/types'
-import { formatCourseCategory, normalizePath, parseCourseCategory, pathKey } from '@/vault'
+import {
+  formatCourseCategory,
+  normalizePath,
+  parseCourseCategory,
+  pathKey,
+  type CatalogEntry,
+} from '@/vault'
 
 // Where Cursos is shown, and how its addresses read below '#/courses': the list ('?categoria=…'
 // or '?sem-categoria') or a course's screen ('/<folder>', '/<folder>/<lesson>', with '?modulo=…'
@@ -146,6 +152,29 @@ export function coursesOfPlace(place: CoursePlace): CoursesLocation | null {
   return place.module === undefined
     ? { screen: 'course', dir }
     : { screen: 'course', dir, module: place.module }
+}
+
+/**
+ * The place of a course or a lesson the catalog lists (Cursos' kinds 'course' and 'lesson'): its
+ * course's folder, and a lesson's target in the outline.
+ */
+export function coursesFound(entry: CatalogEntry): CoursePlace {
+  const dir = entry['dir']
+  const target = entry['target']
+  const course = typeof dir === 'string' ? dir : entry.path.slice(0, entry.path.lastIndexOf('/'))
+  return typeof target === 'string'
+    ? { name: 'lesson', course, lesson: target }
+    : { name: 'course', course }
+}
+
+/**
+ * The course's screen at the lesson whose note is at `path`, as the app's catalog lists it (a note
+ * linked by two outlines, in the first course by path); null for any other file, and before the
+ * catalog is read. A lesson's note asked for at its own address is read there.
+ */
+export function coursesOfPath(path: VaultPath): CoursesLocation | null {
+  const lesson = catalogEntry(path, 'lesson')
+  return lesson === null ? null : coursesOfPlace(coursesFound(lesson))
 }
 
 /** The lesson or the course a screen shows (whatever its mode); the list shows none. */

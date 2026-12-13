@@ -18,35 +18,6 @@ import {
 // places in each file; a place more and a place less both fail, so the list shrinks with the work.
 
 const EXCEPTIONS: readonly LeakException[] = [
-  // The index and the palette's catalog (B2).
-  {
-    file: 'src/app/commands/findables.ts',
-    token: 'readings',
-    count: 1,
-    until: 'B2',
-    why: 'where a reading found by the palette opens (the catalog)',
-  },
-  {
-    file: 'src/app/typed-notes.ts',
-    token: '@/vault/contrib/problems-queries',
-    count: 1,
-    until: 'B2',
-    why: 'the titles of the problems’ statements, asked of the index by Problemas’ query',
-  },
-  {
-    file: 'src/app/typed-notes.ts',
-    token: '@/vault/contrib/courses-queries',
-    count: 1,
-    until: 'B2',
-    why: 'the lessons and courses of the catalog, asked of the index by Cursos’ query (the palette, the focus timer)',
-  },
-  {
-    file: 'src/app/typed-notes.ts',
-    token: '@/vault/contrib/tracks-queries',
-    count: 1,
-    until: 'B2',
-    why: 'the titles of the roadmaps’ notes, asked of the index by Roadmaps’ query (the focus timer names them so)',
-  },
   // The sample vault (development only) writes problems and the attempts of its history.
   {
     file: 'src/app/samples/history.ts',

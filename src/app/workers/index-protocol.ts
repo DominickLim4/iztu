@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { VaultFsError, type VaultFsErrorCode } from '@/platform/types'
-import type { IndexEvent, IndexStatus, VaultIndex } from '@/vault'
+import { CONTRIBUTION_NAME, type IndexEvent, type IndexStatus, type VaultIndex } from '@/vault'
 
 // Messages between the vault index client (page) and the index worker. Both sides validate what
 // they receive: a message that does not fit is a bug or a version mismatch, never trusted.
@@ -59,9 +59,10 @@ export const resultSchemas = {
   resolveLink: z.string().nullable(),
   search: z.array(z.looseObject({ path: z.string(), snippet: z.string() })),
   rebuild: z.undefined(),
+  // Each kind is a module's (its contribution's `catalog`): the page knows them by the registry.
   catalog: z.array(
     z.looseObject({
-      kind: z.enum(['problem', 'course', 'lesson', 'deck', 'roadmap', 'reading']),
+      kind: z.string().regex(CONTRIBUTION_NAME),
       path: z.string(),
       title: z.string(),
     }),

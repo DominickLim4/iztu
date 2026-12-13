@@ -9,8 +9,8 @@ import {
 import { summarizeStudy } from '@/vault/activity-summary'
 import { readReviewSettings } from '@/vault/settings'
 import { isInBlogDir } from '@/vault/blog'
-import { courseDirOf, isCoursePath, resolveOutline } from '@/vault/course-format'
-import { cardSides, deckCategories, isDeckPath } from '@/vault/deck-format'
+import { courseDirOf, isCoursePath } from '@/vault/course-format'
+import { cardSides, isDeckPath } from '@/vault/deck-format'
 import { isTrackPath } from '@/vault/tracks'
 import { isQuestionTopicPath } from '@/vault/question-format'
 import { courseProgress, type CourseProgress } from '@/vault/log/course-progress'
@@ -532,60 +532,17 @@ class Index implements VaultIndexHandle {
 
   async catalog(): Promise<CatalogEntry[]> {
     const picture = await this.ready()
+    const listers = this.contributions.modules.map((contribution) =>
+      contribution.catalog?.(this.viewOf(contribution, picture)),
+    )
     const entries: CatalogEntry[] = []
-    const lessonsListed = new Set<string>()
-    for (const path of [...picture.notes.keys()].sort(byPath)) {
-      const note = picture.notes.get(path)
-      if (note === undefined) continue
-      const record = note.record
-      // One branch per kind; a new kind of findable thing is one more branch here.
-      if (isProblemPath(path)) {
-        const dir = dirname(path)
-        entries.push({ kind: 'problem', path, dir, title: record?.problem?.title ?? basename(dir) })
-      } else if (isCoursePath(path)) {
-        const facts = record?.course
-        const dir = dirname(path)
-        const title = facts?.title ?? basename(dir)
-        entries.push({ kind: 'course', path, dir, title })
-        const resolved = resolveOutline(
-          path,
-          facts?.lessons ?? [],
-          (target, from) => picture.links.resolve(target, from)?.path ?? null,
-        )
-        for (const entry of resolved.lessons) {
-          if (entry.path === null || lessonsListed.has(pathKey(entry.path))) continue
-          lessonsListed.add(pathKey(entry.path))
-          const lesson = picture.notes.get(entry.path)?.record?.lesson
-          const module = facts?.modules[entry.module]
-          entries.push({
-            kind: 'lesson',
-            path: entry.path,
-            dir,
-            target: entry.target,
-            title: lesson?.title ?? entry.title ?? entry.target,
-            context: module === undefined ? title : `${title} › ${module}`,
-          })
-        }
-      } else if (isDeckPath(path)) {
-        const dir = dirname(path)
-        const categories = deckCategories(dir)
-        entries.push({
-          kind: 'deck',
-          path,
-          dir,
-          title: record?.deck?.title ?? basename(dir),
-          ...(categories.length === 0 ? {} : { context: categories.join(' › ') }),
-        })
-      } else if (isTrackPath(path)) {
-        const category = record?.track?.category
-        entries.push({
-          kind: 'roadmap',
-          path,
-          title: record?.track?.title ?? titleOf(path),
-          ...(category === undefined ? {} : { context: category }),
-        })
-      } else if (record?.reading !== undefined) {
-        entries.push({ kind: 'reading', path, title: record.reading.title ?? titleOf(path) })
+    for (const [path, note] of [...picture.notes].sort(([a], [b]) => byPath(a, b))) {
+      for (const list of listers) {
+        const listed = list?.(path, note)
+        if (listed === undefined) continue
+        // One entry, or several (a course, then its lessons).
+        entries.push(...[listed].flat())
+        break
       }
     }
     return entries

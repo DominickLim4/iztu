@@ -79,16 +79,8 @@ export const strings = {
     noMatches: 'Nenhuma nota com isso no título ou no texto.',
     indexing: 'Ainda lendo seus dados; a busca no texto vem em seguida.',
     create: (title: string) => `Criar nota “${title}”`,
-    /** The short label of each kind of thing found, beside its name. */
-    kinds: {
-      note: 'Nota',
-      problem: 'Problema',
-      course: 'Curso',
-      lesson: 'Aula',
-      deck: 'Flashcards',
-      roadmap: 'Roadmap',
-      reading: 'Leitura',
-    },
+    /** A note found, beside its name (the other kinds are their modules' to name). */
+    note: 'Nota',
     inFolder: (folder: string) => `em ${folder}`,
     root: 'pasta principal',
     backgroundHint: (shortcut: string) => `${shortcut} abre numa aba sem sair desta nota`,

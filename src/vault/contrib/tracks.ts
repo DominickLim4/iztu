@@ -282,5 +282,12 @@ export const tracksContribution: DomainContribution = {
     ownLinks: ['track'],
     findings: async (view) => trackItemFindings(await view.ask(TRACKS_LIST)),
   },
+  // Each roadmap, by its file's name when it has no title, with its category.
+  catalog: () => (path, note) => {
+    const track = note.record?.track
+    return isTrackPath(path)
+      ? { kind: 'roadmap', path, title: track?.title ?? titleOf(path), context: track?.category }
+      : undefined
+  },
   queries: [answer(TRACKS_LIST, z.tuple([]), trackList)],
 }

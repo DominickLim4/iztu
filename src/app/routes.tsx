@@ -417,37 +417,55 @@ function NotesRoute({
   )
 }
 
-/** How long a note of courses/ waits for the catalog of lessons before it opens as a note. */
+/**
+ * How long a note of a folder whose module reads lessons waits for the app's catalog before it
+ * opens as a note.
+ */
 const LESSON_WAIT_MS = 3000
 
 /**
+ * The location of the module keeping the top folder of `path` when its places show lessons (it
+ * reads some notes of its folders on a screen of its own: `ofPath`, and `placeOf` for its lessons);
+ * undefined for any other.
+ */
+function lessonReader(modules: ReturnType<typeof useModules>, path: VaultPath) {
+  const slash = path.indexOf('/')
+  const location =
+    slash === -1 ? undefined : modules.byFolder(path.slice(0, slash))?.route?.location
+  return location?.ofPath === undefined || location.placeOf === undefined ? undefined : location
+}
+
+/**
  * The course screen a lesson's note address leads to: a lesson of an outline is read on its
- * course's screen, unless it is being edited ("Editar aula", or a tab of it is open in the notes).
- * 'wait' while that cannot be told yet (the notes or the catalog of lessons still loading, for a
- * note under courses/); null to show the note.
+ * course's screen (the place the module keeping the note's folder gives it, `ofPath`, when that
+ * place is a lesson), unless it is being edited ("Editar aula", or a tab of it is open in the
+ * notes). 'wait' while that cannot be told yet (the notes or the app's catalog still loading, for a
+ * note of such a module's folder); null to show the note.
  */
 function useLessonRedirect(
   route: Extract<Route, { name: 'notes' | 'note' | 'trash' | 'file' }>,
   loaded: LoadedNotes | null,
 ): Route | 'wait' | null {
   const catalog = useTypedNotes()
+  const modules = useModules()
   const version = useSyncExternalStore(
     (listener) => catalog.subscribe(listener),
     () => catalog.version(),
   )
   const path = route.name === 'note' ? route.path : null
   const [waitedOut, setWaitedOut] = useState<string | null>(null)
-  const underCourses = path?.toLowerCase().startsWith('courses/') === true
+  const reader = path === null ? undefined : lessonReader(modules, path)
+  const mayLead = reader !== undefined
   const known = version > 0 || waitedOut === path
   useEffect(() => {
-    if (path === null || known || !underCourses) return
+    if (path === null || known || !mayLead) return
     const timer = setTimeout(() => {
       setWaitedOut(path)
     }, LESSON_WAIT_MS)
     return () => {
       clearTimeout(timer)
     }
-  }, [known, path, underCourses])
+  }, [known, path, mayLead])
   const editing =
     path !== null && (noteEditRequested(path) || loaded?.runtime.workspace.groupOf(path) !== null)
   // A requested edit is over once the note has its tab (closing it goes back to reading).
@@ -456,9 +474,9 @@ function useLessonRedirect(
     if (path !== null && hasTab) forgetNoteEdit(path)
   }, [hasTab, path])
   if (path === null || editing) return null
-  if (loaded === null || (underCourses && !known)) return underCourses ? 'wait' : null
-  const found = catalog.lessonAt(path)
-  return found === null
-    ? null
-    : routeOfPlace({ name: 'lesson', course: found.course.dir, lesson: found.lesson.target })
+  if (loaded === null || (mayLead && !known)) return mayLead ? 'wait' : null
+  const shown = reader?.ofPath?.(path) ?? null
+  return shown !== null && reader?.placeOf?.(shown)?.name === 'lesson'
+    ? routeOfPlace({ name: 'item', path })
+    : null
 }

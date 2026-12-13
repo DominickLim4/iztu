@@ -2,7 +2,7 @@ import type { z } from 'zod'
 import type { VaultPath } from '@/platform/types'
 import type { NoteEntry } from '@/vault/indexer/picture'
 import type { NoteRecord } from '@/vault/indexer/record'
-import type { TreeEntry } from '@/vault/indexer/types'
+import type { CatalogEntry, TreeEntry } from '@/vault/indexer/types'
 import type { CourseProgress } from '@/vault/log/course-progress'
 import type { ExtEvent, WritableEvent } from '@/vault/log/events'
 import type { ProblemProgress } from '@/vault/log/progress'
@@ -78,7 +78,7 @@ export interface IndexView {
   /** Every file and folder outside .studydom, by path. */
   tree(): readonly TreeEntry[]
   /** Where a link written in the note at `from` leads; null when it leads nowhere. */
-  resolve(target: string, from: VaultPath): VaultPath | null
+  readonly resolve: (target: string, from: VaultPath) => VaultPath | null
   /** The notes that link to `path`, by path (the note itself included when it links to itself). */
   incoming(path: VaultPath): readonly VaultPath[]
   /** Every event of the core in the log, by (at, id); no `ext` among them. */
@@ -193,7 +193,24 @@ export interface DomainContribution {
   /** The `ext` events it reads, by the name after '<id>.' in their kind, with their data's schema. */
   readonly ext?: Readonly<Record<string, z.ZodType>>
   readonly health?: HealthContribution
+  /**
+   * What it lists in the catalog of things found by name (VaultIndex.catalog: the palette, the MCP
+   * server). The catalog goes through the vault's notes by path, as the vault sorts them (a thing
+   * is listed where its note is), and asks each module of the list, in order, what it lists at
+   * each: the first that lists something there keeps that note (a pack's deck.md whose frontmatter
+   * says `type: reading` is a pack, not a reading). A module lists one entry, or several in their
+   * order (a course, then its lessons in its outline's order). The lister is made once per
+   * catalog, so it may remember what it listed. Each entry is of one of the module's own kinds,
+   * which its definition shows (ModuleDefinition.catalog).
+   */
+  readonly catalog?: (view: IndexView) => CatalogLister
 }
+
+/** What a module lists in the catalog at the note at `path` (see DomainContribution.catalog). */
+export type CatalogLister = (
+  path: VaultPath,
+  note: NoteEntry,
+) => CatalogEntry | readonly CatalogEntry[] | undefined
 
 export interface ContributionRegistry {
   /** Every module, in the order of the list. */

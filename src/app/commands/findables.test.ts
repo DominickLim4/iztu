@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { pathKey, type CatalogEntry } from '@/vault'
+import { defineModule, installModules } from '@/kernel'
 import { startModules } from '@/app/modules'
 import { parseHash, routeHref, type Route } from '@/app/router'
 import {
@@ -181,5 +182,28 @@ describe('the recent list on the device', () => {
     ])
     expect(parseRecent({ v: 2, items: ['x'] }, null)).toEqual([])
     expect(parseRecent('lixo', 'lixo')).toEqual([])
+  })
+})
+
+describe('a kind of the catalog', () => {
+  it('opens where the module that declares it says, and as its file when no module does', () => {
+    stop()
+    stop = installModules([
+      defineModule({
+        id: 'sonda',
+        label: 'Sonda',
+        catalog: {
+          'sonda-item': {
+            label: 'Item',
+            icon: () => null,
+            place: (entry) => ({ name: 'note', path: `${entry.path}.md` }),
+          },
+        },
+      }),
+    ])
+    const item: CatalogEntry = { kind: 'sonda-item', path: 'sonda/x', title: 'X' }
+    expect(routeOf(item)).toEqual({ name: 'note', path: 'sonda/x.md' })
+    // The app's own kinds are not installed here: a problem opens as its file does.
+    expect(routeOf(problem)).toEqual(routeOf({ kind: 'note', path: problem.path, title: '' }))
   })
 })

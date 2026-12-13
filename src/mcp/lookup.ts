@@ -67,7 +67,9 @@ export async function vaultItems(index: VaultIndex): Promise<VaultItem[]> {
   for (const entry of await index.catalog()) {
     if (typed.has(pathKey(entry.path))) continue
     typed.add(pathKey(entry.path))
-    items.push({ kind: entry.kind, path: entry.path, title: entry.title })
+    // A kind of a module this server does not name is told as a note.
+    const kind = Object.hasOwn(KIND_NAMES, entry.kind) ? (entry.kind as ItemKind) : 'note'
+    items.push({ kind, path: entry.path, title: entry.title })
   }
   for (const note of await index.noteList()) {
     if (typed.has(pathKey(note.path)) || !/\.md$/iu.test(note.path)) continue

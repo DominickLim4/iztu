@@ -138,62 +138,30 @@ export interface IndexEvent {
 }
 
 /**
- * What can be found by name besides plain notes, one kind per screen that shows it. A new kind
- * (the reading list's `type: reading` notes, next) is one more member here and one more branch in
- * the index's `catalog()`; the palette then gives it an icon, a label and a route.
+ * A thing found by name besides plain notes (VaultIndex.catalog): one a module lists, by its
+ * domain part's `catalog` (src/vault/contrib.ts), of one of its kinds ('problem', 'lesson',
+ * 'reading'…), which the module's definition shows and opens (ModuleDefinition.catalog, in the
+ * kernel). Beside what every entry has, an entry carries whatever its module needs to open it (a
+ * lesson's course folder and outline target).
  */
-export type CatalogEntry =
-  | {
-      kind: 'problem'
-      /** 'problems/<slug>/problem.md' */
-      path: VaultPath
-      dir: VaultPath
-      title: string
-    }
-  | { kind: 'course'; path: VaultPath; dir: VaultPath; title: string }
-  | {
-      kind: 'lesson'
-      /** The lesson's note (only written lessons are listed). */
-      path: VaultPath
-      /** Its course's folder. */
-      dir: VaultPath
-      /** Its link target in the course's outline. */
-      target: string
-      title: string
-      /** Its course, and its module when it has one ('Grafos › Percursos'). */
-      context: string
-    }
-  | {
-      kind: 'deck'
-      /** The pack's deck.md. */
-      path: VaultPath
-      dir: VaultPath
-      title: string
-      /** Its categories, widest first ('Programação › Python'); absent at the top. */
-      context?: string
-    }
-  | {
-      kind: 'roadmap'
-      path: VaultPath
-      title: string
-      /** Its category; absent for none. */
-      context?: string
-    }
-  | {
-      kind: 'reading'
-      /** A note with `type: reading`, wherever it is. */
-      path: VaultPath
-      /** The frontmatter `title`, or the file name. */
-      title: string
-    }
-
-export type CatalogKind = CatalogEntry['kind']
+export interface CatalogEntry {
+  /** One of its module's kinds. */
+  readonly kind: string
+  /** The file it is: a problem's problem.md, a pack's deck.md, a lesson's note. */
+  readonly path: VaultPath
+  readonly title: string
+  /** Where it is, said beside its name ('Grafos › Percursos'); absent when nothing is said. */
+  readonly context?: string | undefined
+  readonly [field: string]: unknown
+}
 
 /** The catalog query of the index. */
 export interface CatalogIndex {
   /**
-   * Every problem, course, written lesson of an outline, pack of cards, roadmap and reading, by the path of
-   * its file (a course's lessons right after it, in outline order). From the index's picture only:
+   * What every module lists (the problems, the courses with their written lessons, the packs of
+   * cards, the roadmaps, the readings…), by the path of each note (a course's lessons right after
+   * it, in outline order), what is at each note listed by one module only (a lesson that is also a
+   * reading is listed after its course, and again at its own note). From the index's picture only:
    * nothing is read, and the log is not consulted.
    */
   catalog(): Promise<CatalogEntry[]>

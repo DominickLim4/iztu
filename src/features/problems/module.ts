@@ -59,6 +59,18 @@ export const problemsModule: AnyModule = defineModule<ProblemsLocation>({
     icon: Braces,
     opening: { order: 50, text: text.opening },
   },
+  catalog: {
+    // A problem found by name opens on its workspace, by its folder.
+    problem: {
+      label: text.found,
+      icon: Braces,
+      note: 'problem',
+      place: (entry) => {
+        const dir = entry['dir']
+        return { name: 'item', path: typeof dir === 'string' ? `${dir}/problem.md` : entry.path }
+      },
+    },
+  },
   menu: () => import('./menu'),
   health: () => import('./health'),
   commands: [

@@ -1,15 +1,5 @@
 import { Command as Cmdk } from 'cmdk'
-import {
-  BookMarked,
-  BookOpenText,
-  Braces,
-  FilePlus2,
-  FileText,
-  GalleryVerticalEnd,
-  GraduationCap,
-  Route as RouteIcon,
-  type LucideIcon,
-} from 'lucide-react'
+import { FilePlus2, FileText } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import type { VaultPath } from '@/platform/types'
 import { Dialog, DialogContent, Kbd } from '@/ui'
@@ -27,7 +17,7 @@ import {
   type PaletteItem,
   type SearchRunner,
 } from './palette-results'
-import { isAvailable, useCommands } from '@/kernel'
+import { getModules, isAvailable, useCommands } from '@/kernel'
 import { formatShortcut } from './shortcuts'
 import './palette.css'
 
@@ -38,7 +28,7 @@ const NAVIGATION_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDow
 export interface PaletteVault {
   /** Every note, read when the palette opens. */
   list: () => Promise<NoteRef[]>
-  /** The index's catalog (problems, courses, lessons, packs, roadmaps), read when it opens. */
+  /** The index's catalog (problems, courses, lessons, packs, roadmaps, readings…), read when it opens. */
   catalog: () => Promise<CatalogEntry[]>
   search: (query: string) => Promise<SearchHit[]>
   /** The recent keys of what was opened last, newest first (see findables). */
@@ -54,15 +44,13 @@ export interface PaletteVault {
   create: (title: string) => void
 }
 
-/** The icon of each kind of thing found; the label is strings.palette.kinds. */
-const KIND_ICONS: Readonly<Record<FindableKind, LucideIcon>> = {
-  note: FileText,
-  problem: Braces,
-  course: GraduationCap,
-  lesson: BookOpenText,
-  deck: GalleryVerticalEnd,
-  roadmap: RouteIcon,
-  reading: BookMarked,
+/**
+ * How a kind of thing found is shown: a note as the app shows it; any other kind as the module
+ * that lists it says (ModuleDefinition.catalog); a kind no installed module declares, as a note.
+ */
+function kindOf(kind: FindableKind) {
+  const found = kind === 'note' ? undefined : getModules().catalogKind(kind)?.spec
+  return found ?? { label: strings.palette.note, icon: FileText }
 }
 
 export interface CommandPaletteProps {
@@ -422,22 +410,17 @@ function PaletteBody({
  * (the row's spans would otherwise run together). Commands and "Criar nota" say their text.
  */
 function spokenName(item: PaletteItem): string | undefined {
-  const kinds = strings.palette.kinds
   const parts = (...pieces: (string | undefined)[]) =>
     pieces.filter((piece) => piece !== undefined && piece !== '').join(', ')
   switch (item.kind) {
     case 'note':
-      return parts(item.title, kinds.note, folderOf(item.path))
+      return parts(item.title, strings.palette.note, folderOf(item.path))
     case 'entry':
-      return parts(
-        item.entry.title,
-        kinds[item.entry.kind],
-        'context' in item.entry ? item.entry.context : undefined,
-      )
+      return parts(item.entry.title, kindOf(item.entry.kind).label, item.entry.context)
     case 'hit':
       return parts(
         item.title,
-        kinds[item.entry?.kind ?? 'note'],
+        kindOf(item.entry?.kind ?? 'note').label,
         item.entry === undefined ? folderOf(item.path) : undefined,
         item.snippet,
       )
@@ -448,11 +431,11 @@ function spokenName(item: PaletteItem): string | undefined {
 }
 
 function KindLabel({ kind }: { kind: FindableKind }) {
-  return <span className="app-palette-kind">{strings.palette.kinds[kind]}</span>
+  return <span className="app-palette-kind">{kindOf(kind).label}</span>
 }
 
 function KindIcon({ kind }: { kind: FindableKind }) {
-  const Icon = KIND_ICONS[kind]
+  const Icon = kindOf(kind).icon
   return <Icon className="app-palette-icon" aria-hidden="true" />
 }
 
@@ -480,7 +463,7 @@ function PaletteRow({ item, apple }: { item: PaletteItem; apple: boolean }) {
       )
     case 'entry': {
       const { entry } = item
-      const context: string | undefined = 'context' in entry ? entry.context : undefined
+      const context = entry.context
       return (
         <>
           <KindIcon kind={entry.kind} />

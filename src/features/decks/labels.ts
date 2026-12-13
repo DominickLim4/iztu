@@ -7,6 +7,8 @@ import type { TourStep } from '@/kernel'
 
 export const decksLabels = {
   name: 'Flashcards',
+  /** A pack found by name, beside its name in the palette. */
+  found: 'Flashcards',
   goDecks: 'Ir para Flashcards',
   newDeck: 'Novo pacote de flashcards',
   newCategory: 'Nova categoria de flashcards',

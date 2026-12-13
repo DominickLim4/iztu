@@ -9,6 +9,8 @@ import type { TourStep } from '@/kernel'
 
 export const coursesLabels = {
   name: 'Cursos',
+  /** A course and a lesson found by name, beside the name in the palette. */
+  found: { course: 'Curso', lesson: 'Aula' },
   /** The course screen's guide, named as the place it explains. */
   courseArea: 'Curso',
   goCourses: 'Ir para Cursos',

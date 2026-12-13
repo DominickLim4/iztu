@@ -1,11 +1,8 @@
-import { fileKindOf } from '@/kernel'
+import { fileKindOf, getModules, type ModuleRegistry } from '@/kernel'
 import type { VaultPath } from '@/platform/types'
 import {
   ATTACHMENTS_DIR,
-  COURSES_DIR,
   DRAWINGS_DIR,
-  PROBLEMS_DIR,
-  TRACKS_DIR,
   foldText,
   pathKey,
   type FolderAppearance,
@@ -74,26 +71,25 @@ export const NOTES_DIR = 'notes'
 const DAILY_DIR = 'daily'
 
 /**
- * The flashcards folder (DECKS_DIR), written out: importing it would bring the pack format's
- * module into the first load.
+ * The reading list's folder (READING_DIR), written out: importing it would bring the reading
+ * format's module into the first load.
  */
-const DECKS_DIR = 'flashcards'
-
-/** The blog's folder (BLOG_DIR), written out for the same reason. */
-const BLOG_DIR = 'blog'
-
-/** The reading list's folder (READING_DIR), written out for the same reason. */
 const READING_DIR = 'reading'
 
-/** The bank of questions' folder (QUESTIONS_DIR), written out for the same reason. */
-const QUESTIONS_DIR = 'questions'
+let ownAreas: { registry: ModuleRegistry; keys: ReadonlySet<string> } | null = null
 
-/** Top-level folders the notes view leaves out: each has screens of its own (or its note). */
-const OWN_AREAS = new Set(
-  [COURSES_DIR, PROBLEMS_DIR, TRACKS_DIR, DECKS_DIR, BLOG_DIR, QUESTIONS_DIR, ATTACHMENTS_DIR].map(
-    (dir) => pathKey(dir),
-  ),
-)
+/**
+ * Top-level folders the notes view leaves out: the attachments, and every installed module's own
+ * (its `folders`: each has screens of its own).
+ */
+function ownAreaKeys(): ReadonlySet<string> {
+  const registry = getModules()
+  if (ownAreas?.registry !== registry) {
+    const tops = [ATTACHMENTS_DIR, ...registry.modules.flatMap((module) => module.folders ?? [])]
+    ownAreas = { registry, keys: new Set(tops.map((dir) => pathKey(dir))) }
+  }
+  return ownAreas.keys
+}
 
 const FIXED: Readonly<Record<string, FixedFolder>> = {
   [pathKey(DAILY_DIR)]: 'daily',
@@ -114,7 +110,7 @@ export function viewRoot(view: TreeView): VaultPath {
 export function isHiddenIn(view: TreeView, path: VaultPath): boolean {
   if (view === 'all') return false
   const top = path.split('/')[0] ?? ''
-  return OWN_AREAS.has(pathKey(top))
+  return ownAreaKeys().has(pathKey(top))
 }
 
 /**
@@ -134,19 +130,21 @@ function asNotesNode(node: TreeNode): TreeNode {
  * The tree `view` shows, from the whole vault's. In the notes view the inside of notes/ is the
  * top level, next to whatever the person keeps outside the app's areas (a note at the vault's root,
  * a folder of their own); the daily notes and the drawings folder come first, by their names; the
- * folders of courses, problems, tracks and attachments are left out. Paths stay what they are.
+ * folders of the modules' areas (courses, problems, tracks…) and the attachments are left out.
+ * Paths stay what they are.
  */
 export function viewTree(root: TreeNode, view: TreeView): TreeNode {
   if (view === 'all') return root
   const fixed: TreeNode[] = []
   const rest: TreeNode[] = []
+  const areas = ownAreaKeys()
   for (const child of root.children) {
     const key = pathKey(child.path)
     if (child.kind === 'dir' && key === pathKey(NOTES_DIR)) {
       rest.push(...child.children.map(asNotesNode))
       continue
     }
-    if (child.kind === 'dir' && OWN_AREAS.has(key)) continue
+    if (child.kind === 'dir' && areas.has(key)) continue
     const kind = child.kind === 'dir' ? FIXED[key] : undefined
     if (kind !== undefined) {
       fixed.push({ ...asNotesNode(child), name: filesStrings.fixed[kind], fixed: kind })

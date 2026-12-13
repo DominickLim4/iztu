@@ -22,6 +22,7 @@ export {
   NAV_GROUP_IDS,
   SETTINGS_SECTION_IDS,
   type AnyModule,
+  type CatalogKindSpec,
   type CommandContext,
   type CommandSpec,
   type FileKindSpec,
@@ -62,6 +63,7 @@ export {
   loadSettingsRow,
   subscribeModules,
   useModules,
+  type ModuleCatalogKind,
   type ModuleCommand,
   type ModuleEntry,
   type ModuleFileKind,
@@ -165,3 +167,4 @@ export type {
   WriterControls,
 } from './note-views'
 export type { HealthKindTexts, ModuleHealth } from './module'
+export { catalogEntry, installCatalog, type CatalogLookup } from './catalog'

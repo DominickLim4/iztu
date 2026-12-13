@@ -1,25 +1,21 @@
 import type { TypedNote, TypedNotes } from '@/features/notes'
+import { getModules, installCatalog, type CatalogLookup, type CoursePlace } from '@/kernel'
 import type { VaultPath } from '@/platform/types'
-import {
-  pathKey,
-  trackIndexChanges,
-  type IndexedCourse,
-  type IndexedLesson,
-  type VaultIndex,
-} from '@/vault'
-import { PROBLEMS_LIST } from '@/vault/contrib/problems-queries'
-import { COURSES_LIST } from '@/vault/contrib/courses-queries'
-import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
+import { pathKey, trackIndexChanges, type CatalogEntry, type VaultIndex } from '@/vault'
 
-// What the app knows of typed notes (lessons, courses, problems, tracks) from the index: their
-// frontmatter titles, for the notes' headers and tabs, and the courses, for the lesson bar's
-// commands. Page code: the index answers from its worker, so no YAML is read here.
+// What the app knows of the index's catalog (what every module lists: problems, courses and their
+// lessons, roadmaps…), read again when the index changes: the typed notes among its files, by the
+// titles the notes show (a kind whose module gives it a note type, ModuleDefinition.catalog), the
+// entries each file is, for the modules' places (installed in the kernel while it follows the
+// index, see catalogEntry), and the lesson a note is, from the place its module gives it. Page
+// code: the index answers from its worker, so no YAML is read here.
 
-export interface CourseCatalog extends TypedNotes {
-  /** The course and the place in its outline of the lesson note at `path`. */
-  lessonAt(path: VaultPath): { course: IndexedCourse; lesson: IndexedLesson } | null
-  /** The course in folder `dir` and its lesson with the outline target `target`. */
-  lessonIn(dir: VaultPath, target: string): { course: IndexedCourse; lesson: IndexedLesson } | null
+export interface AppCatalog extends TypedNotes, CatalogLookup {
+  /**
+   * The course a lesson's note is read in, and its target in the outline, from the place the module
+   * listing it gives it; null for a note that is no lesson.
+   */
+  lessonAt(path: VaultPath): { course: { dir: VaultPath }; lesson: { target: string } } | null
   /** Follows the index until the returned function is called; may be started again. */
   start(): () => void
 }
@@ -27,13 +23,13 @@ export interface CourseCatalog extends TypedNotes {
 /** How long to wait after a change of the index before reading it again (changes come in runs). */
 const REFRESH_DELAY_MS = 120
 
-export function createCourseCatalog(source: {
+export function createAppCatalog(source: {
   index: () => VaultIndex | null
   subscribeIndex: (listener: () => void) => () => void
-}): CourseCatalog {
+}): AppCatalog {
   let notes = new Map<string, TypedNote>()
-  let lessons = new Map<string, { course: IndexedCourse; lesson: IndexedLesson }>()
-  let courses = new Map<string, IndexedCourse>()
+  /** Every file's entries, by its key, in the catalog's order. */
+  let entries = new Map<string, CatalogEntry[]>()
   let version = 0
   let generation = 0
   let index: VaultIndex | null = null
@@ -47,38 +43,30 @@ export function createCourseCatalog(source: {
     const current = index
     if (current === null) return
     try {
-      const [allCourses, problems, tracks] = await Promise.all([
-        current.contribution(COURSES_LIST),
-        current.contribution(PROBLEMS_LIST),
-        current.contribution(TRACKS_LIST),
-      ])
+      const catalog = await current.catalog()
       if (mine !== generation || !running) return
+      const modules = getModules()
       const nextNotes = new Map<string, TypedNote>()
-      const nextLessons = new Map<string, { course: IndexedCourse; lesson: IndexedLesson }>()
-      const keep = (path: VaultPath, note: TypedNote) => {
-        const key = pathKey(path)
+      const nextEntries = new Map<string, CatalogEntry[]>()
+      for (const entry of catalog) {
+        const key = pathKey(entry.path)
+        nextEntries.set(key, [...(nextEntries.get(key) ?? []), entry])
+        const type = modules.catalogKind(entry.kind)?.spec.note
+        // A file the catalog lists twice is typed by the last entry that types it: the catalog
+        // lists by path, so a problem's or a roadmap's file an outline links stays what its folder
+        // makes it (courses/ comes before problems/ and tracks/), as before modules listed it.
+        if (type === undefined) continue
         const previous = notes.get(key)
         // The same object while nothing changed: the notes compare what they get.
         nextNotes.set(
           key,
-          previous?.type === note.type && previous.title === note.title ? previous : note,
+          previous?.type === type && previous.title === entry.title
+            ? previous
+            : { type, title: entry.title },
         )
       }
-      const nextCourses = new Map<string, IndexedCourse>()
-      for (const course of allCourses) {
-        nextCourses.set(pathKey(course.dir), course)
-        keep(course.path, { type: 'course', title: course.title })
-        for (const lesson of course.lessons) {
-          if (lesson.path === null) continue
-          keep(lesson.path, { type: 'lesson', title: lesson.title })
-          nextLessons.set(pathKey(lesson.path), { course, lesson })
-        }
-      }
-      for (const problem of problems) keep(problem.path, { type: 'problem', title: problem.title })
-      for (const track of tracks) keep(track.path, { type: 'track', title: track.title })
       notes = nextNotes
-      lessons = nextLessons
-      courses = nextCourses
+      entries = nextEntries
       version++
       for (const listener of [...listeners]) listener()
     } catch {
@@ -110,8 +98,21 @@ export function createCourseCatalog(source: {
     void read()
   }
 
+  const entry = (path: VaultPath, kind: string) =>
+    entries.get(pathKey(path))?.find((each) => each.kind === kind) ?? null
+
+  /** The lesson place the module listing one of the file's entries gives it. */
+  const lessonOf = (path: VaultPath): Extract<CoursePlace, { name: 'lesson' }> | null => {
+    for (const each of entries.get(pathKey(path)) ?? []) {
+      const place = getModules().catalogKind(each.kind)?.spec.place(each)
+      if (place?.name === 'lesson') return place
+    }
+    return null
+  }
+
   return {
     get: (path) => notes.get(pathKey(path)) ?? null,
+    entry,
     version: () => version,
     subscribe(listener) {
       listeners.add(listener)
@@ -119,24 +120,23 @@ export function createCourseCatalog(source: {
         listeners.delete(listener)
       }
     },
-    lessonAt: (path) => lessons.get(pathKey(path)) ?? null,
-    lessonIn(dir, target) {
-      const course = courses.get(pathKey(dir))
-      const key = target.normalize('NFC').toLowerCase()
-      const lesson = course?.lessons.find(
-        (candidate) => candidate.target.normalize('NFC').toLowerCase() === key,
-      )
-      return course === undefined || lesson === undefined ? null : { course, lesson }
+    lessonAt(path) {
+      const place = lessonOf(path)
+      return place === null
+        ? null
+        : { course: { dir: place.course }, lesson: { target: place.lesson } }
     },
     start() {
       running = true
       const stopSource = source.subscribeIndex(attach)
+      const stopLookup = installCatalog({ entry })
       attach()
       return () => {
         running = false
         generation++
         if (timer !== null) clearTimeout(timer)
         timer = null
+        stopLookup()
         stopSource()
         stopIndex()
         stopIndex = () => undefined

@@ -3,6 +3,7 @@ import {
   moduleSlug,
   SETTINGS_SECTION_IDS,
   type AnyModule,
+  type CatalogKindSpec,
   type CommandSpec,
   type EntrySpec,
   type FileKindSpec,
@@ -41,6 +42,8 @@ export interface ReservedNames {
   slotKeys?: Readonly<Record<string, readonly string[]>>
   /** The top folders of the vault the app's own areas keep; none when absent. */
   folders?: readonly string[]
+  /** The kinds of the catalog the app shows itself (a note); none when absent. */
+  catalogKinds?: readonly string[]
   /** The ids of Início's own first steps; none when absent. */
   firstSteps?: readonly string[]
   /** The extensions of the files the app opens itself ('.md'); none when absent. */
@@ -92,8 +95,16 @@ export interface ModuleRegistry {
   bySlug(slug: string): AnyModule | undefined
   /** The module that owns this top folder of the vault (compared in lower case). */
   byFolder(top: string): AnyModule | undefined
+  /** The module that lists things of this kind in the catalog, with how it shows them. */
+  catalogKind(kind: string): ModuleCatalogKind | undefined
   /** The way in outside the navigation's groups, with its module; null when no module has one. */
   readonly entry: ModuleEntry | null
+}
+
+/** A kind of the catalog with the module that declared it. */
+export interface ModuleCatalogKind {
+  module: AnyModule
+  spec: CatalogKindSpec
 }
 
 /** A module's way in outside the navigation's groups, with the module that declared it. */
@@ -537,6 +548,19 @@ function checkFolder(
   if (holder !== undefined) refuse(definition, `${name} belongs to "${holder.id}"`)
 }
 
+function checkCatalogKind(
+  definition: AnyModule,
+  kind: string,
+  taken: ReadonlyMap<string, ModuleCatalogKind>,
+  reserved: readonly string[],
+): void {
+  const name = `the catalog kind "${kind}"`
+  if (!NAME.test(kind)) refuse(definition, `${name} must match ${NAME.source}`)
+  if (reserved.includes(kind)) refuse(definition, `${name} is the app’s`)
+  const holder = taken.get(kind)?.module
+  if (holder !== undefined) refuse(definition, `${name} belongs to "${holder.id}"`)
+}
+
 /** Checks the set and builds its lookups; throws, naming the module and the rule, when invalid. */
 export function createModuleRegistry(
   definitions: readonly AnyModule[],
@@ -569,6 +593,7 @@ export function createModuleRegistry(
   const providers: ModuleProviderEntry[] = []
   const addressOwners = new Map<string, AnyModule>()
   const byFolder = new Map<string, AnyModule>()
+  const catalogKinds = new Map<string, ModuleCatalogKind>()
   const files: ModuleFileKind[] = []
   const byExtension = new Map<string, AnyModule>()
   const kindByExtension = new Map<string, ModuleFileKind>()
@@ -722,6 +747,11 @@ export function createModuleRegistry(
       byFolder.set(folder, definition)
     }
 
+    for (const [kind, spec] of Object.entries(definition.catalog ?? {})) {
+      checkCatalogKind(definition, kind, catalogKinds, reserved.catalogKinds ?? [])
+      catalogKinds.set(kind, { module: definition, spec })
+    }
+
     for (const kind of definition.files ?? []) {
       checkFileKind(definition, kind, byExtension, reserved.extensions ?? [])
       byExtension.set(kind.extension, definition)
@@ -770,6 +800,7 @@ export function createModuleRegistry(
     byId: (id) => byId.get(id),
     bySlug: (slug) => bySlug.get(slug),
     byFolder: (top) => byFolder.get(top.toLowerCase()),
+    catalogKind: (kind) => catalogKinds.get(kind),
     entry,
   }
 }

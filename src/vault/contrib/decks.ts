@@ -282,6 +282,19 @@ async function pack(
 export const decksContribution: DomainContribution = {
   id: 'decks',
   health: { ownsNote: { place: (path) => (isDeckPath(path) ? 'deck' : null) } },
+  // Each pack's deck.md, by its folder's name when it has no title, with its categories.
+  catalog: () => (path, note) => {
+    const dir = dirname(path)
+    return isDeckPath(path)
+      ? {
+          kind: 'deck',
+          path,
+          dir,
+          title: note.record?.deck?.title ?? basename(dir),
+          context: deckCategories(dir).join(' › ') || undefined,
+        }
+      : undefined
+  },
   queries: [
     answer(DECKS_LIBRARY, z.tuple([time, timeZone.optional()]), library),
     answer(DECKS_PACK, z.tuple([folder, time, timeZone.optional()]), pack),

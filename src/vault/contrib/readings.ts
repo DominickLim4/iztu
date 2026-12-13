@@ -40,6 +40,12 @@ export const readingsContribution: DomainContribution = {
     ownsNote: { record: (record) => (record.reading === undefined ? null : 'reading') },
     findings: async (view) => readingFindings(await view.ask(READINGS_LIST)),
   },
+  // Each reading, by its file's name when it has no title (a file of an area that says
+  // `type: reading` is listed by its area, before this module).
+  catalog: () => (path, note) => {
+    const reading = note.record?.reading
+    return reading && { kind: 'reading', path, title: reading.title ?? titleOf(path) }
+  },
   queries: [
     answer(READINGS_LIST, z.tuple([]), (view) => {
       const notes = view.notes()

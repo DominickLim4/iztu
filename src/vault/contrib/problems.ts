@@ -115,6 +115,13 @@ export const problemsContribution: DomainContribution = {
     ownsNote: { place: (path) => (isProblemPath(path) ? 'problem' : null) },
     findings: async (view) => problemFindings(await view.ask(PROBLEMS_LIST)),
   },
+  // Each problem's statement, by its folder's name when it has no title.
+  catalog: () => (path, note) => {
+    const dir = dirname(path)
+    return isProblemPath(path)
+      ? { kind: 'problem', path, dir, title: note.record?.problem?.title ?? basename(dir) }
+      : undefined
+  },
   queries: [
     answer(PROBLEMS_LIST, z.tuple([]), problemList),
     answer(PROBLEMS_PATTERNS, z.tuple([time, timeZone.optional()]), (view, now, zone) =>

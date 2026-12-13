@@ -22,9 +22,10 @@ import { combineTypedNotes } from './typed-notes'
 const APP_NOTE_BARS = ['problem'] as const
 
 /**
- * The note types the app's catalogs know (which notes are of them, and their titles); no module
- * speaks for them. A roadmap's note is one until the index is a module's (phase B2): the focus
- * timer names a session on it by this title, though its bar is a module's.
+ * The note types the app's catalog types (see ./typed-notes): those the modules give the kinds they
+ * list in the catalog (ModuleDefinition.catalog's `note`; module-catalog.test.ts holds the two
+ * equal). The app's catalog answers for them, before any module's typed notes, so no module speaks
+ * for them through the slot.
  */
 const APP_NOTE_TYPES = ['lesson', 'track', 'course', 'problem'] as const
 

@@ -66,11 +66,14 @@ export const APP_MODULES: readonly AnyModule[] = [
   dayCloseModule,
 ]
 
+/** The kind of catalog entry the app shows itself: a note (the palette's own rows). */
+const APP_CATALOG_KINDS: readonly string[] = ['note']
+
 /**
  * What the app keeps for itself: the first segments of its own URLs, the ids of its own areas and
  * guides (a module's id is also its area's and its guide's), the ids of Início's own blocks and
  * first steps, the keys the app fills itself in the notes' slots, the extension of the files it
- * opens itself (notes), the kind of focus subject it gives itself (a note) and its areas a module
+ * opens itself (notes), the kind of catalog entry and of focus subject it gives itself (a note) and its areas a module
  * with no place in the navigation may belong to (Início, for Estudar agora). Also the blocks
  * that were Início's own before a module took them over, each with the module it goes to:
  * arrangements saved in the vault keep them by these ids.
@@ -83,6 +86,7 @@ export const RESERVED_NAMES: ReservedNames = {
   extensions: APP_EXTENSIONS,
   slotKeys: APP_SLOT_KEYS,
   folders: CORE_FOLDERS,
+  catalogKinds: APP_CATALOG_KINDS,
   firstSteps: APP_FIRST_STEP_IDS,
   subjects: APP_SUBJECT_KINDS,
   parentAreas: CORE_AREAS,

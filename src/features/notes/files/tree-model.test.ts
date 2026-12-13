@@ -1,6 +1,6 @@
 import { PenTool } from 'lucide-react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { defineModule, installModules } from '@/kernel'
+import { defineModule } from '@/kernel'
 import type { NoteIssue, TreeEntry } from '@/vault'
 import {
   allFolders,
@@ -21,6 +21,7 @@ import {
   type TreeNode,
 } from './tree-model'
 import { isTypeAheadKey, treeKeyAction, type TreeKey } from './tree-keys'
+import { installAreaFolders } from './testing/area-folders'
 
 function file(path: string, size = 10): TreeEntry {
   return { path, kind: 'file', size, mtime: 1 }
@@ -299,7 +300,7 @@ const drawingsKind = defineModule<string | null>({
 describe('the notes view', () => {
   let undo: () => void = () => undefined
   beforeEach(() => {
-    undo = installModules([drawingsKind])
+    undo = installAreaFolders([drawingsKind])
   })
   afterEach(() => {
     undo()
@@ -491,6 +492,14 @@ describe('the notes view', () => {
 })
 
 describe('notesViewFolderName', () => {
+  let undo: () => void = () => undefined
+  beforeEach(() => {
+    undo = installAreaFolders()
+  })
+  afterEach(() => {
+    undo()
+  })
+
   it('names folders as the notes view shows them', () => {
     expect(notesViewFolderName('notes')).toBe('Minhas notas')
     expect(notesViewFolderName('')).toBe('Minhas notas')
@@ -505,5 +514,32 @@ describe('notesViewFolderName', () => {
     expect(notesViewFolderName('problems/Ilhas')).toBeNull()
     expect(notesViewFolderName('tracks')).toBeNull()
     expect(notesViewFolderName('attachments')).toBeNull()
+  })
+})
+
+describe('the areas the notes view leaves out', () => {
+  let undo: () => void = () => undefined
+  afterEach(() => {
+    undo()
+  })
+
+  it('are the attachments and the top folders of the installed modules, and only theirs', () => {
+    const vault = buildTree([
+      file('notes/A.md'),
+      file('sonda/B.md'),
+      file('courses/c/course.md'),
+      file('attachments/x.png'),
+    ])
+    const tops = () => viewTree(vault, 'notes').children.map((child) => child.name)
+    // With no module keeping courses/, it is a folder of the person's.
+    expect(tops()).toEqual(['courses', 'sonda', 'A'])
+    expect(isHiddenIn('notes', 'courses/c/course.md')).toBe(false)
+    undo = installAreaFolders([defineModule({ id: 'sonda', label: 'Sonda', folders: ['sonda'] })])
+    expect(tops()).toEqual(['A'])
+    expect(isHiddenIn('notes', 'Sonda/B.md')).toBe(true)
+    expect(notesViewFolderName('sonda')).toBeNull()
+    undo()
+    expect(isHiddenIn('notes', 'sonda/B.md')).toBe(false)
+    expect(isHiddenIn('notes', 'attachments/x.png')).toBe(true)
   })
 })

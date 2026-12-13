@@ -53,6 +53,14 @@ export const decksModule: AnyModule = defineModule<DecksLocation>({
     icon: GalleryVerticalEnd,
     opening: { order: 40, text: text.opening },
   },
+  catalog: {
+    // A pack found by name opens on its page: what this area shows of its deck.md.
+    deck: {
+      label: text.found,
+      icon: GalleryVerticalEnd,
+      place: (entry) => ({ name: 'item', path: entry.path }),
+    },
+  },
   menu: () => import('./menu'),
   commands: [
     {
