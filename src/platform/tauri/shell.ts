@@ -5,9 +5,10 @@ import { z } from 'zod'
 import type { AppLocation, DesktopShell, DesktopSystem, ShellMenuCommand } from '@/platform/types'
 
 // The installed app's window and the system around it. On a Mac the page draws the title bar (the
-// system's three buttons sit over its top bar), the system's menu bar offers some of the app's
-// commands, and quitting asks the page first so nothing typed is lost. On Windows the system draws
-// the title bar and none of that applies: the shell sends nothing and these do nothing.
+// system's three buttons sit over its top bar) and the system's menu bar offers some of the app's
+// commands. On both systems closing the window asks the page first, so nothing typed is lost (on a
+// Mac quitting does too), and ⌘W / Ctrl+W closes a tab: from the menu bar on a Mac, from the page
+// on Windows, which has no menu bar. On Windows the system draws the title bar.
 
 /** The app is built for Windows and macOS only: the path separator tells which this is. */
 export function currentSystem(): DesktopSystem {
@@ -24,7 +25,7 @@ const MAC_WINDOW_BUTTONS_WIDTH = 86
 const shellEventSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('menu'),
-    command: z.enum(['settings', 'new-note', 'palette', 'check-update', 'shortcuts']),
+    command: z.enum(['settings', 'new-note', 'palette', 'check-update', 'shortcuts', 'close-tab']),
   }),
   z.object({ kind: z.literal('quit') }),
   z.object({ kind: z.literal('full-screen'), value: z.boolean() }),
@@ -81,7 +82,32 @@ export function rgbOf(color: string): [number, number, number] | null {
   return [red, green, blue]
 }
 
-export function createTauriShell(system: DesktopSystem): DesktopShell {
+/** What a key press says, as far as Ctrl+W goes. */
+type KeyPress = Pick<
+  KeyboardEvent,
+  'key' | 'code' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey' | 'isComposing'
+>
+
+/** Ctrl+W and nothing else, by the letter or by the key where W is on a US keyboard. */
+function isCloseTabKey(event: KeyPress): boolean {
+  return (
+    event.ctrlKey &&
+    !event.metaKey &&
+    !event.shiftKey &&
+    !event.altKey &&
+    !event.isComposing &&
+    (event.key.toLowerCase() === 'w' || event.code === 'KeyW')
+  )
+}
+
+/**
+ * `keys`: where the page's key presses are heard (the window); null hears none. On Windows Ctrl+W
+ * is taken there, before any part of the page, since no menu bar brings it.
+ */
+export function createTauriShell(
+  system: DesktopSystem,
+  keys: EventTarget | null = typeof window === 'undefined' ? null : window,
+): DesktopShell {
   const menuListeners = new Set<(command: ShellMenuCommand) => void>()
   const fullScreenListeners = new Set<(fullScreen: boolean) => void>()
   let quitHandler: (() => Promise<boolean>) | null = null
@@ -115,10 +141,21 @@ export function createTauriShell(system: DesktopSystem): DesktopShell {
     }
   }
 
-  if (system === 'macos') {
-    const channel = new Channel<unknown>()
-    channel.onmessage = receive
-    void invoke('shell_listen', { onEvent: channel }).catch(() => undefined)
+  // On both systems: closing the window asks the page to save first (see watch_window, main.rs).
+  const channel = new Channel<unknown>()
+  channel.onmessage = receive
+  void invoke('shell_listen', { onEvent: channel }).catch(() => undefined)
+
+  if (system === 'windows' && keys !== null) {
+    keys.addEventListener(
+      'keydown',
+      (event) => {
+        if (!isCloseTabKey(event as KeyboardEvent)) return
+        event.preventDefault()
+        for (const listener of menuListeners) listener('close-tab')
+      },
+      { capture: true },
+    )
   }
 
   function dragRegion(element: HTMLElement): () => void {
@@ -171,6 +208,9 @@ export function createTauriShell(system: DesktopSystem): DesktopShell {
       return () => {
         menuListeners.delete(listener)
       }
+    },
+    closeWindow() {
+      void invoke('shell_close_window').catch(() => undefined)
     },
     onQuit(handler) {
       quitHandler = handler

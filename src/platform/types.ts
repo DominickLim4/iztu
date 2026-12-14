@@ -360,7 +360,14 @@ export interface AppUpdates {
 export type DesktopSystem = 'windows' | 'macos'
 
 /** The app's commands the system's menu bar offers (macOS). */
-export type ShellMenuCommand = 'settings' | 'new-note' | 'palette' | 'check-update' | 'shortcuts'
+export type ShellMenuCommand =
+  | 'settings'
+  | 'new-note'
+  | 'palette'
+  | 'check-update'
+  | 'shortcuts'
+  /** ⌘W / Ctrl+W: close the active tab, or the window when there is none. */
+  | 'close-tab'
 
 /**
  * Where the installed app runs from. 'installed': a place an update can replace it in.
@@ -386,11 +393,20 @@ export interface DesktopShell {
    * system's settings say (zoom, by default). Controls inside it keep their own clicks.
    */
   dragRegion(element: HTMLElement): () => void
-  /** The commands the person chooses in the system's menu bar. */
+  /**
+   * The commands the person chooses in the system's menu bar (macOS). Windows has no menu bar:
+   * there Ctrl+W pressed in the page comes as 'close-tab', taken from the page (a browser keeps that
+   * key for itself, so only the installed app offers it).
+   */
   onMenuCommand(listener: (command: ShellMenuCommand) => void): () => void
   /**
+   * Closes the window as its close button does: the page is asked to save first (onQuit), and the
+   * app, which has one window, quits once it is saved.
+   */
+  closeWindow(): void
+  /**
    * Asked before the app quits (the person quits, closes its window, or the computer shuts down
-   * or logs out): resolves whether it may quit now. One handler at a time; with none, or if it
+   * or logs out; on Windows, closing the window): resolves whether it may quit now. One handler at a time; with none, or if it
    * never answers, the app quits.
    */
   onQuit(handler: () => Promise<boolean>): () => void

@@ -17,6 +17,8 @@ const text = {
   count: (count: number) => (count === 1 ? '1 atalho' : `${String(count)} atalhos`),
   general: 'Geral',
   space: 'Espaço',
+  desktop: 'App de computador',
+  closeTab: 'Fechar a aba ativa do painel em foco (sem aba, fecha a janela)',
 } as const
 
 interface Entry {
@@ -27,6 +29,19 @@ interface Entry {
 interface Group {
   name: string
   entries: Entry[]
+}
+
+/**
+ * Keys only the installed app answers: a browser keeps ⌘W / Ctrl+W for its own tabs. On a Mac the
+ * menu bar's Fechar Aba carries it; on Windows the shell takes it from the page.
+ */
+function desktopGroups(apple: boolean): Group[] {
+  return [
+    {
+      name: text.desktop,
+      entries: [{ action: text.closeTab, keys: formatShortcut('Mod+W', apple) }],
+    },
+  ]
 }
 
 /** Keys a screen answers while it is open; declared there as aria-keyshortcuts. */
@@ -90,11 +105,19 @@ export interface ShortcutsDialogProps {
   onOpenChange: (open: boolean) => void
   /** ⌘ instead of Ctrl. */
   apple: boolean
+  /** The installed app, which answers keys a browser keeps for itself. */
+  desktop?: boolean
   /** Where the keyboard goes back to on closing; null leaves it to the dialog. */
   returnFocus?: () => HTMLElement | null
 }
 
-export function ShortcutsDialog({ open, onOpenChange, apple, returnFocus }: ShortcutsDialogProps) {
+export function ShortcutsDialog({
+  open,
+  onOpenChange,
+  apple,
+  desktop = false,
+  returnFocus,
+}: ShortcutsDialogProps) {
   const commands = useCommands()
   const [query, setQuery] = useState('')
   const searchId = useId()
@@ -109,8 +132,12 @@ export function ShortcutsDialog({ open, onOpenChange, apple, returnFocus }: Shor
       entries.push({ action: command.title, keys: formatShortcut(command.shortcut, apple) })
       byGroup.set(name, entries)
     }
-    return [...[...byGroup].map(([name, entries]) => ({ name, entries })), ...screenGroups(apple)]
-  }, [apple, commands])
+    return [
+      ...[...byGroup].map(([name, entries]) => ({ name, entries })),
+      ...(desktop ? desktopGroups(apple) : []),
+      ...screenGroups(apple),
+    ]
+  }, [apple, commands, desktop])
 
   const wanted = plain(query.trim())
   const shown = groups

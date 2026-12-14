@@ -45,6 +45,7 @@ function macWindow(): { desktop: DesktopShell; quit: () => Promise<boolean> } {
     onFullScreen: () => () => undefined,
     dragRegion: () => () => undefined,
     onMenuCommand: () => () => undefined,
+    closeWindow: () => undefined,
     onQuit: (next) => {
       handler = next
       return () => {

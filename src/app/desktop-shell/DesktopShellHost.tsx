@@ -18,9 +18,9 @@ import { desktopShellStrings as text } from './strings'
 
 // The installed app's window around the shell: on a Mac the top bar is the title bar (the
 // system's buttons over its left end, dragging it moves the window), the system's menu bar runs
-// the app's commands, quitting waits until what is open is saved, and the app says so when it runs
-// from where it cannot update itself. On Windows `titleBar` is null and the shell sends nothing:
-// nothing here changes there.
+// the app's commands, and the app says so when it runs from where it cannot update itself. On both
+// systems quitting or closing the window waits until what is open is saved, and ⌘W / Ctrl+W closes
+// the active tab of the focused pane, or the window when it has none. On Windows `titleBar` is null.
 
 const DesktopWindowContext = createContext<DesktopShell | null>(null)
 
@@ -103,6 +103,9 @@ export function DesktopShellHost() {
         checkForUpdate: () => {
           navigate({ name: 'settings', section: 'sobre' })
           updates?.checkNow()
+        },
+        closeWindow: () => {
+          desktop.closeWindow()
         },
       })
     })

@@ -1,9 +1,10 @@
 //! What the window and the system around the page say to it, and what the page answers: the
-//! commands of the menu bar, a request to quit, the window entering or leaving full screen. Used
-//! on macOS (see macos.rs); on Windows the system draws its own title bar and menus are not set, so
-//! nothing is sent and the commands below do nothing there.
+//! commands of the menu bar, a request to quit, the window entering or leaving full screen. On both
+//! systems closing the window asks the page to save first (watch_window in main.rs). The menu bar
+//! and the system's own requests to quit are macOS's (see macos.rs); on Windows the system draws
+//! its own title bar and no menus are set.
 
-// Most of this is reached from macos.rs only; on Windows it is compiled (and tested) all the same.
+// The menu is reached from macos.rs only; on Windows it is compiled (and tested) all the same.
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 
 use std::sync::Mutex;
@@ -204,6 +205,11 @@ fn settle_quit<R: Runtime>(
     eprintln!("probe: quit request -> {end:?}");
     #[cfg(target_os = "macos")]
     crate::macos::end_quit(app, &end);
+    // Only a Mac's own requests to quit wait for an answer of the system's; here the window asked.
+    #[cfg(not(target_os = "macos"))]
+    if matches!(end, QuitEnd::Quit { .. }) {
+        app.exit(0);
+    }
     end
 }
 
@@ -213,6 +219,13 @@ pub fn shell_listen(state: State<'_, ShellState>, on_event: Channel<ShellEvent>)
     if let Ok(mut channel) = state.channel.lock() {
         *channel = Some(on_event);
     }
+}
+
+/// Closes the window as its close button does (⌘W or Ctrl+W with no tab open): the request goes
+/// through CloseRequested, so the page saves first.
+#[tauri::command]
+pub fn shell_close_window<R: Runtime>(window: tauri::WebviewWindow<R>) {
+    let _ = window.close();
 }
 
 /// The page heard the request to quit and is saving: the short wait no longer applies.

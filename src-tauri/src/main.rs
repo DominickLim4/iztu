@@ -90,8 +90,8 @@ fn open_outside(url: &Url) {
 }
 
 /// Closing the window quits the app (it has one window), after the page saved what it holds; and
-/// the page hears when the window enters or leaves full screen.
-#[cfg(target_os = "macos")]
+/// the page hears when the window enters or leaves full screen. On both systems: on Windows too a
+/// note typed less than 600 ms before closing the window reaches the disk, not only the recovery.
 fn watch_window(app: &tauri::AppHandle, window: &tauri::WebviewWindow) {
     use std::sync::atomic::{AtomicBool, Ordering};
     let app = app.clone();
@@ -151,6 +151,7 @@ fn main() {
             vault_folder::workspaces_switch,
             vault_folder::app_restart,
             shell::shell_listen,
+            shell::shell_close_window,
             shell::shell_quit_saving,
             shell::shell_quit_answer,
             shell::open_in_browser,
@@ -217,10 +218,7 @@ fn main() {
                 ))
                 .background_color(macos::saved_background(app.handle()));
             let window = window.build()?;
-            #[cfg(target_os = "macos")]
             watch_window(app.handle(), &window);
-            #[cfg(not(target_os = "macos"))]
-            let _ = window;
             Ok(())
         })
         .run(tauri::generate_context!())

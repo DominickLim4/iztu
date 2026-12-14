@@ -2,11 +2,16 @@ import { describe, expect, it } from 'vitest'
 import type { ShellMenuCommand } from '@/platform/types'
 import { quitAnswer, runMenuCommand } from './menu'
 
-function bridge(keyboard: { id: string; msAgo: number } | null = null) {
+function bridge(
+  keyboard: { id: string; msAgo: number } | null = null,
+  available: (id: string) => boolean = () => true,
+) {
   const ran: string[] = []
   let checked = 0
+  let windowClosed = 0
   const deps = {
     run: (id: string) => {
+      if (!available(id)) return false
       ran.push(id)
       return true
     },
@@ -15,8 +20,11 @@ function bridge(keyboard: { id: string; msAgo: number } | null = null) {
     checkForUpdate: () => {
       checked++
     },
+    closeWindow: () => {
+      windowClosed++
+    },
   }
-  return { deps, ran, checked: () => checked }
+  return { deps, ran, checked: () => checked, windowClosed: () => windowClosed }
 }
 
 describe('the menu bar of the system', () => {
@@ -52,6 +60,30 @@ describe('the menu bar of the system', () => {
     const other = bridge({ id: 'nav.settings', msAgo: 10 })
     runMenuCommand('palette', other.deps)
     expect(other.ran).toEqual(['palette.toggle'])
+  })
+})
+
+describe('closing a tab from the system (⌘W in the menu bar of a Mac, Ctrl+W on Windows)', () => {
+  it('closes the active tab of the focused pane', () => {
+    const { deps, ran, windowClosed } = bridge()
+    runMenuCommand('close-tab', deps)
+    expect(ran).toEqual(['tabs.close'])
+    expect(windowClosed()).toBe(0)
+  })
+
+  it('closes the window, by the way that saves first, when the focused pane has no tab', () => {
+    const { deps, ran, windowClosed } = bridge(null, (id) => id !== 'tabs.close')
+    runMenuCommand('close-tab', deps)
+    expect(ran).toEqual([])
+    expect(windowClosed()).toBe(1)
+  })
+
+  it('neither closes a second tab nor the window for a press the page already took', () => {
+    // The page's own shortcut closed the last tab; the same press then reaches the menu item.
+    const same = bridge({ id: 'tabs.close', msAgo: 30 }, () => false)
+    runMenuCommand('close-tab', same.deps)
+    expect(same.ran).toEqual([])
+    expect(same.windowClosed()).toBe(0)
   })
 })
 

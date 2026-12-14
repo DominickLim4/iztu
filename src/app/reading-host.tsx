@@ -1,6 +1,7 @@
 import { Keyboard } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Button, Spinner } from '@/ui'
+import { useDesktopWindow } from './desktop-shell/DesktopShellHost'
 import { useReading, useReadingState } from './ReadingContext'
 import { strings } from './strings'
 
@@ -85,6 +86,7 @@ function takeReturnTarget(): HTMLElement | null {
 
 /** Mounted once, in the shell (whose commands include "Ver atalhos de teclado"): the dialog. */
 export function ShortcutsHost({ apple }: { apple: boolean }) {
+  const desktop = useDesktopWindow() !== null
   const open = useSyncExternalStore(subscribeOpen, () => shortcutsOpen)
   const [wanted, setWanted] = useState(false)
   if (open && !wanted) setWanted(true)
@@ -97,6 +99,7 @@ export function ShortcutsHost({ apple }: { apple: boolean }) {
       open={open}
       onOpenChange={setShortcutsOpen}
       apple={apple}
+      desktop={desktop}
       returnFocus={takeReturnTarget}
     />
   )

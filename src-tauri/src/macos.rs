@@ -27,12 +27,13 @@ use crate::shell::{request_quit, QuitEnd, ShellEvent, ShellState};
 pub const WINDOW_BUTTONS_AT: (f64, f64) = (18.0, 26.0);
 
 /// The menu items that run a command of the app, by the name the page knows them by.
-const APP_COMMANDS: [&str; 5] = [
+const APP_COMMANDS: [&str; 6] = [
     "settings",
     "new-note",
     "palette",
     "check-update",
     "shortcuts",
+    "close-tab",
 ];
 
 pub fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
@@ -65,11 +66,17 @@ pub fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             &PredefinedMenuItem::quit(app, Some("Encerrar Iztu"))?,
         ],
     )?;
+    // ⌘W closes the active tab, as in a browser; the page closes the window (saving first) when
+    // there is no tab. No other item has ⌘W: the Janela menu has no Fechar Janela.
     let file = Submenu::with_items(
         app,
         "Arquivo",
         true,
-        &[&item("new-note", "Nova Nota", Some("CmdOrCtrl+N"))?],
+        &[
+            &item("new-note", "Nova Nota", Some("CmdOrCtrl+N"))?,
+            &PredefinedMenuItem::separator(app)?,
+            &item("close-tab", "Fechar Aba", Some("CmdOrCtrl+W"))?,
+        ],
     )?;
     // Without these, copying and pasting by keyboard does nothing in the web view.
     let edit = Submenu::with_items(

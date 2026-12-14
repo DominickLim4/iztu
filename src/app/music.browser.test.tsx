@@ -51,6 +51,7 @@ const macWindow: DesktopShell = {
   onFullScreen: () => () => undefined,
   dragRegion: () => () => undefined,
   onMenuCommand: () => () => undefined,
+  closeWindow: () => undefined,
   onQuit: () => () => undefined,
   location: () => Promise.resolve('installed'),
   setBackground: () => undefined,
