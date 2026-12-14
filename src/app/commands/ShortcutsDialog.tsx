@@ -18,7 +18,7 @@ const text = {
   general: 'Geral',
   space: 'Espaço',
   desktop: 'App de computador',
-  closeTab: 'Fechar a aba ativa do painel em foco (sem aba, fecha a janela)',
+  closeTab: 'Fechar a aba ativa do painel em foco (sem nenhuma aba no painel, fecha a janela)',
 } as const
 
 interface Entry {

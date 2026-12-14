@@ -9,7 +9,7 @@ import {
 import type { AppLocation, DesktopShell } from '@/platform/types'
 import { useSession } from '@/session'
 import { navigate } from '@/app/router'
-import { ranFromKeyboardWithin, runCommand } from '@/kernel'
+import { getCommands, isAvailable, ranFromKeyboardWithin, runCommand } from '@/kernel'
 import { UpdateNoticeView } from '@/app/offline/OfflineContext'
 import { useAppUpdateControls } from '@/app/updates/AppUpdateContext'
 import { useAnnounce } from '@/app/shell/Announcer'
@@ -20,7 +20,7 @@ import { desktopShellStrings as text } from './strings'
 // system's buttons over its left end, dragging it moves the window), the system's menu bar runs
 // the app's commands, and the app says so when it runs from where it cannot update itself. On both
 // systems quitting or closing the window waits until what is open is saved, and ⌘W / Ctrl+W closes
-// the active tab of the focused pane, or the window when it has none. On Windows `titleBar` is null.
+// the active tab of the focused pane, or the window when that pane has no tab. On Windows `titleBar` is null.
 
 const DesktopWindowContext = createContext<DesktopShell | null>(null)
 
@@ -99,6 +99,10 @@ export function DesktopShellHost() {
     return desktop.onMenuCommand((command) => {
       runMenuCommand(command, {
         run: runCommand,
+        available: (id) => {
+          const command = getCommands().find((each) => each.id === id)
+          return command !== undefined && isAvailable(command)
+        },
         ranFromKeyboardWithin,
         checkForUpdate: () => {
           navigate({ name: 'settings', section: 'sobre' })

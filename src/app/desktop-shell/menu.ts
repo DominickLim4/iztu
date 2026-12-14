@@ -10,6 +10,9 @@ import type { ShellMenuCommand } from '@/platform/types'
  */
 export const CLOSE_TAB_COMMAND = 'tabs.close'
 
+/** Closes every tab of the focused pane; available while that pane has any tab in its strip. */
+export const CLOSE_ALL_TABS_COMMAND = 'tabs.close-all'
+
 /** The app's command behind each item of the menu bar; looking for updates and closing are apart. */
 const COMMAND_OF: Record<Exclude<ShellMenuCommand, 'check-update' | 'close-tab'>, string> = {
   settings: 'nav.settings',
@@ -27,6 +30,8 @@ export const SAME_PRESS_MS = 500
 export interface MenuCommandDeps {
   /** Runs an app command; false when it is not available now. */
   run(id: string): boolean
+  /** Whether the app command `id` is registered and available now. */
+  available(id: string): boolean
   ranFromKeyboardWithin(id: string, ms: number): boolean
   checkForUpdate(): void
   /** Closes the window as its close button does: what is open is saved first. */
@@ -39,9 +44,13 @@ export function runMenuCommand(command: ShellMenuCommand, deps: MenuCommandDeps)
     return
   }
   if (command === 'close-tab') {
-    // ⌘W / Ctrl+W as in a browser: the tab, and the window only once there is no tab to close.
+    // ⌘W / Ctrl+W as in a browser: the active tab of the focused pane. The window closes only
+    // once that pane has no tab at all; with tabs in its strip but none shown (the pane is on
+    // another area), nothing happens.
     if (deps.ranFromKeyboardWithin(CLOSE_TAB_COMMAND, SAME_PRESS_MS)) return
-    if (!deps.run(CLOSE_TAB_COMMAND)) deps.closeWindow()
+    if (deps.run(CLOSE_TAB_COMMAND)) return
+    if (deps.available(CLOSE_ALL_TABS_COMMAND)) return
+    deps.closeWindow()
     return
   }
   const id = COMMAND_OF[command]

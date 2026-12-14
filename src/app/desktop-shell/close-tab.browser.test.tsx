@@ -1,7 +1,7 @@
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import { registerCommands, runCommand } from '@/kernel'
+import { runCommand } from '@/kernel'
 import { createMemoryPlatform } from '@/platform/memory/memory'
 import type { DesktopShell, ShellMenuCommand } from '@/platform/types'
 import { createSession } from '@/session'
@@ -15,8 +15,8 @@ import { DEFAULT_THEME_SETTING, createThemeController } from '@/app/theme/theme'
 
 // ⌘W on a Mac (the menu bar's Fechar Aba) and Ctrl+W on Windows (taken from the page by the
 // shell, src/platform/tauri/shell.ts) arrive as the command 'close-tab'. The shell runs the tabs'
-// command 'tabs.close' (here a stand-in), and closes the window, by the way that saves first, only
-// when the focused pane has no active tab. In a browser the key stays the browser's.
+// command 'tabs.close' (src/app/panes/tabs-host.tsx), and closes the window, by the way that saves
+// first, only when the focused pane has no active tab. In a browser the key stays the browser's.
 
 let root: Root | undefined
 const stops: (() => void)[] = []
@@ -68,27 +68,7 @@ function appWindow() {
   }
 }
 
-/** The tabs' command, standing in for the shell's tab strip: one tab open until it is closed. */
-function oneTab() {
-  let open = true
-  let closed = 0
-  stops.push(
-    registerCommands([
-      {
-        id: 'tabs.close',
-        title: 'Fechar a aba',
-        when: () => open,
-        run: () => {
-          open = false
-          closed++
-        },
-      },
-    ]),
-  )
-  return { closed: () => closed }
-}
-
-async function mount(desktop: DesktopShell | null): Promise<void> {
+async function mount(desktop: DesktopShell | null, notes: readonly string[] = []): Promise<void> {
   stops.push(startModules(APP_MODULES))
   const platform = createMemoryPlatform(desktop === null ? {} : { desktop })
   await platform.local.set(GUIDES_KEY, 'off')
@@ -123,21 +103,62 @@ async function mount(desktop: DesktopShell | null): Promise<void> {
   )
   await userEvent.click(page.getByRole('button', { name: 'Começar' }))
   await expect.element(page.getByRole('navigation', { name: 'Principal' })).toBeVisible()
+  const fs = session.vaultFs()
+  if (fs === null) throw new Error('no vault')
+  for (const name of notes) await fs.write(`notes/${name}.md`, `${name}, o começo.\n`)
+}
+
+const tab = (name: string) => page.getByRole('tab', { name, exact: true })
+const heading = (name: string | RegExp) => page.getByRole('heading', { level: 1, name })
+
+async function open(name: string): Promise<void> {
+  location.hash = `#/notes/notes/${encodeURIComponent(name)}.md`
+  await expect.element(heading(name)).toBeVisible()
+  await expect.element(tab(name)).toHaveAttribute('aria-selected', 'true')
+}
+
+function shownTabs(): string[] {
+  return [...document.querySelectorAll('[role="tab"]')].map((each) => each.textContent)
 }
 
 describe('⌘W / Ctrl+W in the installed app', () => {
   it('closes the active tab, and the window only once the focused pane has none', async () => {
     const window = appWindow()
-    await mount(window.desktop)
-    const tabs = oneTab()
+    await mount(window.desktop, ['A', 'B'])
+    await open('A')
+    await open('B')
 
     window.say('close-tab')
-    expect(tabs.closed()).toBe(1)
+    await expect.poll(shownTabs).toEqual(['A'])
+    // The pane showed B: it shows its neighbour now.
+    await expect.element(heading('A')).toBeVisible()
+    await expect.element(tab('A')).toHaveAttribute('aria-selected', 'true')
     expect(window.closes()).toBe(0)
 
     window.say('close-tab')
-    expect(tabs.closed()).toBe(1)
+    await expect.poll(shownTabs).toEqual([])
+    await expect.element(heading('Notas')).toBeVisible()
+    expect(window.closes()).toBe(0)
+
+    // No tab left in the focused pane: the window closes, by the way that saves first.
+    window.say('close-tab')
     expect(window.closes()).toBe(1)
+  })
+
+  it('does nothing while the focused pane has tabs but shows another area', async () => {
+    const window = appWindow()
+    await mount(window.desktop, ['A'])
+    await open('A')
+    location.hash = '#/'
+    await expect.element(heading(/^Bo(m dia|a tarde|a noite)\./u)).toBeVisible()
+    await expect.element(tab('A')).toHaveAttribute('aria-selected', 'false')
+
+    window.say('close-tab')
+    // Whatever the press might start has had its turn.
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(shownTabs()).toEqual(['A'])
+    await expect.element(heading(/^Bo(m dia|a tarde|a noite)\./u)).toBeVisible()
+    expect(window.closes()).toBe(0)
   })
 
   it('is listed among the shortcuts', async () => {

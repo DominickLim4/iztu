@@ -15,6 +15,7 @@ function bridge(
       ran.push(id)
       return true
     },
+    available,
     ranFromKeyboardWithin: (id: string, ms: number) =>
       keyboard !== null && keyboard.id === id && keyboard.msAgo <= ms,
     checkForUpdate: () => {
@@ -72,10 +73,17 @@ describe('closing a tab from the system (⌘W in the menu bar of a Mac, Ctrl+W o
   })
 
   it('closes the window, by the way that saves first, when the focused pane has no tab', () => {
-    const { deps, ran, windowClosed } = bridge(null, (id) => id !== 'tabs.close')
+    const { deps, ran, windowClosed } = bridge(null, () => false)
     runMenuCommand('close-tab', deps)
     expect(ran).toEqual([])
     expect(windowClosed()).toBe(1)
+  })
+
+  it('does nothing while the focused pane has tabs but shows none of them (another area)', () => {
+    const { deps, ran, windowClosed } = bridge(null, (id) => id === 'tabs.close-all')
+    runMenuCommand('close-tab', deps)
+    expect(ran).toEqual([])
+    expect(windowClosed()).toBe(0)
   })
 
   it('neither closes a second tab nor the window for a press the page already took', () => {
