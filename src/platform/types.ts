@@ -129,6 +129,8 @@ export interface KeptVault {
   readonly createdAt: string | null
   /** Whether it is the vault this device opens (the active one). */
   readonly active: boolean
+  /** Computer: the folder's own name, as the system shows it. Browser: absent (no folder to name). */
+  readonly folderName?: string
 }
 
 /**

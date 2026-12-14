@@ -1,6 +1,7 @@
-// What a vault kept in this browser is called on screen: the name the person gave it on this
-// device or, without one, a name from the day it was created. Two vaults never show the same
-// label: the hour, and then a number, tell apart the ones made the same day.
+// What a kept vault is called on screen: the name the person gave it on this device or, without
+// one, the name of its folder (on a computer) or a name from the day it was created (in the
+// browser). Two vaults never show the same label: the hour, and then a number, tell apart the ones
+// made the same day; a number, two folders of one name.
 
 /** The longest name a vault can have, in characters. */
 export const VAULT_NAME_MAX = 60
@@ -12,6 +13,8 @@ export interface Labelled {
   readonly id: string
   readonly name: string | null
   readonly createdAt: string | null
+  /** Computer: the folder's own name. */
+  readonly folderName?: string | undefined
 }
 
 function createdOn(createdAt: string | null): Date | null {
@@ -29,13 +32,15 @@ export function derivedVaultName(createdAt: string | null, withHour = false): st
 
 /** The label of each vault, by id, all different (see the top of this file). */
 export function vaultLabels(vaults: readonly Labelled[]): Map<string, string> {
-  const first = vaults.map((vault) => vault.name ?? derivedVaultName(vault.createdAt))
+  const first = vaults.map(
+    (vault) => vault.name ?? vault.folderName ?? derivedVaultName(vault.createdAt),
+  )
   const count = (labels: readonly string[], label: string) =>
     labels.filter((other) => other === label).length
   // A derived name shared with another label gets its hour.
   const second = vaults.map((vault, index) => {
     const label = first[index] ?? ''
-    return vault.name === null && count(first, label) > 1
+    return vault.name === null && vault.folderName === undefined && count(first, label) > 1
       ? derivedVaultName(vault.createdAt, true)
       : label
   })

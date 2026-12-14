@@ -172,8 +172,10 @@ describe('Cofres neste navegador', () => {
       if (fs === null) throw new Error('no vault')
       zip.bytes = await exportVault(fs)
       // Another vault becomes the open one: the archive is of the vault left.
-      const made = await session.vaults()?.create('Outro')
-      if (made?.ok !== true) throw new Error('not created')
+      const vaults = session.vaults()
+      if (vaults?.kind !== 'storage') throw new Error('the browser keeps its vaults')
+      const made = await vaults.create('Outro')
+      if (!made.ok) throw new Error('not created')
     })
     await expect.element(rows()).toHaveLength(2)
 

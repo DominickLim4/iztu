@@ -29,6 +29,14 @@ const VaultsPanel = lazy<ComponentType>(() =>
   ),
 )
 
+/** The vault folders kept on the computer: loaded with the Dados tab too, never with the first page. */
+const VaultFoldersPanel = lazy<ComponentType>(() =>
+  import('./VaultFoldersSection').then(
+    (module) => ({ default: module.VaultFoldersPanel }),
+    () => ({ default: () => <p className="settings-muted">{text.foldersLoadFailed}</p> }),
+  ),
+)
+
 export function DataSection({
   offline,
   healthHref,
@@ -41,8 +49,8 @@ export function DataSection({
   // copies into another folder and no offline download (the app's files are already there).
   const session = useSession()
   const onComputer = session.vaultFolders() !== null
-  // Only where the browser keeps the vaults (on the computer, `vaults()` is null).
-  const kept = session.vaults() !== null
+  // The vaults kept: in the browser's own storage, or (on the computer) the vault folders.
+  const kept = session.vaults()?.kind
   const health =
     healthHref === undefined ? null : (
       <SettingRow title={text.healthTitle} text={text.healthText}>
@@ -59,6 +67,19 @@ export function DataSection({
         <SettingRow title={text.folderTitle} text={text.folderText}>
           <VaultFolderRow />
         </SettingRow>
+        {kept === 'folders' ? (
+          <SettingRow title={text.foldersTitle} text={text.foldersText}>
+            <Suspense
+              fallback={
+                <div className="settings-vaults-wait">
+                  <p className="settings-muted">{text.foldersLoading}</p>
+                </div>
+              }
+            >
+              <VaultFoldersPanel />
+            </Suspense>
+          </SettingRow>
+        ) : null}
         <SettingRow title={text.exportTitle} text={text.exportTextFolder}>
           <ExportVault />
         </SettingRow>
@@ -77,7 +98,7 @@ export function DataSection({
       <SettingRow title={text.exportTitle} text={text.exportText}>
         <ExportVault />
       </SettingRow>
-      {kept ? (
+      {kept === 'storage' ? (
         <SettingRow title={text.vaultsTitle} text={text.vaultsText}>
           <Suspense
             fallback={

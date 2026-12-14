@@ -459,7 +459,9 @@ describe('the vaults kept in this browser', () => {
     await session.open()
     await session.create()
     const vaults = session.vaults()
-    if (vaults === null || platform.workspaces === null) throw new Error('no vaults here')
+    if (vaults?.kind !== 'storage' || platform.workspaces === null) {
+      throw new Error('no vaults here')
+    }
     const first = await platform.workspaces.active()
     return { platform, workspaces: platform.workspaces, session, saved, vaults, first }
   }
@@ -474,15 +476,11 @@ describe('the vaults kept in this browser', () => {
     return (await vaults.list()).map(({ name, open }) => ({ name, open }))
   }
 
-  it('is there only where the browser keeps the vaults (not on the computer)', () => {
-    expect(setup().session.vaults()).not.toBeNull()
+  it('are the browser’s own on the web, folders on a computer, and none where only one is kept', () => {
+    expect(setup().session.vaults()?.kind).toBe('storage')
     const desktop = createMemoryPlatform({ vaultFolders: createMemoryVaultFolders() })
-    expect(setup(desktop).session.vaults()).toBeNull()
-    // A computer whose vaults are folders it picks keeps them otherwise, not here.
-    const browser = createMemoryPlatform()
-    if (browser.workspaces === null) throw new Error('no workspaces')
-    const folders = Object.assign({}, browser.workspaces, { kind: 'folders' as const })
-    expect(setup({ ...browser, workspaces: folders }).session.vaults()).toBeNull()
+    expect(setup(desktop).session.vaults()?.kind).toBe('folders')
+    expect(setup({ ...createMemoryPlatform(), workspaces: null }).session.vaults()).toBeNull()
   })
 
   it('creates a named vault, opens it, and keeps the one open before', async () => {

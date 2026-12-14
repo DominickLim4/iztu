@@ -38,6 +38,17 @@ describe('the labels of the vaults kept', () => {
     expect(new Set(labels.values()).size).toBe(5)
   })
 
+  it('on a computer, falls back to the folder’s own name, numbering two folders of one name', () => {
+    const labels = vaultLabels([
+      { id: '/a/Estudos', name: null, createdAt: dec13, folderName: 'Estudos' },
+      { id: '/b/Estudos', name: null, createdAt: dec13, folderName: 'Estudos' },
+      { id: '/c/Drive', name: 'Faculdade', createdAt: dec1, folderName: 'Drive' },
+      { id: '/d/Sumida', name: null, createdAt: null, folderName: 'Sumida' },
+    ])
+
+    expect([...labels.values()]).toEqual(['Estudos', 'Estudos (2)', 'Faculdade', 'Sumida'])
+  })
+
   it('reads a date it cannot parse as no date', () => {
     expect(derivedVaultName('ontem')).toBe('Cofre sem data')
   })

@@ -103,9 +103,12 @@ export function workspacesContract(
     it('lists the active vault, with what its vault.json says', async () => {
       const { vaultId, id } = await activeVault()
 
-      expect(await spaces.list()).toEqual([
-        { id, vaultId, createdAt: '2026-12-13T10:00:00.000Z', active: true },
-      ])
+      // A computer also names the folder (folderName); a browser's vaults have none to name.
+      const listed = (await spaces.list()).map(({ folderName, ...vault }) => {
+        expect(folderName === undefined || folderName.length > 0).toBe(true)
+        return vault
+      })
+      expect(listed).toEqual([{ id, vaultId, createdAt: '2026-12-13T10:00:00.000Z', active: true }])
       expect(await storage.pointer()).toBe(id)
     })
 

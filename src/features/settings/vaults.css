@@ -74,6 +74,17 @@
   font: var(--type-small);
 }
 
+/* A folder of the computer, by its whole path: what the person recognizes, as in "Pasta em uso". */
+.vaults-path {
+  overflow-wrap: anywhere;
+  font-family: var(--font-code);
+}
+
+/* A kept folder with no vault to read now (moved, or a Drive not running): said, never hidden. */
+.vaults-missing {
+  color: var(--warning);
+}
+
 .vaults-actions {
   display: flex;
   flex: 0 0 auto;

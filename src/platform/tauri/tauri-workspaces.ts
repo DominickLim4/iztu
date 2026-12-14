@@ -104,7 +104,13 @@ async function call<T>(
 }
 
 function kept(folder: z.infer<typeof keptFolderSchema>, active: boolean): KeptVault {
-  return { id: folder.path, vaultId: folder.vaultId, createdAt: folder.createdAt, active }
+  return {
+    id: folder.path,
+    vaultId: folder.vaultId,
+    createdAt: folder.createdAt,
+    active,
+    folderName: folder.name,
+  }
 }
 
 function unreachable(detail: string): VaultFsError {

@@ -90,7 +90,7 @@ export type ActionFailure =
 export type ActionResult<T extends object = object> =
   ({ ok: true } & T) | { ok: false; failure: ActionFailure }
 
-/** A vault kept in this browser, with what this device knows of it. */
+/** A vault kept on this device (in this browser, or a folder of this computer), with what it knows of it. */
 export interface KeptVaultEntry extends KeptVault {
   /** The name the person gave it on this device; null when none. */
   readonly name: string | null
@@ -101,21 +101,37 @@ export interface KeptVaultEntry extends KeptVault {
   readonly open: boolean
 }
 
+/** What every kind of kept vaults offers; see StorageVaults and FolderVaults. */
+interface KeptVaults {
+  /**
+   * The vaults kept (browser: in the order they were kept; computer: the folder in use first).
+   * Rejects WorkspacesError('registry-unreadable') when the record of the vaults kept does not
+   * read well, VaultFsError when storage fails.
+   */
+  list: () => Promise<KeptVaultEntry[]>
+  /** Called after each change made through this session (a failed one too: see list). */
+  subscribe: (listener: () => void) => () => void
+  /**
+   * Opens the kept vault `id`, after saving the text the editor holds. Browser: here and in every
+   * tab. Computer: the app starts again on that folder.
+   */
+  switchTo: (id: string) => Promise<ActionResult>
+  /** Names the vault `vaultId` on this device; empty or null takes the name away. */
+  rename: (vaultId: string, name: string | null) => Promise<ActionResult>
+  /**
+   * Browser: removes the kept vault `id` for good. Computer: only takes the folder off the list;
+   * the folder, its files and this device's name for it stay. Refuses the vault open here.
+   */
+  forget: (id: string) => Promise<ActionResult>
+}
+
 /**
  * The vaults kept in this browser (the web), as the person manages them: every change that opens
  * another vault saves the text the editor holds first, and then this page (and every other tab)
  * opens the vault that is now active. Names are this device's, kept by vaultId outside the vault.
  */
-export interface SessionVaults {
-  /**
-   * The vaults kept, in the order they were kept. Rejects WorkspacesError('registry-unreadable')
-   * when the record of the vaults kept does not read well, VaultFsError when storage fails.
-   */
-  list: () => Promise<KeptVaultEntry[]>
-  /** Called after each change made through this session (a failed one too: see list). */
-  subscribe: (listener: () => void) => () => void
-  /** Opens the kept vault `id` here and in every tab. */
-  switchTo: (id: string) => Promise<ActionResult>
+export interface StorageVaults extends KeptVaults {
+  readonly kind: 'storage'
   /**
    * A new empty vault, named `name` on this device (null: no name), then opened. `named` is
    * false when the name could not be kept (the vault is there all the same).
@@ -123,13 +139,26 @@ export interface SessionVaults {
   create: (name: string | null) => Promise<ActionResult<{ id: string; named: boolean }>>
   /** The archive as one more vault kept here, then opened; the vaults kept stay as they are. */
   importAsNew: (zip: Uint8Array) => Promise<ActionResult>
-  /** Names the vault `vaultId` on this device; empty or null takes the name away. */
-  rename: (vaultId: string, name: string | null) => Promise<ActionResult>
   /** The kept vault `id` (open or not) as a zip, handed to `save`. */
   exportKept: (id: string) => Promise<ActionResult<{ fileName: string; at: Date }>>
-  /** Removes the kept vault `id` for good. Refuses the vault open here (and the active one). */
-  forget: (id: string) => Promise<ActionResult>
 }
+
+/**
+ * The vault folders kept on this computer (the desktop): the folder in use and the others the
+ * person keeps to switch to. Only the folder in use is reachable; opening another starts the app
+ * again on it. Names are this device's, as in the browser.
+ */
+export interface FolderVaults extends KeptVaults {
+  readonly kind: 'folders'
+  /**
+   * Keeps a folder picked in the system's dialog, without opening it: an empty folder becomes a
+   * new vault, a folder holding one is kept as it is. `id` is how the list names it.
+   */
+  keep: (folder: PickedVaultFolder) => Promise<ActionResult<{ id: string }>>
+}
+
+/** The vaults kept on this device: in the browser's own storage, or folders of a computer. */
+export type SessionVaults = StorageVaults | FolderVaults
 
 export interface SessionOptions {
   /** Hands the exported archive to the person (a download on the web). */
@@ -158,8 +187,8 @@ export interface Session {
   /** Desktop: the vault folder of this computer; null where the platform keeps the vault. */
   vaultFolders: () => VaultFolders | null
   /**
-   * Web: the vaults kept in this browser's own storage; null elsewhere (the computer, whose vaults
-   * are folders it picks).
+   * The vaults kept on this device: in the browser's own storage (`kind: 'storage'`), or the vault
+   * folders of a computer (`kind: 'folders'`); null where the platform keeps only one.
    */
   vaults: () => SessionVaults | null
   /**
@@ -418,7 +447,7 @@ export function createSession(platform: Platform, options: SessionOptions): Sess
     })
   }
 
-  /** The vaults kept in this browser, managed through this session; see SessionVaults. */
+  /** The vaults kept on this device, managed through this session; see SessionVaults. */
   function createVaults(workspaces: Workspaces): SessionVaults {
     const local = platform.local
     const changes = new Set<() => void>()
@@ -444,12 +473,12 @@ export function createSession(platform: Platform, options: SessionOptions): Sess
     }
     const unsaved: ActionResult = { ok: false, failure: { kind: 'folder', problem: 'unsaved' } }
 
-    return {
+    const kept: KeptVaults = {
       async list() {
-        const kept = await workspaces.list()
+        const listed = await workspaces.list()
         const open = openFolder()
         return Promise.all(
-          kept.map(async (vault) => ({
+          listed.map(async (vault) => ({
             ...vault,
             name: await nameOf(vault.vaultId),
             open: vault.id === open,
@@ -468,41 +497,9 @@ export function createSession(platform: Platform, options: SessionOptions): Sess
         reporting(() =>
           runTask('switching', async (): Promise<ActionResult> => {
             if (!(await pending.flush())) return unsaved
+            // On a computer the app starts again from here; until it does, this page follows.
             await workspaces.switchTo(id)
             await load()
-            return { ok: true }
-          }),
-        ),
-
-      create: (name) =>
-        reporting(() =>
-          runTask('creating', async (): Promise<ActionResult<{ id: string; named: boolean }>> => {
-            // Saved before anything is made: a vault is never created only to be refused.
-            if (!(await pending.flush())) return unsaved
-            const kept = await workspaces.create()
-            const wanted = name?.trim() ?? ''
-            // Kept before the vault opens, so it shows by its name from its first frame.
-            const vaultId = kept.vaultId
-            const named =
-              wanted === '' ||
-              (vaultId !== null &&
-                (await local.set(vaultNameKey(vaultId), wanted).then(
-                  () => true,
-                  () => false,
-                )))
-            await workspaces.switchTo(kept.id)
-            await load()
-            return { ok: true, id: kept.id, named }
-          }),
-        ),
-
-      importAsNew: (zip) =>
-        reporting(() =>
-          runTask('importing', async (): Promise<ActionResult> => {
-            if (!(await pending.flush())) return unsaved
-            await addVault(workspaces, zip)
-            await load()
-            requestPersistence()
             return { ok: true }
           }),
         ),
@@ -519,6 +516,93 @@ export function createSession(platform: Platform, options: SessionOptions): Sess
           }
         }),
 
+      // A vault of this browser goes for good, and what this device kept of it goes with it. A
+      // folder of a computer only leaves the list: it, and what this device keeps of it (its name,
+      // the date of its last copy), are there again when it is kept again.
+      forget: (id) =>
+        reporting(async (): Promise<ActionResult> => {
+          if (id === openFolder()) {
+            return { ok: false, failure: { kind: 'vaults', refusal: 'active', folder: id } }
+          }
+          try {
+            const gone =
+              workspaces.kind === 'storage'
+                ? ((await workspaces.list()).find((vault) => vault.id === id)?.vaultId ?? null)
+                : null
+            await workspaces.forget(id)
+            // A failure here leaves only leftovers.
+            if (gone !== null) {
+              await Promise.all([
+                local.delete(vaultNameKey(gone)),
+                local.delete(lastExportKey(gone)),
+              ]).catch(() => undefined)
+            }
+            return { ok: true }
+          } catch (error) {
+            return { ok: false, failure: toFailure(error) }
+          }
+        }),
+    }
+
+    if (workspaces.kind === 'folders') {
+      return {
+        ...kept,
+        kind: 'folders',
+        keep: (folder) =>
+          reporting(async (): Promise<ActionResult<{ id: string }>> => {
+            if (!isUsableFolder(folder.contents)) {
+              return { ok: false, failure: { kind: 'folder', problem: 'not-empty' } }
+            }
+            try {
+              const added = await workspaces.keepFolder(folder)
+              return { ok: true, id: added.id }
+            } catch (error) {
+              if (isVaultFsError(error, 'exists')) {
+                return { ok: false, failure: { kind: 'folder', problem: 'not-empty' } }
+              }
+              return { ok: false, failure: toFailure(error) }
+            }
+          }),
+      }
+    }
+
+    return {
+      ...kept,
+      kind: 'storage',
+
+      create: (name) =>
+        reporting(() =>
+          runTask('creating', async (): Promise<ActionResult<{ id: string; named: boolean }>> => {
+            // Saved before anything is made: a vault is never created only to be refused.
+            if (!(await pending.flush())) return unsaved
+            const made = await workspaces.create()
+            const wanted = name?.trim() ?? ''
+            // Kept before the vault opens, so it shows by its name from its first frame.
+            const vaultId = made.vaultId
+            const named =
+              wanted === '' ||
+              (vaultId !== null &&
+                (await local.set(vaultNameKey(vaultId), wanted).then(
+                  () => true,
+                  () => false,
+                )))
+            await workspaces.switchTo(made.id)
+            await load()
+            return { ok: true, id: made.id, named }
+          }),
+        ),
+
+      importAsNew: (zip) =>
+        reporting(() =>
+          runTask('importing', async (): Promise<ActionResult> => {
+            if (!(await pending.flush())) return unsaved
+            await addVault(workspaces, zip)
+            await load()
+            requestPersistence()
+            return { ok: true }
+          }),
+        ),
+
       exportKept: (id) =>
         runTask('exporting', async (): Promise<ActionResult<{ fileName: string; at: Date }>> => {
           const state = snapshot.state
@@ -531,44 +615,18 @@ export function createSession(platform: Platform, options: SessionOptions): Sess
           if (here !== null && state.status === 'ready') {
             await rememberExport(state.vault.info.vaultId, at)
           } else {
-            const kept = (await workspaces.list().catch(() => [])).find((vault) => vault.id === id)
-            if (kept?.vaultId != null) {
-              await local.set(lastExportKey(kept.vaultId), at.toISOString()).catch(() => undefined)
+            const vault = (await workspaces.list().catch(() => [])).find((one) => one.id === id)
+            if (vault?.vaultId != null) {
+              await local.set(lastExportKey(vault.vaultId), at.toISOString()).catch(() => undefined)
             }
           }
           return { ok: true, fileName, at }
         }),
-
-      forget: (id) =>
-        reporting(async (): Promise<ActionResult> => {
-          if (id === openFolder()) {
-            return { ok: false, failure: { kind: 'vaults', refusal: 'active', folder: id } }
-          }
-          try {
-            const vaultId =
-              (await workspaces.list()).find((vault) => vault.id === id)?.vaultId ?? null
-            await workspaces.forget(id)
-            // What this device kept of it goes with it; a failure here leaves only leftovers.
-            if (vaultId !== null) {
-              await Promise.all([
-                local.delete(vaultNameKey(vaultId)),
-                local.delete(lastExportKey(vaultId)),
-              ]).catch(() => undefined)
-            }
-            return { ok: true }
-          } catch (error) {
-            return { ok: false, failure: toFailure(error) }
-          }
-        }),
     }
   }
-  // Only vaults the platform keeps in its own storage (the browser). Folders of a computer
-  // (`kind: 'folders'`, the desktop) are switched and kept otherwise, and are not offered here.
+  // Where the platform keeps several vaults: the browser's own storage, or a computer's folders.
   const workspaces = platform.workspaces
-  const vaults =
-    workspaces === null || ('kind' in workspaces && workspaces.kind !== 'storage')
-      ? null
-      : createVaults(workspaces)
+  const vaults = workspaces === null ? null : createVaults(workspaces)
 
   return {
     getSnapshot: () => snapshot,

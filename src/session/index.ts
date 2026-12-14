@@ -11,7 +11,9 @@ export {
   type SessionSnapshot,
   type SessionState,
   type SessionTask,
+  type FolderVaults,
   type SessionVaults,
+  type StorageVaults,
 } from './session'
 export {
   createFolderBackup,

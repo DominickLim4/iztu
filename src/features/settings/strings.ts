@@ -276,6 +276,11 @@ export const settingsStrings = {
     folderSwitch: 'Trocar pasta…',
     folderNote:
       'A pasta atual fica exatamente como está. Ao trocar, o app reinicia para abrir a outra.',
+    foldersTitle: 'Pastas de cofre',
+    foldersText:
+      'Pastas com estudos à parte, guardadas para abrir quando quiser. O app abre uma de cada vez.',
+    foldersLoading: 'Lendo as pastas…',
+    foldersLoadFailed: 'Esta parte não carregou. Feche Configurações e abra Dados de novo.',
     sizeText: 'O tamanho dos seus estudos, somando os arquivos da pasta.',
     vaultTitle: 'Detalhes técnicos',
     vaultText: 'Para conferir de qual cópia se trata. Gravado em .studydom/vault.json.',

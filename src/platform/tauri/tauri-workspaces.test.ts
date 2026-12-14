@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { ulid } from 'ulid'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createNodeDisk } from '@/platform/node/node-disk'
@@ -191,11 +191,14 @@ describe('desktop workspaces', () => {
 
     const kept = await spaces.keepFolder(await pick(other))
 
-    expect(kept).toMatchObject({ id: other, active: false })
+    // Its folder's own name comes with it: what the person reads first, before the whole path.
+    expect(kept).toMatchObject({ id: other, active: false, folderName: basename(other) })
     expect(kept.vaultId).toMatch(/^[0-7][0-9A-Z]{25}$/)
-    expect((await spaces.list()).map((vault) => [vault.id, vault.active])).toEqual([
-      [active, true],
-      [other, false],
+    expect(
+      (await spaces.list()).map((vault) => [vault.id, vault.active, vault.folderName]),
+    ).toEqual([
+      [active, true, basename(active)],
+      [other, false, basename(other)],
     ])
     expect(JSON.parse(await pointer())).toEqual({ v: 1, path: active })
     expect(shell.restarts).toBe(0)

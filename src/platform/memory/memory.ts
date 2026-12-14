@@ -740,7 +740,7 @@ export function createMemoryPlatform(options: MemoryOptions = {}): Platform {
     desktop: options.desktop ?? null,
     restoreVault: () => (folders === undefined ? restoreMemory(storage) : folders.restore()),
     stageVault: () => run(() => stageMemory(storage, 'replace')),
-    workspaces: folders === undefined ? memoryWorkspaces(storage) : null,
+    workspaces: folders === undefined ? memoryWorkspaces(storage) : folders.workspaces,
     recovery: (vaultId) => recoveryPage.recovery(vaultId),
     storage: {
       persisted: () => Promise.resolve(false),
