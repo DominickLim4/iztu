@@ -16,6 +16,7 @@ import {
   shownCount,
   type AreaActions,
   type AreaId,
+  type NavGroup,
   type NavLayout,
 } from '@/app/shell/nav-model'
 import { strings } from '@/app/strings'
@@ -49,6 +50,10 @@ export interface MenuContext {
   moduleMenus?: ReadonlyMap<string, ModuleMenu<unknown, unknown>>
   /** What each module's menu read last (see module-menus.ts), by module; absent: not read yet. */
   moduleMenuData?: ReadonlyMap<string, unknown>
+  /** The groups folded to one item (their ids); none when absent. */
+  folded?: ReadonlySet<string>
+  /** Folds or unfolds a group; without it, the bar offers neither. */
+  fold?: (group: string, folded: boolean) => void
 }
 
 type Item = MenuBarItem
@@ -220,26 +225,144 @@ function moduleEntries(context: MenuContext, name: AreaId, label: string): MenuB
   ]
 }
 
-/** A right click on a top item: hide its area (not Início or Configurações), organize them all. */
-function contextItems(context: MenuContext, name: AreaId): MenuBarContextItem[] | undefined {
+/**
+ * A right click on a top item: hide its area (not Início or Configurações), fold its group into
+ * one item, organize them all.
+ */
+function contextItems(
+  context: MenuContext,
+  name: AreaId,
+  group?: NavGroup,
+): MenuBarContextItem[] | undefined {
   const actions = context.areaActions
-  if (actions === undefined) return undefined
-  const organize: MenuBarContextItem = {
-    id: 'organize',
-    label: strings.nav.organize,
-    onSelect: actions.organize,
-  }
-  if (name === 'settings' || !isHideable(name)) return [organize]
-  return [
-    {
+  const fold = context.fold
+  const items: MenuBarContextItem[] = []
+  if (actions !== undefined && name !== 'settings' && isHideable(name)) {
+    items.push({
       id: 'hide',
       label: strings.nav.hide(areaLabel(name)),
       onSelect: () => {
         actions.hide(name)
       },
+    })
+  }
+  if (fold !== undefined && group !== undefined) {
+    items.push({
+      id: 'fold',
+      label: text.foldGroup(group.label),
+      onSelect: () => {
+        fold(group.id, true)
+      },
+    })
+  }
+  if (actions !== undefined) {
+    items.push({ id: 'organize', label: strings.nav.organize, onSelect: actions.organize })
+  }
+  return items.length === 0 ? undefined : items
+}
+
+/** An area's top item: a place, and a menu of what it holds. */
+function areaMenu(
+  context: MenuContext,
+  data: MenuData,
+  name: AreaId,
+  area: AreaId,
+): Omit<MenuBarMenu, 'groupStart'> {
+  const label = areaLabel(name)
+  const count = shownCount(context.counts[name])
+  const spokenName = count === null ? null : countedName(name, count)
+  return {
+    id: name,
+    label,
+    icon: context.icons[name],
+    current: area === name,
+    onActivate: () => {
+      context.go(areaRoute(name))
     },
-    organize,
-  ]
+    entries: () =>
+      // Own entries only: a module's id may be the name of an object's property ('constructor').
+      (Object.hasOwn(ENTRIES, name) ? ENTRIES[name] : undefined)?.(context, data) ??
+      moduleEntries(context, name, label),
+    ...(count !== null && spokenName !== null
+      ? { meta: count.toLocaleString('pt-BR'), name: spokenName }
+      : {}),
+  }
+}
+
+/**
+ * A folded group's top item: a menu and no place, named as the group, whose menu lists its areas,
+ * each a place with its own menu as a submenu (as "Mais" does), and ends with the way to show them
+ * in the bar again. It carries the sum of its areas' counts (said area by area) and is lit, without
+ * opening, when the area on screen is among them.
+ */
+function groupMenu(
+  context: MenuContext,
+  data: MenuData,
+  group: NavGroup,
+  area: AreaId,
+): Omit<MenuBarMenu, 'groupStart'> {
+  const areas = group.items.map((name) => areaMenu(context, data, name, area))
+  let sum = 0
+  const counted: string[] = []
+  for (const name of group.items) {
+    const count = shownCount(context.counts[name])
+    const spoken = count === null ? null : countedName(name, count)
+    if (count === null || spoken === null) continue
+    sum += count
+    counted.push(spoken)
+  }
+  const here = areas.find((menu) => menu.current === true)
+  const note = strings.nav.folded(counted, here === undefined ? null : here.label)
+  const fold = context.fold
+  const menu: Omit<MenuBarMenu, 'groupStart'> = {
+    id: `group:${group.id}`,
+    label: group.label,
+    holdsCurrent: here !== undefined,
+    entries: () => [
+      ...areas.map((item): MenuBarItem => ({
+        kind: 'item',
+        id: item.id,
+        label: item.label,
+        icon: item.icon,
+        ...(item.meta === undefined ? {} : { meta: item.meta }),
+        ...(item.name === undefined ? {} : { name: item.name }),
+        ...(item.current === undefined ? {} : { current: item.current }),
+        ...(item.onActivate === undefined ? {} : { onActivate: item.onActivate }),
+        children: item.entries,
+      })),
+      ...(fold === undefined
+        ? []
+        : [
+            separator(`group:${group.id}-sep`),
+            {
+              kind: 'item',
+              id: `group:${group.id}-unfold`,
+              label: text.unfoldGroup(group.label),
+              onActivate: () => {
+                fold(group.id, false)
+              },
+            } as const,
+          ]),
+    ],
+  }
+  if (sum > 0) menu.meta = sum.toLocaleString('pt-BR')
+  if (note !== '') menu.name = `${group.label}, ${note}`
+  const actions = context.areaActions
+  const items: MenuBarContextItem[] = []
+  if (fold !== undefined) {
+    items.push({
+      id: 'unfold',
+      label: text.unfoldGroup(group.label),
+      onSelect: () => {
+        fold(group.id, false)
+      },
+    })
+  }
+  if (actions !== undefined) {
+    items.push({ id: 'organize', label: strings.nav.organize, onSelect: actions.organize })
+  }
+  if (items.length > 0) menu.context = items
+  return menu
 }
 
 /** The bar's top items, in the layout's order of groups, Configurações at the end. */
@@ -247,30 +370,17 @@ export function buildMenus(data: MenuData, context: MenuContext): MenuBarMenu[] 
   const area = areaOf(context.route)
   const menus: MenuBarMenu[] = []
   for (const group of (context.layout ?? defaultNavLayout()).groups) {
+    if (context.folded?.has(group.id) === true) {
+      menus.push({ ...groupMenu(context, data, group, area), groupStart: menus.length > 0 })
+      continue
+    }
     group.items.forEach((name, index) => {
-      const label = areaLabel(name)
-      const count = shownCount(context.counts[name])
-      const spokenName = count === null ? null : countedName(name, count)
       const menu: MenuBarMenu = {
-        id: name,
-        label,
-        icon: context.icons[name],
-        current: area === name,
+        ...areaMenu(context, data, name, area),
         groupStart: index === 0 && menus.length > 0,
-        onActivate: () => {
-          context.go(areaRoute(name))
-        },
-        entries: () =>
-          // Own entries only: a module's id may be the name of an object's property ('constructor').
-          (Object.hasOwn(ENTRIES, name) ? ENTRIES[name] : undefined)?.(context, data) ??
-          moduleEntries(context, name, label),
       }
-      const items = contextItems(context, name)
+      const items = contextItems(context, name, group)
       if (items !== undefined) menu.context = items
-      if (count !== null && spokenName !== null) {
-        menu.meta = count.toLocaleString('pt-BR')
-        menu.name = spokenName
-      }
       menus.push(menu)
     })
   }

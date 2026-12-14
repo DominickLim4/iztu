@@ -11,6 +11,7 @@ import { loadDevicePreferences } from './preferences'
 import { createReadingState } from './reading-state'
 import { loadMenuBar } from './shell/menubar-loader'
 import { createNavModeState } from './shell/nav-mode'
+import { createSidebarPrefs } from './shell/sidebar-prefs'
 import { createSidebarState } from './shell/sidebar-state'
 import { applyThemeToDocument, installCustomThemeStyles } from './theme/ThemeContext'
 import { DEFAULT_THEME_SETTING, createThemeController, lookOf, resolveTheme } from './theme/theme'
@@ -94,6 +95,10 @@ export async function bootstrap(
     folderBackup,
     theme,
     sidebar: createSidebarState(platform.local, preferences.sidebarCollapsed),
+    sidebarPrefs: createSidebarPrefs(platform.local, {
+      width: preferences.sidebarWidth,
+      collapsedGroups: preferences.collapsedGroups,
+    }),
     navMode: createNavModeState(platform.local, preferences.navMode),
     reading,
     starts,

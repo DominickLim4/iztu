@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { Menubar as RadixMenubar } from 'radix-ui'
 import {
   createContext,
@@ -60,8 +60,13 @@ export interface MenuBarMenu {
   /** What is said instead of the label and meta. */
   name?: string
   current?: boolean
-  /** Goes to the menu's place. */
-  onActivate: () => void
+  /**
+   * Goes to the menu's place. Without it the item is a menu and no place (a group of places shown
+   * as one item): a click, Enter or Space open its menu, and a chevron says so.
+   */
+  onActivate?: () => void
+  /** The place on screen is in this item's menu: it is lit as that place's item would be. */
+  holdsCurrent?: boolean
   /** The menu, read only when it opens. */
   entries: () => readonly MenuBarEntry[]
   /** Starts a group of items: a little room and a rule before it. */
@@ -231,6 +236,8 @@ function SubItem({
           controller.setPointerType(event.pointerType)
         }}
         onClick={(event: MouseEvent<HTMLDivElement>) => {
+          // An item that is no place (a group of places) only opens its submenu.
+          if (item.onActivate === undefined) return
           // A first tap on a touch screen opens the submenu; a click, or a second tap, goes.
           const open = event.currentTarget.getAttribute('data-state') === 'open'
           if (controller.pointerType() === 'touch' && !open) return
@@ -238,7 +245,7 @@ function SubItem({
           controller.activate(item)
         }}
         onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
-          if (event.key !== 'Enter') return
+          if (event.key !== 'Enter' || item.onActivate === undefined) return
           event.preventDefault()
           controller.activate(item)
         }}
@@ -402,6 +409,7 @@ export function MenuBar({
         menu.icon === undefined ? '' : 'i',
         menu.end === true,
         menu.groupStart === true,
+        menu.onActivate === undefined,
       ]
         .map(String)
         .join('\u0001'),
@@ -550,7 +558,18 @@ export function MenuBar({
     clearClose()
     activated.current = true
     show('')
-    menu.onActivate()
+    menu.onActivate?.()
+  }
+
+  /** A click on an item that is only a menu (or "Mais"): opens it, or closes one it opened. */
+  const pressMenu = (id: string) => {
+    if (current.current === id && openedBy.current === 'press') {
+      show('')
+      return
+    }
+    clearOpen()
+    clearClose()
+    show(id, 'press')
   }
 
   // A menu whose top item moved into "Mais" (or "Mais" itself, gone) closes.
@@ -653,7 +672,7 @@ export function MenuBar({
   )
 
   const moved = movable.filter((menu) => overflow.has(menu.id))
-  const moreHoldsCurrent = moved.some((menu) => menu.current === true)
+  const moreHoldsCurrent = moved.some((menu) => menu.current === true || menu.holdsCurrent === true)
   /** "Mais": the items that do not fit, each a place with its menu as a submenu. */
   const moreMenu = (
     <RadixMenubar.Menu key={MORE} value={MORE}>
@@ -667,13 +686,7 @@ export function MenuBar({
         {...pointerHandlers}
         onClick={() => {
           // It is no place: a click opens its menu (one opened by hovering stays open).
-          if (current.current === MORE && openedBy.current === 'press') {
-            show('')
-            return
-          }
-          clearOpen()
-          clearClose()
-          show(MORE, 'press')
+          pressMenu(MORE)
         }}
         onKeyDown={() => {
           openedBy.current = 'keyboard'
@@ -692,7 +705,7 @@ export function MenuBar({
           ...(menu.meta === undefined ? {} : { meta: menu.meta }),
           ...(menu.name === undefined ? {} : { name: menu.name }),
           ...(menu.current === undefined ? {} : { current: menu.current }),
-          onActivate: menu.onActivate,
+          ...(menu.onActivate === undefined ? {} : { onActivate: menu.onActivate }),
           children: menu.entries,
         })),
       )}
@@ -725,6 +738,7 @@ export function MenuBar({
       >
         {menus.map((menu, index) => {
           const hidden = overflow.has(menu.id)
+          const place = menu.onActivate !== undefined
           return [
             index === firstEnd ? moreMenu : null,
             <RadixMenubar.Menu key={menu.id} value={menu.id}>
@@ -737,11 +751,17 @@ export function MenuBar({
                   data-has-icon={menu.icon === undefined ? undefined : ''}
                   data-group-start={menu.groupStart === true ? '' : undefined}
                   data-end={menu.end === true ? '' : undefined}
+                  data-holds-current={menu.holdsCurrent === true ? '' : undefined}
+                  data-menu-only={place ? undefined : ''}
                   aria-current={menu.current === true ? 'page' : undefined}
                   data-menu={menu.id}
                   disabled={hidden}
                   {...pointerHandlers}
                   onClick={() => {
+                    if (!place) {
+                      pressMenu(menu.id)
+                      return
+                    }
                     if (pointer.current === 'touch' && current.current !== menu.id) {
                       clearOpen()
                       show(menu.id, 'press')
@@ -751,7 +771,7 @@ export function MenuBar({
                   }}
                   onKeyDown={(event) => {
                     if (menu.context !== undefined && openContextMenuFromKeyboard(event)) return
-                    if (event.key === 'Enter') {
+                    if (event.key === 'Enter' && place) {
                       event.preventDefault()
                       activateMenu(menu)
                       return
@@ -764,6 +784,7 @@ export function MenuBar({
                 >
                   {menu.icon}
                   <Label label={menu.label} meta={menu.meta} name={menu.name} />
+                  {place ? null : <ChevronDown className="ui-menubar-chevron" aria-hidden="true" />}
                 </RadixMenubar.Trigger>
               </WithContextMenu>
               {content(menu.entries)}

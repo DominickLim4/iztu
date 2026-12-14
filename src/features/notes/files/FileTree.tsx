@@ -3,6 +3,7 @@ import {
   ArrowUp,
   BookMarked,
   CalendarDays,
+  ChevronDown,
   ChevronRight,
   ChevronsDownUp,
   CircleAlert,
@@ -185,6 +186,13 @@ export interface FileTreeProps {
   onOpenTrash?: () => void
   /** Says what happened to a separator (made, renamed, removed) or why it could not be. */
   onAnnounce?: (message: string, tone: 'positive' | 'negative') => void
+  /** Whether the tree is folded to its title (with `onFold` only). */
+  folded?: boolean
+  /**
+   * Folds or unfolds the tree by its title, which becomes a button; a folder revealed or a note or
+   * folder created from elsewhere unfolds it first. Without it, the tree never folds.
+   */
+  onFold?: (folded: boolean) => void
 }
 
 type Editing =
@@ -408,7 +416,18 @@ export function FileTree({
   onViewChange,
   onOpenTrash,
   onAnnounce,
+  folded: foldedProp = false,
+  onFold,
 }: FileTreeProps) {
+  const folded = onFold !== undefined && foldedProp
+  // What the tree is asked to show (a folder revealed, a name to type) needs it unfolded.
+  const unfold = useRef<() => void>(() => undefined)
+  useLayoutEffect(() => {
+    unfold.current = () => {
+      if (folded) onFold(false)
+    }
+  }, [folded, onFold])
+  const bodyId = useId()
   const data = useTreeData()
   const view: TreeView = chosenView ?? 'notes'
   const top = viewRoot(view)
@@ -586,6 +605,7 @@ export function FileTree({
       actions.onRequest((request) => {
         if (request.type === 'reveal') {
           if (variant !== 'sidebar') return
+          unfold.current()
           const opening = revealFolders(view, request.path)
           if (request.open === true && !isHiddenIn(view, request.path)) opening.push(request.path)
           setExpanded((now) => new Set([...now, ...opening]))
@@ -593,6 +613,7 @@ export function FileTree({
           return
         }
         if (request.type !== 'create' || variant !== 'sidebar') return
+        unfold.current()
         // Asked for without a folder, or for one the view leaves out: the top of what it shows.
         const parent =
           request.parent === undefined
@@ -648,6 +669,7 @@ export function FileTree({
   }
 
   const startCreate = (kind: 'note' | 'dir', from: TreeNode | null) => {
+    unfold.current()
     const parent =
       from === null ? (kind === 'note' ? folderFor(null, view) : top) : folderFor(from, view)
     if (parent !== top) toggle(parent, true)
@@ -1349,12 +1371,28 @@ export function FileTree({
     <section
       className="files"
       data-variant={variant}
+      data-folded={folded ? '' : undefined}
       data-tour="notes-tree"
       aria-labelledby={`files-heading-${variant}`}
     >
       <header className="files-head">
         <h2 id={`files-heading-${variant}`} className="files-heading">
-          {text.heading[view]}
+          {onFold === undefined ? (
+            text.heading[view]
+          ) : (
+            <button
+              type="button"
+              className="files-heading-toggle"
+              aria-expanded={!folded}
+              aria-controls={bodyId}
+              onClick={() => {
+                onFold(!folded)
+              }}
+            >
+              {text.heading[view]}
+              <ChevronDown className="files-heading-chevron" aria-hidden="true" />
+            </button>
+          )}
         </h2>
         {readingStatus}
         <Menu>
@@ -1424,11 +1462,14 @@ export function FileTree({
         </Menu>
       </header>
       {statusLine}
-      {filterLine}
+      {folded ? null : filterLine}
       <span id={reorderHintId} hidden>
         {text.sections.reorderHint}
       </span>
-      <div className="files-scroll">{body}</div>
+      {/* Folded, the rows leave the page: a row asked to take the keyboard waits for them. */}
+      <div className="files-scroll" id={bodyId} hidden={folded}>
+        {folded ? null : body}
+      </div>
       {dressing === null ? null : (
         <Suspense fallback={null}>
           <FolderLookDialog

@@ -90,6 +90,11 @@
   gap: 2px;
 }
 
+/* A folded group's areas (see .app-nav-group-toggle). */
+.app-nav-list[hidden] {
+  display: none;
+}
+
 /* Hoje, Biblioteca, Prática: sentence-case grey labels over each group, no rules. */
 .app-nav-destinations {
   display: flex;
@@ -102,6 +107,148 @@
   padding: 0 10px 4px;
   color: var(--muted);
   font: var(--type-small);
+}
+
+/*
+ * A group's title folds the group to it: the whole row is the button, the name with a small
+ * chevron after it (turned to the side while folded). Folded, it stands for its areas: the sum of
+ * their counts at the row's end, and the name in the text's colour and weight when the area on
+ * screen is among them. The row is 24px tall, the least a target may be (the plain label's
+ * height, about).
+ */
+.app-nav-group-label:has(> .app-nav-group-toggle) {
+  padding: 0;
+}
+
+.app-nav-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  transition: color var(--duration-press) var(--ease-out);
+}
+
+.app-nav-group-toggle:hover {
+  color: var(--text);
+}
+
+.app-nav-group-toggle:focus-visible {
+  outline-offset: -2px;
+}
+
+.app-nav-group-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.app-nav-group-chevron {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  opacity: 0.7;
+  transition: rotate var(--duration-press) var(--ease-out);
+}
+
+.app-nav-group-toggle[aria-expanded='false'] .app-nav-group-chevron {
+  rotate: -90deg;
+}
+
+.app-nav-group-toggle .app-nav-count {
+  margin-left: auto;
+}
+
+.app-nav-group-toggle[data-holds-current] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.app-nav-group-toggle[data-holds-current] .app-nav-count {
+  font-weight: 400;
+}
+
+:root[data-motion='reduce'] .app-nav-group-chevron {
+  transition: none;
+}
+
+:root[data-targets='large'] .app-nav-group-toggle {
+  min-height: var(--touch-target);
+}
+
+/*
+ * The sidebar's edge (SidebarEdge): a band over the line between the sidebar and the sheet that
+ * drags the sidebar's width. Like the dividers between panes, its rule shows only under the
+ * pointer, while dragged and for the keyboard; the band stops short of the sheet's round corners.
+ */
+.app-sidebar-edge {
+  position: relative;
+  z-index: 3;
+  grid-column: 1;
+  grid-row: 2 / -1;
+  justify-self: end;
+  width: 10px;
+  margin: var(--radius-sheet) -6px calc(var(--sheet-inset) + var(--radius-sheet)) 0;
+  outline: none;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.app-sidebar-edge::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+  border-radius: 1px;
+  background: transparent;
+  content: '';
+  transition: background-color var(--duration-press) var(--ease-out);
+}
+
+.app-sidebar-edge:hover::after,
+.app-shell[data-sidebar-resizing] .app-sidebar-edge::after {
+  background: var(--control);
+}
+
+.app-sidebar-edge:focus-visible::after {
+  background: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+}
+
+/* While dragged nothing animates, and the pointer keeps its look over whatever it crosses. */
+.app-shell[data-sidebar-resizing],
+.app-shell[data-sidebar-resizing] * {
+  cursor: col-resize !important;
+}
+
+.app-shell[data-sidebar-resizing] .app-sidebar,
+.app-shell[data-sidebar-resizing] .app-sidebar-edge::after {
+  transition: none;
+}
+
+.app-shell[data-sidebar-resizing] iframe {
+  pointer-events: none;
+}
+
+/*
+ * The width chosen by dragging (sidebar mode): never narrower than 180px, never wider than 400px
+ * nor than what leaves the sheet 560px of the window (sidebar-prefs.ts holds the same numbers).
+ */
+@media (min-width: 641px) {
+  .app-shell[data-nav='sidebar']:is([data-sidebar-width], [data-sidebar-resizing]) {
+    --sidebar-width: clamp(
+      180px,
+      var(--sidebar-drag, var(--sidebar-chosen, 224px)),
+      max(180px, min(400px, calc(100vw - 560px)))
+    );
+  }
 }
 
 .app-nav-label {
@@ -152,6 +299,12 @@
   .app-nav .files {
     min-height: 10rem;
   }
+}
+
+/* Folded, the tree keeps only its title's room, right under the groups; the foot stays down. */
+.app-nav .files[data-folded] {
+  min-height: 0;
+  margin-bottom: auto;
 }
 
 :root[data-targets='large'] .app-nav-item {
@@ -898,11 +1051,11 @@
  * (src/ui/MenuBar.tsx), so any number of areas, in any order, at any text size, fits.
  */
 @media (max-width: 1279px) {
-  .app-menubar .ui-menubar-trigger > svg {
+  .app-menubar .ui-menubar-trigger > svg:not(.ui-menubar-chevron) {
     display: none;
   }
 
-  .app-menubar .ui-menubar-trigger {
+  .app-menubar .ui-menubar-trigger:not([data-menu-only]) {
     padding: 0 10px;
   }
 }

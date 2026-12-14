@@ -17,6 +17,12 @@ export const strings = {
     unreadable:
       'As configurações dos seus dados não puderam ser lidas, então a ordem das áreas não foi salva.',
     failed: 'Não foi possível salvar a ordem das áreas.',
+    /**
+     * What a folded group's title adds for a screen reader: the counts of its areas and the area
+     * on screen, which its title stands for while folded.
+     */
+    folded: (counted: readonly string[], current: string | null) =>
+      [...counted, ...(current === null ? [] : [`você está em ${current}`])].join('; '),
   },
 
   menubar: {
@@ -46,6 +52,10 @@ export const strings = {
   shell: {
     collapseSidebar: 'Recolher barra lateral',
     expandSidebar: 'Mostrar barra lateral',
+    /** The sidebar's edge, which drags; arrows move it, Home and End go to the limits. */
+    sidebarWidth: 'Largura da barra lateral',
+    sidebarWidthValue: (width: number) => `${width.toLocaleString('pt-BR')} pixels`,
+    sidebarWidthHint: 'Arraste para ajustar a largura. Duplo clique volta ao padrão.',
     openMenu: 'Abrir menu',
     search: 'Buscar comando ou nota',
     searchHint: 'Buscar comando ou nota…',

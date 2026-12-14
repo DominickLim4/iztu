@@ -11,6 +11,7 @@ import { PanesProvider } from './panes/panes-host'
 import { PaneTabsProvider } from './panes/tabs-host'
 import { AnnouncerProvider } from './shell/Announcer'
 import { Shell } from './shell/Shell'
+import { createSidebarPrefs, type SidebarPrefs } from './shell/sidebar-prefs'
 import type { SidebarState } from './shell/sidebar-state'
 import { CustomThemesSync, ThemeCommands } from './theme/ThemeCommands'
 import { ThemeProvider } from './theme/ThemeContext'
@@ -46,6 +47,11 @@ export interface AppProps {
   folderBackup?: FolderBackup
   theme: ThemeController
   sidebar: SidebarState
+  /**
+   * The sidebar's width and the folded groups of the navigation on this device; without it, the
+   * defaults, saved on `platform.local` when changed.
+   */
+  sidebarPrefs?: SidebarPrefs
   /** ⌘ instead of Ctrl in shortcuts. */
   apple: boolean
   /** The service worker's side in the page; absent in development and tests. */
@@ -72,6 +78,7 @@ export function App({
   folderBackup,
   theme,
   sidebar,
+  sidebarPrefs,
   apple,
   offline,
   appUpdates,
@@ -89,6 +96,7 @@ export function App({
         flush: () => session.flushPending(),
       }),
   )
+  const [prefs] = useState(() => sidebarPrefs ?? createSidebarPrefs(platform.local))
   return (
     <ErrorBoundary>
       <DesktopWindowProvider desktop={platform.desktop}>
@@ -119,7 +127,11 @@ export function App({
                                             sidebar={sidebar}
                                           >
                                             <ModuleProviders starts={starts}>
-                                              <Shell sidebar={sidebar} apple={apple} />
+                                              <Shell
+                                                sidebar={sidebar}
+                                                prefs={prefs}
+                                                apple={apple}
+                                              />
                                             </ModuleProviders>
                                           </AppModuleHost>
                                         </GuidesHostProvider>

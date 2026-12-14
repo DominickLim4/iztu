@@ -26,6 +26,54 @@
   font-weight: 500;
 }
 
+/* Folded to its title (in the sidebar, like the navigation's groups): the title row alone. */
+.files[data-folded] {
+  flex: none;
+}
+
+.files-heading-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  transition: color var(--duration-press) var(--ease-out);
+}
+
+.files-heading-toggle:hover {
+  color: var(--text);
+}
+
+.files-heading-toggle:focus-visible {
+  outline-offset: 2px;
+}
+
+.files-heading-chevron {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  opacity: 0.7;
+  transition: rotate var(--duration-press) var(--ease-out);
+}
+
+.files-heading-toggle[aria-expanded='false'] .files-heading-chevron {
+  rotate: -90deg;
+}
+
+:root[data-motion='reduce'] .files-heading-chevron {
+  transition: none;
+}
+
+:root[data-targets='large'] .files-heading-toggle {
+  min-height: var(--touch-target);
+}
+
 .files-head .ui-icon-button {
   width: 28px;
   height: 28px;

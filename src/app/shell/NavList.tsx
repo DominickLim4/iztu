@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react'
 import { createElement, useId, useRef, type MouseEvent, type ReactNode } from 'react'
 import {
   ContextMenu,
@@ -45,6 +46,88 @@ export interface NavListProps {
    * Configurações; nothing when it renders nothing.
    */
   entry?: ReactNode
+  /** The groups shown by their title alone (their ids). */
+  folded?: ReadonlySet<string>
+  /** Folds or unfolds a group by its title; without it, the titles are plain labels. */
+  onFold?: (id: string, folded: boolean) => void
+}
+
+const NONE: ReadonlySet<string> = new Set()
+
+/**
+ * A group's title. With `onFold` it is a button that folds the group to it: while folded it stands
+ * for the group's areas, with the sum of their counts (said area by area) and lit, without
+ * opening, when the area on screen is among them.
+ */
+function GroupTitle({
+  id,
+  group,
+  listId,
+  folded,
+  onFold,
+  current,
+  counts,
+}: {
+  id: string
+  group: NavGroup
+  listId: string
+  folded: boolean
+  onFold: NavListProps['onFold']
+  current: Route
+  counts: NavCounts
+}) {
+  if (onFold === undefined) {
+    return (
+      <p id={id} className="app-nav-group-label" data-motion-key={`group:${group.id}`}>
+        {group.label}
+      </p>
+    )
+  }
+  let sum = 0
+  const counted: string[] = []
+  let here: string | null = null
+  if (folded) {
+    const area = areaOf(current)
+    for (const name of group.items) {
+      const count = shownCount(counts[name])
+      const spoken = count === null ? null : countedName(name, count)
+      if (count !== null && spoken !== null) {
+        sum += count
+        counted.push(spoken)
+      }
+      if (name === area) here = areaLabel(name)
+    }
+  }
+  const note = folded ? strings.nav.folded(counted, here) : ''
+  return (
+    <p id={id} className="app-nav-group-label" data-motion-key={`group:${group.id}`}>
+      <button
+        type="button"
+        className="app-nav-group-toggle"
+        aria-expanded={!folded}
+        aria-controls={listId}
+        data-holds-current={here === null ? undefined : ''}
+        onClick={() => {
+          onFold(group.id, !folded)
+        }}
+      >
+        {/* With a note the name is one phrase ("Hoje, Tarefas, 3 tarefas para hoje"): composed
+            from the label's span and the note's, a browser puts a space before the comma. */}
+        <span className="app-nav-group-name" aria-hidden={note === '' ? undefined : true}>
+          {group.label}
+        </span>
+        <ChevronDown className="app-nav-group-chevron" aria-hidden="true" />
+        {sum > 0 ? (
+          <span className="app-nav-count" aria-hidden="true">
+            {sum.toLocaleString('pt-BR')}
+          </span>
+        ) : null}
+        {note === '' ? null : (
+          <span className="ui-visually-hidden">{`${group.label}, ${note}`}</span>
+        )}
+      </button>
+    </p>
+  )
 }
 
 /**
@@ -67,11 +150,12 @@ function AreaMenu({
     <ContextMenu
       onOpenChange={(open) => {
         if (!open) return
+        // Not into a folded group, whose areas cannot take the keyboard.
         const links = [
           ...(row.current
             ?.closest('.app-nav-groups')
             ?.querySelectorAll<HTMLElement>('.app-nav-item') ?? []),
-        ]
+        ].filter((link) => link.closest('[hidden]') === null)
         const at = links.findIndex((link) => row.current?.contains(link) === true)
         neighbour.current = links[at + 1] ?? links[at - 1] ?? null
       }}
@@ -170,6 +254,8 @@ export function NavList({
   onNavigate,
   between,
   entry,
+  folded = NONE,
+  onFold,
 }: NavListProps) {
   // The default groups follow the modules in use.
   useModules()
@@ -185,15 +271,26 @@ export function NavList({
     <div className="app-nav-groups">
       <div className="app-nav-destinations" ref={destinations}>
         {groups.map((group) => (
-          <div key={group.id} className="app-nav-group">
-            <p
+          <div
+            key={group.id}
+            className="app-nav-group"
+            data-folded={onFold !== undefined && folded.has(group.id) ? '' : undefined}
+          >
+            <GroupTitle
               id={`${id}-${group.id}`}
-              className="app-nav-group-label"
-              data-motion-key={`group:${group.id}`}
+              group={group}
+              listId={`${id}-${group.id}-list`}
+              folded={onFold !== undefined && folded.has(group.id)}
+              onFold={onFold}
+              current={current}
+              counts={counts}
+            />
+            <ul
+              id={`${id}-${group.id}-list`}
+              className="app-nav-list"
+              aria-labelledby={`${id}-${group.id}`}
+              hidden={onFold !== undefined && folded.has(group.id)}
             >
-              {group.label}
-            </p>
-            <ul className="app-nav-list" aria-labelledby={`${id}-${group.id}`}>
               {group.items.map((name) => (
                 <NavItem
                   key={name}

@@ -32,10 +32,22 @@ export interface AppMenuBarProps {
   areaActions: AreaActions
   /** Makes sure the sidebar is shown (a folder of "Minhas notas" is shown in it). */
   showSidebar: () => void
+  /** The groups shown as one item each (their ids), kept on the device with the sidebar's. */
+  folded?: ReadonlySet<string>
+  /** Folds or unfolds a group. */
+  onFold?: (group: string, folded: boolean) => void
 }
 
 /** The menu bar across the top, on a device that chose it over the sidebar. */
-export function AppMenuBar({ route, counts, layout, areaActions, showSidebar }: AppMenuBarProps) {
+export function AppMenuBar({
+  route,
+  counts,
+  layout,
+  areaActions,
+  showSidebar,
+  folded,
+  onFold,
+}: AppMenuBarProps) {
   const logVersion = useLogVersion()
   const data = useMenuData()
   const today = useToday()
@@ -68,6 +80,8 @@ export function AppMenuBar({ route, counts, layout, areaActions, showSidebar }: 
         areaActions,
         moduleMenus,
         moduleMenuData,
+        ...(folded === undefined ? {} : { folded }),
+        ...(onFold === undefined ? {} : { fold: onFold }),
         go: (next) => {
           navigate(next)
         },
@@ -81,10 +95,12 @@ export function AppMenuBar({ route, counts, layout, areaActions, showSidebar }: 
       areaActions,
       counts,
       data,
+      folded,
       icons,
       layout,
       moduleMenuData,
       moduleMenus,
+      onFold,
       revealFolder,
       route,
       today,

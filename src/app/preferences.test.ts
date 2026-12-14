@@ -4,19 +4,24 @@ import type { LocalStore } from '@/platform/types'
 import { defineModule, defineProvider, makeModuleStarts } from '@/kernel'
 import { DEFAULT_PREFERENCES, loadDevicePreferences } from './preferences'
 import { NAV_MODE_KEY, createNavModeState, loadNavMode } from './shell/nav-mode'
+import { NAV_GROUPS_KEY, SIDEBAR_WIDTH_KEY } from './shell/sidebar-prefs'
 import { createSidebarState, loadSidebarCollapsed, SIDEBAR_KEY } from './shell/sidebar-state'
 import { THEME_KEY } from './theme/theme'
 
 describe('device preferences', () => {
-  it('reads the saved theme and sidebar state', async () => {
+  it('reads the saved theme and sidebar state, width and folded groups', async () => {
     const { local } = createMemoryPlatform()
     await local.set(THEME_KEY, 'dark')
     await local.set(SIDEBAR_KEY, true)
+    await local.set(SIDEBAR_WIDTH_KEY, 288)
+    await local.set(NAV_GROUPS_KEY, { v: 1, collapsed: ['library'] })
 
     expect(await loadDevicePreferences(local)).toEqual({
       theme: { choice: 'dark', light: 'light', dark: 'dark' },
       customThemes: [],
       sidebarCollapsed: true,
+      sidebarWidth: 288,
+      collapsedGroups: new Set(['library']),
       navMode: 'menubar',
       noteFaces: { title: 'jost', text: 'jost' },
       reading: DEFAULT_PREFERENCES.reading,

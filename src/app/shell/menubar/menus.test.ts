@@ -92,6 +92,104 @@ function course(dir: string, title: string, category?: string[], done = 0): Cour
 
 const data = (patch: Partial<MenuData>): MenuData => ({ ...NO_MENU_DATA, ...patch })
 
+describe('menu bar: folded groups', () => {
+  function folding(route: Route, folded: string[]) {
+    const { ctx, went } = context(route)
+    const asked: [string, boolean][] = []
+    ctx.folded = new Set(folded)
+    ctx.fold = (group, next) => asked.push([group, next])
+    ctx.areaActions = { hide: () => undefined, organize: () => undefined }
+    return { ctx, went, asked }
+  }
+
+  it('shows a folded group as one item, a menu and no place, where its areas were', () => {
+    const { ctx } = folding({ name: 'home' }, ['library'])
+    const menus = buildMenus(NO_MENU_DATA, ctx)
+    expect(menus.map((entry) => entry.label)).toEqual([
+      'Início',
+      'Tarefas',
+      'Revisão',
+      'Biblioteca',
+      'Problemas',
+      'Questões',
+      'Blog',
+      'Configurações',
+    ])
+    const library = menu(menus, 'group:library')
+    expect(library.onActivate).toBeUndefined()
+    expect(library.groupStart).toBe(true)
+    expect(library.holdsCurrent).toBe(false)
+  })
+
+  it('lists the group’s areas as places with their own menus, then the way back to the bar', () => {
+    const { ctx, went, asked } = folding({ name: 'home' }, ['library'])
+    const entries = menu(buildMenus(NO_MENU_DATA, ctx), 'group:library').entries()
+    expect(entries.map((entry) => (entry.kind === 'separator' ? '—' : entry.label))).toEqual([
+      'Notas',
+      'Cursos',
+      'Roadmaps',
+      'Flashcards',
+      'Leituras',
+      '—',
+      'Mostrar Biblioteca na barra',
+    ])
+    const courses = item(entries, 'Cursos')
+    expect(courses.children).toBeTypeOf('function')
+    courses.onActivate?.()
+    expect(went.map(routeHref)).toEqual(['#/courses'])
+    item(entries, 'Mostrar Biblioteca na barra').onActivate?.()
+    expect(asked).toEqual([['library', false]])
+  })
+
+  it('carries the sum of its areas’ counts, said area by area', () => {
+    const { ctx } = folding({ name: 'home' }, ['today'])
+    ctx.counts = { tasks: 3, review: 2 }
+    const today = menu(buildMenus(NO_MENU_DATA, ctx), 'group:today')
+    expect(today.meta).toBe('5')
+    expect(today.name).toBe(
+      'Hoje, Tarefas, 3 tarefas para hoje; Revisão, 2 revisões para hoje; você está em Início',
+    )
+  })
+
+  it('is lit when the area on screen is in it, and says so; without counts, no number', () => {
+    const { ctx } = folding(parseHash('#/courses/x'), ['library'])
+    const library = menu(buildMenus(NO_MENU_DATA, ctx), 'group:library')
+    expect(library.holdsCurrent).toBe(true)
+    expect(library.current).toBeUndefined()
+    expect(library.meta).toBeUndefined()
+    expect(library.name).toBe('Biblioteca, você está em Cursos')
+  })
+
+  it('offers to fold an area’s group on its right click, and to unfold it on the group’s', () => {
+    const { ctx, asked } = folding({ name: 'home' }, ['practice'])
+    const menus = buildMenus(NO_MENU_DATA, ctx)
+    const courses = menu(menus, 'courses').context ?? []
+    expect(courses.map((entry) => entry.label)).toEqual([
+      'Ocultar Cursos',
+      'Recolher o grupo Biblioteca',
+      'Organizar áreas…',
+    ])
+    courses.find((entry) => entry.id === 'fold')?.onSelect()
+    const practice = menu(menus, 'group:practice').context ?? []
+    expect(practice.map((entry) => entry.label)).toEqual([
+      'Mostrar Prática na barra',
+      'Organizar áreas…',
+    ])
+    practice.find((entry) => entry.id === 'unfold')?.onSelect()
+    expect(asked).toEqual([
+      ['library', true],
+      ['practice', false],
+    ])
+    // Configurações is in no group.
+    expect((menu(menus, 'settings').context ?? []).map((entry) => entry.id)).toEqual(['organize'])
+  })
+
+  it('ignores a folded id that is no group of the layout', () => {
+    const { ctx } = folding({ name: 'home' }, ['nothing'])
+    expect(buildMenus(NO_MENU_DATA, ctx).some((entry) => entry.id.startsWith('group:'))).toBe(false)
+  })
+})
+
 describe('menu bar: the top items', () => {
   it('lists the destinations in the groups’ order, then Configurações at the end', () => {
     const { ctx, went } = context(parseHash('#/courses/x'))
@@ -121,8 +219,8 @@ describe('menu bar: the top items', () => {
     expect(menu(menus, 'tasks').meta).toBe('3')
     expect(menu(menus, 'tasks').name).toBe('Tarefas, 3 tarefas para hoje')
     expect(menu(menus, 'review').meta).toBeUndefined()
-    menu(menus, 'courses').onActivate()
-    menu(menus, 'decks').onActivate()
+    menu(menus, 'courses').onActivate?.()
+    menu(menus, 'decks').onActivate?.()
     expect(went.map(routeHref)).toEqual(['#/courses', '#/flashcards'])
   })
 
@@ -878,7 +976,7 @@ describe('menu bar: Roadmaps, its items with the index read and before', () => {
       ['item', 'tracks-all', `Ver todos (${String(MENU_CAP + 3)})…`],
     ])
     item(entries, `Ver todos (${String(MENU_CAP + 3)})…`).onActivate?.()
-    tracks.onActivate()
+    tracks.onActivate?.()
     expect(went.map(routeHref)).toEqual(['#/tracks', '#/tracks'])
   })
 })

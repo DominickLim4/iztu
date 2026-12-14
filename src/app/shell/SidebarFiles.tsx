@@ -12,6 +12,10 @@ export interface SidebarFilesProps {
   apple: boolean
   variant?: 'sidebar' | 'sheet'
   onNavigate?: () => void
+  /** Whether the tree is folded to its title (see FileTree's `onFold`). */
+  folded?: boolean
+  /** Folds or unfolds the tree by its title; without it, it never folds. */
+  onFold?: (folded: boolean) => void
 }
 
 /** The files the modules in use offer to create in a folder of the tree, in the list's order. */
@@ -43,7 +47,14 @@ function treeCreates(modules: ModuleRegistry, announce: Announce): TreeCreate[] 
  * The person's notes (or, by choice, every file of the vault), in the sidebar under the
  * navigation or in the phone menu.
  */
-export function SidebarFiles({ route, apple, variant = 'sidebar', onNavigate }: SidebarFilesProps) {
+export function SidebarFiles({
+  route,
+  apple,
+  variant = 'sidebar',
+  onNavigate,
+  folded = false,
+  onFold,
+}: SidebarFilesProps) {
   const { actions, local, vaultId, openEntry, treeView } = useFilesHost()
   const view = useTreeViewState(treeView)
   const modules = useModules()
@@ -71,6 +82,7 @@ export function SidebarFiles({ route, apple, variant = 'sidebar', onNavigate }: 
       }}
       creates={creates}
       {...(onNavigate === undefined ? {} : { onNavigate })}
+      {...(onFold === undefined ? {} : { folded, onFold })}
     />
   )
 }

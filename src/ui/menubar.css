@@ -73,6 +73,28 @@
   outline-offset: -2px;
 }
 
+/* An item that is a menu and no place (a folded group): a chevron after its name, turned while
+   its menu is open. */
+.ui-menubar-trigger[data-menu-only] {
+  gap: 4px;
+  padding-right: 8px;
+}
+
+.ui-menubar-trigger .ui-menubar-chevron {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  transition: rotate var(--duration-press) var(--ease-out);
+}
+
+.ui-menubar-trigger[data-state='open'] .ui-menubar-chevron {
+  rotate: 180deg;
+}
+
+:root[data-motion='reduce'] .ui-menubar-chevron {
+  transition: none;
+}
+
 .ui-menubar-trigger .ui-menu-meta {
   color: var(--muted);
   font: var(--type-small);
@@ -115,7 +137,9 @@
   padding: 0 10px;
 }
 
-.ui-menubar:is([data-fit='labels'], [data-fit='compact']) .ui-menubar-trigger > svg {
+.ui-menubar:is([data-fit='labels'], [data-fit='compact'])
+  .ui-menubar-trigger
+  > svg:not(.ui-menubar-chevron) {
   display: none;
 }
 
@@ -141,7 +165,7 @@
   white-space: nowrap;
 }
 
-/* "Mais" holds the place on screen: it is lit as that place's item would be. */
+/* "Mais", or a folded group, holds the place on screen: it is lit as that place's item would be. */
 .ui-menubar-trigger[data-holds-current] {
   background: var(--active);
   color: var(--text);

@@ -10,6 +10,7 @@ import {
   useState,
   useSyncExternalStore,
   type ComponentType,
+  type CSSProperties,
 } from 'react'
 import { IconButton, Kbd } from '@/ui'
 import { reducedMotion } from '@/ui/motion'
@@ -55,6 +56,8 @@ import { PhoneMenu } from './PhoneMenu'
 import { ShellPieces } from './ShellPieces'
 import { SidebarFiles } from './SidebarFiles'
 import { DesktopShellHost, useDesktopTitleBar } from '@/app/desktop-shell/DesktopShellHost'
+import { SidebarEdge } from './SidebarEdge'
+import { FILES_GROUP, type SidebarPrefs } from './sidebar-prefs'
 import type { SidebarState } from './sidebar-state'
 import './shell.css'
 
@@ -114,11 +117,13 @@ function useSidebar(sidebar: SidebarState) {
 
 export interface ShellProps {
   sidebar: SidebarState
+  /** The sidebar's width and the navigation's folded groups on this device. */
+  prefs: SidebarPrefs
   apple: boolean
 }
 
 /** The window: a tinted L-frame (sidebar and top bar) around the white sheet the screens live on. */
-export function Shell({ sidebar, apple }: ShellProps) {
+export function Shell({ sidebar, prefs, apple }: ShellProps) {
   const route = useRoute()
   const theme = useThemeController()
   const session = useSession()
@@ -137,6 +142,36 @@ export function Shell({ sidebar, apple }: ShellProps) {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const paletteOpener = useRef<HTMLElement | null>(null)
   const sidebarId = useId()
+  const shell = useRef<HTMLDivElement>(null)
+  const aside = useRef<HTMLElement>(null)
+  const width = useSyncExternalStore(
+    prefs.width.subscribe,
+    prefs.width.getSnapshot,
+    prefs.width.getSnapshot,
+  )
+  const folded = useSyncExternalStore(
+    prefs.groups.subscribe,
+    prefs.groups.getSnapshot,
+    prefs.groups.getSnapshot,
+  )
+  const fold = prefs.groups.setCollapsed
+  const onFold = useCallback(
+    (id: string, next: boolean) => {
+      void fold(id, next)
+    },
+    [fold],
+  )
+  // "Minhas notas" folds like a group in the sidebar; in the menu bar's Notas the sidebar is the
+  // tree alone, which then never folds away.
+  const onFoldFiles = useCallback(
+    (next: boolean) => {
+      void fold(FILES_GROUP, next)
+    },
+    [fold],
+  )
+  // The width chosen by dragging the edge is the sidebar mode's: the menu bar's Notas keeps the
+  // default one.
+  const sized = !menubar && width !== null
   const topBar = useRef<HTMLElement>(null)
   const brand = useRef<HTMLDivElement>(null)
   const titleBar = useDesktopTitleBar([topBar, brand])
@@ -257,7 +292,10 @@ export function Shell({ sidebar, apple }: ShellProps) {
 
   return (
     <div
+      ref={shell}
       className="app-shell"
+      style={sized ? ({ '--sidebar-chosen': `${String(width)}px` } as CSSProperties) : undefined}
+      data-sidebar-width={sized ? '' : undefined}
       data-sidebar={state}
       data-nav={navMode}
       data-nav-sidebar={sidebarHidden ? 'hidden' : 'shown'}
@@ -265,7 +303,7 @@ export function Shell({ sidebar, apple }: ShellProps) {
       data-lean={quiet.counts ? '' : undefined}
       {...titleBar}
     >
-      <aside className="app-sidebar" id={sidebarId} inert={collapsed || sidebarHidden}>
+      <aside ref={aside} className="app-sidebar" id={sidebarId} inert={collapsed || sidebarHidden}>
         <div className="app-brand" ref={brand}>
           <BrandMark />
           <span className="app-brand-name">{strings.appName}</span>
@@ -276,11 +314,24 @@ export function Shell({ sidebar, apple }: ShellProps) {
             groups={layout.groups}
             areaActions={areaActions}
             counts={counts}
-            between={beside || !filesShown ? null : <SidebarFiles route={route} apple={apple} />}
+            between={
+              beside || !filesShown ? null : (
+                <SidebarFiles
+                  route={route}
+                  apple={apple}
+                  {...(menubar ? {} : { folded: folded.has(FILES_GROUP), onFold: onFoldFiles })}
+                />
+              )
+            }
             entry={outside ? <OutsideEntry route={route} /> : undefined}
+            folded={folded}
+            onFold={onFold}
           />
         </nav>
       </aside>
+      {menubar || collapsed ? null : (
+        <SidebarEdge state={prefs.width} shell={shell} sidebar={aside} controls={sidebarId} />
+      )}
 
       <header className="app-topbar" ref={topBar}>
         <div className="app-topbar-start">
@@ -377,6 +428,8 @@ export function Shell({ sidebar, apple }: ShellProps) {
               layout={layout}
               areaActions={areaActions}
               showSidebar={showSidebar}
+              folded={folded}
+              onFold={onFold}
             />
           </Suspense>
           <OutsideEntry route={route} className="app-menubar-entry" />

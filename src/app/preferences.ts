@@ -5,6 +5,7 @@ import { DEFAULT_NOTE_FACES, loadNoteFaces, type NoteFaces } from './note-faces'
 import { loadReadingPrefs } from './reading-state'
 import { loadNavMode, type NavMode } from './shell/nav-mode'
 import { loadSidebarCollapsed } from './shell/sidebar-state'
+import { loadCollapsedGroups, loadSidebarWidth } from './shell/sidebar-prefs'
 import {
   DEFAULT_THEME_SETTING,
   loadCustomThemeCache,
@@ -18,6 +19,10 @@ export interface DevicePreferences {
   /** The created themes the setting names, derived, to open in one before the vault is read. */
   customThemes: CustomThemeEntry[]
   sidebarCollapsed: boolean
+  /** The sidebar's width chosen by dragging its edge; null: the default. */
+  sidebarWidth: number | null
+  /** The navigation's groups folded to their titles, in both modes. */
+  collapsedGroups: ReadonlySet<string>
   /** The menu bar across the top (the default), or the sidebar. */
   navMode: NavMode
   /** The faces of notes that do not pick their own, and of the greeting. */
@@ -32,6 +37,8 @@ export const DEFAULT_PREFERENCES: DevicePreferences = {
   theme: DEFAULT_THEME_SETTING,
   customThemes: [],
   sidebarCollapsed: false,
+  sidebarWidth: null,
+  collapsedGroups: new Set(),
   navMode: 'menubar',
   noteFaces: DEFAULT_NOTE_FACES,
   reading: DEFAULT_READING,
@@ -51,20 +58,33 @@ export async function loadDevicePreferences(
   local: LocalStore,
   modules: readonly AnyModule[] = getModules().modules,
 ): Promise<DevicePreferences> {
-  const [theme, customThemes, sidebarCollapsed, navMode, noteFaces, reading, moduleReads] =
-    await Promise.all([
-      loadThemeSetting(local),
-      loadCustomThemeCache(local),
-      loadSidebarCollapsed(local),
-      loadNavMode(local),
-      loadNoteFaces(local),
-      loadReadingPrefs(local),
-      readModuleStarts(modules, local),
-    ])
+  const [
+    theme,
+    customThemes,
+    sidebarCollapsed,
+    sidebarWidth,
+    collapsedGroups,
+    navMode,
+    noteFaces,
+    reading,
+    moduleReads,
+  ] = await Promise.all([
+    loadThemeSetting(local),
+    loadCustomThemeCache(local),
+    loadSidebarCollapsed(local),
+    loadSidebarWidth(local),
+    loadCollapsedGroups(local),
+    loadNavMode(local),
+    loadNoteFaces(local),
+    loadReadingPrefs(local),
+    readModuleStarts(modules, local),
+  ])
   return {
     theme,
     customThemes,
     sidebarCollapsed,
+    sidebarWidth,
+    collapsedGroups,
     navMode,
     noteFaces,
     reading,
