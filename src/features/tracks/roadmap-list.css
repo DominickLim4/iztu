@@ -146,9 +146,9 @@
 }
 
 /*
- * A card: a small picture of the map on a tonal strip, the title (its link covers the card), the
- * first line of the description, a thin bar in the ink with the percent, and the next block. The
- * accent is kept for "Continuar" and its bar.
+ * A card: the title (its link covers the card), the first line of the description, a thin bar in
+ * the ink with the percent, the blocks in words, and the next block. The accent is kept for
+ * "Continuar" and its bar.
  */
 .rml-card {
   position: relative;
@@ -156,8 +156,8 @@
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  min-height: 196px;
-  padding: 0 16px 18px 20px;
+  min-height: 168px;
+  padding: 18px 16px 18px 20px;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
@@ -172,16 +172,6 @@
 .rml-card:has(.rml-card-link:focus-visible) {
   outline: var(--focus-width) solid var(--focus);
   outline-offset: var(--focus-offset);
-}
-
-.rml-card-map {
-  display: block;
-  width: calc(100% + 36px);
-  height: 64px;
-  margin: 0 -16px 10px -20px;
-  padding: 4px 14px;
-  border-bottom: 1px solid var(--rule);
-  background: var(--surface);
 }
 
 .rml-card-head {
@@ -282,6 +272,14 @@
   text-align: end;
 }
 
+.rml-card-blocks {
+  margin-top: -4px;
+  color: var(--muted);
+  font: var(--type-small);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
 .rml-card-next {
   min-width: 0;
   min-height: calc(var(--lh-small) * var(--fs-small));
@@ -292,55 +290,6 @@
 
 .rml-card-next[data-done] {
   color: var(--positive);
-}
-
-/*
- * The small map: the spine, dotted lines to the topics, a dot per block. Done and being studied
- * take the map's status tones; a block still open is a hollow ring; the next one is ringed in the
- * accent.
- */
-.rml-mini-spine {
-  stroke: var(--control);
-  stroke-width: 2;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.rml-mini-link {
-  stroke: var(--control);
-  stroke-width: 1.25;
-  stroke-dasharray: 1 3;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.rml-mini-dot {
-  fill: var(--sheet);
-  stroke: var(--muted);
-  stroke-width: 1.25;
-  vector-effect: non-scaling-stroke;
-}
-
-.rml-mini-dot[data-status='done'] {
-  fill: var(--positive);
-  stroke: var(--positive);
-}
-
-.rml-mini-dot[data-status='doing'] {
-  fill: var(--warning);
-  stroke: var(--warning);
-}
-
-.rml-mini-dot[data-status='skip'] {
-  fill: var(--control);
-  stroke: var(--control);
-}
-
-.rml-mini-next {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 1.5;
-  vector-effect: non-scaling-stroke;
 }
 
 /* ---- where you stopped -------------------------------------------------------------------- */
@@ -408,20 +357,12 @@
   font-weight: 500;
 }
 
-.rml-resume-map {
-  display: block;
-  width: 100%;
-  max-width: 480px;
-  height: 72px;
-  margin-top: 16px;
-}
-
 .rml-resume-foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 24px;
-  margin-top: 16px;
+  margin-top: 20px;
 }
 
 .rml-resume-meter {
@@ -434,6 +375,13 @@
 
 .rml-resume-meter .ui-meter {
   flex: 1;
+  min-width: 96px;
+}
+
+/* The blocks in words may wrap on a narrow pane; the bar keeps its length. */
+.rml-resume-meter .rml-count {
+  min-width: 0;
+  text-wrap: pretty;
 }
 
 .rml-resume-others {

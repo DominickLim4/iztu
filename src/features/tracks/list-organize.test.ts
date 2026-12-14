@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { IndexedRoadmapNode, IndexedTrack } from '@/vault'
-import { MINI_MAP, miniMap, roadmapEntry } from './list-organize'
+import { roadmapEntry } from './list-organize'
 
 function node(
   key: string,
@@ -94,74 +94,5 @@ describe('roadmapEntry', () => {
       'Backend',
       'Carreira',
     ])
-  })
-})
-
-describe('miniMap', () => {
-  const map = miniMap(MAP, 'dados')
-  const dot = (key: string) => {
-    const found = map.dots.find((one) => one.key === key)
-    if (found === undefined) throw new Error(`no dot ${key}`)
-    return found
-  }
-  const mid = MINI_MAP.height / 2
-
-  it('lays the main blocks along one spine, evenly, from end to end', () => {
-    const mains = ['web', 'dados', 'prod'].map(dot)
-    expect(mains.map((one) => one.y)).toEqual([mid, mid, mid])
-    expect((mains[1]?.x ?? 0) - (mains[0]?.x ?? 0)).toBeCloseTo(
-      (mains[2]?.x ?? 0) - (mains[1]?.x ?? 0),
-    )
-    expect(map.spine).toEqual({ x1: mains[0]?.x, x2: mains[2]?.x, y: mid })
-  })
-
-  it('puts topics on both sides of their block, and a topic of a topic further out', () => {
-    expect(dot('http').y).toBeLessThan(mid)
-    expect(dot('cache').y).toBeGreaterThan(mid)
-    expect(dot('tx').y).toBeLessThan(mid)
-    expect(dot('iso').y).toBeLessThan(dot('tx').y)
-    expect(map.links).toContainEqual({
-      x1: dot('dados').x,
-      y1: mid,
-      x2: dot('tx').x,
-      y2: dot('tx').y,
-    })
-    expect(map.links).toContainEqual({
-      x1: dot('tx').x,
-      y1: dot('tx').y,
-      x2: dot('iso').x,
-      y2: dot('iso').y,
-    })
-  })
-
-  it('carries each block state and marks the next one', () => {
-    expect([dot('web').status, dot('dados').status, dot('prod').status]).toEqual([
-      'done',
-      'doing',
-      null,
-    ])
-    expect(map.dots.filter((one) => one.next).map((one) => one.key)).toEqual(['dados'])
-    expect(dot('web').r).toBeGreaterThan(dot('http').r)
-  })
-
-  it('keeps every dot inside the picture, also for a long roadmap', () => {
-    const long = Array.from({ length: 40 }, (_, n) => [
-      node(`m${String(n)}`, 'main'),
-      node(`t${String(n)}a`, 'topic', { parent: `m${String(n)}` }),
-      node(`t${String(n)}b`, 'topic', { parent: `m${String(n)}` }),
-      node(`t${String(n)}c`, 'topic', { parent: `m${String(n)}` }),
-    ]).flat()
-    for (const one of miniMap(long, null).dots) {
-      expect(one.x - one.r).toBeGreaterThanOrEqual(0)
-      expect(one.x + one.r).toBeLessThanOrEqual(MINI_MAP.width)
-      expect(one.y - one.r).toBeGreaterThanOrEqual(0)
-      expect(one.y + one.r).toBeLessThanOrEqual(MINI_MAP.height)
-    }
-  })
-
-  it('draws an old track (blocks only) as a spine, and nothing for an empty roadmap', () => {
-    const old = miniMap([node('a', 'main'), node('b', 'main')], null)
-    expect(old.dots).toHaveLength(2)
-    expect(miniMap([], null)).toEqual({ spine: null, links: [], dots: [] })
   })
 })

@@ -1,5 +1,8 @@
 const num = new Intl.NumberFormat('pt-BR')
 const count = (n: number, one: string, many: string) => `${num.format(n)} ${n === 1 ? one : many}`
+const blocks = (done: number, doing: number, total: number) =>
+  `${num.format(done)} de ${count(total, 'bloco', 'blocos')}` +
+  (doing > 0 ? `, ${num.format(doing)} estudando` : '')
 
 /** The words of the roadmaps' categories: the sections of the list, the cards and the dialogs. */
 export const categoryStrings = {
@@ -9,10 +12,10 @@ export const categoryStrings = {
   sectionMore: (name: string) => `Mais ações da categoria ${name}`,
   cardMore: (title: string) => `Mais ações de ${title}`,
   percent: (percent: number) => `${String(percent)}%`,
-  cardProgress: (percent: number, done: number, total: number) =>
-    total === 0
-      ? 'nenhum bloco ainda'
-      : `${String(percent)}% feito, ${num.format(done)} de ${count(total, 'bloco', 'blocos')}`,
+  cardProgress: (percent: number, done: number, doing: number, total: number) =>
+    total === 0 ? 'nenhum bloco ainda' : `${String(percent)}% feito, ${blocks(done, doing, total)}`,
+  /** "2 de 10 blocos, 1 estudando": the line under a card's bar. */
+  cardBlocks: (done: number, doing: number, total: number) => blocks(done, doing, total),
 
   // ---- actions ----
   newCategory: 'Nova categoria…',

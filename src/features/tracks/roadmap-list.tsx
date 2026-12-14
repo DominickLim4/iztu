@@ -9,19 +9,19 @@ import {
   Pencil,
   Trash2,
 } from 'lucide-react'
-import { memo, useId, useMemo, type MouseEvent } from 'react'
+import { memo, useId, type MouseEvent } from 'react'
 import { Button, MenuItem, MenuSeparator, Meter, MoreMenu, withModifier } from '@/ui'
 import { useEntrance } from '@/ui/motion'
 import type { IndexedTrack, RoadmapCategorySection } from '@/vault'
 import { NONE_KEY } from './categories'
 import { categoryStrings as text } from './category-strings'
-import { MINI_MAP, miniMap, type RoadmapEntry, type RoadmapStep } from './list-organize'
+import type { RoadmapEntry, RoadmapStep } from './list-organize'
 import { roadmapStrings } from './roadmap-strings'
 import type { TracksServices } from './screens'
 
-// The roadmaps' list: where you stopped, then a card for each roadmap (a small picture of its
-// map, its title, how much is done and the next block), grouped in sections by category when
-// there are categories, each section closable.
+// The roadmaps' list: where you stopped, then a card for each roadmap (its title, how much is done
+// and the next block), grouped in sections by category when there are categories, each section
+// closable.
 
 const list = roadmapStrings.list
 
@@ -30,54 +30,6 @@ export function percentDone(track: IndexedTrack): number {
   const { done, total } = track.roadmap
   if (total <= 0) return 0
   return Math.min(100, Math.floor((done / total) * 100))
-}
-
-// ---- the small map -----------------------------------------------------------------------------
-
-/**
- * A roadmap's map, small and on its side: the spine, each block a dot, done and being studied in
- * the map's own status tones, the next block ringed. A picture only (hidden from assistive
- * technology): the card says the same in words.
- */
-export function MiniMap({ track, className }: { track: IndexedTrack; className: string }) {
-  const map = useMemo(() => miniMap(track.nodes, track.roadmap.next), [track])
-  return (
-    <svg
-      className={className}
-      viewBox={`0 0 ${String(MINI_MAP.width)} ${String(MINI_MAP.height)}`}
-      preserveAspectRatio="xMidYMid meet"
-      aria-hidden="true"
-      focusable="false"
-    >
-      {map.spine === null ? null : (
-        <line
-          className="rml-mini-spine"
-          x1={map.spine.x1}
-          x2={map.spine.x2}
-          y1={map.spine.y}
-          y2={map.spine.y}
-        />
-      )}
-      {map.links.map((link, at) => (
-        <line key={at} className="rml-mini-link" {...link} />
-      ))}
-      {map.dots.map((dot) => (
-        <g key={dot.key}>
-          {dot.next ? (
-            <circle className="rml-mini-next" cx={dot.x} cy={dot.y} r={dot.r + 2.6} />
-          ) : null}
-          <circle
-            className="rml-mini-dot"
-            data-status={dot.status ?? 'open'}
-            data-main={dot.main || undefined}
-            cx={dot.x}
-            cy={dot.y}
-            r={dot.r}
-          />
-        </g>
-      ))}
-    </svg>
-  )
 }
 
 /** "Próximo bloco: Transações, dentro de Bancos de dados": the next block as one sentence. */
@@ -123,7 +75,6 @@ export function RoadmapResume({
           </a>
         </p>
         {step === null ? null : <StepLine step={step} className="rml-resume-step" />}
-        <MiniMap track={track} className="rml-resume-map" />
         <div className="rml-resume-foot">
           <div className="rml-resume-meter">
             <Meter
@@ -132,7 +83,11 @@ export function RoadmapResume({
               max={total}
               valueText={roadmapStrings.progress(done, total)}
             />
-            <span className="rml-count">{roadmapStrings.progress(done, total)}</span>
+            <span className="rml-count">
+              {total === 0
+                ? roadmapStrings.progress(done, total)
+                : text.cardBlocks(done, track.roadmap.doing, total)}
+            </span>
           </div>
           <Button
             variant="primary"
@@ -179,17 +134,16 @@ interface CardProps {
 }
 
 /**
- * A roadmap: a small picture of its map, its title (the link, stretched over the card), its first
- * line of description, how much is done and its next block. The "⋯" sits above the link, never in
- * it.
+ * A roadmap: its title (the link, stretched over the card), its first line of description, how
+ * much is done (the bar, the percent and the blocks in words) and its next block. The "⋯" sits
+ * above the link, never in it.
  */
 const RoadmapCard = memo(function RoadmapCard({ entry, description, services, onMove }: CardProps) {
   const { track, step } = entry
   const percent = percentDone(track)
-  const { done, total } = track.roadmap
+  const { done, doing, total } = track.roadmap
   return (
     <li className="rml-card ui-lift" data-state={entry.state}>
-      <MiniMap track={track} className="rml-card-map" />
       <div className="rml-card-head">
         <a
           className="rml-card-link"
@@ -200,7 +154,9 @@ const RoadmapCard = memo(function RoadmapCard({ entry, description, services, on
           }}
         >
           {track.title}
-          <span className="ui-visually-hidden">, {text.cardProgress(percent, done, total)}</span>
+          <span className="ui-visually-hidden">
+            , {text.cardProgress(percent, done, doing, total)}
+          </span>
         </a>
         {track.issues.length > 0 ? (
           <CircleAlert className="rml-alert" role="img" aria-label={roadmapStrings.issues} />
@@ -232,6 +188,11 @@ const RoadmapCard = memo(function RoadmapCard({ entry, description, services, on
           </span>
           <span className="rml-card-percent">{text.percent(percent)}</span>
         </div>
+        {total === 0 ? null : (
+          <p className="rml-card-blocks" aria-hidden="true">
+            {text.cardBlocks(done, doing, total)}
+          </p>
+        )}
         <p className="rml-card-next" data-done={entry.state === 'done' || undefined}>
           {track.nodes.length === 0
             ? roadmapStrings.noBlocks
