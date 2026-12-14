@@ -561,16 +561,6 @@
   min-height: 0;
 }
 
-.notes-loading-tabs {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: flex-end;
-  height: 44px;
-  padding: 0 8px;
-  border-bottom: 1px solid var(--rule);
-}
-
 .notes-loading-body {
   display: flex;
   flex-direction: column;

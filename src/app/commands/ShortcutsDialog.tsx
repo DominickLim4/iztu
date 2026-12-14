@@ -59,9 +59,10 @@ function screenGroups(apple: boolean): Group[] {
       entries: [{ action: 'Rodar os testes', keys: mod('Mod+Enter') }],
     },
     {
-      name: 'Abas das notas',
+      name: 'Abas',
       entries: [
         { action: 'Fechar a aba em foco', keys: 'Delete' },
+        { action: 'Abrir o menu da aba', keys: mod('Shift+F10') },
         { action: 'Mover a aba para a esquerda', keys: arrow('←') },
         { action: 'Mover a aba para a direita', keys: arrow('→') },
       ],

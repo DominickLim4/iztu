@@ -275,9 +275,9 @@ test.describe('courses', () => {
       page.getByRole('textbox', { name: /^Texto da nota Introdução aos grafos/ }),
     ).toBeVisible()
     await page.getByTitle('Fechar Introdução aos grafos').click()
-    await expect(
-      page.locator('.note-tab').filter({ hasText: 'Introdução aos grafos' }),
-    ).toHaveCount(0)
+    await expect(page.locator('.app-tab').filter({ hasText: 'Introdução aos grafos' })).toHaveCount(
+      0,
+    )
     expect(lessonFile(await vaultFiles(page), '01-introducao.md')).toBe(lessonBefore)
 
     expect(outside).toEqual([])

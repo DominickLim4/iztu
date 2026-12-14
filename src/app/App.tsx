@@ -8,6 +8,7 @@ import { ErrorBoundary } from './ErrorBoundary'
 import { FilesHostProvider } from './files-host'
 import { NotesHostProvider } from './notes-host'
 import { PanesProvider } from './panes/panes-host'
+import { PaneTabsProvider } from './panes/tabs-host'
 import { AnnouncerProvider } from './shell/Announcer'
 import { Shell } from './shell/Shell'
 import type { SidebarState } from './shell/sidebar-state'
@@ -107,33 +108,35 @@ export function App({
                           <EventsHostProvider local={platform.local}>
                             <TypedNotesHostProvider>
                               <NotesHostProvider local={platform.local}>
-                                <FilesHostProvider local={platform.local}>
-                                  <OfflineProvider controller={offline ?? inactiveOffline}>
-                                    <AppUpdateProvider controller={appUpdates ?? null}>
-                                      <GuidesHostProvider local={platform.local}>
-                                        <AppModuleHost
-                                          local={platform.local}
-                                          apple={apple}
-                                          sidebar={sidebar}
-                                        >
-                                          <ModuleProviders starts={starts}>
-                                            <Shell sidebar={sidebar} apple={apple} />
-                                          </ModuleProviders>
-                                        </AppModuleHost>
-                                      </GuidesHostProvider>
-                                      {/* After the shell, so its commands come first in the palette. */}
-                                      <ThemeCommands />
-                                      <CustomThemesSync />
-                                      {/* Over the shell, once, after a vault is created here. */}
-                                      <VaultOpening local={platform.local} />
-                                      {SampleCommands === null ? null : (
-                                        <Suspense fallback={null}>
-                                          <SampleCommands />
-                                        </Suspense>
-                                      )}
-                                    </AppUpdateProvider>
-                                  </OfflineProvider>
-                                </FilesHostProvider>
+                                <PaneTabsProvider>
+                                  <FilesHostProvider local={platform.local}>
+                                    <OfflineProvider controller={offline ?? inactiveOffline}>
+                                      <AppUpdateProvider controller={appUpdates ?? null}>
+                                        <GuidesHostProvider local={platform.local}>
+                                          <AppModuleHost
+                                            local={platform.local}
+                                            apple={apple}
+                                            sidebar={sidebar}
+                                          >
+                                            <ModuleProviders starts={starts}>
+                                              <Shell sidebar={sidebar} apple={apple} />
+                                            </ModuleProviders>
+                                          </AppModuleHost>
+                                        </GuidesHostProvider>
+                                        {/* After the shell, so its commands come first in the palette. */}
+                                        <ThemeCommands />
+                                        <CustomThemesSync />
+                                        {/* Over the shell, once, after a vault is created here. */}
+                                        <VaultOpening local={platform.local} />
+                                        {SampleCommands === null ? null : (
+                                          <Suspense fallback={null}>
+                                            <SampleCommands />
+                                          </Suspense>
+                                        )}
+                                      </AppUpdateProvider>
+                                    </OfflineProvider>
+                                  </FilesHostProvider>
+                                </PaneTabsProvider>
                               </NotesHostProvider>
                             </TypedNotesHostProvider>
                           </EventsHostProvider>

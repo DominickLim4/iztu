@@ -9,17 +9,20 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { Clock } from 'lucide-react'
 import type { EmbedPreviews, NotesRuntime, TypedNotes } from '@/features/notes'
+import { createNotesTabs, type NotesTabs } from '@/features/notes/tabs/pane-tabs'
+import { tabsKey } from '@/features/notes/tabs/stored-tabs'
 import type { LocalStore, VaultPath } from '@/platform/types'
 import { readingWidth, useOpenVault, useSession } from '@/session'
 import { DRAWING_EXTENSION } from '@/vault'
 import { ProblemFileBar } from './area-bars'
 import { appNoteSlots, withModuleSlots, withModuleTypedNotes } from './note-slots'
-import { registerCommands, useModules, type ModuleRegistry } from '@/kernel'
+import { registerCommands, useModules, type ModuleRegistry, type PaneTabs } from '@/kernel'
 import { useEventsHost } from './events-host'
 import { usePanes } from './panes/panes-host'
 import { installNoteLineFocus } from './note-line'
-import { navigate, useRoute } from './router'
+import { navigate, routeHref, useRoute } from './router'
 import { useTypedNotes } from './typed-notes-host'
 import { useAnnounce } from './shell/Announcer'
 import { useNoteFacesState } from './NoteFacesContext'
@@ -55,6 +58,8 @@ interface NotesHost {
   loaded: LoadedNotes | null
   /** Titles of typed notes (lessons, problems, posts…), for names shown outside the notes area. */
   types: TypedNotes
+  /** The open notes as the panes' tabs, there before the notes' code comes. */
+  tabs: NotesTabs
 }
 
 const NotesHostContext = createContext<NotesHost | null>(null)
@@ -76,6 +81,13 @@ function filePreviews(modules: ModuleRegistry): EmbedPreviews {
 function drawingMaker(modules: ModuleRegistry): (() => Promise<VaultPath>) | undefined {
   const create = modules.files.find(({ kind }) => kind.extension === DRAWING_EXTENSION)?.kind.create
   return create === undefined ? undefined : () => create.make(null)
+}
+
+/** The link at the start of each pane's strip of tabs: the recent notes. */
+const RECENT_NOTES = {
+  label: strings.tabs.recentNotes,
+  href: () => routeHref({ name: 'notes', resume: false }),
+  Icon: Clock,
 }
 
 function titleOf(path: VaultPath): string {
@@ -108,6 +120,10 @@ export function NotesHostProvider({ local, children }: { local: LocalStore; chil
   )
   const [loaded, setLoaded] = useState<LoadedNotes | null>(null)
   const pending = useRef<{ vault: typeof vault; promise: Promise<LoadedNotes> } | null>(null)
+  // The tabs this device kept for the vault, read before anything is drawn (as the panes are), so
+  // each pane shows its tabs from the first frame without the notes' code.
+  // Kept by the vault's id: a copy of the vault restored over it keeps the app on screen.
+  const [madeTabs, setMadeTabs] = useState<{ vaultId: string; tabs: NotesTabs } | null>(null)
 
   const ensure = useCallback((): Promise<LoadedNotes> => {
     if (pending.current?.vault === vault) return pending.current.promise
@@ -222,8 +238,73 @@ export function NotesHostProvider({ local, children }: { local: LocalStore; chil
     [ensure],
   )
 
+  // Read when a tab is closed or moved before the notes came, so a new `ensure` never makes new tabs.
+  const latestEnsure = useRef(ensure)
+  useLayoutEffect(() => {
+    latestEnsure.current = ensure
+  })
+  useEffect(() => {
+    let alive = true
+    const make = (value: unknown) => {
+      if (!alive) return
+      const made = createNotesTabs({
+        saved: value,
+        types,
+        load: () =>
+          latestEnsure.current().then(({ runtime }) => ({
+            workspace: runtime.workspace,
+            titles: runtime.links,
+          })),
+        home: RECENT_NOTES,
+      })
+      setMadeTabs({ vaultId: vault.info.vaultId, tabs: made })
+    }
+    local.get<unknown>(tabsKey(vault.info.vaultId)).then(make, () => {
+      make(undefined)
+    })
+    return () => {
+      alive = false
+    }
+  }, [local, types, vault])
+  // The tabs made before go when new ones take their place, or when the app closes.
+  useEffect(
+    () => () => {
+      madeTabs?.tabs.dispose()
+    },
+    [madeTabs],
+  )
+  const tabs = madeTabs?.vaultId === vault.info.vaultId ? madeTabs.tabs : null
+  useEffect(() => {
+    if (tabs !== null && loaded !== null) {
+      tabs.attach({ workspace: loaded.runtime.workspace, titles: loaded.runtime.links })
+    }
+  }, [loaded, tabs])
+
   const host = useMemo(() => ({ ensure, loaded, types }), [ensure, loaded, types])
-  return <NotesHostContext value={host}>{children}</NotesHostContext>
+  return tabs === null ? null : (
+    <NotesTabsHost host={host} tabs={tabs}>
+      {children}
+    </NotesTabsHost>
+  )
+}
+
+/** The notes host, with the tabs once they are read (nothing is drawn before). */
+function NotesTabsHost({
+  host,
+  tabs,
+  children,
+}: {
+  host: Omit<NotesHost, 'tabs'>
+  tabs: NotesTabs
+  children: ReactNode
+}) {
+  const value = useMemo(() => ({ ...host, tabs }), [host, tabs])
+  return <NotesHostContext value={value}>{children}</NotesHostContext>
+}
+
+/** The open notes as the panes' tabs (the app's own source of `paneTabsSlot`). */
+export function useNotesTabs(): PaneTabs | null {
+  return useContext(NotesHostContext)?.tabs ?? null
 }
 
 export function useNotesHost(): NotesHost {
@@ -302,16 +383,6 @@ export function useNotesCommands(): void {
             announce(strings.status.noteCreateFailed, 'negative')
           }
         },
-      },
-      {
-        id: 'notes.close',
-        title: strings.commands.closeTab,
-        group: strings.commands.groups.notes,
-        keywords: ['fechar', 'aba', 'tab'],
-        run: () => {
-          if (notePath !== null) runtime?.requestClose(notePath)
-        },
-        when: () => notePath !== null && runtime?.canClose(notePath) === true,
       },
       {
         id: 'notes.next',

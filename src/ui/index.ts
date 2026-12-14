@@ -21,6 +21,7 @@ export {
   ContextMenuSubContent,
   ContextMenuSubTrigger,
   ContextMenuTrigger,
+  openContextMenuFromKeyboard,
 } from './ContextMenu'
 export {
   Dialog,

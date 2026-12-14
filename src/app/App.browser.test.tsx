@@ -25,7 +25,6 @@ const COMMAND_IDS_AFTER_OPENING = [
   'help.shortcuts',
   'nav.notes',
   'notes.new',
-  'notes.close',
   'notes.next',
   'notes.previous',
   'notes.save',
@@ -55,6 +54,11 @@ const COMMAND_IDS_AFTER_OPENING = [
   'notes.face.text.quicksand',
   'notes.face.text.cormorant',
   'notes.face.text.eb-garamond',
+  // The tabs of the focused pane, the shell's since M2 (closing one was 'notes.close').
+  'tabs.close',
+  'tabs.close-others',
+  'tabs.close-right',
+  'tabs.close-all',
   // The vaults kept in this browser (Seus dados): "Novo cofre…"; one "Abrir o cofre …" per other
   // vault joins it when there is one.
   'vault.new',

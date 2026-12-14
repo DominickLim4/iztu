@@ -27,6 +27,7 @@ import { useVaultCommands } from '@/app/vault-commands'
 import { usePaneCommands, usePaneNotes } from '@/app/panes/commands'
 import { useCompanion } from '@/app/panes/panes-host'
 import { PaneSwitcher, Workspace } from '@/app/panes/Workspace'
+import { useTabCommands } from '@/app/panes/tabs-host'
 import { navigate, useRoute } from '@/app/router'
 import { strings } from '@/app/strings'
 import { useThemeController } from '@/app/theme/ThemeContext'
@@ -224,6 +225,7 @@ export function Shell({ sidebar, apple }: ShellProps) {
   )
   useGlobalShortcuts(apple)
   useNotesCommands()
+  useTabCommands()
   usePaneNotes()
   usePaneCommands()
   const showSidebar = useCallback(() => {

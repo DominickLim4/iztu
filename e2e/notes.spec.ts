@@ -486,8 +486,8 @@ test.describe('tabs', () => {
     await expect(tabs).toHaveText(['Primeira', 'Segunda', 'Terceira'])
 
     await app.page
-      .locator('.note-tab', { hasText: 'Terceira' })
-      .dragTo(app.page.locator('.note-tab', { hasText: 'Primeira' }), {
+      .locator('.app-tab', { hasText: 'Terceira' })
+      .dragTo(app.page.locator('.app-tab', { hasText: 'Primeira' }), {
         targetPosition: { x: 6, y: 10 },
       })
 

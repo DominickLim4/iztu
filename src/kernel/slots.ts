@@ -238,6 +238,71 @@ export interface LeanFold {
  */
 export const leanFoldSlot: Slot<LeanFold> = defineSlot('lean-fold')
 
+// ---- the tabs of a pane ------------------------------------------------------------------------
+
+/** Text waiting to be saved ('unsaved'), or something that needs a decision ('alert'). */
+export type PaneTabState = 'unsaved' | 'alert'
+
+/** One tab of a pane, as the shell draws it in the pane's strip of tabs. */
+export interface PaneTab {
+  /** The tab's own key among the source's tabs (a note's path); stable while the tab is open. */
+  key: string
+  /** What the tab says. */
+  title: string
+  /** Where it leads: the tab is the selected one while its pane shows this place. */
+  place: Place
+  /** A longer description, for the pointer (the note's path). */
+  hint?: string
+  state?: PaneTabState
+}
+
+/** The link at the start of the strip to a source's own list (the recent notes). */
+export interface PaneTabsHome {
+  /** Names the link, which shows only its icon. */
+  label: string
+  /** The address of the list: where the link leads, and where a pane whose last tab closed goes. */
+  href(): string
+  Icon: ComponentType<{ 'aria-hidden': 'true' }>
+}
+
+/**
+ * What a part of the app keeps open as tabs, pane by pane. The shell draws them in one strip above
+ * whatever each pane shows, so a tab stays there while its pane goes to another area, until it is
+ * closed by hand; no tab is the selected one while the pane shows something that is not a tab.
+ *
+ * The value is stable for as long as the app runs (it lives in the definition, or in a host of the
+ * app): it reads its own state, which may come on demand.
+ */
+export interface PaneTabs {
+  /** The tabs of the pane `pane`, in order: the same array until they change. */
+  tabs(pane: string): readonly PaneTab[]
+  /** Calls back when the tabs of any pane may have changed. */
+  subscribe(listener: () => void): () => void
+  /**
+   * Closes tabs of the pane, each saved first. Resolves with the keys kept open because what they
+   * hold could not be saved (a conflict, a missing file, a storage error): the shell asks before it
+   * calls `discard` on them. Nothing unsaved is ever dropped here.
+   */
+  close(pane: string, keys: readonly string[]): Promise<readonly string[]>
+  /** Closes tabs of the pane, dropping what they could not save (asked first by the shell). */
+  discard(pane: string, keys: readonly string[]): Promise<void>
+  /** Moves a tab of the pane to position `to` among this source's tabs of the pane. */
+  move?(pane: string, key: string, to: number): void
+  /**
+   * Takes a tab of another pane into `pane`, at position `at` among this source's tabs there (a tab
+   * dragged from one pane's strip to another's); the shell then shows it there.
+   */
+  adopt?(pane: string, key: string, at: number): Promise<void>
+  home?: PaneTabsHome
+}
+
+/**
+ * Tabs of the panes, by source: the app keeps `notes` (the open notes), and a module may add its
+ * own under keys of its own. The shell draws every source's tabs in one strip per pane, the app's
+ * first and then the modules' in the order of the list, and never names a source.
+ */
+export const paneTabsSlot: Slot<PaneTabs> = defineSlot('pane-tabs')
+
 // ---- the shell ---------------------------------------------------------------------------------
 
 /**

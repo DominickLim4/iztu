@@ -6,14 +6,22 @@ import {
   defineModule,
   fencedBlockSlot,
   noteAccessorySlot,
+  paneTabsSlot,
   typedNotesSlot,
   type FencedBlockProps,
   type NoteAccessoryProps,
+  type PaneTabs,
   type TypedNote,
   type TypedNotes,
 } from '@/kernel'
 import type { VaultPath } from '@/platform/types'
-import { APP_SLOT_KEYS, appNoteSlots, withModuleSlots, withModuleTypedNotes } from './note-slots'
+import {
+  APP_SLOT_KEYS,
+  appNoteSlots,
+  withModuleSlots,
+  withModuleTabs,
+  withModuleTypedNotes,
+} from './note-slots'
 
 // The app's own pieces in the two slots of the notes: the keys it fills today, which no module may
 // take.
@@ -45,7 +53,59 @@ describe('the app’s pieces in the notes’ slots', () => {
       'typed-notes': ['lesson', 'track', 'course', 'problem'],
       // The sidebar, whose name Tela enxuta's memory already uses (the course's topics are Cursos').
       'lean-fold': ['sidebar'],
+      // The open notes are the panes' tabs the app keeps itself.
+      'pane-tabs': ['notes'],
     })
+  })
+})
+
+/** A source of tabs with none. */
+function noTabs(): PaneTabs {
+  return {
+    tabs: () => [],
+    subscribe: () => () => undefined,
+    close: () => Promise.resolve([]),
+    discard: () => Promise.resolve(),
+  }
+}
+
+describe('the sources of the panes’ tabs', () => {
+  it('lists the app’s sources first, then the modules’ in the order of the list', () => {
+    const notes = noTabs()
+    const first = noTabs()
+    const second = noTabs()
+    const registry = createModuleRegistry(
+      [
+        defineModule({ id: 'um', label: 'Um', slots: [contribute(paneTabsSlot, 'um', first)] }),
+        defineModule({
+          id: 'dois',
+          label: 'Dois',
+          slots: [contribute(paneTabsSlot, 'dois', second)],
+        }),
+      ],
+      { slugs: [], areas: [], slotKeys: APP_SLOT_KEYS },
+    )
+
+    expect(withModuleTabs({ notes }, registry)).toEqual([
+      { key: 'notes', source: notes },
+      { key: 'um', source: first },
+      { key: 'dois', source: second },
+    ])
+  })
+
+  it('refuses, at install, a module that takes the open notes’ key', () => {
+    expect(() =>
+      createModuleRegistry(
+        [
+          defineModule({
+            id: 'sonda',
+            label: 'Sonda',
+            slots: [contribute(paneTabsSlot, 'notes', noTabs())],
+          }),
+        ],
+        { slugs: [], areas: [], slotKeys: APP_SLOT_KEYS },
+      ),
+    ).toThrow('module "sonda": the key "notes" of the slot "pane-tabs" is the app’s own')
   })
 })
 

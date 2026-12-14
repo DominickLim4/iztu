@@ -51,6 +51,8 @@ import { usePaneActions } from './pane-actions'
 import { usePaneNotes } from './pane-notes'
 import { PaneScopeContext, usePaneLayout, usePanes, type PaneScope } from './panes-host'
 import { windowPresses } from './press'
+import { TabStrip, tabElementId, tabPanelId } from './TabStrip'
+import { showsTab, usePaneTabs } from './tabs-host'
 import './panes.css'
 
 // The sheet as a workspace: the visible panes in their arrangement, with dividers. Each pane's
@@ -105,16 +107,15 @@ export function useOwnTitles(): NoteTitles | null {
 }
 
 /**
- * Screens whose top strip is the pane's header: the pane's controls go at its end. A module's
- * place says so itself (`route.ownsHeader`).
+ * The app's screens whose header is the pane's strip of tabs, shown with two panes or more even
+ * without a tab: the notes area, as its tabs always had it.
  */
-function ownsHeader(route: Route): boolean {
+function tabsHead(route: Route): boolean {
   return (
     route.name === 'notes' ||
     route.name === 'note' ||
     route.name === 'trash' ||
-    route.name === 'file' ||
-    moduleOwnsHeader(route)
+    route.name === 'file'
   )
 }
 
@@ -382,7 +383,7 @@ function PaneView({ pane, index, count, focused, maximized, canMaximize, apple }
   // one beside with the panes' own "open beside"; it knows the room beside it, which pane shows a
   // place, whether it has the focus, and the notes beside it while it shows a course.
   const room = panes.capacity >= 2
-  const tabs = notes.loaded?.runtime.workspace ?? null
+  const noteTabs = notes.loaded?.runtime.workspace ?? null
   const besideNotes = usePaneNotes(id, pane.route)
   const modulePane = useMemo<ModulePane>(
     () => ({
@@ -406,7 +407,7 @@ function PaneView({ pane, index, count, focused, maximized, canMaximize, apple }
         const shown = panes.store.getSnapshot().panes.find((pane) => sameRoute(pane.route, route))
         if (shown !== undefined) return shown.id
         // A note this pane keeps as a tab, not shown now.
-        return route.name === 'note' && tabs?.groupOf(route.path) === id ? id : null
+        return route.name === 'note' && noteTabs?.groupOf(route.path) === id ? id : null
       },
       focusOther: (place) => {
         const route = routeOfPlace(place)
@@ -419,7 +420,7 @@ function PaneView({ pane, index, count, focused, maximized, canMaximize, apple }
       },
       notes: besideNotes,
     }),
-    [actions, besideNotes, id, panes, room, tabs],
+    [actions, besideNotes, id, noteTabs, panes, room],
   )
   // Seen by the modules' providers too (`host.panes`), for the commands that act on a pane.
   useLentPane(modulePane)
@@ -429,6 +430,13 @@ function PaneView({ pane, index, count, focused, maximized, canMaximize, apple }
   const chrome = split ? (
     <PaneChrome pane={pane} maximized={maximized} canMaximize={canMaximize} />
   ) : null
+  // The pane's tabs stay above whatever it shows; the one that leads to what it shows is selected,
+  // and none is while it shows something else. A module's screen may draw the pane's header itself
+  // (its controls go there); otherwise the strip, when shown, is the header and holds them.
+  const tabs = usePaneTabs(id)
+  const shownTab = tabs.findIndex((tab) => showsTab(pane.route, tab))
+  const routeHeader = moduleOwnsHeader(pane.route)
+  const strip = tabs.length > 0 || (split && tabsHead(pane.route))
 
   return (
     <section
@@ -447,7 +455,8 @@ function PaneView({ pane, index, count, focused, maximized, canMaximize, apple }
         take()
       }}
     >
-      {split && !ownsHeader(pane.route) ? (
+      {strip ? <TabStrip pane={id} route={pane.route} end={routeHeader ? null : chrome} /> : null}
+      {split && !routeHeader && !strip ? (
         <div className="app-pane-head">
           <p className="app-pane-title">{title}</p>
           {chrome}
@@ -457,6 +466,9 @@ function PaneView({ pane, index, count, focused, maximized, canMaximize, apple }
       <div
         ref={scroller}
         className="app-pane-scroll"
+        id={tabPanelId(id)}
+        role={shownTab === -1 ? undefined : 'tabpanel'}
+        aria-labelledby={shownTab === -1 ? undefined : tabElementId(id, shownTab)}
         onScroll={(event) => {
           positions.current.set(href, event.currentTarget.scrollTop)
         }}
@@ -468,7 +480,7 @@ function PaneView({ pane, index, count, focused, maximized, canMaximize, apple }
                 route={pane.route}
                 headingRef={heading}
                 apple={apple}
-                paneChrome={ownsHeader(pane.route) ? chrome : null}
+                paneChrome={routeHeader ? chrome : null}
               />
             </ModulePaneProvider>
           </PaneScopeContext>

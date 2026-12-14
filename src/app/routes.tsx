@@ -65,7 +65,7 @@ export interface RouteViewProps {
   route: Route
   headingRef: Ref<HTMLHeadingElement>
   apple: boolean
-  /** The pane's own controls, for screens whose top strip is the pane's header (the notes). */
+  /** The pane's own controls, for a module's screen whose top strip is the pane's header. */
   paneChrome?: ReactNode
 }
 
@@ -93,9 +93,7 @@ export function RouteView({ route, headingRef, apple, paneChrome }: RouteViewPro
     case 'note':
     case 'trash':
     case 'file':
-      return (
-        <NotesRoute route={route} headingRef={headingRef} apple={apple} paneChrome={paneChrome} />
-      )
+      return <NotesRoute route={route} headingRef={headingRef} apple={apple} />
     case 'health':
       return <HealthRoute headingRef={headingRef} />
     case 'module': {
@@ -282,12 +280,10 @@ function NotesRoute({
   route,
   headingRef,
   apple,
-  paneChrome,
 }: {
   route: Extract<Route, { name: 'notes' | 'note' | 'trash' | 'file' }>
   headingRef: Ref<HTMLHeadingElement>
   apple: boolean
-  paneChrome: ReactNode
 }) {
   const { ensure, loaded } = useNotesHost()
   const pane = usePaneScope()
@@ -346,7 +342,6 @@ function NotesRoute({
   if (state.status !== 'ready') {
     return (
       <div className="notes-loading" aria-busy={state.status === 'loading'}>
-        <div className="notes-loading-tabs">{paneChrome}</div>
         <div className="notes-loading-body">
           <h1 ref={headingRef} tabIndex={-1}>
             {strings.notes.title}
@@ -405,10 +400,8 @@ function NotesRoute({
       openBeside={(path) => {
         void panes.openBeside(routeForFile(path))
       }}
-      {...(paneChrome === null || paneChrome === undefined ? {} : { tabbarEnd: paneChrome })}
       files={actions}
       noteHref={noteHref}
-      listHref={routeHref({ name: 'notes', resume: false })}
       navigate={goTo}
       headingRef={headingRef}
       apple={apple}

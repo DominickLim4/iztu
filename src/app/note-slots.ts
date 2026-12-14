@@ -3,9 +3,11 @@ import {
   fencedBlockSlot,
   leanFoldSlot,
   noteAccessorySlot,
+  paneTabsSlot,
   typedNotesSlot,
   type ModuleRegistry,
   type NoteAccessoryProps,
+  type PaneTabs,
   type Slot,
   type TypedNotes,
 } from '@/kernel'
@@ -29,6 +31,9 @@ const APP_NOTE_BARS = ['problem'] as const
  */
 const APP_NOTE_TYPES = ['lesson', 'track', 'course', 'problem'] as const
 
+/** The tabs the app keeps itself in the panes' strips: the open notes. */
+const APP_TAB_SOURCES = ['notes'] as const
+
 /**
  * The keys the app keeps itself in each slot of the notes, and in the side lists of Tela enxuta;
  * no module may take them.
@@ -38,6 +43,7 @@ export const APP_SLOT_KEYS: Readonly<Record<string, readonly string[]>> = {
   [fencedBlockSlot.id]: [],
   [typedNotesSlot.id]: APP_NOTE_TYPES,
   [leanFoldSlot.id]: APP_LEAN_FOLD_KEYS,
+  [paneTabsSlot.id]: APP_TAB_SOURCES,
 }
 
 export interface NoteSlotMaps {
@@ -88,4 +94,22 @@ export function withModuleTypedNotes(
     ownType(type, value),
   )
   return combineTypedNotes([...app, ...modules])
+}
+
+/** A source of the panes' tabs, by its key in the slot. */
+export interface TabSource {
+  key: string
+  source: PaneTabs
+}
+
+/** The app's sources of tabs, in their order, then the modules', in the order of the list. */
+export function withModuleTabs(
+  app: Readonly<Record<string, PaneTabs>>,
+  registry: ModuleRegistry,
+): TabSource[] {
+  const modules = [...registry.slot(paneTabsSlot)].map(([key, { value }]) => ({
+    key,
+    source: value,
+  }))
+  return [...Object.entries(app).map(([key, source]) => ({ key, source })), ...modules]
 }

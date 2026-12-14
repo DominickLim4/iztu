@@ -142,6 +142,196 @@
   margin-left: auto;
 }
 
+/* A pane's strip of tabs: every source's tabs, above whatever the pane shows. */
+.app-tabbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--rule);
+  user-select: none;
+}
+
+.app-tab-home {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  transition: background-color var(--duration-press) var(--ease-out);
+}
+
+.app-tab-home svg {
+  width: 16px;
+  height: 16px;
+}
+
+.app-tab-home:hover {
+  background: var(--hover-sheet);
+  color: var(--text);
+}
+
+.app-tab-home[aria-current='page'] {
+  background: var(--active);
+  color: var(--text);
+}
+
+.app-tabs {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.app-tab {
+  position: relative;
+  display: flex;
+  flex: 0 1 220px;
+  align-items: center;
+  min-width: 96px;
+  height: 32px;
+  border-radius: var(--radius-control);
+  transition: background-color var(--duration-press) var(--ease-out);
+}
+
+.app-tab:hover {
+  background: var(--hover-sheet);
+}
+
+.app-tab[data-selected] {
+  background: var(--active);
+}
+
+.app-tab[data-dragging] {
+  opacity: 0.5;
+}
+
+.app-tab[data-drop='before']::before,
+.app-tab[data-drop='after']::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+
+.app-tab[data-drop='before']::before {
+  left: -2px;
+}
+
+.app-tab[data-drop='after']::after {
+  right: -2px;
+}
+
+.app-tab-link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 4px 0 12px;
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.app-tab[data-selected] .app-tab-link {
+  color: var(--text);
+}
+
+.app-tab-link:focus-visible {
+  outline-offset: -2px;
+}
+
+.app-tab-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-tab-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.app-tab-alert {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--negative);
+}
+
+.app-tab-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-right: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted);
+  opacity: 0;
+  transition:
+    opacity var(--duration-press) var(--ease-out),
+    background-color var(--duration-press) var(--ease-out);
+}
+
+.app-tab-close svg {
+  width: 14px;
+  height: 14px;
+}
+
+.app-tab:hover .app-tab-close,
+.app-tab[data-selected] .app-tab-close,
+.app-tab:focus-within .app-tab-close {
+  opacity: 1;
+}
+
+.app-tab-close:hover {
+  background: var(--pressed);
+  color: var(--text);
+}
+
+/* The strip in a narrow pane, or on a phone: smaller tabs, closer to the edge. */
+@container pane (max-width: 408px) {
+  .app-tabbar {
+    padding: 0 4px;
+  }
+
+  .app-tab {
+    flex-basis: 160px;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-tabbar {
+    padding: 0 4px;
+  }
+
+  .app-tab {
+    flex-basis: 160px;
+  }
+}
+
 /* Dividers */
 .app-split {
   flex: 1;

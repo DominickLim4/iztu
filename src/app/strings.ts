@@ -99,6 +99,7 @@ export const strings = {
       appearance: 'Aparência',
       vault: 'Seus dados',
       notes: 'Notas',
+      tabs: 'Abas',
       panes: 'Painéis',
       home: 'Início',
       help: 'Ajuda',
@@ -137,7 +138,12 @@ export const strings = {
     openVault: (name: string) => `Abrir o cofre “${name}”`,
     goNotes: 'Ir para Notas',
     newNote: 'Nova nota',
-    closeTab: 'Fechar aba',
+    tabs: {
+      close: 'Fechar aba',
+      closeOthers: 'Fechar as outras abas',
+      closeRight: 'Fechar as abas da direita',
+      closeAll: 'Fechar todas as abas',
+    },
     nextTab: 'Próxima aba',
     previousTab: 'Aba anterior',
     saveNow: 'Salvar agora',
@@ -190,6 +196,34 @@ export const strings = {
     backToCourse: 'Voltar à aula',
     resize: 'Redimensionar curso e notas',
   },
+  tabs: {
+    label: 'Abas abertas',
+    recentNotes: 'Notas recentes',
+    close: (title: string) => `Fechar ${title}`,
+    keysHint: 'Alt+Shift+setas movem a aba; Shift+F10 abre o menu da aba',
+    unsavedHint: 'texto não salvo',
+    alertHint: 'precisa de atenção',
+    menu: {
+      openBeside: 'Abrir ao lado',
+      close: 'Fechar',
+      closeOthers: 'Fechar as outras',
+      closeRight: 'Fechar as da direita',
+      closeAll: 'Fechar todas',
+    },
+    unsaved: {
+      title: (count: number) =>
+        count === 1
+          ? 'Esta aba tem texto que não foi salvo'
+          : `${String(count)} abas têm texto que não foi salvo`,
+      body: (count: number) =>
+        count === 1
+          ? 'Ao fechar a aba sem resolver, o texto que não foi salvo se perde. A versão no disco continua como está.'
+          : 'Ao fechar essas abas sem resolver, o texto que não foi salvo se perde. A versão no disco de cada uma continua como está.',
+      confirm: 'Fechar e descartar',
+      cancel: (count: number) => (count === 1 ? 'Manter aberta' : 'Manter abertas'),
+    },
+  },
+
   panes: {
     region: (index: number, count: number, title: string) =>
       `Painel ${String(index)} de ${String(count)}: ${title}`,

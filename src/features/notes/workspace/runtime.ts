@@ -153,14 +153,6 @@ export interface NotesRuntime {
   takeFocus(path: VaultPath): FocusRequest | null
   /** Where each note's pane was scrolled, kept while the page lives. */
   scroll: Map<VaultPath, number>
-  /** Closes a tab the way its close button does (asking before dropping unsaved text). */
-  requestClose(path: VaultPath): void
-  /**
-   * Set by each view of the notes area while it is shown: it closes the tabs of its group
-   * (requestClose). Returns the function that unsets it.
-   */
-  setCloseHandler(group: string, handler: (path: VaultPath) => void): () => void
-  canClose(path: VaultPath): boolean
   /** Previews the app draws for embeds the notes do not draw (drawings); null without them. */
   embeds: EmbedPreviews | null
   /** Creates an empty drawing, for the / menu; null when the app offers none. */
@@ -212,13 +204,8 @@ export function createNotesRuntime(options: NotesRuntimeOptions): NotesRuntime {
     taskLine: number | null
     reveal: RevealTarget | null
   } | null = null
-  const closeHandlers = new Map<string, (path: VaultPath) => void>()
   let explainNext: VaultPath | null = null
   const explainListeners = new Set<() => void>()
-  const handlerFor = (path: VaultPath) => {
-    const group = workspace.groupOf(path)
-    return group === null ? undefined : closeHandlers.get(group)
-  }
   return {
     vaultId: options.vaultId,
     fs: options.fs,
@@ -240,16 +227,6 @@ export function createNotesRuntime(options: NotesRuntimeOptions): NotesRuntime {
       focusNext = null
       return request
     },
-    requestClose(path) {
-      handlerFor(path)?.(path)
-    },
-    setCloseHandler(group, handler) {
-      closeHandlers.set(group, handler)
-      return () => {
-        if (closeHandlers.get(group) === handler) closeHandlers.delete(group)
-      }
-    },
-    canClose: (path) => handlerFor(path) !== undefined,
     embeds: options.embeds ?? null,
     createDrawing: options.createDrawing ?? null,
     blocks: options.blocks ?? null,

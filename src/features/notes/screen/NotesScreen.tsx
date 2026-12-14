@@ -1,19 +1,17 @@
 import {
   useCallback,
   useEffect,
-  useId,
   useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
-  type ReactNode,
   type Ref,
   type RefObject,
 } from 'react'
 import { X } from 'lucide-react'
 import { Group, Panel, Separator } from 'react-resizable-panels'
 import type { VaultPath } from '@/platform/types'
-import { ConfirmDialog, Dialog, DialogContent, IconButton } from '@/ui'
+import { Dialog, DialogContent, IconButton } from '@/ui'
 import { pathKey } from '@/vault'
 import { BacklinksPanel } from '@/features/notes/backlinks/BacklinksPanel'
 import type { FileActions } from '@/features/notes/files/actions'
@@ -22,7 +20,6 @@ import { notesStrings } from '@/features/notes/strings'
 import { BACKLINKS_WIDTH, type NotesRuntime } from '@/features/notes/workspace/runtime'
 import { DEFAULT_GROUP } from '@/features/notes/workspace/workspace'
 import { FileView } from './FileView'
-import { NoteTabs, panelId, tabId } from './NoteTabs'
 import { NoteView, noteTitle, type Announce } from './NoteView'
 import { NotesEntry } from './NotesEntry'
 import { TrashView } from './TrashView'
@@ -69,12 +66,9 @@ export interface NotesScreenProps {
   group?: string
   /** The route names a note that is open in another group, which keeps it: show it there. */
   onElsewhere?: (path: VaultPath, group: string) => void
-  /** Opens a note beside this view (the tab menu, a link clicked with the modifier). */
+  /** Opens a note beside this view (a link clicked with the modifier). */
   openBeside?: (path: VaultPath) => void
-  /** Controls at the end of the tab strip, which is then always shown. */
-  tabbarEnd?: ReactNode
   noteHref: (path: VaultPath) => string
-  listHref: string
   /** Shows a note, or the list of recent notes for null. */
   navigate: (path: VaultPath | null, options?: { replace?: boolean }) => void
   headingRef: Ref<HTMLHeadingElement>
@@ -83,16 +77,17 @@ export interface NotesScreenProps {
   files: FileActions
 }
 
-/** The notes area: the open notes as tabs over the note shown, or the recent notes. */
+/**
+ * The notes area: the note shown, or the recent notes. Its open notes are the pane's tabs, which the
+ * shell draws above whatever the pane shows (see ../tabs/pane-tabs).
+ */
 export function NotesScreen({
   runtime,
   route,
   group = DEFAULT_GROUP,
   onElsewhere,
   openBeside,
-  tabbarEnd,
   noteHref,
-  listHref,
   navigate,
   headingRef,
   apple,
@@ -104,12 +99,10 @@ export function NotesScreen({
   const panels = useSyncExternalStore(runtime.panels.subscribe, runtime.panels.getSnapshot)
   const rootRef = useRef<HTMLDivElement>(null)
   const phone = useNarrow(rootRef, NARROW_WIDTH)
-  const ids = useId()
   const tabs = snapshot.groups.get(group) ?? { tabs: [], active: null }
   const [sheetOpen, setSheetOpen] = useState(false)
   const lastWidth = useRef<number | null>(null)
   const [creating, setCreating] = useState(false)
-  const [closing, setClosing] = useState<VaultPath | null>(null)
   const paneRef = useRef<HTMLDivElement>(null)
   const notePath = route.kind === 'note' ? route.path : null
   const resume = route.kind === 'list' && route.resume
@@ -176,17 +169,15 @@ export function NotesScreen({
     element.scrollTop = notePath === null ? 0 : (runtime.scroll.get(notePath) ?? 0)
   }, [notePath, runtime])
 
+  // The note could not be read: nothing is unsaved in it, and its tab just closes.
   const closeTab = useCallback(
     (path: VaultPath) => {
       void workspace.close(path).then(({ closed, next }) => {
-        if (!closed) setClosing(path)
-        else if (current.current === path) navigate(next)
+        if (closed && current.current === path) navigate(next)
       })
     },
-    [navigate, workspace, setClosing],
+    [navigate, workspace],
   )
-
-  useEffect(() => runtime.setCloseHandler(group, closeTab), [closeTab, runtime, group])
 
   const create = (dir?: VaultPath) => {
     setCreating(true)
@@ -288,9 +279,6 @@ export function NotesScreen({
     <div
       ref={paneRef}
       className="notes-pane"
-      id={panelId(ids)}
-      role={selectedIndex === -1 ? undefined : 'tabpanel'}
-      aria-labelledby={selectedIndex === -1 ? undefined : tabId(ids, selectedIndex)}
       onScroll={(event) => {
         if (notePath !== null) runtime.scroll.set(notePath, event.currentTarget.scrollTop)
       }}
@@ -302,25 +290,6 @@ export function NotesScreen({
 
   return (
     <div className="notes" ref={rootRef}>
-      {tabs.tabs.length > 0 || tabbarEnd !== undefined ? (
-        <NoteTabs
-          workspace={workspace}
-          group={group}
-          idPrefix={ids}
-          current={notePath}
-          noteHref={noteHref}
-          listHref={listHref}
-          onClose={closeTab}
-          {...(openBeside === undefined ? {} : { onOpenBeside: openBeside })}
-          onAdopt={(path, index) => {
-            workspace.moveTab(path, group, index)
-            navigate(path)
-          }}
-          end={tabbarEnd}
-          types={runtime.types}
-          titles={runtime.links}
-        />
-      ) : null}
       {/* One group always, so showing the backlinks never remounts the note's editor. */}
       <Group
         className="notes-split"
@@ -383,23 +352,6 @@ export function NotesScreen({
           </DialogContent>
         </Dialog>
       ) : null}
-      <ConfirmDialog
-        open={closing !== null}
-        onOpenChange={(open) => {
-          if (!open) setClosing(null)
-        }}
-        title={text.tabs.unsavedClose.title}
-        description={text.tabs.unsavedClose.body}
-        confirmLabel={text.tabs.unsavedClose.confirm}
-        cancelLabel={text.tabs.unsavedClose.cancel}
-        onConfirm={() => {
-          const path = closing
-          setClosing(null)
-          if (path === null) return
-          const next = workspace.discard(path)
-          if (current.current === path) navigate(next)
-        }}
-      />
     </div>
   )
 }

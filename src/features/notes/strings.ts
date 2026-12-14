@@ -180,21 +180,6 @@ export const notesStrings = {
     dropHint: 'Arraste uma nota para um cartão para movê-la para a pasta.',
   },
 
-  tabs: {
-    label: 'Notas abertas',
-    recent: 'Notas recentes',
-    close: (title: string) => `Fechar ${title}`,
-    moveHint: 'Alt+Shift+setas para mover a aba',
-    openBeside: 'Abrir ao lado',
-    closeTab: 'Fechar aba',
-    unsavedClose: {
-      title: 'Esta nota tem texto que não foi salvo',
-      body: 'Ao fechar a aba sem resolver, o texto que não foi salvo se perde. A versão no disco continua como está.',
-      confirm: 'Fechar e descartar',
-      cancel: 'Continuar na nota',
-    },
-  },
-
   faces: {
     part: { title: 'Títulos desta nota', text: 'Texto desta nota' },
     scope: {

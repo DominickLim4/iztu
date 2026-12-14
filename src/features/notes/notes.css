@@ -61,175 +61,6 @@
   background: var(--focus);
 }
 
-/* Tab strip */
-.note-tabbar {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 4px;
-  height: 44px;
-  padding: 0 8px;
-  border-bottom: 1px solid var(--rule);
-  user-select: none;
-}
-
-.note-tab-home {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-control);
-  color: var(--muted);
-  transition: background-color var(--duration-press) var(--ease-out);
-}
-
-.note-tab-home svg {
-  width: 16px;
-  height: 16px;
-}
-
-.note-tab-home:hover {
-  background: var(--hover-sheet);
-  color: var(--text);
-}
-
-.note-tab-home[aria-current='page'] {
-  background: var(--active);
-  color: var(--text);
-}
-
-.note-tabs {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.note-tab {
-  position: relative;
-  display: flex;
-  flex: 0 1 220px;
-  align-items: center;
-  min-width: 96px;
-  height: 32px;
-  border-radius: var(--radius-control);
-  transition: background-color var(--duration-press) var(--ease-out);
-}
-
-.note-tab:hover {
-  background: var(--hover-sheet);
-}
-
-.note-tab[data-selected] {
-  background: var(--active);
-}
-
-.note-tab[data-dragging] {
-  opacity: 0.5;
-}
-
-.note-tab[data-drop='before']::before,
-.note-tab[data-drop='after']::after {
-  content: '';
-  position: absolute;
-  top: 6px;
-  bottom: 6px;
-  width: 2px;
-  border-radius: 1px;
-  background: var(--accent);
-}
-
-.note-tab[data-drop='before']::before {
-  left: -2px;
-}
-
-.note-tab[data-drop='after']::after {
-  right: -2px;
-}
-
-.note-tab-link {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  height: 100%;
-  padding: 0 4px 0 12px;
-  border-radius: var(--radius-control);
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.note-tab[data-selected] .note-tab-link {
-  color: var(--text);
-}
-
-.note-tab-link:focus-visible {
-  outline-offset: -2px;
-}
-
-.note-tab-title {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.note-tab-dot {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--muted);
-}
-
-.note-tab-alert {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  color: var(--negative);
-}
-
-.note-tab-close {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  margin-right: 4px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--muted);
-  opacity: 0;
-  transition:
-    opacity var(--duration-press) var(--ease-out),
-    background-color var(--duration-press) var(--ease-out);
-}
-
-.note-tab-close svg {
-  width: 14px;
-  height: 14px;
-}
-
-.note-tab:hover .note-tab-close,
-.note-tab[data-selected] .note-tab-close,
-.note-tab:focus-within .note-tab-close {
-  opacity: 1;
-}
-
-.note-tab-close:hover {
-  background: var(--pressed);
-  color: var(--text);
-}
-
 /* A note */
 .note {
   width: 100%;
@@ -1780,14 +1611,6 @@ a.notes-recent-row:hover {
 }
 
 @media (max-width: 640px) {
-  .note-tabbar {
-    padding: 0 4px;
-  }
-
-  .note-tab {
-    flex-basis: 160px;
-  }
-
   .note,
   .notes-recent {
     padding: 20px 16px 64px;
@@ -1829,14 +1652,6 @@ a.notes-recent-row:hover {
 
 /* The same in a pane as narrow as a phone. */
 @container pane (max-width: 408px) {
-  .note-tabbar {
-    padding: 0 4px;
-  }
-
-  .note-tab {
-    flex-basis: 160px;
-  }
-
   .note,
   .notes-recent {
     padding: 20px 16px 64px;

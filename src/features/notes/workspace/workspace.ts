@@ -28,12 +28,11 @@ import {
   type SaveErrorCode,
 } from '@/features/notes/buffer/note-buffer'
 
-export const NOTES_DIR = 'notes'
-const TABS_KEY = (vaultId: string) => `note-tabs:${vaultId}`
+import { DEFAULT_GROUP, storedGroups, storedLast, tabsKey } from '@/features/notes/tabs/stored-tabs'
 
-/** The group of tabs the notes area has when nobody names one (the first pane's). */
-export const DEFAULT_GROUP = 'p1'
-const GROUP_ID = /^[A-Za-z0-9_-]{1,32}$/
+export { DEFAULT_GROUP }
+
+export const NOTES_DIR = 'notes'
 
 /** One group of tabs: what one view of the notes area has open, and which tab it shows. */
 export interface TabGroup {
@@ -190,14 +189,14 @@ export class NotesWorkspace {
   async start(): Promise<{ needsYou: VaultPath | null }> {
     let saved: unknown
     try {
-      saved = await this.options.local.get<unknown>(TABS_KEY(this.options.vaultId))
+      saved = await this.options.local.get<unknown>(tabsKey(this.options.vaultId))
     } catch {
       saved = undefined
     }
     if (this.isDisposed()) return { needsYou: null }
     for (const [id, stored] of storedGroups(saved)) this.restoreGroup(id, stored)
-    const last = isRecord(saved) ? saved['last'] : undefined
-    if (typeof last === 'string' && this.groups.has(last)) this.last = last
+    const last = storedLast(saved)
+    if (last !== undefined && this.groups.has(last)) this.last = last
     this.restored = true
     this.changed(false)
     return { needsYou: await this.recover() }
@@ -982,7 +981,7 @@ export class NotesWorkspace {
         if (group.tabs.length > 0) groups[id] = { tabs: group.tabs, active: group.active }
       }
       this.options.local
-        .set(TABS_KEY(this.options.vaultId), { groups, last: this.last })
+        .set(tabsKey(this.options.vaultId), { groups, last: this.last })
         .catch(() => undefined)
     }
     for (const listener of [...this.listeners]) listener()
@@ -991,30 +990,6 @@ export class NotesWorkspace {
   private notice(notice: WorkspaceNotice): void {
     for (const listener of [...this.noticeListeners]) listener(notice)
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-/**
- * The groups stored on the device: `{ groups: { [id]: { tabs, active } }, last }`, or the
- * single list of tabs of earlier versions (`{ tabs, active }`), which becomes the default group.
- */
-function storedGroups(saved: unknown): [string, { tabs: unknown[]; active: unknown }][] {
-  if (!isRecord(saved)) return []
-  const groups = saved['groups']
-  if (isRecord(groups)) {
-    const result: [string, { tabs: unknown[]; active: unknown }][] = []
-    for (const [id, value] of Object.entries(groups)) {
-      if (!GROUP_ID.test(id) || !isRecord(value)) continue
-      const tabs = value['tabs']
-      result.push([id, { tabs: Array.isArray(tabs) ? tabs : [], active: value['active'] }])
-    }
-    return result
-  }
-  const tabs = saved['tabs']
-  return [[DEFAULT_GROUP, { tabs: Array.isArray(tabs) ? tabs : [], active: saved['active'] }]]
 }
 
 export function createNotesWorkspace(options: NotesWorkspaceOptions): NotesWorkspace {
