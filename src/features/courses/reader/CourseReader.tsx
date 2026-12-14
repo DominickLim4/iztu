@@ -31,7 +31,7 @@ import {
   type RefObject,
 } from 'react'
 import type { VaultPath } from '@/platform/types'
-import { useSession } from '@/session'
+import { useReadingWidth, useSession } from '@/session'
 import {
   Button,
   IconButton,
@@ -41,6 +41,7 @@ import {
   MenuRadioItem,
   MenuSeparator,
   MoreMenu,
+  ReadingWidthChoices,
   Notice,
   Spinner,
 } from '@/ui'
@@ -279,7 +280,9 @@ export function CourseReader(props: CourseReaderProps) {
   const collapsed =
     pairTopics === undefined ? (prefs ?? DEFAULT_READER_PREFS).collapsed : !pairTopics.open
   const sideId = useId()
-  const width: ReaderWidth = (prefs ?? DEFAULT_READER_PREFS).width
+  // One width for the notes and the courses, on this device (src/session/reading-width.ts).
+  const [sharedWidth, setWidth] = useReadingWidth(local)
+  const width: ReaderWidth = sharedWidth ?? 'comfortable'
   const sideShown = placement === 'side' && !collapsed && prefs !== null
   const drawerShown = placement === 'drawer' && drawerOpen
 
@@ -516,22 +519,7 @@ export function CourseReader(props: CourseReaderProps) {
         </MenuRadioItem>
       </MenuRadioGroup>
       <MenuSeparator />
-      <MenuLabel>{text.width}</MenuLabel>
-      <MenuRadioGroup<ReaderWidth>
-        label={text.width}
-        value={width}
-        values={['comfortable', 'wide']}
-        onValueChange={(next) => {
-          void prefsStore.setWidth(next)
-        }}
-      >
-        <MenuRadioItem value="comfortable" hint={text.comfortableHint}>
-          {text.comfortable}
-        </MenuRadioItem>
-        <MenuRadioItem value="wide" hint={text.wideHint}>
-          {text.wide}
-        </MenuRadioItem>
-      </MenuRadioGroup>
+      <ReadingWidthChoices value={width} onChange={setWidth} />
       {course === null ? null : (
         <>
           <MenuSeparator />

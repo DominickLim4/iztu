@@ -198,13 +198,17 @@ describe('the file tree in a browser', () => {
     await userEvent.keyboard('{Enter}')
     await expect.element(field).toBeVisible()
 
+    // The note keeps the title as typed; its file takes the name it can hold.
     await userEvent.fill(field, 'C# básico')
-    await expect.element(page.getByText('Vai ficar C básico.md')).toBeVisible()
+    await expect
+      .element(page.getByText('O título fica assim; o arquivo vai se chamar C básico.md'))
+      .toBeVisible()
     await userEvent.keyboard('{Enter}')
-    await expect.element(page.getByRole('treeitem', { name: 'C básico' })).toHaveFocus()
+    await expect.element(page.getByRole('treeitem', { name: 'C# básico' })).toHaveFocus()
     expect(await fs.stat('C básico.md')).not.toBeNull()
+    expect((await fs.readText('C básico.md')).text).toBe('---\ntitle: "C# básico"\n---\nGrafos.\n')
     expect(reports.at(-1)?.message).toBe(
-      '“Grafos” agora se chama “C básico”. Nenhum link precisou mudar.',
+      '“Grafos” agora se chama “C# básico”. Nenhum link precisou mudar.',
     )
   })
 

@@ -29,6 +29,14 @@ export function titleOf(path: VaultPath): string {
   return isNotePath(name) ? name.slice(0, -'.md'.length) : name
 }
 
+/**
+ * The title a note is shown by: its own `title` when it has one (a plain note whose file name
+ * cannot hold its title, see NoteRecord.title), else its file name without '.md'.
+ */
+export function noteTitleOf(path: VaultPath, record: NoteRecord | undefined): string {
+  return record?.title ?? titleOf(path)
+}
+
 export function byPath(a: VaultPath, b: VaultPath): number {
   return a < b ? -1 : a > b ? 1 : 0
 }
@@ -173,7 +181,9 @@ export class Picture {
 
   searchable(path: VaultPath): Searchable | undefined {
     const note = this.notes.get(path)
-    return note === undefined ? undefined : { title: titleOf(path), record: note.record }
+    return note === undefined
+      ? undefined
+      : { title: noteTitleOf(path, note.record), record: note.record }
   }
 
   treeChanged(): void {
@@ -203,7 +213,7 @@ export class Picture {
     const resolutions = this.links.resolutions(path)
     const meta: NoteMeta = {
       path,
-      title: titleOf(path),
+      title: noteTitleOf(path, record),
       mtime: note.mtime,
       size: note.size,
       tags: [...(record?.tags ?? [])],
@@ -232,7 +242,7 @@ export class Picture {
   listItem(path: VaultPath): NoteListItem | null {
     const note = this.notes.get(path)
     if (note === undefined) return null
-    const item: NoteListItem = { path, title: titleOf(path), mtime: note.mtime }
+    const item: NoteListItem = { path, title: noteTitleOf(path, note.record), mtime: note.mtime }
     const marker = note.record?.marker
     if (marker !== undefined) item.marker = { ...marker }
     const issue = note.issue ?? note.record?.issue
@@ -250,7 +260,7 @@ export class Picture {
         if (resolutions[index]?.path !== target) return
         result.push({
           from: source,
-          title: titleOf(source),
+          title: noteTitleOf(source, this.notes.get(source)?.record),
           context: link.context,
           mention: { ...link.mention },
         })

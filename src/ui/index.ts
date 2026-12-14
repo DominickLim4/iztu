@@ -55,6 +55,11 @@ export {
 } from './Menu'
 export { Meter, type MeterProps } from './Meter'
 export { MoreMenu, type MoreMenuProps } from './MoreMenu'
+export {
+  ReadingWidthChoices,
+  type ReadingWidthChoice,
+  type ReadingWidthChoicesProps,
+} from './ReadingWidthChoices'
 export { Notice, type NoticeProps, type NoticeTone } from './Notice'
 export { Panel, type PanelProps } from './Panel'
 export {

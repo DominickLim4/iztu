@@ -9,7 +9,7 @@ import {
   type TreeEntry,
   type VaultIndex,
 } from '@/vault'
-import { buildTree, isNotePath, type TreeNode } from './tree-model'
+import { buildTree, displayName, isNotePath, type TreeNode } from './tree-model'
 
 /** Above this many changed notes in one event, every note's issue is read again at once. */
 const ISSUE_BATCH = 40
@@ -32,6 +32,19 @@ interface Listing {
   entries: TreeEntry[]
   issues: ReadonlyMap<VaultPath, NoteIssue>
   markers: ReadonlyMap<VaultPath, NoteMarker>
+  /** Notes whose own title is not their file name ('Aula #1' for 'Aula 1.md'). */
+  titles: ReadonlyMap<VaultPath, string>
+}
+
+/** The title of `title` for a note at `path` when it is not its file name; null when it is. */
+function ownTitle(path: VaultPath, title: string | undefined): string | null {
+  return title === undefined || title === displayName(path, 'note') ? null : title
+}
+
+function sameTitles(a: ReadonlyMap<VaultPath, string>, b: ReadonlyMap<VaultPath, string>) {
+  if (a.size !== b.size) return false
+  for (const [path, title] of a) if (b.get(path) !== title) return false
+  return true
 }
 
 function describe(error: unknown): string {
@@ -119,7 +132,8 @@ export function useTreeData(): TreeData {
         current !== null &&
         sameEntries(current.entries, next.entries) &&
         sameIssues(current.issues, next.issues) &&
-        sameMarkers(current.markers, next.markers)
+        sameMarkers(current.markers, next.markers) &&
+        sameTitles(current.titles, next.titles)
       ) {
         return
       }
@@ -137,18 +151,26 @@ export function useTreeData(): TreeData {
       if (!alive || mine !== version) return
       showStatus(now)
       publish(
-        { entries, issues: current?.issues ?? new Map(), markers: current?.markers ?? new Map() },
+        {
+          entries,
+          issues: current?.issues ?? new Map(),
+          markers: current?.markers ?? new Map(),
+          titles: current?.titles ?? new Map(),
+        },
         mine,
       )
       if (listed === null) return
       const notes = await listed
       const issues = new Map<VaultPath, NoteIssue>()
       const markers = new Map<VaultPath, NoteMarker>()
+      const titles = new Map<VaultPath, string>()
       for (const note of notes) {
         if (note.issue !== undefined) issues.set(note.path, note.issue)
         if (note.marker !== undefined) markers.set(note.path, note.marker)
+        const title = ownTitle(note.path, note.title)
+        if (title !== null) titles.set(note.path, title)
       }
-      publish({ entries, issues, markers }, mine)
+      publish({ entries, issues, markers, titles }, mine)
     }
 
     const readChanged = async (changed: VaultPath[], mine: number) => {
@@ -157,7 +179,11 @@ export function useTreeData(): TreeData {
       const metas = await Promise.all(notes.map((path) => index.note(path)))
       const issues = new Map(current?.issues ?? [])
       const markers = new Map(current?.markers ?? [])
+      const titles = new Map(current?.titles ?? [])
       notes.forEach((path, at) => {
+        const title = ownTitle(path, metas[at]?.title)
+        if (title === null) titles.delete(path)
+        else titles.set(path, title)
         const issue = metas[at]?.issue
         if (issue === undefined) issues.delete(path)
         else issues.set(path, issue)
@@ -165,7 +191,7 @@ export function useTreeData(): TreeData {
         if (marker === undefined) markers.delete(path)
         else markers.set(path, marker)
       })
-      publish({ entries, issues, markers }, mine)
+      publish({ entries, issues, markers, titles }, mine)
     }
 
     const run = (work: (mine: number) => Promise<void>) => {
@@ -198,7 +224,7 @@ export function useTreeData(): TreeData {
     () =>
       value === null || typeof value === 'string'
         ? null
-        : buildTree(value.entries, value.issues, value.markers),
+        : buildTree(value.entries, value.issues, value.markers, value.titles),
     [value],
   )
   const currentStatus = status !== null && status.index === index ? status.value : null

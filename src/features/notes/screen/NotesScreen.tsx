@@ -318,6 +318,7 @@ export function NotesScreen({
           }}
           end={tabbarEnd}
           types={runtime.types}
+          titles={runtime.links}
         />
       ) : null}
       {/* One group always, so showing the backlinks never remounts the note's editor. */}

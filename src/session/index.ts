@@ -53,3 +53,12 @@ export {
   useListPrefs,
   useListSearch,
 } from './list-memory'
+export {
+  OLD_COURSE_READER_KEY,
+  READING_WIDTH_KEY,
+  parseReadingWidth,
+  readingWidth,
+  useReadingWidth,
+  type ReadingWidth,
+  type ReadingWidthStore,
+} from './reading-width'

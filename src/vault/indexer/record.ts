@@ -81,8 +81,10 @@ import type { NoteHeading, NoteIssue } from './types'
  *     log's activity events may carry the `topic` of the question answered.
  * 18: log events ext, of modules and plugins, kept in the cached log files (a log cached by an
  *     older version left them out as unknown); nothing the core works out from the log counts them.
+ * 19: a plain note's own `title` (a title its file name cannot hold, see note-title.ts), shown
+ *     instead of its file name; a note with a `type` or a module's file keeps its file name here.
  */
-export const INDEX_VERSION = 18
+export const INDEX_VERSION = 19
 /** A roadmap's problems kept as issues of its track; the rest are counted in the last one. */
 export const MAX_ROADMAP_ISSUES = 50
 /** A block's title is cut to this length in the index. */
@@ -119,6 +121,12 @@ export interface NoteRecord {
   mtime: number
   id?: string
   created?: string
+  /**
+   * A plain note's own title, from its frontmatter `title` (see note-title.ts): only for a note
+   * without a `type` that is not a problem's, a course's, a roadmap's, a pack's or a topic's file,
+   * whose titles their modules show.
+   */
+  title?: string
   /** The importance marker of its frontmatter, when it has one (see note-marker.ts). */
   marker?: NoteMarker
   tags: string[]
@@ -238,6 +246,15 @@ export function analyzeNote(
   }
   if (front.id !== undefined) record.id = front.id
   if (front.created !== undefined) record.created = front.created
+  const plain =
+    front.type === undefined &&
+    options.problem !== true &&
+    options.course !== true &&
+    options.track !== true &&
+    options.deck !== true &&
+    options.post !== true &&
+    options.questions !== true
+  if (plain && front.title !== undefined) record.title = front.title
   if (front.marker !== undefined) record.marker = front.marker
   if (front.problem !== undefined) record.issue = { code: 'frontmatter', message: front.problem }
   if (options.problem === true) record.problem = readProblemFrontmatter(frontmatterRaw)
@@ -510,6 +527,7 @@ const recordSchema = z.object({
   mtime: z.number(),
   id: z.string().min(1).max(128).optional(),
   created: z.string().min(1).max(64).optional(),
+  title: z.string().min(1).max(200).optional(),
   marker: z
     .object({ importance: z.enum(IMPORTANCE_LEVELS).nullable(), pinned: z.boolean() })
     .optional(),
@@ -657,6 +675,7 @@ export function parseRecord(value: unknown): NoteRecord | null {
   const {
     id,
     created,
+    title,
     marker,
     issue,
     links,
@@ -688,6 +707,7 @@ export function parseRecord(value: unknown): NoteRecord | null {
   }
   if (id !== undefined) record.id = id
   if (created !== undefined) record.created = created
+  if (title !== undefined) record.title = title
   if (marker !== undefined) record.marker = marker
   if (issue !== undefined) record.issue = issue
   if (problem !== undefined) record.problem = toProblemFacts(problem)

@@ -68,7 +68,13 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from '@/ui'
-import { NOTES_TREE_LIMITS, isNotesTreeError, type NoteMarker, type NotesTreeLayout } from '@/vault'
+import {
+  NOTES_TREE_LIMITS,
+  isNotesTreeError,
+  isPlainNotePath,
+  type NoteMarker,
+  type NotesTreeLayout,
+} from '@/vault'
 import { filesStrings } from '@/features/notes/files-strings'
 import type { FileActions } from './actions'
 import { endAppDrag, startAppDrag } from './app-drag'
@@ -310,8 +316,14 @@ const RowView = memo(function RowView({
       {renaming ? (
         <NameField
           kind={node.kind}
-          initial={editableName(node.kind, node.path.slice(node.path.lastIndexOf('/') + 1))}
+          // A note starts from the title it shows (its own, which its file name may not hold).
+          initial={
+            node.kind === 'note'
+              ? node.name
+              : editableName(node.kind, node.path.slice(node.path.lastIndexOf('/') + 1))
+          }
           label={text.renameLabel(node.name)}
+          keepsTitle={node.kind === 'note' && isPlainNotePath(node.path)}
           onCommit={async (typed) => {
             const outcome = await actions.rename(node.path, node.kind, typed)
             if (!outcome.ok) return false
@@ -1059,6 +1071,7 @@ export function FileTree({
           kind={creatingAt.kind}
           initial=""
           creating
+          keepsTitle={creatingAt.kind === 'note'}
           label={creatingAt.kind === 'dir' ? text.newFolderName : text.newNoteName}
           onCommit={async (typedName) => {
             const outcome =

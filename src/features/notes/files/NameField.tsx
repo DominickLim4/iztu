@@ -21,6 +21,11 @@ export interface NameFieldProps {
    * it the name is checked as the file name the vault would write.
    */
   validate?: (value: string) => string | null
+  /**
+   * A note that keeps the title as typed (in its frontmatter, see plainNoteTitle) when its file
+   * name cannot hold it: the hint says so. A module's file is renamed by its file name alone.
+   */
+  keepsTitle?: boolean
 }
 
 /**
@@ -37,6 +42,7 @@ export function NameField({
   onCancel,
   className,
   validate,
+  keepsTitle = false,
 }: NameFieldProps) {
   const [value, setValue] = useState(initial)
   const [touched, setTouched] = useState(false)
@@ -106,7 +112,11 @@ export function NameField({
   if (!check.ok && (touched || value !== '')) {
     hint = invalid ?? (check.reason === 'empty' ? text.nameEmpty : text.nameUnusable)
   } else if (check.ok && check.changed) {
-    hint = text.savesAs(check.fileName)
+    // A note keeps the title as typed (in its frontmatter); only its file name is safe.
+    hint =
+      kind === 'note' && keepsTitle
+        ? text.noteSavesAs(check.fileName)
+        : text.savesAs(check.fileName)
   }
 
   return (

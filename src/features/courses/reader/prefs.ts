@@ -1,15 +1,21 @@
 import type { VaultPath } from '@/platform/types'
 import { headingKey, pathKey } from '@/vault'
 
-// What the course screen remembers on the device: whether the topics are folded away, how wide
-// the reading column is, and which modules of each course are open. Plain data, read back from
-// the device with every value checked; the app keeps it in a small store (saved before shown).
+// What the course screen remembers on the device: whether the topics are folded away and which
+// modules of each course are open. Plain data, read back from the device with every value checked;
+// the app keeps it in a small store (saved before shown). The width of the text is no longer here:
+// since 2026-12-14 it is one choice for the notes and the courses (the session's reading-width,
+// which took a width chosen here once).
 
 export type ReaderWidth = 'comfortable' | 'wide'
 
 export interface ReaderPrefs {
   /** The topics folded away beside the text (a narrow pane shows them as a drawer anyway). */
   collapsed: boolean
+  /**
+   * The width earlier versions kept here, as read and written back unchanged: an older version
+   * still finds it. The screen reads the shared width (useReadingWidth in the session).
+   */
   width: ReaderWidth
   /** By course (courseKey), by module (moduleKey): open or closed, as the person left it. */
   modules: Readonly<Record<string, Readonly<Record<string, boolean>>>>
@@ -106,7 +112,6 @@ export interface ReaderPrefsControls {
   getSnapshot: () => ReaderPrefs | null
   subscribe: (listener: () => void) => () => void
   setCollapsed: (collapsed: boolean) => Promise<void>
-  setWidth: (width: ReaderWidth) => Promise<void>
   setModuleOpen: (course: string, module: string, open: boolean) => Promise<void>
   /** Moves a module's remembered state to its new name (see withModuleRenamed). */
   renameModule: (course: string, from: string, to: string) => Promise<void>

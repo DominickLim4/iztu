@@ -76,11 +76,11 @@ describe('the course screen’s device preferences', () => {
     })
   })
 
-  it('write each change there, in the same shape', async () => {
+  it('write each change there, in the same shape, keeping the width earlier versions chose', async () => {
     const { local } = createMemoryPlatform()
+    await local.set('course-reader', { collapsed: false, width: 'wide', modules: {} })
     const prefs = createReaderPrefs(local)
     await settled(prefs.getSnapshot)
-    await prefs.setWidth('wide')
     await prefs.setModuleOpen('courses/grafos', 'buscas', true)
     expect(await local.get('course-reader')).toEqual({
       collapsed: false,
@@ -134,24 +134,22 @@ describe('the course screen’s device preferences', () => {
       heard++
     })
     const folding = prefs.setCollapsed(true)
-    const widening = prefs.setWidth('wide')
     const opening = prefs.setModuleOpen('courses/grafos', 'buscas', true)
     await new Promise((resolve) => setTimeout(resolve, 1))
     // Saving, not shown yet.
     expect(saved).toHaveLength(1)
     expect(prefs.getSnapshot()?.collapsed).toBe(false)
-    await Promise.all([folding, widening, opening])
+    await Promise.all([folding, opening])
     expect(saved).toEqual([
       { collapsed: true, width: 'comfortable', modules: {} },
-      { collapsed: true, width: 'wide', modules: {} },
-      { collapsed: true, width: 'wide', modules: { 'courses/grafos': { buscas: true } } },
+      { collapsed: true, width: 'comfortable', modules: { 'courses/grafos': { buscas: true } } },
     ])
     expect(prefs.getSnapshot()).toEqual(saved.at(-1))
     // Read once, then each change.
-    expect(heard).toBe(4)
+    expect(heard).toBe(3)
     // The same value again is not saved again.
     await prefs.setCollapsed(true)
-    expect(saved).toHaveLength(3)
+    expect(saved).toHaveLength(2)
   })
 
   it('still show a change the device refused to save, for this page', async () => {

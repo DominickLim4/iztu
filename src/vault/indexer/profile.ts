@@ -7,7 +7,7 @@ import { isProblemPath } from '@/vault/problem-format'
 import { isQuestionTopicPath, topicTitle } from '@/vault/question-format'
 import type { ProfileFacts } from '@/vault/profile/model'
 import type { HistoryItem, TitleLookup } from '@/vault/profile/summary'
-import { byPath, titleOf, type Picture } from './picture'
+import { byPath, noteTitleOf, titleOf, type Picture } from './picture'
 import type { IndexedCourse } from './types'
 
 // What the profile needs from the index: the facts that change points and badges (problem
@@ -101,7 +101,7 @@ export function titleLookup(picture: Picture, courses: readonly IndexedCourse[])
   for (const path of [...picture.notes.keys()].sort(byPath)) {
     const record = picture.notes.get(path)?.record
     if (record === undefined) continue
-    if (record.id !== undefined) keep(byKind.note, record.id, titleOf(path), path)
+    if (record.id !== undefined) keep(byKind.note, record.id, noteTitleOf(path, record), path)
     const problem = record.problem
     if (problem?.id !== undefined && isProblemPath(path)) {
       keep(byKind.problem, problem.id, problem.title ?? basename(dirname(path)), path)

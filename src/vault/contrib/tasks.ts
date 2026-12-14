@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { answer, type DomainContribution } from '@/vault/contrib'
-import { byPath, titleOf } from '@/vault/indexer/picture'
+import { byPath, noteTitleOf } from '@/vault/indexer/picture'
 import type { IndexedTask } from '@/vault/indexer/types'
 import { TASKS_LIST } from './tasks-queries'
 
@@ -16,7 +16,7 @@ export const tasksContribution: DomainContribution = {
       for (const path of [...notes.keys()].sort(byPath)) {
         const record = notes.get(path)?.record
         if (record === undefined) continue
-        const title = titleOf(path)
+        const title = noteTitleOf(path, record)
         for (const task of record.tasks) {
           tasks.push({ ...task, path, title, stat: { size: record.size, mtime: record.mtime } })
         }

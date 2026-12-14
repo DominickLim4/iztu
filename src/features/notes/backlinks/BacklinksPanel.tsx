@@ -49,10 +49,6 @@ export function useBacklinks(path: VaultPath) {
   return useIndexData(read, affects)
 }
 
-function titleOf(path: VaultPath): string {
-  return path.slice(path.lastIndexOf('/') + 1).replace(/\.md$/i, '')
-}
-
 function folderOf(path: VaultPath): string {
   const slash = path.lastIndexOf('/')
   return slash === -1 ? notesStrings.files.root : path.slice(0, slash)
@@ -125,7 +121,7 @@ export function BacklinksPanel({ path, noteHref, onOpen, onCreate, actions }: Ba
                   }}
                 >
                   <span className="backlinks-source">
-                    <span className="backlinks-title">{titleOf(mention.from)}</span>
+                    <span className="backlinks-title">{mention.title}</span>
                     <span className="backlinks-folder">{folderOf(mention.from)}</span>
                   </span>
                   <Excerpt mention={mention} />

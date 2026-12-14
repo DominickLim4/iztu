@@ -67,7 +67,7 @@ import {
   Picture,
   byPath,
   isNotePath,
-  titleOf,
+  noteTitleOf,
   type FolderLook,
   type LogFile,
   type NoteEntry,
@@ -318,7 +318,9 @@ function reviewSources(picture: Picture): ReviewSources {
     const record = picture.notes.get(path)?.record
     if (record === undefined) continue
     // A pack's cards are all in its deck.md: name them by the pack, not by that file.
-    const title = isDeckPath(path) ? (record.deck?.title ?? basename(dirname(path))) : titleOf(path)
+    const title = isDeckPath(path)
+      ? (record.deck?.title ?? basename(dirname(path)))
+      : noteTitleOf(path, record)
     for (const card of record.cards ?? []) {
       const list = cards.get(card.id) ?? []
       list.push({ path, title, line: card.line, ...cardSides(card, dirname(path), lookup) })
@@ -1290,11 +1292,13 @@ class Index implements VaultIndexHandle {
         if (picture.notes.get(path)?.record === before && picture.notes.has(path)) {
           kept.add(path)
         } else {
-          search.remove(path, { title: titleOf(path), record: before })
+          search.remove(path, { title: noteTitleOf(path, before), record: before })
         }
       }
       for (const [path, note] of picture.notes) {
-        if (!kept.has(path)) search.add(path, { title: titleOf(path), record: note.record })
+        if (!kept.has(path)) {
+          search.add(path, { title: noteTitleOf(path, note.record), record: note.record })
+        }
       }
       if (search.mismatches === 0 && search.size === picture.notes.size) return search
     }
@@ -1302,7 +1306,7 @@ class Index implements VaultIndexHandle {
     search.addAll(
       [...picture.notes].map(([path, note]): [VaultPath, Searchable] => [
         path,
-        { title: titleOf(path), record: note.record },
+        { title: noteTitleOf(path, note.record), record: note.record },
       ]),
     )
     return search
@@ -1507,7 +1511,7 @@ class Index implements VaultIndexHandle {
       if (entry.kind === 'file') picture.filesChanged = true
       const note = picture.notes.get(path)
       if (note !== undefined) {
-        picture.search.remove(path, { title: titleOf(path), record: note.record })
+        picture.search.remove(path, { title: noteTitleOf(path, note.record), record: note.record })
         picture.links.delete(path, changed)
         picture.notes.delete(path)
       }
@@ -1515,10 +1519,13 @@ class Index implements VaultIndexHandle {
     const setNote = (path: VaultPath, note: NoteEntry) => {
       const before = picture.notes.get(path)
       if (before !== undefined) {
-        picture.search.remove(path, { title: titleOf(path), record: before.record })
+        picture.search.remove(path, {
+          title: noteTitleOf(path, before.record),
+          record: before.record,
+        })
       }
       picture.notes.set(path, note)
-      picture.search.add(path, { title: titleOf(path), record: note.record })
+      picture.search.add(path, { title: noteTitleOf(path, note.record), record: note.record })
       contentChanged.add(path)
       changed.add(path)
     }

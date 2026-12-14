@@ -240,6 +240,55 @@
   font-size: var(--text-size);
 }
 
+/*
+ * "Ampla" (the width chosen in the note's "⋯", the same one the courses use): the column opens to
+ * most of the area, as the course screen's does (reader.css), but running text keeps a reading
+ * measure of at most about 75 characters (38em, or the person's own wider measure): the header and
+ * the paragraphs, lists, headings and quotes sit in a centered middle column, and code, tables and
+ * embeds take the whole width.
+ */
+/* A length, worked out once on the note (in its reading size) and inherited as such: the header,
+ * whose type is smaller, gets the same measure as the text, so both start on the same line. */
+@property --note-read-measure {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+.note[data-width='wide'] {
+  --note-read-measure: max(var(--measure-prose), 38em);
+
+  max-width: min(100%, 76rem);
+}
+
+.note[data-width='wide'] > .note-head {
+  max-width: var(--note-read-measure);
+  margin-inline: auto;
+}
+
+.note[data-width='wide'] .note-prose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(var(--note-read-measure), 100%) minmax(0, 1fr);
+}
+
+.note[data-width='wide'] .note-prose > * {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.note[data-width='wide']
+  .note-prose
+  > :is(
+    .react-renderer:has(.note-code),
+    .note-code,
+    .tableWrapper,
+    table,
+    pre,
+    p:has(> .note-embed)
+  ) {
+  grid-column: 1 / -1;
+}
+
 .note-head {
   display: flex;
   flex-direction: column;
@@ -367,6 +416,68 @@
 
 .note-title:focus {
   outline: none;
+}
+
+/*
+ * The dates under the title (better-typography): the small size of the app, its quiet colour (AA
+ * on every sheet, checked by themes.test.ts), digits of one width so a new time never shifts the
+ * line. Always one line high, a blank one while the dates are not known: nothing below moves when
+ * they arrive. The creation date floats under it on hover and on keyboard focus, like a tooltip; it
+ * is in the text all along (a screen reader reads it), only hidden from sight.
+ */
+.note-dates {
+  position: relative;
+  align-self: flex-start;
+  max-width: 100%;
+  margin-top: -2px;
+  color: var(--muted);
+  font: var(--type-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  border-radius: 4px;
+}
+
+.note-dates-created {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 3;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 32px));
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: var(--shadow-float);
+  white-space: normal;
+  opacity: 0;
+  transform: translateY(-2px);
+  pointer-events: none;
+  transition:
+    opacity var(--duration-press) var(--ease-out),
+    transform var(--duration-press) var(--ease-out);
+}
+
+.note-dates:hover .note-dates-created,
+.note-dates:focus-visible .note-dates-created {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  transition-delay: 300ms;
+}
+
+.note-dates:focus-visible .note-dates-created {
+  transition-delay: 0ms;
+}
+
+.note-dates[data-dismissed] .note-dates-created {
+  opacity: 0;
+  pointer-events: none;
+}
+
+:root[data-motion='reduce'] .note-dates-created {
+  transform: none;
+  transition: none;
 }
 
 .note-status {

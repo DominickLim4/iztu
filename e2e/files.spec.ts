@@ -116,9 +116,12 @@ test.describe('the file tree', () => {
     const field = page.getByRole('textbox', { name: 'Novo nome para Grafos' })
     await expect(field).toBeFocused()
     await page.keyboard.type('Teoria: grafos #1')
-    await expect(page.getByText('Vai ficar Teoria grafos 1.md')).toBeVisible()
+    // The note keeps the title as typed; its file takes the name it can hold.
+    await expect(
+      page.getByText('O título fica assim; o arquivo vai se chamar Teoria grafos 1.md'),
+    ).toBeVisible()
     await page.keyboard.press('Enter')
-    await expect(row(page, 'Teoria grafos 1')).toBeFocused()
+    await expect(row(page, 'Teoria: grafos #1')).toBeFocused()
     await expect.poll(() => paths(page)).toContain('notes/Teoria grafos 1.md')
 
     // Move: "Mover para…" picks a folder by typing.
@@ -136,7 +139,7 @@ test.describe('the file tree', () => {
       await expect(page.getByRole('menuitem', { name: new RegExp(`^${name}`) })).toBeFocused()
     }
     await page.keyboard.press('Enter')
-    const picker = page.getByRole('dialog', { name: 'Mover Teoria grafos 1' })
+    const picker = page.getByRole('dialog', { name: 'Mover Teoria: grafos #1' })
     await expect(picker).toBeVisible()
     await page.keyboard.type('estrut')
     await page.keyboard.press('Enter')
@@ -145,10 +148,10 @@ test.describe('the file tree', () => {
     await expect(status(page)).toContainText('foi para “temas/estruturas”')
 
     // Delete moves to the trash.
-    await row(page, 'Teoria grafos 1').focus()
+    await row(page, 'Teoria: grafos #1').focus()
     await page.keyboard.press('Delete')
-    await expect(status(page)).toContainText('“Teoria grafos 1” foi para a lixeira.')
-    await expect(row(page, 'Teoria grafos 1')).toHaveCount(0)
+    await expect(status(page)).toContainText('“Teoria: grafos #1” foi para a lixeira.')
+    await expect(row(page, 'Teoria: grafos #1')).toHaveCount(0)
     const after = await paths(page)
     expect(after).not.toContain('notes/temas/estruturas/Teoria grafos 1.md')
     const trashed = Object.keys(await filesNow(page)).filter((path) =>

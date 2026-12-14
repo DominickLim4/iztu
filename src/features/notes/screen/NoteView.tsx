@@ -16,6 +16,8 @@ import {
   MARKER_KEY,
   noteMarkerOf,
   noteMarkerValue,
+  plainNoteTitle,
+  isPlainNote,
   type FrontmatterValue,
   type NoteMarker,
 } from '@/vault'
@@ -34,8 +36,11 @@ import {
   MenuSubTrigger,
   MenuTrigger,
   Notice,
+  ReadingWidthChoices,
   type FaceId,
+  type ReadingWidthChoice,
 } from '@/ui'
+import { useReadingWidth } from '@/session'
 import { FaceChoices } from '@/features/notes/FaceChoices'
 import {
   noteFacesOf,
@@ -53,12 +58,14 @@ import type { NoteEditorContext } from '@/features/notes/editor/context'
 import { NoteEditor } from '@/features/notes/editor/NoteEditor'
 import type { ExplainDraft } from '@/features/notes/explain/drafts'
 import { ExplainView } from '@/features/notes/explain/ExplainView'
+import { noteCreated } from '@/features/notes/note-dates'
 import { NoteReader } from '@/features/notes/reader/NoteReader'
 import { notesStrings } from '@/features/notes/strings'
-import { shownTitle, useTypedNote } from '@/features/notes/slots'
+import { shownTitle, useNoteTitlesRevision, useTypedNote } from '@/features/notes/slots'
 import type { NotesRuntime } from '@/features/notes/workspace/runtime'
 import { ConflictBanner, ConflictComparison } from './ConflictBanner'
 import { MissingBanner } from './MissingBanner'
+import { NoteDates } from './NoteDates'
 import { SaveStatus } from './SaveStatus'
 
 const text = notesStrings
@@ -111,6 +118,9 @@ function NoteHeader({
   faces,
   marker,
   onExplain,
+  width,
+  dates,
+  keepsTitle = false,
 }: {
   path: VaultPath
   /** The note's shown name: its typed title, or its file name. */
@@ -132,6 +142,12 @@ function NoteHeader({
   marker?: NoteMarkerControls
   /** "Explicar de memória", first in the "⋯" menu. */
   onExplain?: () => void
+  /** "Largura do texto" (Confortável or Ampla) in the "⋯" menu: one choice for notes and courses. */
+  width?: NoteWidthControls
+  /** The line of dates under the title; a blank line of the same height while not known. */
+  dates?: ReactNode
+  /** A plain note: renamed to a title its file name cannot hold, it keeps that title. */
+  keepsTitle?: boolean
 }) {
   // The field takes the focus once the menu has given it back.
   const actions: EntryAction[] =
@@ -166,8 +182,9 @@ function NoteHeader({
           <NameField
             kind="note"
             className="note-title-field"
-            initial={noteTitle(path)}
+            initial={title}
             label={text.rename.label}
+            keepsTitle={keepsTitle}
             onCommit={async (typed) => {
               const outcome = await files.rename(path, 'note', typed)
               if (outcome.ok) setRenaming(false)
@@ -217,18 +234,22 @@ function NoteHeader({
                 setRenaming(true)
               }}
               actions={actions}
-              {...(faces === undefined && marker === undefined
+              {...(faces === undefined && marker === undefined && width === undefined
                 ? {}
                 : {
                     extra: (
                       <>
                         {marker === undefined ? null : <MarkerMenuItems controls={marker} />}
                         {faces === undefined ? null : <FaceMenuItems faces={faces} />}
+                        {width === undefined ? null : <WidthMenuItems controls={width} />}
                       </>
                     ),
                   })}
             />
-          ) : faces !== undefined || marker !== undefined || actions.length > 0 ? (
+          ) : faces !== undefined ||
+            marker !== undefined ||
+            width !== undefined ||
+            actions.length > 0 ? (
             // A typed note is not renamed or moved here; its fonts still are its own.
             <Menu>
               <MenuTrigger asChild>
@@ -258,13 +279,30 @@ function NoteHeader({
                 {actions.length === 0 ? null : <MenuSeparator />}
                 {marker === undefined ? null : <MarkerMenuItems controls={marker} />}
                 {faces === undefined ? null : <FaceMenuItems faces={faces} />}
+                {width === undefined ? null : <WidthMenuItems controls={width} />}
               </MenuContent>
             </Menu>
           ) : null}
         </div>
       </div>
+      {dates ?? <NoteDates mtime={null} created={null} />}
       {banner}
     </header>
+  )
+}
+
+export interface NoteWidthControls {
+  value: ReadingWidthChoice
+  set: (width: ReadingWidthChoice) => void
+}
+
+/** "Largura do texto", after the faces: what the text looks like, like them. */
+function WidthMenuItems({ controls }: { controls: NoteWidthControls }) {
+  return (
+    <>
+      <MenuSeparator />
+      <ReadingWidthChoices value={controls.value} onChange={controls.set} />
+    </>
   )
 }
 
@@ -378,7 +416,8 @@ export function NoteView(props: NoteViewProps) {
   const snapshot = useSyncExternalStore(runtime.workspace.subscribe, runtime.workspace.getSnapshot)
   const entry = snapshot.entries.get(path)
   const typed = useTypedNote(runtime.types, path)
-  const title = shownTitle(typed, path)
+  useNoteTitlesRevision(runtime.links)
+  const title = shownTitle(typed, path, runtime.links.titleOf(path))
   // One editor per note: a note written elsewhere (a lesson on its course's screen) waits here.
   const [owner] = useState(() => ({}))
   const { workspace } = runtime
@@ -389,10 +428,13 @@ export function NoteView(props: NoteViewProps) {
     }
   }, [owner, path, workspace])
   const writer = workspace.writerOf(path)
+  // Read here too, so a note that is still loading already has its width: nothing jumps.
+  const [width] = useReadingWidth(runtime.local)
+  const widthAttribute = width ?? 'comfortable'
 
   if (entry === undefined || entry.kind === 'loading') {
     return (
-      <article className="note" aria-busy="true">
+      <article className="note" data-width={widthAttribute} aria-busy="true">
         <NoteHeader
           path={path}
           title={title}
@@ -415,7 +457,7 @@ export function NoteView(props: NoteViewProps) {
 
   if (entry.kind === 'failed') {
     return (
-      <article className="note">
+      <article className="note" data-width={widthAttribute}>
         <NoteHeader path={path} title={title} headingRef={headingRef} />
         <div className="note-problem">
           <Notice tone="negative" role="alert">
@@ -435,7 +477,7 @@ export function NoteView(props: NoteViewProps) {
 
   if (writer !== null && writer !== owner) {
     return (
-      <article className="note">
+      <article className="note" data-width={widthAttribute}>
         <NoteHeader
           path={path}
           title={title}
@@ -482,6 +524,12 @@ function OpenNote({
     [announce, buffer, chosen, defaults],
   )
   useFacesLoaded(chosen.title, chosen.text)
+  // Confortável or Ampla: one choice on the device for the notes and the courses.
+  const [sharedWidth, setWidth] = useReadingWidth(runtime.local)
+  const width = useMemo<NoteWidthControls>(
+    () => ({ value: sharedWidth ?? 'comfortable', set: setWidth }),
+    [setWidth, sharedWidth],
+  )
   const marker = useMemo<NoteMarkerControls>(() => {
     const frontmatter = view.frontmatter ?? ''
     return {
@@ -496,7 +544,14 @@ function OpenNote({
     }
   }, [announce, buffer, view.frontmatter])
   const typed = useTypedNote(runtime.types, view.path)
-  const title = shownTitle(typed, view.path)
+  // A plain note's own title is read from its text as it is now: a rename shows at once. A note
+  // of a module, known to it or not (`type`, or a file of a module's folder), is never named so.
+  const plain = typed === null && isPlainNote(view.path, view.frontmatter ?? '')
+  const title = shownTitle(
+    typed,
+    view.path,
+    plain ? plainNoteTitle(view.path, view.frontmatter ?? '') : null,
+  )
   const Accessory =
     typed !== null && Object.hasOwn(runtime.accessories, typed.type)
       ? runtime.accessories[typed.type]
@@ -721,6 +776,7 @@ function OpenNote({
     <article
       ref={article}
       className="note"
+      data-width={width.value}
       data-type={typed?.type}
       data-explaining={explaining === null ? undefined : ''}
       // The note's own faces; without them the device default on the page applies.
@@ -736,7 +792,16 @@ function OpenNote({
         banner={banner}
         faces={faces}
         marker={marker}
+        width={width}
         status={<SaveStatus view={view} />}
+        keepsTitle={plain}
+        dates={
+          <NoteDates
+            // The file's time as last read or written: it moves with each save.
+            mtime={buffer.getState().note.stat.mtime}
+            created={noteCreated(view.frontmatter, view.path)}
+          />
+        }
         {...(explaining === null ? { onExplain: startExplain } : {})}
       >
         <BacklinksToggle path={view.path} open={backlinksOpen} onToggle={onToggleBacklinks} />

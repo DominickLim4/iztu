@@ -1,6 +1,12 @@
 import { attachmentFileName, folderName, noteFileName } from '@/vault'
 import type { TreeKind } from './tree-model'
 
+/** The title a typed note name stands for: trimmed, without a typed '.md' ('Grafos.md' is 'Grafos'). */
+export function typedNoteTitle(typed: string): string {
+  const trimmed = typed.trim()
+  return /\.md$/i.test(trimmed) ? trimmed.slice(0, -3).trimEnd() : trimmed
+}
+
 export type NameCheck =
   /** `fileName` is what the vault will write; `changed` when it differs from what was typed. */
   { ok: true; fileName: string; changed: boolean } | { ok: false; reason: 'empty' | 'unusable' }
@@ -15,7 +21,7 @@ export function checkName(kind: TreeKind, typed: string): NameCheck {
   if (trimmed === '') return { ok: false, reason: 'empty' }
   if (kind === 'note') {
     // Typing 'Grafos.md' names the note 'Grafos', not 'Grafos.md.md'.
-    const base = /\.md$/i.test(trimmed) ? trimmed.slice(0, -3).trimEnd() : trimmed
+    const base = typedNoteTitle(trimmed)
     if (base === '') return { ok: false, reason: 'empty' }
     const fileName = noteFileName(base)
     if (fileName === null) return { ok: false, reason: 'unusable' }

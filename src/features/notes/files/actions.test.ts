@@ -306,6 +306,114 @@ describe('renaming and moving', () => {
   })
 })
 
+describe('renaming a note by a title its file name cannot hold', () => {
+  it('keeps a safe file name, writes the title in the note, and the open note follows', async () => {
+    const { fs, workspace, actions, reports, show } = await setup()
+    await fs.write('notes/Aula.md', '---\nid: x\n---\nPilhas.\n')
+    await fs.write('notes/Origem.md', 'Ver [[Aula]].\n')
+    show('notes/Aula.md')
+    const buffer = await bufferOf(workspace, 'notes/Aula.md')
+
+    const outcome = await actions.rename('notes/Aula.md', 'note', 'Aula #1')
+
+    expect(outcome).toMatchObject({ ok: true, to: 'notes/Aula 1.md' })
+    expect((await fs.readText('notes/Aula 1.md')).text).toBe(
+      '---\nid: x\ntitle: "Aula #1"\n---\nPilhas.\n',
+    )
+    // Links point by the file name, as Obsidian's do.
+    expect((await fs.readText('notes/Origem.md')).text).toBe('Ver [[Aula 1]].\n')
+    expect(
+      reports.some((report) => report.message.startsWith('“Aula” agora se chama “Aula #1”.')),
+    ).toBe(true)
+    expect(buffer.path).toBe('notes/Aula 1.md')
+    // The editor holds the new title without anything left to save.
+    await vi.waitFor(() => {
+      expect(buffer.getView().frontmatter).toContain('title: "Aula #1"')
+    })
+    expect(buffer.getView().unsaved).toBe(false)
+  })
+
+  it('writes only the title when the file name stays, and takes it away going back', async () => {
+    const { fs, actions, reports } = await setup()
+    await fs.write('notes/Hora 10.md', 'Texto\n')
+
+    expect(await actions.rename('notes/Hora 10.md', 'note', 'Hora: 10')).toMatchObject({
+      ok: true,
+      to: 'notes/Hora 10.md',
+      result: null,
+    })
+    expect((await fs.readText('notes/Hora 10.md')).text).toBe(
+      '---\ntitle: "Hora: 10"\n---\nTexto\n',
+    )
+    expect(reports.at(-1)?.message).toBe('“Hora 10” agora se chama “Hora: 10”.')
+
+    await actions.rename('notes/Hora 10.md', 'note', 'Hora 10')
+    expect((await fs.readText('notes/Hora 10.md')).text).toBe('Texto\n')
+    expect(reports.at(-1)?.message).toBe('“Hora: 10” agora se chama “Hora 10”.')
+
+    await actions.rename('notes/Hora 10.md', 'note', 'Hora 10')
+    expect(reports.at(-1)?.message).toBe('O nome continua o mesmo.')
+  })
+
+  it('moves to a name the file can say and drops the title line', async () => {
+    const { fs, actions } = await setup()
+    await fs.write('notes/Aula 1.md', '---\ntitle: "Aula #1"\n---\nTexto\n')
+
+    expect(await actions.rename('notes/Aula 1.md', 'note', 'Aula dois')).toMatchObject({
+      ok: true,
+      to: 'notes/Aula dois.md',
+    })
+    expect((await fs.readText('notes/Aula dois.md')).text).toBe('Texto\n')
+  })
+
+  it('says so, and keeps the file renamed, when the title line cannot be written', async () => {
+    const { fs, actions, reports } = await setup()
+    await fs.write('notes/a.md', '---\ntitle: x\ntitle: y\n---\nTexto\n')
+
+    const outcome = await actions.rename('notes/a.md', 'note', 'O que é?')
+
+    expect(outcome).toEqual({ ok: false, reason: 'refused' })
+    expect((await fs.readText('notes/O que é.md')).text).toBe(
+      '---\ntitle: x\ntitle: y\n---\nTexto\n',
+    )
+    expect(reports.at(-1)).toMatchObject({ tone: 'negative' })
+    expect(reports.at(-1)?.message).toContain('“O que é?”')
+  })
+
+  it('names a note by its own title when moving, trashing and bringing it back', async () => {
+    const { fs, actions, reports } = await setup()
+    await fs.write('notes/Aula 1.md', '---\ntitle: "Aula #1"\n---\nx\n')
+    await fs.write('notes/temas/.keep', '')
+
+    await actions.move('notes/Aula 1.md', 'note', 'notes/temas')
+    expect(reports.at(-1)?.message).toMatch(/^“Aula #1” foi para/u)
+    const trashed = await actions.trash('notes/temas/Aula 1.md', 'note')
+    expect(reports.at(-1)?.message).toBe('“Aula #1” foi para a lixeira.')
+    if (!trashed.ok) throw new Error('not trashed')
+    await actions.undoTrash(trashed)
+    expect(reports.at(-1)?.message).toMatch(/“Aula #1”/u)
+  })
+
+  it('renames a module’s note by its file name alone, never touching its title', async () => {
+    const { fs, actions } = await setup()
+    await fs.write('tracks/Web.md', '---\ntype: track\ntitle: Web\n---\n- [[A]]\n')
+    await fs.write('notes/Sonda.md', '---\ntype: sonda\ntitle: Pelo frontmatter\n---\nx\n')
+
+    expect(await actions.rename('tracks/Web.md', 'note', 'Web #2')).toMatchObject({
+      ok: true,
+      to: 'tracks/Web 2.md',
+    })
+    expect((await fs.readText('tracks/Web 2.md')).text).toBe(
+      '---\ntype: track\ntitle: Web\n---\n- [[A]]\n',
+    )
+    // Going back to a name its file holds takes no `title` away either.
+    await actions.rename('notes/Sonda.md', 'note', 'Outra')
+    expect((await fs.readText('notes/Outra.md')).text).toBe(
+      '---\ntype: sonda\ntitle: Pelo frontmatter\n---\nx\n',
+    )
+  })
+})
+
 describe('deleting', () => {
   it('moves a note to the trash, closes its tab, and undo brings both back', async () => {
     const { fs, workspace, actions, reports, opened, show } = await setup()

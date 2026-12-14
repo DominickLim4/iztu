@@ -1,27 +1,32 @@
 import { isVaultFsError, type VaultFS, type VaultPath } from '@/platform/types'
 import {
+  cleanTitle,
   createFolder,
   createNote,
   emptyTrash,
   joinPath,
   moveToTrash,
+  plainNoteTitle,
+  isPlainNote,
   openDailyNote,
   pathKey,
   placeTreeFolder,
   readNotesTreeLayout,
   renameEntry,
   restoreFromTrash,
+  titleNeedsKey,
   treeFolderMoved,
   treeFolderPlacement,
   writeFolderAppearance,
   writeNoteMarker,
+  writeNoteTitle,
   type FolderAppearancePatch,
   type NoteMarker,
   type RenameResult,
   type TrashItem,
 } from '@/vault'
 import { filesStrings } from '@/features/notes/files-strings'
-import { checkName } from './names'
+import { checkName, typedNoteTitle } from './names'
 import { isTopFolder } from './tree-arrange'
 import {
   baseName,
@@ -140,12 +145,17 @@ export function relocationFeedback(
   kind: TreeKind,
   relocated: Relocated,
   how: 'rename' | 'move',
+  /** The names said for a note renamed by its title, instead of its file names. */
+  titles?: { from: string; to: string },
 ): Feedback {
   const { from, to, result } = relocated
   const head =
     how === 'rename'
-      ? text.renamed(quote(nameOf(from, kind)), quote(nameOf(to, kind)))
-      : text.moved(quote(nameOf(to, kind)), quote(folderLabel(parentPath(to))))
+      ? text.renamed(
+          quote(titles?.from ?? nameOf(from, kind)),
+          quote(titles?.to ?? nameOf(to, kind)),
+        )
+      : text.moved(quote(titles?.to ?? nameOf(to, kind)), quote(folderLabel(parentPath(to))))
   if (result === null) return { message: head, tone: 'positive' }
   const links = result.updatedLinks.reduce((sum, note) => sum + note.count, 0)
   const parts = [head, text.links(links, result.updatedLinks.length)]
@@ -192,12 +202,25 @@ export class FileActions {
 
   // ---- operations ---------------------------------------------------------------------------
 
-  /** Renames `path` to the file name `typed` becomes (see checkName), rewriting links to it. */
+  /**
+   * Renames `path` to the file name `typed` becomes (see checkName), rewriting links to it. A note
+   * takes `typed` as its title: when the file name cannot hold it ('Aula #1' is 'Aula 1.md') the
+   * title is written in the note's frontmatter, and a title the file name says takes that line
+   * away (see note-title.ts in the vault).
+   */
   rename(path: VaultPath, kind: TreeKind, typed: string): Promise<Outcome<Relocated>> {
     return this.serial(async () => {
       const name = checkName(kind, typed)
       if (!name.ok) return this.fail(name.reason, path, kind)
       const to = joinPath(parentPath(path), name.fileName)
+      if (kind === 'note') {
+        // A module's note (a lesson, a roadmap, a problem…) reads `title` as its own field:
+        // renaming it renames its file and never touches that line.
+        const now = await this.readNote(path)
+        if (now !== null && isPlainNote(path, now)) {
+          return this.renameNote(path, to, typedNoteTitle(typed), now)
+        }
+      }
       if (to === path) {
         this.deps.report({ message: text.sameName, tone: 'positive' })
         return { ok: true, from: path, to, result: null }
@@ -211,11 +234,12 @@ export class FileActions {
     return this.serial(async () => {
       if (kind === 'dir' && isWithin(dir, path)) return this.fail('into-itself', path, kind)
       const to = joinPath(dir, baseName(path))
+      const label = await this.labelOf(path, kind)
       if (pathKey(parentPath(path)) === pathKey(dir)) {
-        this.deps.report({ message: text.sameFolder(quote(nameOf(path, kind))), tone: 'positive' })
+        this.deps.report({ message: text.sameFolder(quote(label)), tone: 'positive' })
         return { ok: true, from: path, to: path, result: null }
       }
-      return this.relocate(path, to, kind, 'move')
+      return this.relocate(path, to, kind, 'move', { from: label, to: label })
     })
   }
 
@@ -237,6 +261,7 @@ export class FileActions {
       const release = workspace?.hold(path)
       let trashed: Trashed
       const placement = kind === 'dir' ? await this.placementOf(path) : null
+      const label = options.label ?? (await this.labelOf(path, kind))
       try {
         // The place goes with the item too, for a restore from the Trash screen later.
         const item = await moveToTrash(this.deps.fs, path, this.now(), { placement })
@@ -250,7 +275,7 @@ export class FileActions {
         release?.()
       }
       this.deps.report({
-        message: text.trashed(quote(options.label ?? nameOf(path, kind))),
+        message: text.trashed(quote(label)),
         tone: 'positive',
         action: {
           label: text.undo,
@@ -341,7 +366,7 @@ export class FileActions {
    */
   mark(path: VaultPath, marker: NoteMarker): Promise<Outcome> {
     return this.serial(async () => {
-      const name = quote(nameOf(path, 'note'))
+      const name = quote(await this.labelOf(path, 'note'))
       const saved = await this.deps.flushPending(path).catch(() => false)
       if (!saved) return this.refuse('unsaved', text.markUnsaved(name))
       let result
@@ -402,6 +427,79 @@ export class FileActions {
 
   // ---- inside -------------------------------------------------------------------------------
 
+  /** A plain note, whose text is `now`, renamed to the file `to` and the title `typed`. */
+  private async renameNote(
+    path: VaultPath,
+    to: VaultPath,
+    typed: string,
+    now: string,
+  ): Promise<Outcome<Relocated>> {
+    const wanted = titleNeedsKey(typed) ? cleanTitle(typed) : null
+    const titles = {
+      from: plainNoteTitle(path, now) ?? nameOf(path, 'note'),
+      to: wanted ?? nameOf(to, 'note'),
+    }
+    if (to === path) {
+      const retitled = await this.retitle(path, wanted)
+      if (!retitled.ok) return retitled
+      this.deps.report(
+        retitled.changed
+          ? { message: text.renamed(quote(titles.from), quote(titles.to)), tone: 'positive' }
+          : { message: text.sameName, tone: 'positive' },
+      )
+      return { ok: true, from: path, to, result: null }
+    }
+    const moved = await this.relocate(path, to, 'note', 'rename', titles)
+    if (!moved.ok) return moved
+    const retitled = await this.retitle(to, wanted)
+    return retitled.ok ? moved : retitled
+  }
+
+  /** How `path` is named in a report: a plain note by its own title, the rest by file name. */
+  private async labelOf(path: VaultPath, kind: TreeKind): Promise<string> {
+    if (kind !== 'note') return nameOf(path, kind)
+    const text = await this.readNote(path)
+    return (text === null ? null : plainNoteTitle(path, text)) ?? nameOf(path, kind)
+  }
+
+  /** The text of the note at `path`; null when it cannot be read (the rename then says why). */
+  private async readNote(path: VaultPath): Promise<string | null> {
+    try {
+      return (await this.deps.fs.readText(path)).text
+    } catch {
+      return null
+    }
+  }
+
+  /**
+   * Sets (or with null removes) the `title` line of the note at `path`, after saving what is
+   * unsaved of it: a note open in the editor follows the change like any change made elsewhere.
+   */
+  private async retitle(
+    path: VaultPath,
+    title: string | null,
+  ): Promise<{ ok: true; changed: boolean } | { ok: false; reason: FailReason }> {
+    const name = quote(title ?? nameOf(path, 'note'))
+    const saved = await this.deps.flushPending(path).catch(() => false)
+    if (!saved) return this.fail('unsaved', path, 'note')
+    let result
+    try {
+      result = await writeNoteTitle(this.deps.fs, path, title)
+    } catch {
+      return this.refuse('failed', text.failed(text.what.rename))
+    }
+    switch (result.status) {
+      case 'saved':
+        return { ok: true, changed: result.changed }
+      case 'missing':
+        return this.fail('not-found', path, 'note')
+      case 'refused':
+        return this.refuse('refused', text.titleRefused(name))
+      case 'changed':
+        return this.refuse('changed', text.titleChanged(name))
+    }
+  }
+
   private now(): Date {
     return (this.deps.now ?? (() => new Date()))()
   }
@@ -433,6 +531,7 @@ export class FileActions {
     to: VaultPath,
     kind: TreeKind,
     how: 'rename' | 'move',
+    titles?: { from: string; to: string },
   ): Promise<Outcome<Relocated>> {
     const workspace = await this.deps.workspace()
     if (!(await this.settle(from, workspace))) return this.fail('unsaved', from, kind)
@@ -451,7 +550,7 @@ export class FileActions {
     const relocated = { from, to, result }
     if (kind === 'dir') await this.followLayout(from, isTopFolder(to) ? to : null)
     this.deps.relocated?.(from, to)
-    this.deps.report(relocationFeedback(kind, relocated, how))
+    this.deps.report(relocationFeedback(kind, relocated, how, titles))
     return { ok: true, ...relocated }
   }
 
@@ -499,7 +598,12 @@ export class FileActions {
     } catch (error) {
       return this.fail(reasonOf(error), item.originalPath, kind, text.what.restore)
     }
-    const name = quote(nameOf(item.originalPath, kind))
+    // A note back from the trash is named by its own title, read from it where it landed.
+    const own = kind === 'note' ? await this.readNote(restored) : null
+    const name = quote(
+      (own === null ? null : plainNoteTitle(item.originalPath, own)) ??
+        nameOf(item.originalPath, kind),
+    )
     const inPlace = pathKey(restored) === pathKey(item.originalPath)
     // A previous version (kept before the file was written over) lands beside the current file.
     const message =

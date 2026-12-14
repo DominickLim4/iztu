@@ -1,5 +1,12 @@
 export const uiStrings = {
   loading: 'Carregando',
+  readingWidth: {
+    label: 'Largura do texto',
+    comfortable: 'Confortável',
+    comfortableHint: 'Linhas curtas, boas de ler',
+    wide: 'Ampla',
+    wideHint: 'Espaço para código, tabelas e imagens',
+  },
   close: 'Fechar',
   cancel: 'Cancelar',
   guide: {

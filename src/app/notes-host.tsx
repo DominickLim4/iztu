@@ -11,7 +11,7 @@ import {
 } from 'react'
 import type { EmbedPreviews, NotesRuntime, TypedNotes } from '@/features/notes'
 import type { LocalStore, VaultPath } from '@/platform/types'
-import { useOpenVault, useSession } from '@/session'
+import { readingWidth, useOpenVault, useSession } from '@/session'
 import { DRAWING_EXTENSION } from '@/vault'
 import { ProblemFileBar } from './area-bars'
 import { appNoteSlots, withModuleSlots, withModuleTypedNotes } from './note-slots'
@@ -83,6 +83,10 @@ function titleOf(path: VaultPath): string {
 }
 
 export function NotesHostProvider({ local, children }: { local: LocalStore; children: ReactNode }) {
+  // The width of reading is asked of the device now, so a note opened later has it at once.
+  useEffect(() => {
+    readingWidth(local)
+  }, [local])
   const session = useSession()
   const vault = useOpenVault()
   const announce = useAnnounce()

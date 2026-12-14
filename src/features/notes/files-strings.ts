@@ -50,6 +50,8 @@ export const filesStrings = {
   newFolderName: 'Nome da nova pasta',
   renameLabel: (name: string) => `Novo nome para ${name}`,
   savesAs: (fileName: string) => `Vai ficar ${fileName}`,
+  /** Under a note's name that a file name cannot hold: the title stays as typed. */
+  noteSavesAs: (fileName: string) => `O título fica assim; o arquivo vai se chamar ${fileName}`,
   nameEmpty: 'Escreva um nome.',
   nameUnusable:
     'Esse nome não tem nenhum caractere que um arquivo possa ter. Use letras ou números.',
@@ -130,6 +132,9 @@ export const filesStrings = {
     markUnsaved: (name: string) =>
       `${name} tem texto que não pôde ser salvo. Resolva na nota antes de marcá-la.`,
     markChanged: (name: string) => `${name} mudou enquanto era marcada. Tente de novo.`,
+    titleRefused: (name: string) =>
+      `O título de ${name} não pôde ser gravado: o cabeçalho dela está escrito de um jeito que o app não muda sozinho.`,
+    titleChanged: (name: string) => `${name} mudou enquanto o título era gravado. Tente de novo.`,
     dressed: (name: string) => `A pasta ${name} mudou de ícone e cor.`,
     dressUnreadable: (name: string) =>
       `A aparência da pasta ${name} está num arquivo que o app não entende. Nada foi alterado.`,

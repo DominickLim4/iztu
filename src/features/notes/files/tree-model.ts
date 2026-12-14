@@ -283,6 +283,8 @@ export function buildTree(
   entries: readonly TreeEntry[],
   issues: ReadonlyMap<VaultPath, NoteIssue> = new Map(),
   markers: ReadonlyMap<VaultPath, NoteMarker> = new Map(),
+  /** The notes' own titles ('Aula #1' for 'Aula 1.md'), shown instead of their file names. */
+  titles: ReadonlyMap<VaultPath, string> = new Map(),
 ): TreeNode {
   const root = emptyFolder('', '')
   const dirs = new Map<VaultPath, TreeNode>([['', root]])
@@ -306,7 +308,7 @@ export function buildTree(
     const marker = kind === 'note' ? markers.get(entry.path) : undefined
     dirFor(parentPath(entry.path)).children.push({
       path: entry.path,
-      name: displayName(entry.path, kind),
+      name: (kind === 'note' ? titles.get(entry.path) : undefined) ?? displayName(entry.path, kind),
       kind,
       size: entry.size,
       mtime: entry.mtime,

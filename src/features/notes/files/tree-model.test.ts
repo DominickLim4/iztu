@@ -543,3 +543,23 @@ describe('the areas the notes view leaves out', () => {
     expect(isHiddenIn('notes', 'attachments/x.png')).toBe(true)
   })
 })
+
+describe('a note with its own title', () => {
+  it('is named and ordered by that title in the tree', () => {
+    const file = (path: string): TreeEntry => ({ path, kind: 'file', size: 1, mtime: 1 })
+    const root = buildTree(
+      [file('Aula 1.md'), file('Aula 0.md'), file('foto.png')],
+      new Map(),
+      new Map(),
+      new Map([
+        ['Aula 1.md', 'Aula #1'],
+        ['foto.png', 'ignorado'],
+      ]),
+    )
+    expect(root.children.map((node) => [node.path, node.name])).toEqual([
+      ['Aula 1.md', 'Aula #1'],
+      ['Aula 0.md', 'Aula 0'],
+      ['foto.png', 'foto.png'],
+    ])
+  })
+})

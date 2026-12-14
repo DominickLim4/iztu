@@ -627,6 +627,16 @@ export {
   type NoteMarker,
 } from './note-marker'
 export {
+  TITLE_KEY,
+  cleanTitle,
+  noteOwnTitle,
+  titleNeedsKey,
+  withNoteTitle,
+  writeNoteTitle,
+  type TitleWriteResult,
+} from './note-title'
+export { isPlainNote, isPlainNotePath, plainNoteTitle } from './plain-note'
+export {
   arrangeHomeBlocks,
   homeBlocksOf,
   readHomeLayout,

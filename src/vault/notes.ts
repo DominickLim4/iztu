@@ -7,7 +7,9 @@ import {
   type VaultPath,
 } from '@/platform/types'
 import { BOM, DELIMITER, findFrontmatter } from './frontmatter-block'
+import { frontmatterYamlOf } from './frontmatter-edit'
 import { createWithUniqueName, isInMetaDir, noteFileName, splitExtension } from './names'
+import { cleanTitle, TITLE_KEY, titleNeedsKey } from './note-title'
 import { basename, dirname, normalizePath } from './paths'
 import { strings } from './strings'
 
@@ -83,8 +85,15 @@ export function composedNoteText(note: NoteFile, body: string): string {
     : composeText(note, body)
 }
 
-function newNoteText(now: Date): string {
-  return `${DELIMITER}\nid: ${ulid(now.getTime())}\ncreated: ${now.toISOString()}\n${DELIMITER}\n`
+/**
+ * A new note's frontmatter: its id, when it was created, and its title when the file name cannot
+ * say it (see titleNeedsKey).
+ */
+function newNoteText(now: Date, title = ''): string {
+  const titled = titleNeedsKey(title)
+    ? `${TITLE_KEY}: ${frontmatterYamlOf(cleanTitle(title))}\n`
+    : ''
+  return `${DELIMITER}\nid: ${ulid(now.getTime())}\ncreated: ${now.toISOString()}\n${titled}${DELIMITER}\n`
 }
 
 function pad(value: number, length = 2): string {
@@ -104,7 +113,8 @@ export async function readNote(fs: VaultFS, path: VaultPath): Promise<NoteFile> 
 
 /**
  * Creates a note named after `title` (see noteFileName) in `dir`, numbered if the name is taken,
- * with an `id` and a `created` time in its frontmatter. Throws VaultFsError('invalid-path') for a
+ * with an `id` and a `created` time in its frontmatter, and the `title` itself when the file name
+ * cannot hold it ('Aula #1' is 'Aula 1.md' with `title: "Aula #1"`; see note-title.ts). Throws VaultFsError('invalid-path') for a
  * title with no usable character or a folder inside `.studydom`.
  */
 export async function createNote(
@@ -123,7 +133,7 @@ export async function createNote(
       detail: 'the title has no character a file name can hold',
     })
   }
-  const text = newNoteText(now)
+  const text = newNoteText(now, title)
   return createWithUniqueName(fs, folder, splitExtension(name), async (path) => {
     const stat = await fs.write(path, text, { ifUnchanged: null })
     return { path, frontmatterRaw: text, body: '', stat }

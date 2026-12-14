@@ -113,6 +113,17 @@ describe('create_roadmap', () => {
     ])
   })
 
+  it('finds a note by its own title (`title:`) and links it by its file name', async () => {
+    const fs = await seeded()
+    await fs.write('notes/Aula 1.md', '---\ntitle: "Aula #1"\n---\nPilhas.\n')
+    await create(fs, {
+      title: 'Aulas',
+      blocks: [{ title: 'Começo', references: [{ title: 'Aula #1' }] }, { title: 'Depois' }],
+    })
+    const reading = readRoadmap((await readNote(fs, 'tracks/Aulas.md')).body)
+    expect(reading.roadmap.nodes.map((node) => node.links)).toEqual([[{ target: 'Aula 1' }], []])
+  })
+
   it('refuses a reference that names nothing, suggesting close titles, and writes nothing', async () => {
     const fs = await seeded()
     const before = await vaultFiles(fs)

@@ -6,6 +6,7 @@ import { frontmatterYamlOf, setFrontmatterYaml } from './frontmatter-edit'
 import { frontmatterFields, ownField } from './indexer/frontmatter'
 import { createWithUniqueName } from './names'
 import { joinFrontmatter, splitFrontmatter } from './notes'
+import { BLOG_DIR, isInBlogDir } from './blog-path'
 import { pathKey } from './paths'
 
 // The personal blog: posts are notes in blog/ whose frontmatter says `type: post`, with a `title`,
@@ -14,7 +15,7 @@ import { pathKey } from './paths'
 // "Sobre" text. Everything read here is untrusted: a value of the wrong shape is ignored, never
 // trusted, and a post is public only when its file says `draft: false` in so many words.
 
-export const BLOG_DIR = 'blog'
+export { BLOG_DIR, isInBlogDir } from './blog-path'
 export const BLOG_SETTINGS_PATH = 'blog/blog.md'
 export const POST_TYPE = 'post'
 export const BLOG_TYPE = 'blog'
@@ -183,11 +184,6 @@ export function comparePosts(a: BlogPost, b: BlogPost): number {
   const bt = b.time ?? ''
   if (at !== bt) return at < bt ? 1 : -1
   return a.path < b.path ? -1 : a.path > b.path ? 1 : 0
-}
-
-/** Whether `path` is in blog/ (any depth). */
-export function isInBlogDir(path: VaultPath): boolean {
-  return pathKey(path).startsWith(`${BLOG_DIR}/`)
 }
 
 /** Whether a change of `paths` may change the blog. */

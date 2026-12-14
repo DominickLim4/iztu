@@ -41,8 +41,12 @@ export class LinkDirectory {
   private resolver: LinkResolver = createLinkResolver([])
   private files = new Set<VaultPath>()
   private notes: NoteListItem[] = []
+  /** The notes whose own title (`title:`) is not their file name, by path. */
+  private titles = new Map<VaultPath, string>()
   private ready = false
   private version = 0
+  /** How many times the index answered: what `revision` gives. */
+  private answered = 0
   private readonly listeners = new Set<() => void>()
   private stopEvents: () => void = () => undefined
   private readonly stopIndex: () => void
@@ -78,6 +82,19 @@ export class LinkDirectory {
     return () => {
       this.listeners.delete(listener)
     }
+  }
+
+  /**
+   * The title the note at `path` gives itself in its frontmatter when its file name cannot hold
+   * it ('Aula #1' in 'Aula 1.md'); null for a note named by its file, or not known yet.
+   */
+  titleOf(path: VaultPath): string | null {
+    return this.titles.get(path) ?? null
+  }
+
+  /** Changes whenever what titleOf, resolve or suggest answer may have changed. */
+  revision(): number {
+    return this.answered
   }
 
   resolve(target: string, from: VaultPath): ResolvedLink | null {
@@ -152,7 +169,15 @@ export class LinkDirectory {
     this.files = new Set(tree.filter((entry) => entry.kind === 'file').map((entry) => entry.path))
     this.resolver = createLinkResolver(this.files)
     this.notes = notes
+    this.titles = new Map(
+      notes.flatMap((note) =>
+        note.title === withoutExtension(note.path.slice(note.path.lastIndexOf('/') + 1))
+          ? []
+          : [[note.path, note.title] as const],
+      ),
+    )
     this.ready = true
+    this.answered++
     for (const listener of [...this.listeners]) listener()
   }
 }

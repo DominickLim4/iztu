@@ -86,8 +86,6 @@ export function createReaderPrefs(local: LocalStore): ReaderPrefsControls {
     subscribe: store.subscribe,
     setCollapsed: (collapsed) =>
       change((current) => (current.collapsed === collapsed ? current : { ...current, collapsed })),
-    setWidth: (width) =>
-      change((current) => (current.width === width ? current : { ...current, width })),
     setModuleOpen: (course, module, open) =>
       change((current) =>
         current.modules[course]?.[module] === open

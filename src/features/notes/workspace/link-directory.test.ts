@@ -179,3 +179,19 @@ describe('following the index', () => {
     })
   })
 })
+
+describe('notes with their own title', () => {
+  it('suggests a note by its own title and links it by its file name', async () => {
+    const { directory } = await directoryOver({
+      'notes/Aula 1.md': '---\ntitle: "Aula #1"\n---\nPilhas.\n',
+      'notes/Grafos.md': 'x',
+    })
+
+    expect(directory.titleOf('notes/Aula 1.md')).toBe('Aula #1')
+    expect(directory.titleOf('notes/Grafos.md')).toBeNull()
+    const [found] = directory.suggest('#1', 'notes/x.md')
+    expect(found).toMatchObject({ path: 'notes/Aula 1.md', title: 'Aula #1', text: 'Aula 1' })
+    expect(directory.resolve('Aula 1', 'notes/x.md')?.path).toBe('notes/Aula 1.md')
+    expect(directory.revision()).toBeGreaterThan(0)
+  })
+})

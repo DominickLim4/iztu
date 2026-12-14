@@ -34,7 +34,41 @@ export function useTypedNotesVersion(types: TypedNotes | null): number {
   )
 }
 
-/** The name a note is shown by: its typed title, else its file name without '.md'. */
-export function shownTitle(typed: TypedNote | null, path: VaultPath): string {
-  return typed?.title ?? path.slice(path.lastIndexOf('/') + 1).replace(/\.md$/i, '')
+/**
+ * The own titles of plain notes (`title:` in the frontmatter, written when the file name cannot
+ * hold the title: 'Aula #1' in 'Aula 1.md'), as the notes' link directory keeps them from the index.
+ */
+export interface NoteTitles {
+  /** The note's own title; null for a note named by its file (or not known yet). */
+  titleOf(path: VaultPath): string | null
+  /** Changes whenever what `titleOf` answers may have changed. */
+  revision(): number
+  subscribe(listener: () => void): () => void
+}
+
+const NO_REVISION = () => 0
+
+/** Re-renders whenever the own titles may have changed; the revision is only a signal. */
+export function useNoteTitlesRevision(titles: NoteTitles | null): number {
+  return useSyncExternalStore(
+    titles === null ? NO_SUBSCRIBE : (listener) => titles.subscribe(listener),
+    titles === null ? NO_REVISION : () => titles.revision(),
+  )
+}
+
+/** A note's file name without '.md': its title when it gives itself none. */
+export function fileTitle(path: VaultPath): string {
+  return path.slice(path.lastIndexOf('/') + 1).replace(/\.md$/i, '')
+}
+
+/**
+ * The name a note is shown by: its typed title (a lesson, a roadmap), else its own title (`title:`),
+ * else its file name without '.md'.
+ */
+export function shownTitle(
+  typed: TypedNote | null,
+  path: VaultPath,
+  own: string | null = null,
+): string {
+  return typed?.title ?? own ?? fileTitle(path)
 }

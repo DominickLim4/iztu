@@ -2,27 +2,17 @@ import { ulid } from 'ulid'
 import { VaultFsError, type Stat, type VaultFS, type VaultPath } from '@/platform/types'
 import { isLinkTarget } from './links'
 import { createWithUniqueName, firstFreeName, noteFileName, splitExtension } from './names'
-import { pathKey } from './paths'
 import { scanBody, type WikiLink } from './scan'
+import { TRACKS_DIR } from './track-path'
 
 // Tracks: notes under tracks/ with `type: track`, `id`, `title`, whose list items each hold a
 // wikilink to what to study, in order. Progress is never written in the track (restriction 33):
 // it comes from the log. No YAML library here: page code may import this module.
 
-export const TRACKS_DIR = 'tracks'
+export { TRACKS_DIR, isTrackPath } from './track-path'
 export const TRACK_TYPE = 'track'
 /** Items read from one track; the rest are left out. */
 export const MAX_TRACK_ITEMS = 1000
-
-/** True for a Markdown file anywhere under tracks/. */
-export function isTrackPath(path: VaultPath): boolean {
-  const parts = path.split('/')
-  return (
-    parts.length >= 2 &&
-    pathKey(parts[0] ?? '') === TRACKS_DIR &&
-    path.toLowerCase().endsWith('.md')
-  )
-}
 
 /** One item of a track as written. */
 export interface TrackEntry {

@@ -3,6 +3,7 @@ import { hasImageSignature } from './package-format'
 import { splitExtension } from './names'
 import { HUES, type Hue } from './hues'
 import { basename, dirname, isValidName, joinPath, pathKey } from './paths'
+import { DECKS_DIR, DECK_FILE } from './deck-path'
 
 // The format of flashcard packs, without the YAML library (page code may import this module;
 // reading a deck.md's frontmatter and editing its cards is in decks.ts, which loads it).
@@ -15,8 +16,7 @@ import { basename, dirname, isValidName, joinPath, pathKey } from './paths'
 // the pack are its categories, outermost first. Moving the folder changes the categories and
 // nothing else: the pack's id and its cards' ids stay, and so does their review history.
 
-export const DECKS_DIR = 'flashcards'
-export const DECK_FILE = 'deck.md'
+export { DECKS_DIR, DECK_FILE, isDeckPath } from './deck-path'
 export const DECK_MEDIA_DIR = 'media'
 export const DECK_TYPE = 'deck'
 
@@ -81,16 +81,6 @@ export interface DeckMedia {
   path: VaultPath | null
   /** Why it cannot be shown; absent when it can be read (its content is checked on reading). */
   problem?: DeckMediaProblem
-}
-
-/** True for 'flashcards/…/<pack>/deck.md' with at least one folder for the pack. */
-export function isDeckPath(path: VaultPath): boolean {
-  const parts = path.split('/')
-  return (
-    parts.length >= 3 &&
-    pathKey(parts[0] ?? '') === DECKS_DIR &&
-    pathKey(parts[parts.length - 1] ?? '') === DECK_FILE
-  )
 }
 
 /** True for 'flashcards/deck.md': not a pack (it would hold every other pack); reported. */

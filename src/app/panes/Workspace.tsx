@@ -13,7 +13,7 @@ import {
   type RefObject,
 } from 'react'
 import { createPortal } from 'react-dom'
-import type { TypedNotes } from '@/features/notes'
+import type { NoteTitles, TypedNotes } from '@/features/notes'
 import { Button, IconButton, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/ui'
 import { playEntrance } from '@/ui/motion'
 import { ModulePaneProvider, type ModulePane } from '@/kernel'
@@ -62,10 +62,19 @@ import './panes.css'
  * The title of what a pane shows, for its header, its region label and the pane switcher: a typed
  * note (a problem's statement, a lesson, a post) by its title, as its tab and heading show it.
  */
-export function paneTitle(route: Route, types: TypedNotes | null = null): string {
+export function paneTitle(
+  route: Route,
+  types: TypedNotes | null = null,
+  /** Own titles of plain notes ('Aula #1' in 'Aula 1.md'), from the notes when they are loaded. */
+  titles: NoteTitles | null = null,
+): string {
   if (route.name === 'note' || route.name === 'file') {
     const name = route.path.slice(route.path.lastIndexOf('/') + 1)
-    if (route.name === 'note') return types?.get(route.path)?.title ?? name.replace(/\.md$/i, '')
+    if (route.name === 'note') {
+      return (
+        types?.get(route.path)?.title ?? titles?.titleOf(route.path) ?? name.replace(/\.md$/i, '')
+      )
+    }
     return name
   }
   if (route.name === 'trash') return strings.panes.trash
@@ -80,6 +89,19 @@ export function useTypedTitles(): TypedNotes {
     () => types.version(),
   )
   return types
+}
+
+const NO_TITLES_SUBSCRIBE = () => () => undefined
+const NO_TITLES_REVISION = () => 0
+
+/** The plain notes' own titles once the notes are loaded, re-rendering when they change. */
+export function useOwnTitles(): NoteTitles | null {
+  const titles = useNotesHost().loaded?.runtime.links ?? null
+  useSyncExternalStore(
+    titles === null ? NO_TITLES_SUBSCRIBE : (listener) => titles.subscribe(listener),
+    titles === null ? NO_TITLES_REVISION : () => titles.revision(),
+  )
+  return titles
 }
 
 /**
@@ -332,7 +354,7 @@ function PaneView({ pane, index, count, focused, maximized, canMaximize, apple }
     isFocused.current = focused
   }, [focused])
   const split = count > 1
-  const title = paneTitle(pane.route, useTypedTitles())
+  const title = paneTitle(pane.route, useTypedTitles(), useOwnTitles())
 
   // A new screen in this pane starts at its last scroll position and rises in (nothing waits
   // for the old one to leave, and the new one shows from the first frame); in the
@@ -546,6 +568,7 @@ export function PaneSwitcher() {
   const layout = usePaneLayout()
   const actions = usePaneActions()
   const types = useTypedTitles()
+  const titles = useOwnTitles()
   if (layout.panes.length < 2) return null
   const at = layout.panes.findIndex((pane) => pane.id === layout.focused)
   return (
@@ -578,7 +601,7 @@ export function PaneSwitcher() {
           >
             {strings.panes.switcherItem(
               index + 1,
-              paneTitle(pane.route, types),
+              paneTitle(pane.route, types, titles),
               pane.id === layout.focused,
             )}
           </MenuItem>

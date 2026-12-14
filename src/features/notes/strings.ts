@@ -287,6 +287,15 @@ export const notesStrings = {
     noAttachments: 'Para pôr um arquivo aqui, edite o texto.',
   },
 
+  /** The line under a note's title (see note-dates.ts). */
+  dates: {
+    editedToday: (time: string) => `Editada hoje às ${time}`,
+    editedYesterday: (time: string) => `Editada ontem às ${time}`,
+    editedOn: (day: string) => `Editada em ${day}`,
+    createdAt: (day: string, time: string) => `Criada em ${day} às ${time}`,
+    createdOn: (day: string) => `Criada em ${day}`,
+  },
+
   status: {
     saved: 'Salvo',
     savedAt: (time: string) => `Salvo às ${time}`,

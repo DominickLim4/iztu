@@ -11,6 +11,7 @@ import {
   NOTES_DIR,
   allFolders,
   displayName,
+  findNode,
   isHiddenIn,
   isWithin,
   notesViewFolderName,
@@ -99,7 +100,12 @@ export function MoveDialogHost({ actions }: { actions: FileActions }) {
     return { notes: notes.filter(offered), rest: rest.filter(offered) }
   }, [data, query, target])
 
-  const name = target === null ? '' : displayName(target.path, target.kind)
+  // As the tree names it: a note by its own title ('Aula #1' for 'Aula 1.md').
+  const name =
+    target === null
+      ? ''
+      : ((data.kind === 'ready' ? findNode(data.root, target.path)?.name : undefined) ??
+        displayName(target.path, target.kind))
   const here = target === null ? null : parentPath(target.path)
 
   const option = (folder: FolderOption) => (
