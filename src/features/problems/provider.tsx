@@ -23,6 +23,7 @@ import { ProblemsContext, type LoadedProblems, type ProblemsCode } from './conte
 import { problemsLabels as text } from './labels'
 import { PROBLEMS_ID, problemPlace } from './places'
 import { provideNewProblem } from './requests'
+import { createStatementSeen } from './statement-seen'
 
 // Problemas' provider, mounted around the shell while a vault is open. The area's code (the list,
 // the workspace, the save pipeline of a problem's files) loads on first use; CodeMirror and the
@@ -230,6 +231,10 @@ export function ProblemsProvider({ children }: { children: ReactNode }) {
     [initialAreas, local],
   )
 
+  // ---- the statements that came beside their problem, remembered on the device ---------------
+  const vaultId = vault.info.vaultId
+  const statementSeen = useMemo(() => createStatementSeen(local, vaultId), [local, vaultId])
+
   // ---- the workspaces' commands -------------------------------------------------------------
   const workspaces = useRef(new Map<string, { pane: ModulePane; actions: WorkspaceActions }>())
   const registerWorkspace = useCallback((pane: ModulePane, actions: WorkspaceActions) => {
@@ -294,8 +299,8 @@ export function ProblemsProvider({ children }: { children: ReactNode }) {
   }, [focusedWorkspace])
 
   const problems = useMemo(
-    () => ({ ensure, loaded, openNew, registerWorkspace, areas }),
-    [areas, ensure, loaded, openNew, registerWorkspace],
+    () => ({ ensure, loaded, openNew, registerWorkspace, areas, statementSeen }),
+    [areas, ensure, loaded, openNew, registerWorkspace, statementSeen],
   )
   const Guide = loaded?.code.ProblemGuide
   return (

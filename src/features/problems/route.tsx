@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode, type Ref } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import {
   placeHref,
   runCommand,
@@ -148,9 +148,6 @@ function ListRoute({
   )
 }
 
-/** Problems whose statement this page already opened beside them, by pane: once is enough. */
-const statementShown = new Set<string>()
-
 /** Mod+Enter as the app shows it on this platform ('⌘Enter', 'Ctrl+Enter'). */
 function runShortcut(apple: boolean) {
   return apple
@@ -170,7 +167,7 @@ function ProblemRoute({
   apple: boolean
   paneChrome: ReactNode
 }) {
-  const { registerWorkspace, areas } = useProblems()
+  const { registerWorkspace, areas, statementSeen } = useProblems()
   const { state, retry } = useLoaded()
   const pane = usePane()
   const { announce } = useModuleHost()
@@ -188,16 +185,33 @@ function ProblemRoute({
     pane.go(place, { beside: true, stay: true })
   }, [pane, statement])
 
+  // The statement comes beside by itself only the first time the problem opens on this device
+  // (./statement-seen): closed, it stays closed after a reload; the workspace's button opens it.
   const ready = state.status === 'ready'
+  /** The problem shown now: null once the screen left it. */
+  const shownNow = useRef<VaultPath | null>(dir)
+  useEffect(() => {
+    shownNow.current = dir
+    return () => {
+      shownNow.current = null
+    }
+  }, [dir])
   useEffect(() => {
     if (!ready || !pane.room) return
-    const key = `${pane.id}:${dir}`
-    if (statementShown.has(key)) return
-    statementShown.add(key)
-    // Shown already (in a pane, or as a tab of this one): left where it is.
-    if (pane.shownIn({ name: 'note', path: statement }) !== null) return
-    openStatement()
-  }, [dir, openStatement, pane, ready, statement])
+    let current = true
+    void statementSeen.ready.then(async () => {
+      if (!current || !statementSeen.claim(dir)) return
+      // Saved before it shows: a reload right after it came never brings it again.
+      await statementSeen.saved()
+      // Shown already (in a pane, or as a tab of this one): left where it is.
+      if (shownNow.current !== dir || pane.shownIn({ name: 'note', path: statement }) !== null)
+        return
+      openStatement()
+    })
+    return () => {
+      current = false
+    }
+  }, [dir, openStatement, pane, ready, statement, statementSeen])
 
   const register = useCallback(
     (workspace: WorkspaceActions) => registerWorkspace(pane, workspace),

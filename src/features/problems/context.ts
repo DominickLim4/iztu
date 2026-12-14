@@ -1,10 +1,12 @@
 import { createContext, useContext } from 'react'
 import type { ModulePane } from '@/kernel'
 import type { AreaLayout, ProblemsRuntime, WorkspaceActions } from './area'
+import type { StatementSeen } from './statement-seen'
 
 // What Problemas' provider (./provider) gives its screens (./route): the area's code and the
 // runtime of the open vault, "Novo problema", the workspaces' registration for the palette's
-// commands, and the sizes of the workspace's areas. Apart from the provider so that the screens'
+// commands, the sizes of the workspace's areas, and the problems whose statement already came
+// beside them on this device. Apart from the provider so that the screens'
 // code, loaded on demand, does not carry the provider's.
 
 export type ProblemsCode = typeof import('./area')
@@ -23,6 +25,8 @@ export interface Problems {
   /** The workspace in `pane` answers running and concluding while that pane has the focus. */
   registerWorkspace: (pane: ModulePane, actions: WorkspaceActions) => () => void
   areas: AreaLayout
+  /** The problems whose statement already came beside them by itself, in the open vault. */
+  statementSeen: StatementSeen
 }
 
 export const ProblemsContext = createContext<Problems | null>(null)

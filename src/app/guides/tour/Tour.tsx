@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from '@/ui'
 import { isTypingTarget } from '@/ui/typing'
@@ -21,10 +29,12 @@ import {
 import './tour.css'
 
 // The guided tour over a screen: the screen dims, with a rounded cut-out around the part a step
-// is about, and a balloon beside it says what the part is for. The balloon is a dialog that does
-// not trap the keyboard (the screen stays usable); it takes the focus when the tour starts and
-// gives it back when the tour ends. Between steps the cut-out and the balloon glide (transform
-// and opacity only); under reduced motion they jump.
+// is about, and a balloon beside it says what the part is for. The balloon is a modal dialog: while
+// the tour is on, the dimmed screen (the cut-out too, which only shows the part) takes the clicks
+// and does nothing with them, Tab goes round the balloon's own controls, and Esc, Pular or
+// Concluir end it. It takes the focus when the tour starts and gives it back when the tour ends.
+// Between steps the cut-out and the balloon glide (transform and opacity only); under reduced
+// motion they jump.
 
 const text = guidesStrings.balloon
 const GLIDE_MS = 360
@@ -163,7 +173,8 @@ export function Tour({ tour, here, onEnd, opener = null, onBusyScreen }: TourPro
     return () => {
       cancelAnimationFrame(frame)
       const now = document.activeElement
-      // Given back only when the person left it in the guide: a click elsewhere keeps its focus.
+      // Given back only when the person left it in the guide (or nowhere): a dialog opened over
+      // the guide from the keyboard (the palette) keeps its focus.
       const lost = now === null || now === document.body || balloon?.contains(now) === true
       if (before instanceof HTMLElement && before.isConnected && lost) {
         before.focus({ preventScroll: true })
@@ -307,6 +318,15 @@ export function Tour({ tour, here, onEnd, opener = null, onBusyScreen }: TourPro
 
   return createPortal(
     <div className="tour" data-side={side}>
+      {/* Over the whole screen, under the balloon: a press here reaches nothing behind the guide,
+          and the keyboard stays where it was (in the balloon). */}
+      <div
+        className="tour-block"
+        aria-hidden="true"
+        onMouseDown={(event) => {
+          event.preventDefault()
+        }}
+      />
       <svg ref={scrimRef} className="tour-scrim" aria-hidden="true" focusable="false">
         <defs>
           <mask id={maskId}>
@@ -346,12 +366,13 @@ export function Tour({ tour, here, onEnd, opener = null, onBusyScreen }: TourPro
         ref={balloonRef}
         className="tour-balloon"
         role="dialog"
-        aria-modal="false"
+        aria-modal="true"
         aria-label={text.label(tour.area)}
         aria-describedby={textId}
         tabIndex={-1}
         data-side={side}
         data-placed={place === null ? undefined : ''}
+        onKeyDown={keepTabInside}
         style={
           side === 'sheet' || place === null ? undefined : { transform: balloonTransform(place) }
         }
@@ -409,6 +430,32 @@ export function Tour({ tour, here, onEnd, opener = null, onBusyScreen }: TourPro
     document.body,
   )
 }
+
+/**
+ * Tab and Shift+Tab go round the balloon's controls: past the last one to the first, before the
+ * first one (or from the balloon itself) to the last. Option+Tab, which Safari moves through
+ * every control with, goes round as well.
+ */
+function keepTabInside(event: ReactKeyboardEvent<HTMLDivElement>): void {
+  if (event.key !== 'Tab' || event.ctrlKey || event.metaKey) return
+  const balloon = event.currentTarget
+  const controls = [...balloon.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+    (control) => control.getClientRects().length > 0,
+  )
+  const first = controls[0]
+  const last = controls.at(-1)
+  if (first === undefined || last === undefined) {
+    event.preventDefault()
+    return
+  }
+  const now = document.activeElement
+  if (event.shiftKey ? now === first || now === balloon : now === last) {
+    event.preventDefault()
+    ;(event.shiftKey ? last : first).focus()
+  }
+}
+
+const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), [tabindex="0"]'
 
 /** Where the balloon is drawn; a sheet sits at the bottom by its style and is not moved. */
 function balloonTransform(place: Placement): string {

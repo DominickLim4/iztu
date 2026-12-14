@@ -120,7 +120,7 @@ export function UpdateNoticeView({
 }) {
   return (
     <div className="app-update" data-tone={negative ? 'negative' : undefined}>
-      <p className="app-update-message" role="status" title={message}>
+      <p className="app-update-message" role="status">
         {message}
       </p>
       <Button

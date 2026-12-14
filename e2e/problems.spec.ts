@@ -279,4 +279,45 @@ test.describe('problems', () => {
       .poll(async () => Object.keys(await vaultFiles(page)))
       .toContain('problems/Ilhas/solutions/solucao.js')
   })
+
+  test('the statement opens beside by itself only the first time: once closed, it stays closed', async ({
+    app,
+  }) => {
+    test.setTimeout(90_000)
+    const { page } = app
+    await createVault(app)
+    await goToProblems(page)
+    const pane = await createProblem(page, 'Soma', 'soma')
+    // The first time: the statement comes beside by itself.
+    const panes = page.locator('section.app-pane')
+    await expect(panes).toHaveCount(2)
+    await expect(page.getByRole('heading', { level: 2, name: 'Enunciado' })).toBeVisible()
+
+    // The person closes it: one pane, on the problem.
+    await page.getByRole('heading', { level: 2, name: 'Enunciado' }).click()
+    await press(page, 'Mod+k')
+    await page.getByRole('combobox').fill('Fechar painel')
+    await page.keyboard.press('Enter')
+    await expect(panes).toHaveCount(1)
+    await expect(pane).toBeVisible()
+
+    // A reload (the app opened again, an update): the problem alone, nothing split.
+    await page.reload()
+    const again = workspace(page, 'Soma')
+    await expect(again).toBeVisible()
+    await page.waitForTimeout(1500)
+    await expect(panes).toHaveCount(1)
+
+    // Back to the list and into the problem again: still alone.
+    await goToProblems(page)
+    await page.locator('.prob-row').filter({ hasText: 'Soma' }).getByRole('link').click()
+    await expect(workspace(page, 'Soma')).toBeVisible()
+    await page.waitForTimeout(1500)
+    await expect(panes).toHaveCount(1)
+
+    // Asked for, it opens beside as before.
+    await workspace(page, 'Soma').getByRole('link', { name: 'Abrir o enunciado ao lado' }).click()
+    await expect(panes).toHaveCount(2)
+    await expect(page.getByRole('heading', { level: 2, name: 'Enunciado' })).toBeVisible()
+  })
 })

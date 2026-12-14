@@ -59,6 +59,7 @@ import {
   glideView,
   rememberWheel,
   sameView,
+  wheelInput,
   wheelView,
   type WheelMemory,
 } from './roadmap-wheel'
@@ -330,18 +331,19 @@ export function RoadmapCanvas(props: CanvasProps) {
       event.preventDefault()
       const rect = element.getBoundingClientRect()
       const at = { x: event.clientX - rect.left, y: event.clientY - rect.top }
-      const kind = classifyWheel(event, event.timeStamp, wheelMemory.current)
+      const input = wheelInput(event)
+      const kind = classifyWheel(input, event.timeStamp, wheelMemory.current)
       wheelMemory.current = rememberWheel(kind, event.timeStamp)
       if (kind !== 'notch' || reducedMotion()) {
         setView((previous) =>
-          wheelView(previous ?? reach.current.shownView, event, kind, at, rect.height),
+          wheelView(previous ?? reach.current.shownView, input, kind, at, rect.height),
         )
         return
       }
       // A notch glides there; notches that come while it glides add to where it is going.
       const going = glide.current
       const now = going?.now ?? reach.current.shownView
-      const target = wheelView(going?.target ?? now, event, kind, at, rect.height)
+      const target = wheelView(going?.target ?? now, input, kind, at, rect.height)
       if (going !== null) {
         going.target = target
         return

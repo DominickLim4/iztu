@@ -336,10 +336,14 @@ export function Shell({ sidebar, apple }: ShellProps) {
         </button>
 
         <div className="app-topbar-end">
-          <AnnouncementLine />
-          <UpdateNotice />
-          <AppUpdateNotice />
-          <DesktopShellHost />
+          {/* The shell's notices float over the sheet's foot (shell.css): coming and going, they
+              never move, shrink or cover a control of the top bar. */}
+          <div className="app-notices">
+            <UpdateNotice />
+            <AppUpdateNotice />
+            <DesktopShellHost />
+            <AnnouncementLine />
+          </div>
           <ShellPieces place="topbar" />
           <GuideButton />
           <span className="app-phone-only">

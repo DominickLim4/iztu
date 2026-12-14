@@ -110,7 +110,7 @@ async function addAndPlay() {
 }
 
 const TOP_BAR_END_OFF = [
-  'app-announcement',
+  'app-notices',
   'app-module app-module-focus',
   'app-phone-only',
   'app-phone-only',
@@ -182,7 +182,7 @@ describe('the shell around the music player, as before it became a module', () =
     await expect
       .poll(() => childrenOf('.app-topbar-end'))
       .toEqual([
-        'app-announcement',
+        'app-notices',
         'app-module app-module-focus',
         'music-module app-module app-module-music',
         'app-phone-only',

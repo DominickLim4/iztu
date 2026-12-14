@@ -20,6 +20,9 @@ const wheel = (input: Partial<WheelInput>): WheelInput => ({
   ...input,
 })
 
+/** A slow notch of a mouse wheel on a Mac, in pixels (see the tests below). */
+const notchOfAMac = 4.000244140625
+
 describe('the wheel over the canvas', () => {
   it('takes a mouse notch for zoom and a trackpad scroll for a pan', () => {
     expect(classifyWheel(wheel({ deltaY: 100 }), 0, null)).toBe('notch')
@@ -29,6 +32,48 @@ describe('the wheel over the canvas', () => {
     expect(classifyWheel(wheel({ deltaY: 4.5 }), 0, null)).toBe('scroll')
     expect(classifyWheel(wheel({ deltaY: 2 }), 0, null)).toBe('scroll')
     expect(classifyWheel(wheel({ deltaX: 1, deltaY: 80 }), 0, null)).toBe('scroll')
+  })
+
+  // The values a Mac sends, and where each one comes from (the rule's comment in roadmap-wheel.ts
+  // has the sources in full).
+  it('takes the small notch of a mouse on a Mac for zoom, in Safari, the app and Chrome', () => {
+    // WebKit (Safari, the Mac app): a slow notch is 0.1 line in 16.16 fixed point (6554/65536)
+    // times 40 px; wheelDeltaY is that line count times 120, truncated. Deduced from WebKit's
+    // source; the deltaY matches what Chrome logs for the same notch (below).
+    const notch = notchOfAMac
+    expect(classifyWheel(wheel({ deltaY: -notch, wheelDeltaY: 12 }), 0, null)).toBe('notch')
+    expect(classifyWheel(wheel({ deltaY: notch, wheelDeltaY: -12 }), 0, null)).toBe('notch')
+    // Two notches the browser put together.
+    expect(classifyWheel(wheel({ deltaY: 2 * notch, wheelDeltaY: -24 }), 0, null)).toBe('notch')
+    // Chrome: the same deltaY, with wheelDeltaY 120 a notch (measured, ukonpower/OREngine#210).
+    expect(classifyWheel(wheel({ deltaY: -notch, wheelDeltaY: 120 }), 0, null)).toBe('notch')
+    // Chrome divides both by devicePixelRatio (Blink wheel_event.cc), here 2.
+    expect(classifyWheel(wheel({ deltaY: -notch / 2, wheelDeltaY: 60 }), 0, null)).toBe('notch')
+    // Chrome, a faster notch that starts a burst: the pixels grow, the ticks stay 120.
+    expect(classifyWheel(wheel({ deltaY: -21.4019775390625, wheelDeltaY: 120 }), 0, null)).toBe(
+      'notch',
+    )
+  })
+
+  it('still pans a Mac trackpad, whose wheelDeltaY is three times its deltaY', () => {
+    // A trackpad in both engines: deltaY in whole pixels, wheelDeltaY = -3 × deltaY (WebKit
+    // WheelEvent.cpp, Blink wheel_event.cc: ticks = pixels / 40, wheelDelta = ticks × 120).
+    for (const deltaY of [1, 2, 3, 4, 8, 12, 39, -1, -4, -16]) {
+      expect(classifyWheel(wheel({ deltaY, wheelDeltaY: -3 * deltaY }), 0, null)).toBe('scroll')
+    }
+    // WebKit truncates wheelDeltaY to an integer.
+    expect(classifyWheel(wheel({ deltaY: 4.5, wheelDeltaY: -13 }), 0, null)).toBe('scroll')
+    expect(classifyWheel(wheel({ deltaY: 0.5, wheelDeltaY: -1 }), 0, null)).toBe('scroll')
+    // A sideways start is a trackpad, whatever the ticks say.
+    expect(
+      classifyWheel(wheel({ deltaX: 1, deltaY: -notchOfAMac, wheelDeltaY: 120 }), 0, null),
+    ).toBe('scroll')
+  })
+
+  it('keeps Windows as it was: a notch of 100 px zooms, with or without wheelDeltaY', () => {
+    expect(classifyWheel(wheel({ deltaY: 100, wheelDeltaY: -120 }), 0, null)).toBe('notch')
+    expect(classifyWheel(wheel({ deltaY: -100, wheelDeltaY: 120 }), 0, null)).toBe('notch')
+    expect(classifyWheel(wheel({ deltaY: 3, wheelDeltaY: -9 }), 0, null)).toBe('scroll')
   })
 
   it('zooms smoothly with Ctrl (a pinch) and pans sideways with Shift', () => {

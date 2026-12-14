@@ -408,3 +408,63 @@ describe('the bar of a roadmap’s note', () => {
     expect(other?.querySelector('[role="tree"]')).toBeNull()
   })
 })
+
+describe('the map under the wheel', () => {
+  /** A wheel event as a Mac sends it (wheelDeltaY is the legacy field both engines still fill). */
+  function wheel(target: Element, at: { x: number; y: number }, deltaY: number, legacy: number) {
+    const event = new WheelEvent('wheel', {
+      deltaY,
+      clientX: at.x,
+      clientY: at.y,
+      bubbles: true,
+      cancelable: true,
+      ...{ wheelDeltaY: legacy },
+    })
+    target.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+
+  /** Long enough for the next event to start a burst of its own (WHEEL_BURST_MS is 200). */
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 300))
+
+  it('zooms at the pointer with a Mac mouse’s small notch, and pans with a trackpad', async () => {
+    await mount()
+    await openRoadmap()
+    const block = await fundamentals()
+    const canvas = block.closest('.rm-canvas')
+    if (canvas === null) throw new Error('no canvas')
+    const pane = block.closest('[data-pane-id]')
+    const percent = () =>
+      Number.parseInt(
+        pane?.querySelector('.rm-zoom-level [aria-hidden="true"]')?.textContent ?? '',
+        10,
+      )
+    const start = percent()
+    expect(start).toBeGreaterThan(0)
+    const box = block.getBoundingClientRect()
+    const at = { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+    const center = () => {
+      const now = block.getBoundingClientRect()
+      return { x: now.left + now.width / 2, y: now.top + now.height / 2 }
+    }
+
+    // A slow notch up as WebKit gives it (Safari, the app): 0.1 line of 40 px, ticks × 120.
+    expect(wheel(canvas, at, -4.000244140625, 12)).toBe(true)
+    await expect.poll(percent).toBe(Math.round(start * 1.2))
+    expect(center().x).toBeCloseTo(at.x, 0)
+    expect(center().y).toBeCloseTo(at.y, 0)
+
+    // A slow notch down as Chrome gives it: the same pixels, 120 a notch in wheelDeltaY.
+    await pause()
+    expect(wheel(canvas, at, 4.000244140625, -120)).toBe(true)
+    await expect.poll(percent).toBe(start)
+    expect(center().x).toBeCloseTo(at.x, 0)
+    expect(center().y).toBeCloseTo(at.y, 0)
+
+    // A trackpad's two fingers: whole pixels, wheelDeltaY three times them. The map moves.
+    await pause()
+    expect(wheel(canvas, at, 4, -12)).toBe(true)
+    await expect.poll(() => Math.round(center().y)).toBe(Math.round(at.y - 4))
+    expect(percent()).toBe(start)
+  })
+})

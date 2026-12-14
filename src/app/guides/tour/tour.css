@@ -1,11 +1,19 @@
 /* The guided tour: the dimmed screen with its cut-out, and the balloon. Above the shell, below
-   dialogs and menus (z-index 40 and up), so anything opened from the screen shows over it. */
+   dialogs and menus (z-index 40 and up), so a dialog opened from the keyboard (the palette) shows
+   over it. The screen behind it takes no click while it is on (.tour-block). */
 
 .tour {
   position: fixed;
   inset: 0;
   z-index: 35;
   pointer-events: none;
+}
+
+/* Takes every press on the screen, the cut-out included: the guide is modal. */
+.tour-block {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
 }
 
 .tour-scrim {

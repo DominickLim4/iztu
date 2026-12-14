@@ -6,11 +6,35 @@ import { zoomAt, ZOOM, type View } from './roadmap-geometry'
 // Shift with the wheel pans sideways.
 //
 // The browser does not say which device sent a wheel event, so this guesses: a notch comes in
-// lines or pages, or as a large vertical step with nothing sideways, while a trackpad starts its
-// scroll with small steps, often with some sideways movement. The guess is made at the first event
-// of a burst and kept while the events keep coming, so a trackpad's fast flick (or its momentum)
-// never turns into zoom halfway through, and a mouse spun fast keeps zooming. A mouse in
-// free-spinning or high-resolution mode, which sends small steps, pans instead of zooming.
+// lines or pages, or as a large vertical step with nothing sideways, or (on a Mac) as the small
+// step described below, while a trackpad starts its scroll with small steps in whole pixels, often
+// with some sideways movement. The guess is made at the first event of a burst and kept while the
+// events keep coming, so a trackpad's fast flick (or its momentum) never turns into zoom halfway
+// through, and a mouse spun fast keeps zooming. A mouse in free-spinning or high-resolution mode,
+// which sends small steps of its own, pans instead of zooming.
+//
+// A mouse's notch on a Mac. macOS gives a notch as 0.1 line, "scaled for acceleration", stored in
+// 16.16 fixed point: 6554/65536 = 0.100006103515625 (Chromium's notes on CGEvent's
+// kCGScrollWheelEventFixedPtDeltaAxis, which they say is what -[NSEvent deltaY] returns:
+// components/input/web_input_event_builders_mac.mm). Both engines turn lines into pixels at 40 a
+// line, so a slow notch is 4.000244140625 px, far below the 40 px taken for a notch elsewhere:
+// - WebKit (Safari and the Mac app's WKWebView), Source/WebCore/platform/mac/
+//   PlatformEventFactoryMac.mm: without hasPreciseScrollingDeltas (a mouse), delta = NSEvent's
+//   deltaY × 40 and ticks = deltaY; with it (a trackpad), delta = scrollingDeltaY and ticks =
+//   delta / 40. Source/WebCore/dom/WheelEvent.cpp: deltaY = -delta, wheelDeltaY = int(ticks ×
+//   120). So wheelDeltaY is about -3 × deltaY for both devices and tells nothing; what tells is
+//   the step itself, a whole number of 4.000244140625 px (two when the browser joins two events),
+//   where a trackpad moves in other amounts (whole pixels in what has been published).
+// - Chromium (Chrome, Edge), components/input/web_input_event_builders_mac.mm: for a notchy mouse
+//   (kCGScrollWheelEventIsContinuous 0), delta = NSEvent's deltaY × 40 but ticks are the raw,
+//   unaccelerated notches (kCGScrollWheelEventDeltaAxis1, ±1 a notch); for a trackpad, delta =
+//   kCGScrollWheelEventPointDeltaAxis1 and ticks = delta / 40. Blink's wheel_event.cc: wheelDeltaY
+//   = ticks × 120 / devicePixelRatio, deltaY = -delta / devicePixelRatio. So a trackpad's
+//   wheelDeltaY is at most 3 × deltaY, and a mouse's is 120 a notch against a few pixels (logged
+//   in Chrome on a Mac: deltaY -4.000244140625 with wheelDeltaY 120, and -21.40 with 120, in
+//   github.com/ukonpower/OREngine/pull/210).
+// These values come from the engines' source and from logs published by others, not from a mouse
+// measured here.
 
 export type WheelKind = 'pinch' | 'notch' | 'scroll'
 
@@ -22,6 +46,25 @@ export interface WheelInput {
   ctrlKey: boolean
   metaKey: boolean
   shiftKey: boolean
+  /**
+   * The legacy WheelEvent.wheelDeltaY (120 a notch of ticks), when the browser has it; it is not
+   * in the standard, so read it with wheelInput.
+   */
+  wheelDeltaY?: number
+}
+
+/** What classifyWheel and wheelView read from a wheel event, the legacy wheelDeltaY included. */
+export function wheelInput(event: WheelEvent): WheelInput {
+  const legacy = (event as WheelEvent & { wheelDeltaY?: unknown }).wheelDeltaY
+  return {
+    deltaX: event.deltaX,
+    deltaY: event.deltaY,
+    deltaMode: event.deltaMode,
+    ctrlKey: event.ctrlKey,
+    metaKey: event.metaKey,
+    shiftKey: event.shiftKey,
+    ...(typeof legacy === 'number' ? { wheelDeltaY: legacy } : {}),
+  }
 }
 
 /** The guess for the burst of wheel events going on, and when its last event came. */
@@ -36,6 +79,26 @@ export const WHEEL_BURST_MS = 200
 /** The smallest vertical step, in pixels, taken for a mouse wheel's notch. */
 export const NOTCH_MIN = 40
 
+/** A slow notch of a mouse wheel on a Mac, in pixels: 6554/65536 line × 40 px (see above). */
+export const MAC_NOTCH = (6554 / 65536) * 40
+
+/** True when `deltaY` is a whole number (1 to 8) of a Mac's notches, as WebKit gives them. */
+function macNotches(deltaY: number): boolean {
+  const notches = Math.abs(deltaY) / MAC_NOTCH
+  const whole = Math.round(notches)
+  return whole >= 1 && whole <= 8 && Math.abs(notches - whole) < 1e-6
+}
+
+/**
+ * True when the legacy ticks are more than a trackpad's pixels would make: Chromium on a Mac gives
+ * a mouse's raw notches there (120 each), and a trackpad's pixels × 3, truncated.
+ */
+function ticksBeyondPixels(input: WheelInput): boolean {
+  return (
+    input.wheelDeltaY !== undefined && Math.abs(input.wheelDeltaY) > 3 * Math.abs(input.deltaY) + 1
+  )
+}
+
 export function classifyWheel(
   input: WheelInput,
   time: number,
@@ -47,7 +110,9 @@ export function classifyWheel(
     return memory.kind
   }
   if (input.deltaMode !== 0) return 'notch'
-  if (input.deltaX === 0 && Math.abs(input.deltaY) >= NOTCH_MIN) return 'notch'
+  if (input.deltaX !== 0 || input.deltaY === 0) return 'scroll'
+  if (Math.abs(input.deltaY) >= NOTCH_MIN) return 'notch'
+  if (macNotches(input.deltaY) || ticksBeyondPixels(input)) return 'notch'
   return 'scroll'
 }
 

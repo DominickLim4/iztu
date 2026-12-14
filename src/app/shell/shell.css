@@ -247,11 +247,13 @@
 
 /* Top bar */
 .app-topbar {
+  /* Where the notices hang from (.app-notices). */
+  position: relative;
   grid-area: topbar;
   display: grid;
   /*
    * The end cluster is never narrower than its modules (folded first, see below), so none of them
-   * slides under the search; the status line counts for nothing there and is cut to the room left.
+   * slides under the search. The notices take no room in it (.app-notices).
    */
   grid-template-columns: minmax(min-content, 1fr) minmax(0, 548px) minmax(min-content, 1fr);
   align-items: center;
@@ -319,34 +321,53 @@
   white-space: nowrap;
 }
 
+/*
+ * The shell's notices: the status line, a new version of the app, and where the installed app runs
+ * from. They float over the sheet's bottom left corner, one above the other, the status line
+ * nearest the edge; out of the top bar's flow, so the bar's controls never move, shrink or hide
+ * when one comes or goes. Hung from the top bar (it spans the sheet's column), they follow the
+ * sidebar and the menu bar without knowing either. Above the panes; under the music dock (on the
+ * right), the guide, dialogs and menus. Only a notice takes the pointer, never the room around it.
+ */
+.app-notices {
+  position: absolute;
+  /* From the top bar's foot to the window's, less the sheet's inset and a gap as wide. */
+  bottom: calc(var(--topbar-height) - 100dvh + var(--sheet-inset) * 3);
+  left: calc(var(--sheet-inset) * 3);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: max-content;
+  max-width: min(480px, calc(100% - var(--sheet-inset) * 6));
+  pointer-events: none;
+}
+
+.app-notices > * {
+  pointer-events: auto;
+}
+
+/* Each notice is a small floating tile; the status line only while it says something. */
+.app-notices > :is(.app-announcement:has(.app-announcement-text), .app-update) {
+  min-height: 44px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--raised);
+  box-shadow: var(--shadow-float);
+}
+
 .app-announcement {
   display: flex;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
   min-width: 0;
-  /* With the bar's own inset, the text ends 16px from the window edge. */
-  padding-right: 8px;
-}
-
-/*
- * In the top bar the status line takes only the room the modules leave: from zero (so it never
- * widens the cluster) up to its natural width, and it is cut sideways, never over a neighbour.
- */
-@media (min-width: 641px) {
-  .app-topbar-end > .app-announcement {
-    flex: 1 1 auto;
-    width: 0;
-    max-width: max-content;
-    overflow-x: clip;
-  }
-
-  /* While it speaks, at least its edge and its icon (the message is in its title), never a sliver. */
-  .app-topbar-end > .app-announcement:has(.app-announcement-text) {
-    min-width: 36px;
-  }
 }
 
 .app-announcement-line {
+  flex: 1;
   min-width: 0;
 }
 
@@ -355,16 +376,15 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  color: var(--muted);
+  padding: 6px 0;
+  color: var(--text);
   font: var(--type-small);
-  white-space: nowrap;
   animation: ui-fade-in var(--duration-panel) var(--ease-out);
 }
 
 .app-announcement-message {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .app-announcement-text svg {
@@ -515,31 +535,14 @@
     gap: 2px;
   }
 
-  /* On a phone the status line floats above the sheet's foot, only while it says something. */
-  .app-announcement {
-    display: none;
-  }
-
-  .app-announcement:has(.app-announcement-text) {
-    position: fixed;
+  /* On a phone the notices take the width of the screen, above its foot. */
+  .app-notices {
     right: 8px;
-    bottom: 8px;
+    bottom: calc(var(--topbar-height) - 100dvh + 8px);
     left: 8px;
-    z-index: 30;
-    display: flex;
-    min-height: 48px;
-    padding: 6px 6px 6px 14px;
-    border-radius: var(--radius-panel);
-    background: var(--raised);
-    box-shadow: var(--shadow-float);
-  }
-
-  .app-announcement:has(.app-announcement-text) .app-announcement-line {
-    flex: 1;
-  }
-
-  .app-announcement:has(.app-announcement-text) .app-announcement-text {
-    white-space: normal;
+    align-items: stretch;
+    width: auto;
+    max-width: none;
   }
 
   .app-sheet,
@@ -713,15 +716,6 @@
 
 .app-module-focus .focus-trigger:focus-visible {
   outline-offset: -2px;
-}
-
-/* The status line is a module only while it says something. */
-.app-announcement:has(.app-announcement-text) {
-  height: 32px;
-  padding: 0 4px 0 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--sheet);
 }
 
 @media (max-width: 1100px) {

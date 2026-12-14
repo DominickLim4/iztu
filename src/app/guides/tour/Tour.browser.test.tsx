@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import type { Tour as TourData } from '@/app/guides/tours'
+import { SHIFT_TAB, TAB } from '@/ui/testing/keys'
 import { Tour, type TourEnd } from './Tour'
 
 let root: Root | undefined
@@ -63,13 +64,42 @@ describe('the tour', () => {
     mount(vi.fn())
     await expect.element(balloon()).toBeVisible()
     await expect.element(balloon()).toHaveFocus()
-    await expect.element(balloon()).toHaveAttribute('aria-modal', 'false')
     await expect.element(page.getByText('1 de 3')).toBeVisible()
     // Placed below the button, with the cut-out's ring around it.
     await expect.element(balloon()).toHaveAttribute('data-side', 'bottom')
     const ring = document.querySelector('.tour-ring')
     expect(ring?.getAttribute('width')).toBe(String(120 + 16))
     expect(page.getByRole('button', { name: 'Voltar' }).elements()).toHaveLength(0)
+  })
+
+  it('holds the screen while it is on: a click reaches nothing behind it, Tab stays in it', async () => {
+    const before = mount(vi.fn())
+    const clicked = vi.fn()
+    before.addEventListener('click', clicked)
+    const target = document.querySelector<HTMLElement>('[data-tour="first"]')
+    target?.addEventListener('click', clicked)
+    await expect.element(balloon()).toHaveFocus()
+
+    // A click on the dimmed screen, and one on the part the step points at: neither reaches it,
+    // and the keyboard stays in the guide.
+    await userEvent.click(page.elementLocator(before), { force: true })
+    if (target !== null) await userEvent.click(page.elementLocator(target), { force: true })
+    expect(clicked).not.toHaveBeenCalled()
+    expect(balloon().element().contains(document.activeElement)).toBe(true)
+
+    // Tab goes round the guide's own controls: from the last to the first, and back.
+    const skip = page.getByRole('button', { name: 'Pular o guia' })
+    const next = page.getByRole('button', { name: 'Próximo' })
+    ;(next.element() as HTMLElement).focus()
+    await userEvent.keyboard(TAB)
+    await expect.element(skip).toHaveFocus()
+    await userEvent.keyboard(SHIFT_TAB)
+    await expect.element(next).toHaveFocus()
+    ;(balloon().element() as HTMLElement).focus()
+    await userEvent.keyboard(SHIFT_TAB)
+    await expect.element(next).toHaveFocus()
+    // And it says so to a screen reader: what is behind it is out of reach.
+    await expect.element(balloon()).toHaveAttribute('aria-modal', 'true')
   })
 
   it('leaves out an optional step whose part is missing, and centres one with no part', async () => {

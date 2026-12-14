@@ -119,7 +119,7 @@ describe('the attention mode’s button', () => {
     await load(await platformWith({ 'nav-mode': 'sidebar', attention: { ...ON, on: false } }))
     await expect.element(button()).toHaveAttribute('aria-pressed', 'false')
     expect(topBarEnd()).toEqual([
-      'app-announcement',
+      'app-notices',
       'app-module app-module-focus',
       'app-module app-module-attention',
       'app-phone-only',

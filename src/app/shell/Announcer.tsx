@@ -138,9 +138,7 @@ export function AnnouncementLine() {
             ) : (
               <CircleAlert aria-hidden="true" />
             )}
-            <span className="app-announcement-message" title={current.message}>
-              {current.message}
-            </span>
+            <span className="app-announcement-message">{current.message}</span>
           </span>
         )}
       </p>
