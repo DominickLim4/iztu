@@ -3,13 +3,13 @@ import { useIndexData } from '@/session'
 import type { StudyActivity, StudyTotals, VaultIndex } from '@/vault'
 import { Spinner } from '@/ui'
 import { profileStrings } from './strings'
+import { currentTimeZone } from '@/vault/local-time'
 
 // Progresso, moved here from Início: today, this week and all time, in plain numbers, read from
 // the log as Início's retention line reads it.
 
 const text = profileStrings.progress
 const num = new Intl.NumberFormat('pt-BR')
-const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 const ROWS: readonly { key: keyof StudyTotals; label: string }[] = [
   { key: 'focusMinutes', label: text.rows.focusMinutes },
@@ -25,7 +25,7 @@ export function Progress({ logVersion }: { logVersion: number }) {
   const read = useMemo(
     () =>
       (index: VaultIndex): Promise<StudyActivity> =>
-        index.activity(new Date().toISOString(), TIME_ZONE),
+        index.activity(new Date().toISOString(), currentTimeZone()),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [logVersion],
   )

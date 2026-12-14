@@ -14,6 +14,7 @@ import { Button, ConfirmDialog, Notice, Spinner } from '@/ui'
 import { isVaultFsError, type VaultPath } from '@/platform/types'
 import {
   LARGE_DRAWING_BYTES,
+  clockTime,
   isDrawingFormatError,
   type DrawingProblem,
   type DrawingScene,
@@ -28,7 +29,6 @@ const text = drawingsStrings
 // Excalidraw is most of the weight of drawings: it loads when a drawing is first shown.
 const ExcalidrawCanvas = lazy(() => import('./ExcalidrawCanvas'))
 
-const time = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' })
 const megabytes = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
 
 export type Announce = (message: string, tone?: 'positive' | 'negative') => void
@@ -212,7 +212,7 @@ function SaveStatus({ view }: { view: BufferView }) {
   switch (status.kind) {
     case 'saved':
       label =
-        view.savedAt === null ? text.status.saved : text.status.savedAt(time.format(view.savedAt))
+        view.savedAt === null ? text.status.saved : text.status.savedAt(clockTime(view.savedAt))
       break
     case 'dirty':
       label = text.status.dirty

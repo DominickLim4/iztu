@@ -1,3 +1,5 @@
+import { localDateTime, longLocalDate } from '@/vault/local-time'
+
 const decimal = new Intl.NumberFormat('pt-BR', {
   maximumFractionDigits: 1,
   minimumFractionDigits: 1,
@@ -22,18 +24,12 @@ export function formatCount(count: number, one: string, many: string): string {
   return `${integer.format(count)} ${count === 1 ? one : many}`
 }
 
-const longDate = new Intl.DateTimeFormat('pt-BR', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-})
-const time = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' })
-
-/** '1 de dezembro de 2026, 21:40'. */
+/** '1 de dezembro de 2026, 21:40', in the device's time zone as it is now. */
 export function formatDateTime(date: Date): string {
-  return `${longDate.format(date)}, ${time.format(date)}`
+  return localDateTime(date)
 }
 
+/** '1 de dezembro de 2026', the local day. */
 export function formatDate(date: Date): string {
-  return longDate.format(date)
+  return longLocalDate(date)
 }

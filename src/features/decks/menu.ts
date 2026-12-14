@@ -10,13 +10,13 @@ import {
 import { pathKey, type DeckCategory } from '@/vault'
 import { DECKS_LIBRARY } from '@/vault/contrib/decks-queries'
 import type { DecksLocation } from './places'
+import { currentTimeZone } from '@/vault/local-time'
 
 // Flashcards' menu in the menu bar: the library's categories (submenus, each a place), then the
 // packs of the category, each with what is due today. Read in the background from the vault's
 // index, again after a card is answered (the event log), so this file loads when the bar is
 // shown, never with the module's definition.
 
-const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
 const number = (n: number) => n.toLocaleString('pt-BR')
 
 const text = {
@@ -95,7 +95,11 @@ function folderItem(context: Context, folder: DeckFolderSummary): MenuBarItem {
 
 export const menu: ModuleMenu<DecksLocation, DeckFolderSummary> = {
   read: async ({ index }) => {
-    const library = await index.contribution(DECKS_LIBRARY, new Date().toISOString(), TIME_ZONE)
+    const library = await index.contribution(
+      DECKS_LIBRARY,
+      new Date().toISOString(),
+      currentTimeZone(),
+    )
     return decksSummary(library.root, library.decks)
   },
   // An answer changes what is due.

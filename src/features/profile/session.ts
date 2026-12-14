@@ -42,12 +42,12 @@ export {
   cleanProfileName,
   isProfileInputError,
 } from '@/vault/profile/identity'
+import { currentTimeZone } from '@/vault/local-time'
 export { BANNER_CENTER, bannerFocusOf, type BannerFocus } from '@/vault/profile/banner'
 export { BADGES, MORNING_HOURS, NIGHT_HOURS } from '@/vault/profile/badges'
 export { POINTS_RULES_V1, levelOf, levelThreshold } from '@/vault/profile/points'
 export { GRID_WEEKS, GRID_WEEK_START, HISTORY_PAGE } from '@/vault/profile/summary'
 
-const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 const CLOCK_CHECK_MS = 60_000
 
 /** A number that changes when the local date does (the grid and the streak end today). */
@@ -71,7 +71,7 @@ function useDateTick(): number {
 export function useProfileStats(logVersion = 0): Measured<ProfileSummary> {
   const day = useDateTick()
   const read = useMemo(
-    () => (index: VaultIndex) => index.profile(new Date().toISOString(), timeZone()),
+    () => (index: VaultIndex) => index.profile(new Date().toISOString(), currentTimeZone()),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [logVersion, day],
   )
@@ -125,7 +125,7 @@ export function useProfileHistory(logVersion = 0, pageSize = 50): ProfileHistory
   useEffect(() => {
     if (index === null) return
     let current = true
-    index.profileHistory(null, pageSize, timeZone()).then(
+    index.profileHistory(null, pageSize, currentTimeZone()).then(
       (page) => {
         if (current) setState({ key, pages: [page], status: 'ready', loadingMore: false })
       },
@@ -150,7 +150,7 @@ export function useProfileHistory(logVersion = 0, pageSize = 50): ProfileHistory
     if (index === null || mine === null || mine.loadingMore || last?.next == null) return
     const cursor = last.next
     setState({ ...mine, loadingMore: true })
-    index.profileHistory(cursor, pageSize, timeZone()).then(
+    index.profileHistory(cursor, pageSize, currentTimeZone()).then(
       (page) => {
         setState((before) =>
           before?.key === key

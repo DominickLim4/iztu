@@ -36,6 +36,18 @@ describe('the step strip', () => {
     expect(taskChoices(null, '2026-12-03')).toEqual({ status: 'loading' })
   })
 
+  it('names a task’s note the way the task lists do: a daily note by its day', () => {
+    const tasks = [
+      task(0, 'Do diário', { path: 'daily/2026-12-03.md', title: '2026-12-03', due: '2026-12-03' }),
+      task(1, 'Do plano', { due: '2026-12-03' }),
+    ]
+    const choices = taskChoices(tasks, '2026-12-03')
+    if (choices.status !== 'ready') throw new Error('expected tasks')
+    expect(choices.today.map((option) => option.title)).toEqual(['Diário de hoje', 'Plano'])
+    // The step keeps the note's own title: what is on the device stays as it was.
+    expect(choices.today[0]?.source.title).toBe('2026-12-03')
+  })
+
   it('finds a step’s task again by its line text, nearest first', () => {
     const tasks = [task(2, 'Ler'), task(9, 'Ler'), task(5, 'Outra')]
     const source = {

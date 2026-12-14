@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import type { BadgeState, BadgeTier } from '@/vault'
+import { localDayOf } from '@/vault/local-time'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui'
 import { goalSentence, lastUnlock, longDate, nextGoal, sortBadges, tiersReached } from './model'
 import { TIER_NAMES, capital, profileStrings as text } from './strings'
@@ -98,8 +99,9 @@ export function Medal({
   )
 }
 
-function shortDate(iso: string, year: number): string {
-  return longDate(iso.slice(0, 10), year)
+/** The local day a badge was earned (`iso` is UTC: late evening in Brasília is the next day). */
+export function shortDate(iso: string, year: number): string {
+  return longDate(localDayOf(iso), year)
 }
 
 function BadgeDetail({ badge, year }: { badge: BadgeState; year: number }) {

@@ -1,4 +1,4 @@
-import { splitFrontmatter } from '@/vault'
+import { splitFrontmatter, taskLineText } from '@/vault'
 
 // A short excerpt of a note to show under its title in the notes area: its first prose, as plain
 // words. Light rules, enough for a glance; the search's own excerpts come from the index.
@@ -52,7 +52,8 @@ export function noteSnippet(text: string, max = 160): string {
       first = false
       continue
     }
-    const clean = plain(line)
+    // A task reads as its words: the date and priority written for the app stay in the file.
+    const clean = plain(taskLineText(line) ?? line)
     if (clean === '') continue
     first = false
     words.push(clean)

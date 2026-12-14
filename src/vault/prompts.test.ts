@@ -25,6 +25,25 @@ describe('coursePrompt', () => {
     now,
   })
 
+  it('dates the course by the local day, also late in the evening in Brasília', () => {
+    const zone = process.env['TZ']
+    process.env['TZ'] = 'America/Sao_Paulo'
+    try {
+      // 22:00 on 1 December in Brasília; already the 2nd in UTC.
+      const late = coursePrompt({
+        topic: 'x',
+        level: 'y',
+        language: 'pt',
+        lessons: 1,
+        now: new Date('2026-12-02T01:00:00Z'),
+      })
+      expect(late).toContain('origin: { by: generated, at: "2026-12-01" }')
+    } finally {
+      if (zone === undefined) delete process.env['TZ']
+      else process.env['TZ'] = zone
+    }
+  })
+
   it('asks for the format the importer reads, from the same names', () => {
     expect(courseFolder('Heaps e filas de prioridade')).toBe('courses/Heaps e filas de prioridade')
     expect(courseFolder('???')).toBe('courses/curso')

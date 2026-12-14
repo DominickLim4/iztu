@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import type { LocalStore } from '@/platform/types'
 import { go, useModuleHost } from '@/kernel'
 import { createDeviceDraft, useOpenVault, useSession, type DeviceDraft } from '@/session'
-import { dayCloseFacts, localDate } from '@/vault'
+import { currentTimeZone, dayCloseFacts, formatInstant, localDate } from '@/vault'
 import { TASKS_LIST } from '@/vault/contrib/tasks-queries'
 import type { DayCloseData } from './CloseDayDialog'
 import { closingsToday } from './closed'
@@ -28,12 +28,11 @@ function loadDialog(): Promise<DialogModule> {
   return dialogPromise
 }
 
-const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
-const fullDate = new Intl.DateTimeFormat('pt-BR', {
+const FULL_DATE: Intl.DateTimeFormatOptions = {
   weekday: 'long',
   day: 'numeric',
   month: 'long',
-})
+}
 
 interface Draft {
   v: 1
@@ -122,7 +121,7 @@ function DayCloseDialogHost({ dialog, state }: { dialog: DialogModule; state: Da
       if (index === null) return { status: 'error' }
       const today = localDate(time)
       const [profile, tasks, closings] = await Promise.all([
-        index.profile(time.toISOString(), TIME_ZONE),
+        index.profile(time.toISOString(), currentTimeZone()),
         index.contribution(TASKS_LIST),
         closingsToday(vault.fs, time),
       ])
@@ -196,7 +195,7 @@ function DayCloseDialogHost({ dialog, state }: { dialog: DialogModule; state: Da
     return { closed: true as const }
   }, [announce, data, draft, how, now, session, vault])
 
-  const dateLabel = useMemo(() => capitalize(fullDate.format(now)), [now])
+  const dateLabel = useMemo(() => capitalize(formatInstant(now, FULL_DATE)), [now])
   const { CloseDayDialog } = dialog
   return (
     <CloseDayDialog

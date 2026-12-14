@@ -10,6 +10,7 @@ import {
   type ReviewLocation,
 } from './places'
 import { reviewService } from './service'
+import { currentTimeZone } from '@/vault/local-time'
 
 // Revisão (the spaced repetition of cards and problems) as the app sees it before its screen is
 // loaded: where it lives in the address bar, its place and its count in the navigation, its two
@@ -22,8 +23,6 @@ import { reviewService } from './service'
 // once are two screens, as before: no `screen`. Nothing of it is remembered among the recents.
 
 export { REVIEW_ID, type ReviewLocation } from './places'
-
-const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 export const reviewModule: AnyModule = defineModule<ReviewLocation>({
   id: REVIEW_ID,
@@ -82,7 +81,7 @@ export const reviewModule: AnyModule = defineModule<ReviewLocation>({
       order: 30,
       command: 'nav.review',
       done: async (index) =>
-        (await index.activity(new Date().toISOString(), TIME_ZONE)).totals.all.reviews > 0,
+        (await index.activity(new Date().toISOString(), currentTimeZone())).totals.all.reviews > 0,
     },
   ],
   // After the tasks of the day (10): "3 tarefas para hoje e 12 revisões."

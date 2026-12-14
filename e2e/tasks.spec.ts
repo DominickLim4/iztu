@@ -150,11 +150,15 @@ test.describe('Tarefas', () => {
     const item = editor(page).locator('li', { hasText: 'tarefa lá embaixo' })
     await expect(item).toBeInViewport()
     await expect(editor(page)).toBeFocused()
-    // Typing lands at the end of that task.
+    // Typing lands at the end of the task's words, before its date: words typed there never glue
+    // to '@due(…)', which would stop the date being read and take the task out of Hoje.
     await page.keyboard.type(' agora')
     await expect
       .poll(() => fileText(page, 'notes/Longa.md'))
-      .toContain(`- [ ] tarefa lá embaixo @due(${today}) agora\n`)
+      .toContain(`- [ ] tarefa lá embaixo agora @due(${today})\n`)
+
+    await openView(page, 'hoje')
+    await expect(task(page, 'tarefa lá embaixo agora')).toBeVisible()
   })
 
   test('quick capture adds a line to the daily note', async ({ app }) => {

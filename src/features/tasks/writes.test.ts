@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createMemoryVaultFS } from '@/platform/memory/memory'
 import { VaultFsError, type VaultFS } from '@/platform/types'
-import { createIndex, createMemoryIndexCache, type IndexedTask } from '@/vault'
+import { createIndex, createMemoryIndexCache, localDate, type IndexedTask } from '@/vault'
 import { TASKS_LIST } from '@/vault/contrib/tasks-queries'
+import { todayView } from './views'
 import { createTaskWriter, type TaskFeedback } from './writes'
 
 const now = new Date(2026, 11, 1, 10, 0, 0)
@@ -157,5 +158,30 @@ describe('quick capture', () => {
     const { reports, writer } = await setup({}, { flushes: false })
     expect(await writer.capture('revisar', {})).toEqual({ ok: false, reason: 'unsaved' })
     expect(reports[0]?.message).toMatch(/^A nota de hoje tem texto que não pôde ser salvo/)
+  })
+
+  it('with "Hoje" late in the evening in Brasília (already the next day in UTC), writes the local day and the task is in Hoje', async () => {
+    const zone = process.env['TZ']
+    process.env['TZ'] = 'America/Sao_Paulo'
+    try {
+      // 23:30 on 13 December in Brasília; 02:30 on the 14th in UTC.
+      const at = new Date('2026-12-14T02:30:00.000Z')
+      const today = localDate(at)
+      expect(today).toBe('2026-12-13')
+      const { fs, deps } = await setup({})
+      const writer = createTaskWriter({ ...deps, now: () => at })
+      const outcome = await writer.capture('revisar heaps', { due: today })
+      expect(outcome).toMatchObject({ ok: true, ref: { path: 'daily/2026-12-13.md' } })
+      expect((await fs.readText('daily/2026-12-13.md')).text).toMatch(
+        /\n- \[ \] revisar heaps @due\(2026-12-13\)\n$/u,
+      )
+      const index = createIndex(fs, 'vault', createMemoryIndexCache())
+      const tasks = await index.contribution(TASKS_LIST)
+      index.dispose()
+      expect(todayView(tasks, today).map(({ task }) => task.text)).toEqual(['revisar heaps'])
+    } finally {
+      if (zone === undefined) delete process.env['TZ']
+      else process.env['TZ'] = zone
+    }
   })
 })

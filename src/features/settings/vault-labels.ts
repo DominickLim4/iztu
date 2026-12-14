@@ -3,11 +3,10 @@
 // browser). Two vaults never show the same label: the hour, and then a number, tell apart the ones
 // made the same day; a number, two folders of one name.
 
+import { clockTime, longLocalDate } from '@/vault/local-time'
+
 /** The longest name a vault can have, in characters. */
 export const VAULT_NAME_MAX = 60
-
-const day = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })
-const hour = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' })
 
 export interface Labelled {
   readonly id: string
@@ -27,7 +26,7 @@ function createdOn(createdAt: string | null): Date | null {
 export function derivedVaultName(createdAt: string | null, withHour = false): string {
   const date = createdOn(createdAt)
   if (date === null) return 'Cofre sem data'
-  return `Cofre de ${day.format(date)}${withHour ? `, ${hour.format(date)}` : ''}`
+  return `Cofre de ${longLocalDate(date)}${withHour ? `, ${clockTime(date)}` : ''}`
 }
 
 /** The label of each vault, by id, all different (see the top of this file). */

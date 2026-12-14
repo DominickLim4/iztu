@@ -3,7 +3,13 @@ import { useMemo, useState, type MouseEvent, type Ref } from 'react'
 import { Button, EmptyState, MenuItem, MoreMenu, Spinner } from '@/ui'
 import { useEntrance } from '@/ui/motion'
 import type { VaultPath } from '@/platform/types'
-import { DIFFICULTIES, type Difficulty, type IndexedProblem, type ProblemStatus } from '@/vault'
+import {
+  DIFFICULTIES,
+  formatInstant,
+  type Difficulty,
+  type IndexedProblem,
+  type ProblemStatus,
+} from '@/vault'
 import {
   NO_FILTERS,
   facets,
@@ -19,7 +25,7 @@ import { WeakPoints } from './WeakPoints'
 
 const text = problemsStrings
 const STATUSES: readonly ProblemStatus[] = ['untried', 'attempted', 'solved']
-const date = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' })
+const DAY_MONTH: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }
 
 export interface ProblemsScreenProps {
   headingRef?: Ref<HTMLHeadingElement>
@@ -290,7 +296,7 @@ function progressLine(problem: IndexedProblem): string {
   if (problem.status === 'untried') return text.status.untried
   const parts: string[] = [text.status[problem.status]]
   if (problem.lastAttemptAt !== undefined) {
-    parts.push(text.lastAttempt(date.format(new Date(problem.lastAttemptAt))))
+    parts.push(text.lastAttempt(formatInstant(problem.lastAttemptAt, DAY_MONTH)))
   }
   if (problem.status === 'attempted' && problem.best !== undefined) {
     parts.push(text.best(problem.best.passed, problem.best.total))

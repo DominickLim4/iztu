@@ -8,6 +8,7 @@ import {
   type NewActivity,
 } from './activity-format'
 import { COURSES_DIR, COURSE_FILE, COURSE_TYPE, LESSON_TYPE } from './course-format'
+import { localDate } from './dates'
 import { folderName } from './names'
 import { BUNDLE_END, bundleSeparator, formatBundle } from './package-format'
 import { SOLUTION_LANGS } from './problem-format'
@@ -153,7 +154,8 @@ export function courseFolder(topic: string): VaultPath {
 export function coursePrompt(input: CoursePromptInput): string {
   const dir = courseFolder(input.topic)
   const count = Math.max(1, Math.min(60, Math.round(input.lessons)))
-  const at = (input.now ?? new Date()).toISOString().slice(0, 10)
+  // The local day: late in the evening in Brasília is still that day, though UTC has moved on.
+  const at = localDate(input.now ?? new Date())
   const example = formatBundle([
     {
       path: `${dir}/${COURSE_FILE}`,

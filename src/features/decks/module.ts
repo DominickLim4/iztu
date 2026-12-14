@@ -16,6 +16,7 @@ import {
 } from './places'
 import { DecksProvider } from './provider'
 import { newCategory, newDeck } from './requests'
+import { currentTimeZone } from '@/vault/local-time'
 
 // Flashcards (one folder of flashcards/ per pack, in categories) as the app sees it before its
 // screens are loaded: where it lives in the address bar, its commands, its place in the
@@ -28,8 +29,6 @@ import { newCategory, newDeck } from './requests'
 // is its own screen: no `screen`.
 
 export { DECKS_ID, type DecksLocation } from './places'
-
-const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 export const decksModule: AnyModule = defineModule<DecksLocation>({
   id: DECKS_ID,
@@ -112,7 +111,11 @@ export const decksModule: AnyModule = defineModule<DecksLocation>({
       order: 20,
       command: 'decks.new',
       done: async (index) => {
-        const library = await index.contribution(DECKS_LIBRARY, new Date().toISOString(), TIME_ZONE)
+        const library = await index.contribution(
+          DECKS_LIBRARY,
+          new Date().toISOString(),
+          currentTimeZone(),
+        )
         return library.decks.length > 0
       },
     },

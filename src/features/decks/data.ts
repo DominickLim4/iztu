@@ -15,6 +15,7 @@ import {
   type VaultIndex,
 } from '@/vault'
 import { DECKS_LIBRARY, DECKS_PACK } from '@/vault/contrib/decks-queries'
+import { currentTimeZone } from '@/vault/local-time'
 
 // The flashcard packs of the open vault, for the library and study screens: read from the index
 // again when anything under flashcards/ changes (a card reviewed changes its deck.md's entry), and
@@ -24,7 +25,6 @@ import { DECKS_LIBRARY, DECKS_PACK } from '@/vault/contrib/decks-queries'
 //
 // Imported by the flashcard screens only, which are loaded on demand.
 
-const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 /** Cards fall due with the clock: the packs are read again this often. */
 const CLOCK_REFRESH_MS = 60_000
 
@@ -48,7 +48,7 @@ export function useDeckLibrary(): { library: Measured<DeckLibrary>; refresh: () 
   // A new reader for each `tick`: useIndexData reads the index again when its reader changes.
   const read = useMemo(
     () => (index: VaultIndex) =>
-      index.contribution(DECKS_LIBRARY, new Date().toISOString(), timeZone()),
+      index.contribution(DECKS_LIBRARY, new Date().toISOString(), currentTimeZone()),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [tick],
   )
@@ -63,7 +63,7 @@ export function useDeck(dir: VaultPath): {
   const { tick, refresh } = useClock()
   const read = useMemo(
     () => (index: VaultIndex) =>
-      index.contribution(DECKS_PACK, dir, new Date().toISOString(), timeZone()),
+      index.contribution(DECKS_PACK, dir, new Date().toISOString(), currentTimeZone()),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [dir, tick],
   )

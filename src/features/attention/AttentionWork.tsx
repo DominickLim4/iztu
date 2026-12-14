@@ -134,7 +134,7 @@ export function TimeWords({ focus, since }: { focus: FocusClock | null; since: O
 export interface TaskOption {
   key: string
   text: string
-  /** The note it is in. */
+  /** The note it is in, as the task lists name it ("Diário de hoje" for a daily note). */
   title: string
   overdue: boolean
   source: Extract<StepSource, { kind: 'task' }>

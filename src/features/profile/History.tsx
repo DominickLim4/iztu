@@ -9,7 +9,7 @@ import {
   Timer,
   type LucideIcon,
 } from 'lucide-react'
-import type { HistoryEntry, HistoryItem, ItemKind } from '@/vault'
+import { clockTime, type HistoryEntry, type HistoryItem, type ItemKind } from '@/vault'
 import type { ProfileHistory } from './session'
 import { Button, Spinner } from '@/ui'
 import { historyDay } from './model'
@@ -25,8 +25,6 @@ const ICONS: Readonly<Record<ItemKind, LucideIcon>> = {
   post: Newspaper,
   deck: GalleryVerticalEnd,
 }
-
-const time = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' })
 
 /** A short fact beside the label: the minutes of a session, the cases of an attempt. */
 function detailOf(entry: HistoryEntry): string | null {
@@ -123,7 +121,7 @@ export function History({ history, today, itemHref, openItem }: HistoryProps) {
                         : text.history.points(entry.points)}
                     </span>
                     <time className="pf-quiet" dateTime={entry.at}>
-                      {time.format(new Date(entry.at))}
+                      {clockTime(entry.at)}
                     </time>
                   </span>
                 </li>

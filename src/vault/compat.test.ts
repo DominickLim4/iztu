@@ -131,6 +131,39 @@ const MOVED: Readonly<Record<string, IndexQuery<readonly unknown[], unknown>>> =
   deck: DECKS_PACK as unknown as IndexQuery<readonly unknown[], unknown>,
 }
 
+/** A date, priority or done date of a task, as the app writes it. */
+const TASK_FIELD = /(^|\s)@(due|priority|done)\([^()]*\)(?=\s|…|$)/u
+
+/**
+ * Search answers as v0.30.0 gave them, but for one change made on purpose (2026-12-13, phase M0,
+ * the owner's report that '@due(…)' and '@priority(…)' showed to people): an excerpt shows a task
+ * by its words, without its fields. The same notes come, in the same order, with the same scores
+ * and title highlights; an excerpt v0.30.0 gave without a task's field is the same excerpt, and
+ * one that had a field has none now.
+ */
+function expectSearch(answer: unknown, result: unknown): void {
+  type Hit = { snippet: string; highlights: unknown } & Record<string, unknown>
+  const hits = answer as Hit[]
+  const was = result as Hit[]
+  const rest = (hit: Hit) => {
+    const other: Record<string, unknown> = { ...hit }
+    delete other['snippet']
+    delete other['highlights']
+    return other
+  }
+  expect(hits.map(rest)).toEqual(was.map(rest))
+  hits.forEach((hit, at) => {
+    const before = was[at]
+    if (before === undefined) return
+    if (TASK_FIELD.test(before.snippet)) expect(hit.snippet).not.toMatch(TASK_FIELD)
+    else
+      expect({ snippet: hit.snippet, highlights: hit.highlights }).toEqual({
+        snippet: before.snippet,
+        highlights: before.highlights,
+      })
+  })
+}
+
 const label = (call: ExpectedCall) =>
   `${call.method}(${call.args.map((arg) => JSON.stringify(arg)).join(', ')})`
 
@@ -230,7 +263,8 @@ function describeVault(title: string, addition: Addition | null) {
           query !== undefined
             ? await index.contribution(query, ...call.args)
             : await method?.apply(index, call.args)
-        expect(asStored(answer)).toEqual(call.result)
+        if (call.method === 'search') expectSearch(asStored(answer), call.result)
+        else expect(asStored(answer)).toEqual(call.result)
       })
     })
 

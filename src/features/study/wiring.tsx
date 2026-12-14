@@ -35,6 +35,7 @@ import { showsStep, stepPlace, reviewService } from './steps'
 import { minutesText, studyStrings } from './strings'
 import { StudyScreen } from './StudyScreen'
 import { StudyStrip } from './StudyStrip'
+import { currentTimeZone } from '@/vault/local-time'
 
 // Estudar agora's screen and its strip over the panes, loaded on demand: the study feature plans
 // and follows the session, and each step is done in the screen that already exists for it
@@ -45,7 +46,6 @@ import { StudyStrip } from './StudyStrip'
 
 export { parseStudyState } from './session'
 
-const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
 /** How often the strip looks at the clock (the reviews' time budget). */
 const TICK_MS = 10_000
 
@@ -203,7 +203,7 @@ async function readPlan(index: VaultIndex): Promise<StudyStep[]> {
   const review = reviewService()
   const [today, patterns, courses, tracks] = await Promise.all([
     review?.today(index) ?? null,
-    index.contribution(PROBLEMS_PATTERNS, now.toISOString(), TIME_ZONE),
+    index.contribution(PROBLEMS_PATTERNS, now.toISOString(), currentTimeZone()),
     index.contribution(COURSES_LIST),
     index.contribution(TRACKS_LIST),
   ])

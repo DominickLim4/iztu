@@ -70,6 +70,14 @@ export {
   type DayCloseFacts,
 } from './day-close'
 export { isCalendarDate, localDate } from './dates'
+export {
+  clockTime,
+  currentTimeZone,
+  formatInstant,
+  localDateTime,
+  localDayOf,
+  longLocalDate,
+} from './local-time'
 export { taskFacts, type TaskFacts } from './task-facts'
 export { dailyNoteDate, shownNoteSource, shownNoteTitle } from './daily-title'
 export {
@@ -80,7 +88,10 @@ export {
   parseTasks,
   setTaskChecked,
   setTaskMeta,
+  taskLineContent,
+  taskLineText,
   toggleTask,
+  trailingTaskFields,
   updateTaskMeta,
   type ParsedTask,
   type TaskMeta,

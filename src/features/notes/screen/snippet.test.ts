@@ -4,6 +4,15 @@ import { noteSnippet, SNIPPET_READ_LIMIT } from './snippet'
 const lines = (...parts: string[]) => parts.join('\n')
 
 describe('noteSnippet', () => {
+  it('shows a task by its words, without the date and priority written for the app', () => {
+    const text = lines(
+      '- [ ] heapify @due(2026-12-13) @priority(high)',
+      '- [x] feito @done(2026-12-12)',
+      'Texto com @due(2026-12-13) fora de tarefa.',
+    )
+    expect(noteSnippet(text)).toBe('heapify feito Texto com @due(2026-12-13) fora de tarefa.')
+  })
+
   it('is the first prose of the note, without frontmatter, title heading or Markdown marks', () => {
     const text = lines(
       '---',

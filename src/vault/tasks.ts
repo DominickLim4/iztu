@@ -253,25 +253,90 @@ function requireTask(raw: string): TaskLine {
   return task
 }
 
-/** `raw` without the fields the app reads, without marker and box: what a person reads. */
-function visibleText(task: TaskLine): string {
+/** A span of text, by offsets: `text.slice(start, end)`. */
+interface TextCut {
+  start: number
+  end: number
+}
+
+/**
+ * What of the line, from its content on, a person does not read: each field the app reads with
+ * the spaces before it, or, for fields with nothing before them but other fields, with the spaces
+ * after it. Offsets into `raw`, in order, never overlapping.
+ */
+function fieldCuts(task: TaskLine): TextCut[] {
   const { raw, content } = task
   const fields = Object.values(task.fields).sort((a, b) => a.start - b.start)
-  let text = ''
+  const cuts: TextCut[] = []
   let from = content
+  let words = false
   for (const field of fields) {
     let cut = field.start
     while (cut > from && isSpaceOrTab(raw[cut - 1])) cut--
-    if (text === '' && cut === from) {
+    if (!words && cut === from) {
       // Nothing before it but other fields: drop the spaces after it instead.
-      from = field.end
-      while (isSpaceOrTab(raw[from])) from++
+      let end = field.end
+      while (isSpaceOrTab(raw[end])) end++
+      cuts.push({ start: from, end })
+      from = end
       continue
     }
-    text += raw.slice(from, cut)
+    words = true
+    cuts.push({ start: cut, end: field.end })
     from = field.end
   }
-  return (text + raw.slice(from)).replace(/[ \t]+$/u, '')
+  return cuts
+}
+
+/** `raw` without the fields the app reads, without marker and box: what a person reads. */
+function visibleText(task: TaskLine): string {
+  let text = ''
+  let from = task.content
+  for (const cut of fieldCuts(task)) {
+    text += task.raw.slice(from, cut.start)
+    from = cut.end
+  }
+  return (text + task.raw.slice(from)).replace(/[ \t]+$/u, '')
+}
+
+/**
+ * The words of a task line as written, from after its box to its end, fields included ('heapify
+ * @due(2026-12-13)'); null for any other line. What `ParsedTask.text` is made from.
+ */
+export function taskLineContent(raw: string): string | null {
+  const task = lineTask(raw)
+  return task === null ? null : raw.slice(task.content).replace(/[ \t]+$/u, '')
+}
+
+/**
+ * What a person reads of one line when it is a task line (see `ParsedTask.text`), or null for any
+ * other line. The line is read on its own: in a code block it would be code, which the caller
+ * knows.
+ */
+export function taskLineText(raw: string): string | null {
+  const task = lineTask(raw)
+  return task === null ? null : visibleText(task)
+}
+
+/**
+ * The end of a task line made only of fields the app reads and the spaces before them (' @due(…)
+ * @priority(…)'), or '' when the line ends in words, or has nothing but fields. Where a caret goes
+ * to add words to a task without touching its fields: typing right after '@due(…)' would glue the
+ * words to it, and the date would no longer be read.
+ */
+export function trailingTaskFields(raw: string): string {
+  const task = lineTask(raw)
+  if (task === null) return ''
+  let end = raw.length
+  while (end > task.content && isSpaceOrTab(raw[end - 1])) end--
+  const fields = Object.values(task.fields).sort((a, b) => b.start - a.start)
+  let start = end
+  for (const field of fields) {
+    if (field.end !== start) break
+    start = field.start
+    while (start > task.content && isSpaceOrTab(raw[start - 1])) start--
+  }
+  return start === end || start === task.content ? '' : raw.slice(start)
 }
 
 function toParsed(task: TaskLine): ParsedTask {

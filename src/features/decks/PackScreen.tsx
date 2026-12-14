@@ -28,7 +28,13 @@ import {
   SegmentedControl,
   Spinner,
 } from '@/ui'
-import { dirname, type DeckDetail, type DeckStudyOrder, type IndexedDeckCard } from '@/vault'
+import {
+  dirname,
+  formatInstant,
+  type DeckDetail,
+  type DeckStudyOrder,
+  type IndexedDeckCard,
+} from '@/vault'
 import { CardEditor } from './CardEditor'
 import { categoryText, plainText, useDeck } from './data'
 import { DeckInfoDialog, MoveDeckDialog } from './dialogs'
@@ -46,7 +52,7 @@ const p = text.pack
 /** The session options chosen last on this page: the next session starts with them. */
 const remembered: { order: DeckStudyOrder; timer: TimerChoice } = { order: 'file', timer: 0 }
 
-const dateFormat = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long' })
+const DAY_MONTH: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' }
 
 export interface PackScreenProps {
   /** 'flashcards/<categories>/<pack>' */
@@ -191,7 +197,7 @@ export function PackScreen({ dir, headingRef, services }: PackScreenProps) {
   const lastStudied =
     value.lastStudiedAt === undefined
       ? p.neverStudied
-      : p.lastStudied(dateFormat.format(new Date(value.lastStudiedAt)))
+      : p.lastStudied(formatInstant(value.lastStudiedAt, DAY_MONTH))
 
   return (
     <div className="dk dk-pack-screen" style={hueStyle(value)}>

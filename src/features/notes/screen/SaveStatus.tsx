@@ -1,9 +1,9 @@
 import { CircleAlert, CircleDot, Check, LoaderCircle, ShieldAlert } from 'lucide-react'
 import type { BufferView } from '@/features/notes/buffer/note-buffer'
 import { notesStrings } from '@/features/notes/strings'
+import { clockTime } from '@/vault/local-time'
 
 const text = notesStrings.status
-const time = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' })
 
 /**
  * The note's save state, in the header and nowhere else: no message per save. Only the states
@@ -17,7 +17,7 @@ export function SaveStatus({ view }: { view: BufferView }) {
   let icon = <Check aria-hidden="true" />
   switch (status.kind) {
     case 'saved':
-      label = view.savedAt === null ? text.saved : text.savedAt(time.format(view.savedAt))
+      label = view.savedAt === null ? text.saved : text.savedAt(clockTime(view.savedAt))
       break
     case 'dirty':
       label = text.dirty

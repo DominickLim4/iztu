@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { useIndexData, type Measured } from '@/session'
 import type { ReviewQueue, VaultIndex } from '@/vault'
 import type { SessionState } from './session'
+import { currentTimeZone } from '@/vault/local-time'
 
 // The session lives outside the screen, one per vault, so that going to a problem's workspace (or
 // anywhere else) and coming back finds it where it was. Kept only while the page lives.
@@ -47,7 +48,6 @@ export function useSessionState(store: SessionStore): SessionState | null {
   return useSyncExternalStore(store.subscribe, store.get)
 }
 
-const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
 /** The queue changes with the clock too (learning steps fall due): it is read again this often. */
 const CLOCK_REFRESH_MS = 30_000
 
@@ -59,7 +59,7 @@ export function useReviewQueue(): { queue: Measured<ReviewQueue>; refresh: () =>
   const [tick, setTick] = useState(0)
   // A new reader for each `tick`: useIndexData reads the index again when its reader changes.
   const read = useMemo(
-    () => (index: VaultIndex) => index.reviewQueue(new Date().toISOString(), TIME_ZONE),
+    () => (index: VaultIndex) => index.reviewQueue(new Date().toISOString(), currentTimeZone()),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [tick],
   )

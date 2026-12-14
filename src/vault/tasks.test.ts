@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { parseTasks, setTaskChecked, setTaskMeta, formatTask, type ParsedTask } from './tasks'
+import {
+  parseTasks,
+  setTaskChecked,
+  setTaskMeta,
+  formatTask,
+  taskLineContent,
+  taskLineText,
+  trailingTaskFields,
+  type ParsedTask,
+} from './tasks'
 import { compose, pick, seededRandom } from './testing/random'
 import { expectLinear } from './testing/scaling'
 
@@ -319,6 +328,48 @@ describe('parseTasks: metadata (H4)', () => {
 })
 
 // ---- restriction 17: rewriting one line -----------------------------------------------------
+
+describe('what a person reads of a task line', () => {
+  const body = [
+    'Texto com @due(2026-12-13) num parágrafo.',
+    '- [ ] heapify @due(2026-12-13) @priority(high)',
+    '  - [x] @done(2026-12-12) feito',
+    '- [ ] colado @due(2026-12-13)depois',
+    '```',
+    '- [ ] em código @due(2026-12-13)',
+    '```',
+    '',
+  ].join('\n')
+
+  it('taskLineContent: a task line’s words as written, fields included; any other line null', () => {
+    expect(taskLineContent('- [ ] heapify @due(2026-12-13) @priority(high)  ')).toBe(
+      'heapify @due(2026-12-13) @priority(high)',
+    )
+    expect(taskLineContent('  - [x] feito')).toBe('feito')
+    expect(taskLineContent('Texto com @due(2026-12-13).')).toBeNull()
+    for (const task of parseTasks(body)) {
+      expect(taskLineContent(task.raw)).toContain(task.text)
+    }
+  })
+
+  it('taskLineText: a task line as its text; any other line null', () => {
+    expect(taskLineText('- [ ] heapify @due(2026-12-13) @priority(high)')).toBe('heapify')
+    expect(taskLineText('> 1. [x] @priority(low) citada')).toBe('citada')
+    expect(taskLineText('Texto com @due(2026-12-13).')).toBeNull()
+    expect(taskLineText('- item sem caixa @due(2026-12-13)')).toBeNull()
+  })
+
+  it('trailingTaskFields: the fields that end the line, with the spaces before them', () => {
+    expect(trailingTaskFields('- [ ] heapify @due(2026-12-13) @priority(high)  ')).toBe(
+      ' @due(2026-12-13) @priority(high)  ',
+    )
+    expect(trailingTaskFields('- [x] feito @done(2026-12-13)')).toBe(' @done(2026-12-13)')
+    expect(trailingTaskFields('- [ ] ler @due(2026-12-13) depois')).toBe('')
+    expect(trailingTaskFields('- [ ] ler @due(amanhã)')).toBe('')
+    expect(trailingTaskFields('- [ ] @due(2026-12-13) @priority(low)')).toBe('')
+    expect(trailingTaskFields('não é tarefa @due(2026-12-13)')).toBe('')
+  })
+})
 
 describe('setTaskChecked (restriction 17)', () => {
   it('checks the box and appends the done date after the last visible character', () => {

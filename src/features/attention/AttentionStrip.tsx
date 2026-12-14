@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { LocalStore } from '@/platform/types'
-import type { IndexedTask } from '@/vault'
+import { shownNoteSource, type IndexedTask } from '@/vault'
 import {
   GentleNudge,
   NextStepRow,
@@ -47,7 +47,8 @@ function taskOption(task: IndexedTask, today: string): TaskOption {
   return {
     key: `${task.path}:${String(task.line)}`,
     text: task.text,
-    title: task.title,
+    // Said as the task lists say it: a daily note as the diary of its day.
+    title: shownNoteSource(task, today),
     overdue: task.due !== undefined && task.due < today,
     source: { kind: 'task', path: task.path, line: task.line, raw: task.raw, title: task.title },
   }

@@ -35,6 +35,22 @@ function expectHighlights(text: string, ranges: { start: number; end: number }[]
 }
 
 describe('index: search', () => {
+  it('shows a task in an excerpt by its words, without the date and priority written for the app', async () => {
+    const index = await indexOf({
+      'notes/Heaps.md': [
+        '- [ ] revisar heapify @due(2026-12-13) @priority(high)',
+        '- [x] provar o limite @done(2026-12-12)',
+        'Um parágrafo sobre heapify com @due(2026-12-13) escrito no meio.',
+        '',
+      ].join('\n'),
+    })
+    const [hit] = await index.search('heapify')
+    expect(hit?.snippet).toBe(
+      'revisar heapify provar o limite Um parágrafo sobre heapify com @due(2026-12-13) escrito no meio.',
+    )
+    if (hit !== undefined) expectHighlights(hit.snippet, hit.highlights, ['heapify'])
+  })
+
   it('finds words in title, headings, tags and body, ignoring case and accents', async () => {
     const index = await indexOf({
       'Revisão espaçada.md': 'Algoritmo SM-2 e FSRS.',

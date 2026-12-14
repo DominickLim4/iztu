@@ -4,9 +4,9 @@ import { Button, ConfirmDialog, Notice } from '@/ui'
 import type { VaultPath } from '@/platform/types'
 import type { BufferView, FileBuffer } from '@/features/problems/buffer/file-buffer'
 import { problemsStrings } from '@/features/problems/strings'
+import { clockTime } from '@/vault/local-time'
 
 const text = problemsStrings
-const time = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' })
 
 function nameOf(path: VaultPath): string {
   return path.slice(path.lastIndexOf('/') + 1)
@@ -20,8 +20,7 @@ export function SaveState({ view, label }: { view: BufferView; label?: string })
   let icon = <Check aria-hidden="true" />
   switch (status.kind) {
     case 'saved':
-      message =
-        view.savedAt === null ? text.save.saved : text.save.savedAt(time.format(view.savedAt))
+      message = view.savedAt === null ? text.save.saved : text.save.savedAt(clockTime(view.savedAt))
       break
     case 'dirty':
       message = text.save.dirty

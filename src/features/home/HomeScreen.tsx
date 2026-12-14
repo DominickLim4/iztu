@@ -19,6 +19,8 @@ import { Panel, Spinner } from '@/ui'
 import { useEntrance } from '@/ui/motion'
 import {
   arrangeHomeBlocks,
+  currentTimeZone,
+  formatInstant,
   shownNoteTitle,
   type ArrangedBlock,
   type NoteListItem,
@@ -46,14 +48,14 @@ const HomeArranger = lazy(() =>
   import('./HomeArranger').then((module) => ({ default: module.HomeArranger })),
 )
 
-const fullDate = new Intl.DateTimeFormat('pt-BR', {
+const FULL_DATE: Intl.DateTimeFormatOptions = {
   weekday: 'long',
   day: 'numeric',
   month: 'long',
   year: 'numeric',
-})
+}
 const relative = new Intl.RelativeTimeFormat('pt-BR', { numeric: 'auto' })
-const shortDate = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' })
+const SHORT_DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }
 
 /** The note to continue, and a few more under it. */
 const RECENT_LIMIT = 4
@@ -84,12 +86,11 @@ function modifiedLabel(mtime: number, now: Date): string {
   if (hours < 24) return relative.format(-hours, 'hour')
   const days = Math.round(hours / 24)
   if (days < 7) return relative.format(-days, 'day')
-  return shortDate.format(new Date(mtime))
+  return formatInstant(mtime, SHORT_DATE)
 }
 
 const readTree = (index: VaultIndex): Promise<TreeEntry[]> => index.tree()
 const readNotes = (index: VaultIndex): Promise<NoteListItem[]> => index.noteList()
-const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 export interface HomeScreenProps {
   headingRef?: Ref<HTMLHeadingElement>
@@ -232,7 +233,7 @@ export function HomeScreen({
   const readActivity = useMemo(
     () =>
       (index: VaultIndex): Promise<StudyActivity> =>
-        index.activity(new Date().toISOString(), TIME_ZONE),
+        index.activity(new Date().toISOString(), currentTimeZone()),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [logVersion],
   )
@@ -397,7 +398,7 @@ export function HomeScreen({
         {settled ? (
           <>
             <p className="home-date" data-rise="" style={{ '--i': 3 } as CSSProperties}>
-              {capitalize(fullDate.format(now))}
+              {capitalize(formatInstant(now, FULL_DATE))}
             </p>
             {/* One sentence about copies: the reminder to export waits while the copy asks. */}
             <FolderCopyNotice

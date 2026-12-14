@@ -1,5 +1,6 @@
 import MiniSearch, { type Options, type SearchResult } from 'minisearch'
 import type { VaultPath } from '@/platform/types'
+import { taskLineContent } from '@/vault/tasks'
 import type { NoteRecord } from './record'
 import type { SearchHit, TextRange } from './types'
 
@@ -64,6 +65,30 @@ export function makeSnippet(
   const body = text.slice(start, end).replace(/\s+/gu, ' ').trim()
   const snippet = (start > 0 ? '…' : '') + body + (end < text.length ? '…' : '')
   return { snippet, highlights: matchingWords(snippet, terms) }
+}
+
+const spaces = /\s+/gu
+
+/**
+ * The note's plain text as an excerpt shows it: each task line by its words, without the date,
+ * priority and done date the app reads ('@due(…)'), as the task lists show it. A task line is
+ * recognized when the text has it exactly as written (no Markdown marks in it); any other line,
+ * and a task written with marks, shows as indexed. Search itself reads the indexed text.
+ */
+function shownText(record: NoteRecord | undefined): string {
+  const text = record?.text ?? ''
+  const shown = new Map<string, string>()
+  for (const task of record?.tasks ?? []) {
+    const content = taskLineContent(task.raw)?.replace(spaces, ' ').trim()
+    const words = task.text.replace(spaces, ' ').trim()
+    if (content !== undefined && content !== words) shown.set(content, words)
+  }
+  if (shown.size === 0) return text
+  return text
+    .split('\n')
+    .map((line) => shown.get(line) ?? line)
+    .filter((line) => line !== '')
+    .join('\n')
 }
 
 interface SearchDocument {
@@ -168,7 +193,7 @@ export class NoteSearch {
       const note = lookup(path)
       if (note === undefined) continue
       const terms = new Set(result.terms)
-      const { snippet, highlights } = makeSnippet(note.record?.text ?? '', terms)
+      const { snippet, highlights } = makeSnippet(shownText(note.record), terms)
       hits.push({
         path,
         title: note.title,
