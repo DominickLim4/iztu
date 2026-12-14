@@ -13,6 +13,7 @@ import { FENCED_RENDER_ATTRIBUTE } from './fenced'
 import type { NoteEditorContext } from './context'
 import { CodeHighlight } from './highlight'
 import { NoteImageView } from './image-view'
+import { ListKeys } from './list-keys'
 import { markdownPaste, type MarkdownPasteState } from './markdown-paste'
 import { FaithfulTextParsing } from './text-parsing'
 import { linkSuggest, slashMenu } from './suggestions'
@@ -120,6 +121,7 @@ export function noteEditorExtensions(context: NoteEditorContext): AnyExtension[]
     TableCellRules,
     TaskToggle,
     BulletTaskRule,
+    ListKeys,
     CodeHighlight,
     attachmentDrops(context),
     slashMenu(context),
