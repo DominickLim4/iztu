@@ -11,12 +11,15 @@ import {
   toggleChoice,
   type QuestionContent,
 } from './data'
+import { OptionCards } from './OptionCards'
+import { ProgressTally, ProgressTrack } from './ProgressTrack'
 import {
   answerCurrent,
   currentQuestion,
   isFinished,
   keepQuestions,
   nextQuestion,
+  practiceProgress,
   practiceResult,
   retryWrong,
   type PracticeState,
@@ -256,6 +259,7 @@ function QuestionStep({
     ? s.statementIs(statementTrue)
     : s.rightAnswer(content.answer.map((index) => letter(index)).join(', '))
   const last = state.at + 1 >= total
+  const progress = practiceProgress(state)
 
   return (
     <div ref={rootRef} className="qz-practice">
@@ -263,19 +267,6 @@ function QuestionStep({
         <h1 ref={headingRef} tabIndex={-1} className="ui-visually-hidden">
           {s.label}
         </h1>
-        <div
-          className="qz-progress"
-          role="progressbar"
-          aria-label={s.progressLabel(position, total)}
-          aria-valuemin={0}
-          aria-valuemax={total}
-          aria-valuenow={state.at}
-        >
-          <span
-            className="qz-progress-fill"
-            style={{ transform: `scaleX(${String(state.at / total)})` }}
-          />
-        </div>
         <div className="qz-practice-meta">
           <span className="qz-practice-count" aria-hidden="true">
             {s.progress(position, total)}
@@ -285,6 +276,17 @@ function QuestionStep({
             {s.leave}
           </Button>
         </div>
+        <div
+          className="qz-progress"
+          role="progressbar"
+          aria-label={s.progressLabel(position, total)}
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={progress.answered}
+        >
+          <ProgressTrack marks={progress.marks} at={state.at} />
+        </div>
+        <ProgressTally progress={progress} />
       </header>
 
       <form
@@ -301,63 +303,39 @@ function QuestionStep({
         <p ref={statementRef} className="qz-question-text" id={`${id}-q`} tabIndex={-1}>
           <InlineMarkdown text={content.question} />
         </p>
-        {many ? <p className="qz-quiet">{s.pickMany}</p> : null}
-        <div
-          className="qz-options"
-          data-kind={truefalse ? 'truefalse' : 'choice'}
-          role={many ? 'group' : 'radiogroup'}
-          aria-labelledby={`${id}-q`}
-        >
-          {content.options.map((option, index) => {
-            const isChosen = shown ? answer.chosen.includes(index) : chosen.includes(index)
-            const isAnswer = content.answer.includes(index)
-            const mark = shown ? (isAnswer ? 'right' : isChosen ? 'wrong' : undefined) : undefined
-            return (
-              <label
-                key={index}
-                className="qz-option"
-                data-chosen={isChosen || undefined}
-                data-mark={mark}
-              >
-                <input
-                  type={many ? 'checkbox' : 'radio'}
-                  name={`${id}-options`}
-                  className="qz-option-input"
-                  checked={isChosen}
-                  disabled={shown}
-                  onChange={() => {
-                    setChosen((previous) => toggleChoice(content, previous, index))
-                  }}
-                />
-                {truefalse ? null : (
-                  <span className="qz-option-letter" aria-hidden="true">
-                    {letter(index)}
-                  </span>
-                )}
-                <span className="qz-option-text">
-                  <InlineMarkdown text={option} />
-                </span>
-                {mark === 'right' ? (
-                  <Check className="qz-option-mark" aria-hidden="true" />
-                ) : mark === 'wrong' ? (
-                  <X className="qz-option-mark" aria-hidden="true" />
-                ) : null}
-              </label>
-            )
-          })}
-        </div>
+        {many ? <p className="qz-many">{s.pickMany}</p> : null}
+        <OptionCards
+          content={content}
+          chosen={shown ? answer.chosen : chosen}
+          shown={shown}
+          truefalse={truefalse}
+          labelledBy={`${id}-q`}
+          onChoose={(index) => {
+            setChosen((previous) => toggleChoice(content, previous, index))
+          }}
+          onAnswer={respond}
+        />
 
         <div aria-live="polite" className="qz-feedback-live">
           {shown ? (
-            <div className="qz-feedback" data-tone={verdict === 'right' ? 'positive' : 'negative'}>
-              <p className="qz-verdict">
-                {verdict === 'right' ? s.right : `${s.wrong} ${correction}`}
-              </p>
-              {content.explanation === undefined ? null : (
-                <p className="qz-explanation">
-                  <InlineMarkdown text={content.explanation} />
+            <div
+              className="qz-feedback"
+              data-tone={verdict === 'right' ? 'positive' : 'negative'}
+              data-panel-in=""
+            >
+              <span className="qz-feedback-icon" aria-hidden="true">
+                {verdict === 'right' ? <Check data-pop="" /> : <X data-pop="" />}
+              </span>
+              <div className="qz-feedback-body">
+                <p className="qz-verdict">
+                  {verdict === 'right' ? s.right : `${s.wrong} ${correction}`}
                 </p>
-              )}
+                {content.explanation === undefined ? null : (
+                  <p className="qz-explanation">
+                    <InlineMarkdown text={content.explanation} />
+                  </p>
+                )}
+              </div>
             </div>
           ) : null}
         </div>
@@ -372,7 +350,6 @@ function QuestionStep({
               {s.answer}
             </Button>
           )}
-          <span className="qz-keys">{s.keys(content.options.length, !truefalse)}</span>
         </div>
       </form>
     </div>
@@ -419,6 +396,11 @@ function PracticeResult({
           </span>
           <span className="ui-visually-hidden">{r.scoreLabel(result.right, result.total)}</span>
         </p>
+        <ProgressTrack
+          className="qz-result-track"
+          marks={practiceProgress({ ...state, check: 'now' }).marks}
+          at={null}
+        />
       </header>
 
       <section className="qz-result-section" aria-labelledby="qz-by-topic">

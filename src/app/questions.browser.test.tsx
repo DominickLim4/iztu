@@ -10,9 +10,11 @@ import { createSidebarState } from './shell/sidebar-state'
 import { applyThemeToDocument } from './theme/ThemeContext'
 import { DEFAULT_THEME_SETTING, createThemeController } from './theme/theme'
 
-// Questões in the app: a practice by the keyboard alone (letters, numbers, Enter), certo/errado as
-// two big choices, leaving in the middle and coming back to "Continuar", and "Mover para a
-// lixeira" with "Desfazer" that puts the question back exactly where it was.
+// Questões in the app: a practice by the keyboard alone (letters, numbers, Enter), the options as
+// cards (a click anywhere on one, the arrows, Space and Enter), right and wrong shown on the cards
+// and said in the live region, the round's progress, certo/errado as two big choices, leaving in the
+// middle and coming back to "Continuar", and "Mover para a lixeira" with "Desfazer" that puts the
+// question back exactly where it was.
 
 let root: Root | undefined
 
@@ -104,7 +106,6 @@ describe('Questões', () => {
 
     // One right option: a letter chooses it, another letter moves the choice; Enter answers.
     await expect.element(page.getByText('Qual camada roteia pacotes?')).toBeVisible()
-    await expect.element(page.getByText('1 a 3 ou A a C marcam; Enter responde.')).toBeVisible()
     await userEvent.keyboard('a')
     await expect.element(page.getByRole('radio', { name: 'Enlace' })).toBeChecked()
     await userEvent.keyboard('b')
@@ -118,7 +119,6 @@ describe('Questões', () => {
 
     // Certo ou errado: the two options, without letters, as the two choices of the question.
     await expect.element(page.getByText('O UDP garante a entrega.')).toBeVisible()
-    await expect.element(page.getByText('1 ou 2 marcam; Enter responde.')).toBeVisible()
     const choices = page.getByRole('radiogroup', { name: 'O UDP garante a entrega.' })
     expect(choices.getByRole('radio').elements()).toHaveLength(2)
     expect(
@@ -129,8 +129,11 @@ describe('Questões', () => {
     await expect.element(page.getByText('Você errou. A afirmação está errada.')).toBeVisible()
     await userEvent.keyboard('{Enter}')
 
-    // Several right ones: checkboxes, each key toggles its own.
-    await expect.element(page.getByText('Marque todas as certas.')).toBeVisible()
+    // Several right ones: a group of checkboxes, each key toggles its own.
+    await expect.element(page.getByText('Mais de uma certa')).toBeVisible()
+    expect(
+      page.getByRole('group', { name: 'Quais são protocolos de transporte?' }).elements(),
+    ).toHaveLength(1)
     await userEvent.keyboard('1')
     await userEvent.keyboard('3')
     await expect.element(page.getByRole('checkbox', { name: 'TCP' })).toBeChecked()
@@ -159,8 +162,12 @@ describe('Questões', () => {
     await userEvent.keyboard('Cabide')
     await expect.element(name).toHaveValue('Cabide')
     // The practice behind the dialog (hidden from the accessibility tree meanwhile) kept its choice.
-    const options = [...document.querySelectorAll<HTMLInputElement>('.qz-option-input')]
-    expect(options.map((option) => option.checked)).toEqual([false, true, false])
+    const options = [...document.querySelectorAll('.qz-option')]
+    expect(options.map((option) => option.getAttribute('aria-checked'))).toEqual([
+      'false',
+      'true',
+      'false',
+    ])
 
     // Enter makes the topic, and answers nothing.
     await userEvent.keyboard('{Enter}')
@@ -198,6 +205,126 @@ describe('Questões', () => {
     await expect.element(page.getByText('O UDP garante a entrega.')).toHaveFocus()
   })
 
+  it('chooses by a click anywhere on a card, moves with the arrows, and answers with Enter on the chosen card', async () => {
+    document.documentElement.dataset['motion'] = 'reduce'
+    await mount()
+    await startAll()
+    const transporte = page.getByRole('radio', { name: 'Transporte' })
+    const rede = page.getByRole('radio', { name: 'Rede' })
+    await expect.element(page.getByRole('button', { name: 'Responder' })).toBeDisabled()
+
+    // A click on the card's edge, away from its text, chooses it.
+    await userEvent.click(transporte, { position: { x: 4, y: 28 } })
+    await expect.element(transporte).toBeChecked()
+    await expect.element(transporte).toHaveFocus()
+
+    // The arrows move the keyboard without choosing; Space chooses; one tab stop for the group.
+    await userEvent.keyboard('{ArrowUp}')
+    await expect.element(rede).toHaveFocus()
+    await expect.element(transporte).toBeChecked()
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}')
+    await expect.element(page.getByRole('radio', { name: 'Enlace' })).toHaveFocus()
+    await userEvent.keyboard('{End}{ArrowUp}')
+    await expect.element(rede).toHaveFocus()
+    await userEvent.keyboard(' ')
+    await expect.element(rede).toBeChecked()
+    await expect.element(transporte).not.toBeChecked()
+    const stops = [...document.querySelectorAll<HTMLElement>('.qz-option')].map((o) => o.tabIndex)
+    expect(stops).toEqual([-1, 0, -1])
+
+    // Enter on the chosen card answers: right, on the card itself and in words, and said aloud.
+    await userEvent.keyboard('{Enter}')
+    await expect.element(rede).toHaveAccessibleDescription('Sua resposta, certa')
+    await expect.element(rede).toHaveAttribute('data-mark', 'right')
+    await expect.element(rede).toHaveAttribute('aria-disabled', 'true')
+    const live = document.querySelector('.qz-feedback-live')
+    expect(live?.getAttribute('aria-live')).toBe('polite')
+    expect(live?.textContent).toContain('Você acertou.')
+    expect(live?.textContent).toContain('O IP é da camada de rede.')
+    await expect.element(page.getByRole('button', { name: 'Próxima' })).toHaveFocus()
+
+    // The round so far: one right, none wrong, two left, and the track says the same.
+    const tally = page.getByRole('list').filter({ hasText: 'faltam' })
+    await expect.element(tally).toMatchTextContent(/1 certa/u)
+    await expect.element(tally).toMatchTextContent(/0 erradas/u)
+    await expect.element(tally).toMatchTextContent(/2 faltam/u)
+    const marks = [...document.querySelectorAll('.qz-track-part')].map((part) =>
+      part.getAttribute('data-mark'),
+    )
+    expect(marks).toEqual(['right', 'open', 'open'])
+
+    // A click on a card once the answer is out changes nothing (it is aria-disabled, which the
+    // test's own click would wait on: the element's click is the pointer's).
+    ;(page.getByRole('radio', { name: 'Enlace' }).element() as HTMLElement).click()
+    await expect.element(page.getByRole('radio', { name: 'Enlace' })).not.toBeChecked()
+  })
+
+  it('shows a wrong answer on the cards: the one chosen, the right one, and the correction', async () => {
+    document.documentElement.dataset['motion'] = 'reduce'
+    await mount()
+    await startAll()
+    await userEvent.keyboard('a')
+    await userEvent.click(page.getByRole('button', { name: 'Responder' }))
+
+    const enlace = page.getByRole('radio', { name: 'Enlace' })
+    await expect.element(enlace).toHaveAttribute('data-mark', 'wrong')
+    await expect.element(enlace).toMatchTextContent(/Sua resposta$/u)
+    await expect
+      .element(page.getByRole('radio', { name: 'Rede' }))
+      .toMatchTextContent(/Resposta certa/u)
+    await expect
+      .element(page.getByRole('radio', { name: 'Transporte' }))
+      .not.toHaveAttribute('data-mark')
+    expect(document.querySelector('.qz-feedback-live')?.textContent).toContain(
+      'Você errou. Resposta: B.',
+    )
+    const tally = page.getByRole('list').filter({ hasText: 'faltam' })
+    await expect.element(tally).toMatchTextContent(/0 certas/u)
+    await expect.element(tally).toMatchTextContent(/1 errada/u)
+  })
+
+  it('keeps the hits to itself when the correction comes at the end', async () => {
+    document.documentElement.dataset['motion'] = 'reduce'
+    await mount()
+    await userEvent.click(page.getByRole('checkbox', { name: 'Escolher Redes' }))
+    await userEvent.click(page.getByRole('radio', { name: 'No fim' }))
+    await userEvent.click(page.getByRole('button', { name: 'Começar (3 questões)' }))
+    await userEvent.keyboard('a')
+    await userEvent.keyboard('{Enter}')
+    await expect.element(page.getByText('O UDP garante a entrega.')).toBeVisible()
+    const tally = page.getByRole('list').filter({ hasText: 'faltam' })
+    await expect.element(tally).toMatchTextContent(/1 respondida/u)
+    await expect.element(tally).toMatchTextContent(/2 faltam/u)
+    expect(tally.element().textContent).not.toMatch(/certa|errada/u)
+    const marks = [...document.querySelectorAll('.qz-track-part')].map((part) =>
+      part.getAttribute('data-mark'),
+    )
+    expect(marks).toEqual(['answered', 'open', 'open'])
+  })
+
+  it('chooses with the digits and the letters up to the fifth option', async () => {
+    const session = await mount()
+    await session
+      .vaultFs()
+      ?.write(
+        'questions/Redes.md',
+        '# Redes\n\n```quiz\nid: q-5\nquestion: Qual a porta do HTTPS?\noptions: ["21", "22", "80", "8080", "443"]\nanswer: 4\n```\n',
+      )
+    await expect.element(page.getByRole('checkbox', { name: 'Escolher Redes' })).toBeVisible()
+    await expect.element(page.getByText('0 de 1 feita')).toBeVisible()
+    await userEvent.click(page.getByRole('checkbox', { name: 'Escolher Redes' }))
+    await userEvent.click(page.getByRole('button', { name: 'Começar (1 questão)' }))
+    await expect.element(page.getByText('Qual a porta do HTTPS?')).toBeVisible()
+    await userEvent.keyboard('5')
+    await expect.element(page.getByRole('radio', { name: '443' })).toBeChecked()
+    await userEvent.keyboard('d')
+    await expect.element(page.getByRole('radio', { name: '8080' })).toBeChecked()
+    await userEvent.keyboard('e')
+    await expect.element(page.getByRole('radio', { name: '443' })).toBeChecked()
+    await userEvent.keyboard('{Enter}')
+    await expect.element(page.getByText('Você acertou.')).toBeVisible()
+  })
+
   it('keeps a practice left in the middle and goes on from the same question', async () => {
     await mount()
     await startAll()
@@ -212,6 +339,10 @@ describe('Questões', () => {
     await userEvent.click(page.getByRole('button', { name: 'Continuar' }))
     await expect.element(page.getByText('O UDP garante a entrega.')).toBeVisible()
     await expect.element(page.getByRole('progressbar')).toHaveAccessibleName('Questão 2 de 3')
+    // The round's numbers come back with it.
+    const tally = page.getByRole('list').filter({ hasText: 'faltam' })
+    await expect.element(tally).toMatchTextContent(/1 certa/u)
+    await expect.element(tally).toMatchTextContent(/2 faltam/u)
   })
 
   it('moves a question to the trash and puts it back with Desfazer', async () => {

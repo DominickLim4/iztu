@@ -75,19 +75,19 @@ describe('the guides of the areas', () => {
     })
   })
 
-  it('give Questões its guide as it has always been: same id, steps, texts and targets', () => {
+  it('give Questões its guide: same id, steps and targets; the texts that left the screen (M4)', () => {
     expect(tourOf('questions')).toEqual({
       id: 'questions',
       area: 'Questões',
       steps: [
         {
           title: 'Temas de questões',
-          text: 'Cada tema é um arquivo de questões, de múltipla escolha ou de certo ou errado. As questões das aulas aparecem sozinhas em Dos cursos. Ao lado de cada tema: quantas há, quantas você respondeu e o acerto.',
+          text: 'Cada tema é um arquivo de questões em questions/, de múltipla escolha ou de certo ou errado; as das aulas aparecem sozinhas em Dos cursos. A barra de cada tema mostra as certas, as erradas e as que faltam.',
           target: 'questions-tree',
         },
         {
           title: 'Praticar',
-          text: 'Marque um ou mais temas e monte a prática: quantas questões, quais delas e quando ver a correção.',
+          text: 'Escolha um ou mais temas e monte a prática: quantas questões, quais delas e quando ver a correção.',
           target: 'questions-practice',
         },
         {
@@ -98,7 +98,7 @@ describe('the guides of the areas', () => {
         },
         {
           title: 'Responder',
-          text: 'Na prática, o número ou a letra de uma alternativa a marca e Enter responde. Se sair no meio, a prática fica guardada neste aparelho para você continuar.',
+          text: 'Na prática, clique numa alternativa ou use as setas, de 1 a 5 ou de A a E; Enter responde. Se sair no meio, a prática fica guardada neste aparelho.',
           target: null,
         },
       ],

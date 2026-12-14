@@ -7,6 +7,7 @@ import {
   keepQuestions,
   nextQuestion,
   parseSavedPractice,
+  practiceProgress,
   practiceResult,
   retryWrong,
   startPractice,
@@ -126,5 +127,69 @@ describe('parseSavedPractice', () => {
     expect(parseSavedPractice({ ...good, items: [lesson, ITEMS[1], ITEMS[2]] })?.items[0]).toEqual(
       lesson,
     )
+  })
+})
+
+describe('practiceProgress', () => {
+  it('says where the person is, how many are left and the hits so far, correcting right away', () => {
+    let state = startPractice(ITEMS, 'now', NOW)
+    expect(practiceProgress(state)).toEqual({
+      at: 0,
+      total: 3,
+      answered: 0,
+      left: 3,
+      right: 0,
+      wrong: 0,
+      marks: ['open', 'open', 'open'],
+    })
+    // The answer shown counts at once: the person sees it.
+    state = answerCurrent(state, [1], false)
+    expect(practiceProgress(state)).toMatchObject({
+      at: 0,
+      answered: 1,
+      left: 2,
+      right: 0,
+      wrong: 1,
+      marks: ['wrong', 'open', 'open'],
+    })
+    state = answerCurrent(nextQuestion(state), [0], true)
+    expect(practiceProgress(state)).toMatchObject({
+      at: 1,
+      answered: 2,
+      left: 1,
+      right: 1,
+      wrong: 1,
+      marks: ['wrong', 'right', 'open'],
+    })
+  })
+
+  it('keeps the hits to itself when the correction comes at the end', () => {
+    const state = answerCurrent(startPractice(ITEMS, 'end', NOW), [1], false)
+    expect(practiceProgress(state)).toEqual({
+      at: 1,
+      total: 3,
+      answered: 1,
+      left: 2,
+      right: null,
+      wrong: null,
+      marks: ['answered', 'open', 'open'],
+    })
+  })
+
+  it('stops at the last position once the practice is over', () => {
+    const state = play(startPractice(ITEMS, 'now', NOW), [true, false, true])
+    expect(practiceProgress(state)).toMatchObject({
+      at: 2,
+      answered: 3,
+      left: 0,
+      right: 2,
+      wrong: 1,
+      marks: ['right', 'wrong', 'right'],
+    })
+  })
+
+  it('counts a question skipped without an answer as open, not as wrong', () => {
+    const state = nextQuestion(startPractice(ITEMS, 'now', NOW))
+    expect(practiceProgress(state)).toMatchObject({ at: 1, answered: 0, left: 3, wrong: 0 })
   })
 })

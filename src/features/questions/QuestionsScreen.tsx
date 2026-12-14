@@ -1,4 +1,4 @@
-import { FilePlus2, FileUp, Search, Sparkles } from 'lucide-react'
+import { Check, FilePlus2, FileUp, Search, Sparkles } from 'lucide-react'
 import { useCallback, useEffect, useId, useMemo, useState, type MouseEvent, type Ref } from 'react'
 import { useIndexData } from '@/session'
 import { Button, EmptyState, MenuItem, MoreMenu, Spinner } from '@/ui'
@@ -7,6 +7,7 @@ import { affectsQuestions, type IndexedQuestionTopic, type VaultIndex } from '@/
 import { QUESTIONS_BANK } from '@/vault/contrib/questions-queries'
 import { pickQuestions } from './plan'
 import { Practice } from './Practice'
+import { TopicBar } from './ProgressTrack'
 import { PracticePanel, type PanelSettings } from './PracticePanel'
 import { isFinished, parseSavedPractice, startPractice, type PracticeState } from './session'
 import type { QuestionsServices } from './services'
@@ -15,10 +16,10 @@ import {
   buildTree,
   groupSelection,
   percentRight,
-  rightShare,
+  shelves,
   toggleTopics,
   worstRecentTopic,
-  type TreeGroup,
+  type Shelf as ShelfData,
   type TreeNode,
 } from './tree'
 import './questions.css'
@@ -317,186 +318,130 @@ interface SectionProps {
   onChoose: (paths: readonly string[]) => void
 }
 
-function allPaths(nodes: readonly TreeNode[]): string[] {
-  return nodes.flatMap((node) => (node.kind === 'topic' ? [node.topic.path] : node.paths))
-}
-
+/** A section (mine, the courses'): its shelves of topic cards, one per group. */
 function TreeSection({ title, nodes, chosen, empty, stagger, services, onChoose }: SectionProps) {
   const id = useId()
-  const paths = allPaths(nodes)
+  const list = shelves(nodes)
   return (
     <section className="qz-section" aria-labelledby={`${id}-title`}>
-      <div className="qz-section-head">
-        <SelectBox
-          state={groupSelection(paths, chosen)}
-          label={text.chooseGroup(title)}
-          disabled={paths.length === 0}
-          onChange={() => {
-            onChoose(paths)
-          }}
-        />
-        <h2 id={`${id}-title`} className="qz-section-title">
-          {title}
-        </h2>
-      </div>
-      {nodes.length === 0 ? (
-        <p className="qz-quiet qz-section-empty">{empty}</p>
+      <h2 id={`${id}-title`} className="qz-section-title">
+        {title}
+      </h2>
+      {list.length === 0 ? (
+        <p className="qz-quiet">{empty}</p>
       ) : (
-        <ul className="qz-rows" data-stagger={stagger ? '' : undefined}>
-          {nodes.map((node) => (
-            <TreeRow
-              key={node.kind === 'topic' ? node.topic.path : node.key}
-              node={node}
-              depth={0}
-              chosen={chosen}
-              services={services}
-              onChoose={onChoose}
-            />
-          ))}
-        </ul>
+        list.map((shelf) => (
+          <Shelf
+            key={shelf.key}
+            shelf={shelf}
+            section={title}
+            chosen={chosen}
+            stagger={stagger}
+            services={services}
+            onChoose={onChoose}
+          />
+        ))
       )}
     </section>
   )
 }
 
-function SelectBox({
-  state,
-  label,
-  disabled = false,
-  onChange,
-}: {
-  state: 'all' | 'some' | 'none'
-  label: string
-  disabled?: boolean
-  onChange: () => void
-}) {
-  return (
-    <input
-      type="checkbox"
-      className="qz-check"
-      aria-label={label}
-      checked={state === 'all'}
-      disabled={disabled}
-      ref={(element) => {
-        if (element !== null) element.indeterminate = state === 'some'
-      }}
-      onChange={onChange}
-    />
-  )
-}
-
-function Stats({
-  counts,
-}: {
-  counts: { total: number; answered: number; right: number; wrong: number }
-}) {
-  const percent = percentRight(counts)
-  const ratio = rightShare(counts)
-  return (
-    <span className="qz-stats">
-      <span className="qz-stat-text">
-        {text.stats.total(counts.total)}
-        <span aria-hidden="true"> · </span>
-        {text.stats.answered(counts.answered)}
-        {counts.wrong > 0 ? (
-          <>
-            <span aria-hidden="true"> · </span>
-            <span className="qz-stat-wrong">{text.stats.wrong(counts.wrong)}</span>
-          </>
-        ) : null}
-      </span>
-      <span className="qz-bar" aria-hidden="true">
-        <span className="qz-bar-fill" style={{ transform: `scaleX(${String(ratio)})` }} />
-      </span>
-      <span className="qz-percent">
-        <span aria-hidden="true">{text.stats.percent(percent)}</span>
-        <span className="ui-visually-hidden">{text.stats.percentLabel(percent)}</span>
-      </span>
-    </span>
-  )
-}
-
-function TreeRow({
-  node,
-  depth,
+function Shelf({
+  shelf,
+  section,
   chosen,
+  stagger,
   services,
   onChoose,
 }: {
-  node: TreeNode
-  depth: number
+  shelf: ShelfData
+  section: string
   chosen: ReadonlySet<string>
+  stagger: boolean
   services: QuestionsServices
   onChoose: (paths: readonly string[]) => void
 }) {
-  if (node.kind === 'group') return <GroupRow {...{ node, depth, chosen, services, onChoose }} />
-  return <TopicRow topic={node.topic} chosen={chosen} services={services} onChoose={onChoose} />
-}
-
-function GroupRow({
-  node,
-  depth,
-  chosen,
-  services,
-  onChoose,
-}: {
-  node: TreeGroup
-  depth: number
-  chosen: ReadonlySet<string>
-  services: QuestionsServices
-  onChoose: (paths: readonly string[]) => void
-}) {
+  const id = useId()
+  const name = shelf.names.join(' › ')
+  const all = groupSelection(shelf.paths, chosen) === 'all'
+  const titled = name !== ''
   return (
-    <li className="qz-group">
-      <div className="qz-row qz-row-group">
-        <SelectBox
-          state={groupSelection(node.paths, chosen)}
-          label={text.chooseGroup(node.name)}
-          onChange={() => {
-            onChoose(node.paths)
-          }}
-        />
-        <span className="qz-row-name">{node.name}</span>
-        <Stats counts={node} />
-      </div>
-      <ul className="qz-rows qz-rows-nested">
-        {node.children.map((child) => (
-          <TreeRow
-            key={child.kind === 'topic' ? child.topic.path : child.key}
-            node={child}
-            depth={depth + 1}
-            chosen={chosen}
+    <div
+      className="qz-shelf"
+      role={titled ? 'group' : undefined}
+      aria-labelledby={titled ? `${id}-name` : undefined}
+    >
+      {titled || shelf.topics.length > 1 ? (
+        <div className="qz-shelf-head">
+          {titled ? (
+            <h3 id={`${id}-name`} className="qz-shelf-name">
+              {name}
+            </h3>
+          ) : null}
+          {shelf.topics.length > 1 ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="qz-shelf-all"
+              aria-label={
+                all ? text.clearAllOf(name || section) : text.chooseAllOf(name || section)
+              }
+              onClick={() => {
+                onChoose(shelf.paths)
+              }}
+            >
+              {all ? text.clearAll : text.chooseAll}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      <ul className="qz-tiles" data-stagger={stagger ? '' : undefined}>
+        {shelf.topics.map((topic) => (
+          <TopicTile
+            key={topic.path}
+            topic={topic}
+            chosen={chosen.has(topic.path)}
             services={services}
             onChoose={onChoose}
           />
         ))}
       </ul>
-    </li>
+    </div>
   )
 }
 
-function TopicRow({
+/**
+ * A topic as a card: the card is the choice (a checkbox the size of the card), its name the way in
+ * (a link above the choice), and its bar what was done of it: right, wrong, not yet.
+ */
+function TopicTile({
   topic,
   chosen,
   services,
   onChoose,
 }: {
   topic: IndexedQuestionTopic
-  chosen: ReadonlySet<string>
+  chosen: boolean
   services: QuestionsServices
   onChoose: (paths: readonly string[]) => void
 }) {
+  const percent = percentRight(topic)
   return (
-    <li className="qz-row" data-chosen={chosen.has(topic.path) || undefined}>
-      <SelectBox
-        state={chosen.has(topic.path) ? 'all' : 'none'}
-        label={text.chooseTopic(topic.title)}
+    <li className="qz-tile ui-lift" data-chosen={chosen || undefined}>
+      <input
+        type="checkbox"
+        className="qz-tile-choose"
+        aria-label={text.chooseTopic(topic.title)}
+        checked={chosen}
         onChange={() => {
           onChoose([topic.path])
         }}
       />
+      <span className="qz-tile-mark" aria-hidden="true">
+        {chosen ? <Check data-pop="" /> : null}
+      </span>
       <a
-        className="qz-row-name qz-row-link"
+        className="qz-tile-name"
         href={services.topicHref(topic.path)}
         onClick={(event) => {
           event.preventDefault()
@@ -505,10 +450,17 @@ function TopicRow({
       >
         {topic.title}
       </a>
-      <Stats counts={topic} />
+      <TopicBar counts={topic} />
+      <span className="qz-tile-numbers">
+        <span className="qz-tile-done">{text.done(topic.answered, topic.total)}</span>
+        <span className="qz-tile-percent">
+          <span aria-hidden="true">{text.stats.percent(percent)}</span>
+          <span className="ui-visually-hidden">{text.stats.percentLabel(percent)}</span>
+        </span>
+      </span>
       {topic.broken.length > 0 ? (
         <a
-          className="qz-row-problems"
+          className="qz-tile-problems"
           href={services.topicHref(topic.path)}
           onClick={(event) => {
             event.preventDefault()

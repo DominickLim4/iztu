@@ -1,4 +1,15 @@
-import { ArrowLeft, Check, FilePen, FileUp, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  Check,
+  Circle,
+  FilePen,
+  FileUp,
+  Pencil,
+  Plus,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { useCallback, useState, type MouseEvent, type Ref } from 'react'
 import type { VaultPath } from '@/platform/types'
 import { useIndexData, useOpenVault, useSession } from '@/session'
@@ -18,6 +29,7 @@ import { readTopic, undoRemoval, type TopicQuestion } from './data'
 import { QuestionDialog, type QuestionDialogMode } from './dialogs'
 import { pickQuestions } from './plan'
 import { Practice } from './Practice'
+import { TopicBar } from './ProgressTrack'
 import { startPractice, type PracticeState } from './session'
 import type { QuestionsServices } from './services'
 import { letter, questionsStrings } from './strings'
@@ -178,15 +190,17 @@ export function TopicScreen({ path, headingRef, services }: TopicScreenProps) {
             <h1 ref={headingRef} tabIndex={-1} className="qz-title">
               {topic.title}
             </h1>
-            <p className="qz-quiet qz-topic-meta">
-              {[...topic.groups].join(' › ')}
-              {topic.groups.length > 0 ? <span aria-hidden="true"> · </span> : null}
-              {text.stats.total(topic.total)}
-              <span aria-hidden="true"> · </span>
-              {text.stats.answered(topic.answered)}
-              <span aria-hidden="true"> · </span>
-              {text.stats.percentLabel(percent)}
-            </p>
+            {topic.groups.length > 0 ? (
+              <p className="qz-quiet">{[...topic.groups].join(' › ')}</p>
+            ) : null}
+            <div className="qz-topic-summary">
+              <TopicBar counts={topic} />
+              <p className="qz-quiet qz-topic-meta">
+                {text.done(topic.answered, topic.total)}
+                <span aria-hidden="true"> · </span>
+                {text.stats.percentLabel(percent)}
+              </p>
+            </div>
           </div>
           <div className="qz-head-actions">
             <Button variant="primary" disabled={topic.total === 0} onClick={practise}>
@@ -339,6 +353,13 @@ export function TopicScreen({ path, headingRef, services }: TopicScreenProps) {
                     </p>
                   )}
                   <p className="qz-topic-state" data-state={state}>
+                    {state === 'right' ? (
+                      <Check aria-hidden="true" />
+                    ) : state === 'wrong' ? (
+                      <X aria-hidden="true" />
+                    ) : (
+                      <Circle aria-hidden="true" />
+                    )}
                     {STATE_TEXT[state]}
                   </p>
                 </li>

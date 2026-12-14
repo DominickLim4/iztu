@@ -22,8 +22,7 @@ export const questionsStrings = {
   loading: 'Lendo as questões…',
   loadError: 'Não foi possível ler as questões.',
   retry: 'Tentar de novo',
-  empty:
-    'Nenhuma questão ainda. Um tema é um arquivo em questions/ com questões de múltipla escolha ou de certo ou errado; as questões das aulas aparecem aqui sozinhas.',
+  empty: 'Nenhuma questão ainda.',
   searchLabel: 'Buscar tema',
   searchPlaceholder: 'Buscar tema…',
   searchEmpty: (query: string) => `Nenhum tema com “${query}”.`,
@@ -52,13 +51,21 @@ export const questionsStrings = {
   },
 
   chooseTopic: (title: string) => `Escolher ${title}`,
-  chooseGroup: (name: string) => `Escolher tudo em ${name}`,
+  /** A shelf's button: the visible words first, so the name holds them (WCAG 2.5.3). */
+  chooseAll: 'Escolher todos',
+  clearAll: 'Tirar todos',
+  chooseAllOf: (name: string) => `Escolher todos de ${name}`,
+  clearAllOf: (name: string) => `Tirar todos de ${name}`,
   openTopic: (title: string) => `Abrir ${title}`,
+  /** Under a topic's bar: how many of its questions were ever answered. */
+  done: (answered: number, total: number) =>
+    `${count(answered)} de ${count(total)} ${total === 1 ? 'feita' : 'feitas'}`,
+  topics: (value: number) => plural(value, 'tema', 'temas'),
 
   panel: {
     title: 'Montar a prática',
     chosen: (value: number) => plural(value, 'tema escolhido', 'temas escolhidos'),
-    none: 'Marque um ou mais temas na lista.',
+    none: 'Escolha um ou mais temas na lista.',
     clear: 'Limpar escolha',
     adjust: 'Ajustar',
     mix: 'Misturar temas',
@@ -84,7 +91,7 @@ export const questionsStrings = {
     progress: (at: number, total: number) => `${count(at)} de ${count(total)}`,
     progressLabel: (at: number, total: number) => `Questão ${count(at)} de ${count(total)}`,
     options: 'Alternativas',
-    pickMany: 'Marque todas as certas.',
+    pickMany: 'Mais de uma certa',
     answer: 'Responder',
     next: 'Próxima',
     finish: 'Ver resultado',
@@ -96,14 +103,14 @@ export const questionsStrings = {
     loadError: 'Não foi possível abrir as questões desta prática.',
     gone: 'As questões desta prática não estão mais nos arquivos.',
     back: 'Voltar às questões',
-    /** The keys that choose, for `options` options: digits up to 9, letters for all of them. */
-    keys: (options: number, letters: boolean) => {
-      if (!letters)
-        return `${options === 2 ? '1 ou 2' : `1 a ${count(options)}`} marcam; Enter responde.`
-      if (options === 2) return '1, 2, A ou B marcam; Enter responde.'
-      const last = letter(options - 1)
-      return `1 a ${count(Math.min(options, 9))} ou A a ${last} marcam; Enter responde.`
-    },
+    tallyRight: (value: number) => plural(value, 'certa', 'certas'),
+    tallyWrong: (value: number) => plural(value, 'errada', 'erradas'),
+    tallyAnswered: (value: number) => plural(value, 'respondida', 'respondidas'),
+    tallyLeft: (value: number) => `${count(value)} ${value === 1 ? 'falta' : 'faltam'}`,
+    /** What an option says of itself once the answer is out. */
+    markRight: 'Resposta certa',
+    markRightChosen: 'Sua resposta, certa',
+    markWrongChosen: 'Sua resposta',
     notSaved: 'A resposta não foi registrada. As outras continuam valendo.',
   },
 

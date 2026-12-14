@@ -71,6 +71,48 @@ export function nextQuestion(state: PracticeState): PracticeState {
   return { ...state, at: state.at + 1, shown: false }
 }
 
+/** A question of the practice as the progress shows it; 'answered' hides the hit until the end. */
+export type ProgressMark = 'right' | 'wrong' | 'answered' | 'open'
+
+export interface PracticeProgress {
+  /** The index of the question shown (the last one once the practice is over). */
+  at: number
+  total: number
+  answered: number
+  /** Questions not answered yet. */
+  left: number
+  /** Hits and misses so far; null while correcting at the end, which keeps them to itself. */
+  right: number | null
+  wrong: number | null
+  /** One per question, in order. */
+  marks: ProgressMark[]
+}
+
+/** Where a practice stands: the question shown, how many are left, and the hits shown so far. */
+export function practiceProgress(state: PracticeState): PracticeProgress {
+  const reveal = state.check === 'now'
+  let right = 0
+  let wrong = 0
+  const marks = state.answers.map((answer): ProgressMark => {
+    if (answer === null) return 'open'
+    if (answer.right) right++
+    else wrong++
+    if (!reveal) return 'answered'
+    return answer.right ? 'right' : 'wrong'
+  })
+  const answered = right + wrong
+  const total = state.items.length
+  return {
+    at: Math.max(0, Math.min(state.at, total - 1)),
+    total,
+    answered,
+    left: total - answered,
+    right: reveal ? right : null,
+    wrong: reveal ? wrong : null,
+    marks,
+  }
+}
+
 export interface TopicResult {
   path: string
   title: string

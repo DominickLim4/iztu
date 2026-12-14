@@ -5,6 +5,8 @@ import {
   groupSelection,
   percentRight,
   rightShare,
+  shelves,
+  stateShares,
   toggleTopics,
   worstRecentTopic,
   type TreeNode,
@@ -134,5 +136,53 @@ describe('numbers', () => {
     ]
     expect(worstRecentTopic(withDates)?.path).toBe(aula.path)
     expect(worstRecentTopic([crase])).toBeNull()
+  })
+})
+
+describe('shelves', () => {
+  const titles = (list: ReturnType<typeof shelves>) =>
+    list.map((shelf) => ({ names: shelf.names, topics: shelf.topics.map((t) => t.title) }))
+
+  it('lays the tree out as shelves of topics, loose ones first, each under its whole path', () => {
+    const tree = buildTree(BANK, '')
+    expect(titles(shelves(tree.own))).toEqual([
+      { names: [], topics: ['Crase'] },
+      { names: ['Informática'], topics: ['Redes', 'Sistemas operacionais'] },
+    ])
+    // A group with no topic of its own makes no shelf: its subgroup carries both names.
+    expect(titles(shelves(tree.course))).toEqual([
+      { names: ['Go', 'Módulo 1'], topics: ['Variáveis'] },
+    ])
+  })
+
+  it('gives each shelf a key of its own and adds up its topics', () => {
+    const list = shelves(buildTree(BANK, '').own)
+    expect(new Set(list.map((shelf) => shelf.key)).size).toBe(list.length)
+    expect(list[1]).toMatchObject({
+      paths: [redes.path, so.path],
+      total: 14,
+      answered: 8,
+      right: 6,
+      wrong: 2,
+    })
+  })
+
+  it('makes no shelf at all for an empty section', () => {
+    expect(shelves([])).toEqual([])
+  })
+})
+
+describe('stateShares', () => {
+  it('splits a topic into right, wrong and not answered, as shares of all its questions', () => {
+    expect(stateShares({ total: 10, right: 6, wrong: 2 })).toEqual({
+      right: 0.6,
+      wrong: 0.2,
+      open: 0.2,
+    })
+  })
+
+  it('is all open before any answer, and empty for a topic with no question', () => {
+    expect(stateShares({ total: 4, right: 0, wrong: 0 })).toEqual({ right: 0, wrong: 0, open: 1 })
+    expect(stateShares({ total: 0, right: 0, wrong: 0 })).toEqual({ right: 0, wrong: 0, open: 0 })
   })
 })

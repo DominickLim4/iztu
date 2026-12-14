@@ -1,10 +1,20 @@
 import type { Locator, Page } from '@playwright/test'
-import { expect, test, vaultFiles, writeVaultFile, type AppFixture } from './app/fixtures'
+import {
+  expect,
+  openVaultId,
+  readDeviceValue,
+  test,
+  vaultFiles,
+  writeVaultFile,
+  type AppFixture,
+} from './app/fixtures'
 
 // Questões in the built app: two topics made from the screens, a multiple-choice question and a
 // certo/errado one written by the form, a practice mixing both topics with the answer shown right
-// away (one answered wrong), "Refazer as que errei", and the numbers after a reload. A lesson's
-// question shows under "Dos cursos" without being copied anywhere.
+// away (one answered wrong, one right, each shown on its cards and in the round's numbers),
+// "Refazer as que errei", and the numbers after a reload; then a practice left in the middle by a
+// reload, which comes back where it was with its numbers. A lesson's question shows under "Dos
+// cursos" without being copied anywhere.
 
 const greeting = /^Bo(m dia|a tarde|a noite)\./
 
@@ -74,12 +84,16 @@ async function newTopic(page: Page, name: string): Promise<void> {
 /** A file's text from vaultFiles (which puts its modification time first). */
 const textOf = (entry: string | undefined) => entry?.replace(/^\d+ /u, '')
 
-/** The row of a topic in the bank. */
+/** The card of a topic in the bank. */
 function row(page: Page, title: string): Locator {
-  // The topic's own row, not the group around it.
   return page
-    .locator('li.qz-row')
+    .locator('li.qz-tile')
     .filter({ has: page.getByRole('checkbox', { name: `Escolher ${title}`, exact: true }) })
+}
+
+/** The round's numbers under the track of a practice. */
+function tally(page: Page): Locator {
+  return page.getByRole('list').filter({ hasText: /falta/u })
 }
 
 test.describe('questions', () => {
@@ -91,8 +105,7 @@ test.describe('questions', () => {
 
     // The lesson's question is there already, under its course.
     await expect(page.getByRole('heading', { level: 2, name: 'Dos cursos' })).toBeVisible()
-    await expect(row(page, 'Camadas')).toContainText('1 questão')
-    await expect(row(page, 'Camadas')).toContainText('0 respondidas')
+    await expect(row(page, 'Camadas')).toContainText('0 de 1 feita')
     await expect(row(page, 'Camadas')).toContainText('Nenhuma respondida')
 
     // A topic, and a multiple-choice question in it from the topic's own menu.
@@ -147,6 +160,13 @@ test.describe('questions', () => {
     await panel.getByRole('button', { name: 'Começar (2 questões)' }).click()
 
     const progress = page.getByRole('progressbar')
+    await expect(tally(page).getByRole('listitem')).toHaveText([
+      '0 certas',
+      '0 erradas',
+      '2 faltam',
+    ])
+    let right = 0
+    let wrongSoFar = 0
     for (let step = 0; step < 2; step++) {
       await expect(progress).toHaveAccessibleName(`Questão ${String(step + 1)} de 2`)
       if (await page.getByText(MC).isVisible()) {
@@ -156,12 +176,32 @@ test.describe('questions', () => {
         await page.keyboard.press('Enter')
         await expect(page.getByText('Você errou. Resposta: B.')).toBeVisible()
         await expect(page.getByText('O roteamento é da camada de rede.')).toBeVisible()
+        // On the cards: the one chosen, and the right one.
+        await expect(page.getByRole('radio', { name: 'Enlace' })).toHaveAccessibleDescription(
+          'Sua resposta',
+        )
+        await expect(page.getByRole('radio', { name: 'Rede' })).toHaveAccessibleDescription(
+          'Resposta certa',
+        )
+        wrongSoFar++
       } else {
+        // Right: a click anywhere on the card chooses it.
         await expect(page.getByText(TF)).toBeVisible()
-        await page.getByText('Certo', { exact: true }).click()
+        await page.getByRole('radio', { name: 'Certo' }).click()
         await page.getByRole('button', { name: 'Responder' }).click()
         await expect(page.getByText('Você acertou.')).toBeVisible()
+        await expect(page.getByRole('radio', { name: 'Certo' })).toHaveAccessibleDescription(
+          'Sua resposta, certa',
+        )
+        right++
       }
+      await expect(tally(page)).toContainText(
+        `${String(right)} ${right === 1 ? 'certa' : 'certas'}`,
+      )
+      await expect(tally(page)).toContainText(
+        `${String(wrongSoFar)} ${wrongSoFar === 1 ? 'errada' : 'erradas'}`,
+      )
+      await expect(tally(page)).toContainText(step === 0 ? '1 falta' : '0 faltam')
       await page.keyboard.press('Enter')
     }
 
@@ -186,7 +226,7 @@ test.describe('questions', () => {
     // After a reload the numbers come from the log: the last answer decides.
     await page.reload()
     await expect(page.getByRole('heading', { level: 1, name: 'Questões' })).toBeVisible()
-    await expect(row(page, 'Roteamento')).toContainText('1 questão · 1 respondida · 1 errada')
+    await expect(row(page, 'Roteamento')).toContainText('1 de 1 feita')
     await expect(row(page, 'Roteamento').getByText('0% de acerto')).toBeAttached()
     await expect(row(page, 'Transporte').getByText('100% de acerto')).toBeAttached()
     await expect(page.getByText('Você errou 1 questão de Roteamento.')).toBeVisible()
@@ -199,5 +239,32 @@ test.describe('questions', () => {
       .map(([, text]) => textOf(text))
       .join('\n')
     expect(log.match(/"topic":"questions\/Roteamento\.md"/gu)).toHaveLength(2)
+
+    // A practice left by a reload in the middle comes back where it was, with its numbers.
+    await row(page, 'Roteamento').getByRole('checkbox').check()
+    await row(page, 'Transporte').getByRole('checkbox').check()
+    await page
+      .getByRole('complementary', { name: 'Montar a prática' })
+      .getByRole('button', { name: 'Começar (2 questões)' })
+      .click()
+    // One topic after the other, in the bank's order: Roteamento first.
+    await expect(page.getByText(MC)).toBeVisible()
+    await page.getByRole('radio', { name: 'Rede' }).click()
+    await page.keyboard.press('Enter')
+    await expect(page.getByText('Você acertou.')).toBeVisible()
+    await page.keyboard.press('Enter')
+    await expect(progress).toHaveAccessibleName('Questão 2 de 2')
+    // The practice is kept on the device after each step: wait for it before reloading.
+    const key = `questions-practice:${await openVaultId(page)}`
+    await expect
+      .poll(async () => ((await readDeviceValue(page, key)) as { at?: number } | undefined)?.at)
+      .toBe(1)
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1, name: 'Questões' })).toBeVisible()
+    await expect(page.getByText('Você parou na questão 2 de 2.')).toBeVisible()
+    await page.getByRole('button', { name: 'Continuar' }).click()
+    await expect(page.getByText(TF)).toBeVisible()
+    await expect(progress).toHaveAccessibleName('Questão 2 de 2')
+    await expect(tally(page).getByRole('listitem')).toHaveText(['1 certa', '0 erradas', '1 falta'])
   })
 })

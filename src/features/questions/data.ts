@@ -53,6 +53,20 @@ export function isRight(content: QuestionContent, chosen: readonly number[]): bo
   return picked.length === right.length && picked.every((value, index) => value === right[index])
 }
 
+/** How an option shows once the answer is out: the right ones, and a wrong one that was chosen. */
+export type OptionMark = 'right' | 'right-chosen' | 'wrong-chosen'
+
+export function optionMark(
+  content: QuestionContent,
+  chosen: readonly number[],
+  index: number,
+): OptionMark | undefined {
+  const isAnswer = content.answer.includes(index)
+  const isChosen = chosen.includes(index)
+  if (isAnswer) return isChosen ? 'right-chosen' : 'right'
+  return isChosen ? 'wrong-chosen' : undefined
+}
+
 /** The selection after option `index` is chosen: one at a time when there is one right option. */
 export function toggleChoice(
   content: QuestionContent,

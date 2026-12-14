@@ -5,6 +5,7 @@ import {
   answerEvent,
   isRight,
   loadSessionQuestions,
+  optionMark,
   readTopic,
   toggleChoice,
   undoRemoval,
@@ -99,5 +100,34 @@ describe('undoing the removal of a question', () => {
     const { text } = await fs.readText('questions/Redes.md')
     expect(text).toContain('Uma linha nova.')
     expect(text).toContain('id: q-1')
+  })
+})
+
+describe('optionMark', () => {
+  const one = { question: 'Qual?', options: ['A', 'B', 'C'], answer: [1] }
+  const many = { question: 'Quais?', options: ['A', 'B', 'C'], answer: [0, 2] }
+
+  it('marks the right option and the wrong one chosen', () => {
+    expect([0, 1, 2].map((index) => optionMark(one, [0], index))).toEqual([
+      'wrong-chosen',
+      'right',
+      undefined,
+    ])
+  })
+
+  it('marks the right option chosen as such', () => {
+    expect([0, 1, 2].map((index) => optionMark(one, [1], index))).toEqual([
+      undefined,
+      'right-chosen',
+      undefined,
+    ])
+  })
+
+  it('marks every right option when there are several, chosen or not', () => {
+    expect([0, 1, 2].map((index) => optionMark(many, [0, 1], index))).toEqual([
+      'right-chosen',
+      'wrong-chosen',
+      'right',
+    ])
   })
 })

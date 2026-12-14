@@ -161,3 +161,66 @@ export function worstRecentTopic(
   }
   return found
 }
+
+/** A run of topics shown together, under the names of the groups they are in (none for loose ones). */
+export interface Shelf extends Counts {
+  key: string
+  names: string[]
+  topics: IndexedQuestionTopic[]
+  /** The shelf's own topics, for "Escolher todos". */
+  paths: string[]
+}
+
+function sum(topics: readonly IndexedQuestionTopic[]): Counts {
+  return topics.reduce<Counts>(
+    (total, topic) => ({
+      total: total.total + topic.total,
+      answered: total.answered + topic.answered,
+      right: total.right + topic.right,
+      wrong: total.wrong + topic.wrong,
+    }),
+    { total: 0, answered: 0, right: 0, wrong: 0 },
+  )
+}
+
+/**
+ * The tree of a section laid out flat, as shelves: at each level the loose topics first, under the
+ * names of the groups above them, then each group's shelves. A group with no topic of its own makes
+ * no shelf; the shelves under it carry its name.
+ */
+export function shelves(nodes: readonly TreeNode[], names: readonly string[] = []): Shelf[] {
+  const loose = nodes.flatMap((node) => (node.kind === 'topic' ? [node.topic] : []))
+  const own: Shelf[] =
+    loose.length === 0
+      ? []
+      : [
+          {
+            key: ['', ...names].join('/'),
+            names: [...names],
+            topics: loose,
+            paths: loose.map((topic) => topic.path),
+            ...sum(loose),
+          },
+        ]
+  return [
+    ...own,
+    ...nodes.flatMap((node) =>
+      node.kind === 'group' ? shelves(node.children, [...names, node.name]) : [],
+    ),
+  ]
+}
+
+/** A topic's questions as shares of the whole: last answered right, wrong, and not answered. */
+export function stateShares(counts: { total: number; right: number; wrong: number }): {
+  right: number
+  wrong: number
+  open: number
+} {
+  if (counts.total <= 0) return { right: 0, wrong: 0, open: 0 }
+  const open = Math.max(0, counts.total - counts.right - counts.wrong)
+  return {
+    right: counts.right / counts.total,
+    wrong: counts.wrong / counts.total,
+    open: open / counts.total,
+  }
+}
