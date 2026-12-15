@@ -280,6 +280,22 @@ describe('Python specifics', () => {
     await expectUsable('py')
   })
 
+  // WebKit's terminate() lands only when a worker runs JavaScript, never inside WebAssembly: a
+  // Python loop stopped at the time limit went on using a core (and, recursing, gigabytes) until
+  // the page closed. Python's interrupt buffer makes its eval loop call JavaScript every few dozen
+  // steps. Whether the worker really stops is seen only from outside the page (its CPU); this
+  // checks the buffer is in place.
+  it('lets the time limit stop Python in every engine', { timeout: 60_000 }, async () => {
+    const result = await runner.runScript({
+      lang: 'py',
+      code:
+        'import pyodide_js\n' +
+        "print(getattr(pyodide_js._module, 'Py_EmscriptenSignalBuffer', None) is not None)\n",
+    })
+    expect(result.outcome, result.error?.message).toBe('completed')
+    expect(result.output.map((chunk) => chunk.text).join('')).toBe('True\n')
+  })
+
   it('answers input() with end of file', { timeout: 60_000 }, async () => {
     const result = await solve('py', 'def solve():\n    return input()\n')
     expect(result.cases[0]?.error?.name).toBe('EOFError')

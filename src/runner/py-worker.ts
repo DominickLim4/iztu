@@ -85,6 +85,12 @@ async function loadRuntime(files: PythonFiles): Promise<Runtime> {
   }
   // input() ends with EOFError instead of waiting for a terminal that does not exist.
   pyodide.setStdin({ stdin: () => null })
+  // WebKit cannot stop a worker while it runs WebAssembly: terminate() takes effect only when the
+  // worker next runs JavaScript, so a Python loop or recursion stopped at the time limit kept
+  // running (a core and its memory) for as long as the page lived. With an interrupt buffer,
+  // Python's eval loop calls a JavaScript helper every few dozen steps, and there the worker
+  // stops. Nothing writes to the buffer: it only gives terminate() a place to land.
+  pyodide.setInterruptBuffer(new Int32Array(1))
   const makeDict = (pyodide.globals as unknown as PyNamespace).get('dict') as () => PyNamespace
   const namespace = makeDict()
   pyodide.runPython(runtimeSource, { globals: namespace as never })
