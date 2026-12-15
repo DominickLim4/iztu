@@ -1066,6 +1066,15 @@
   z-index: 20;
 }
 
+/* The bar over a selection never runs off a phone's screen: what does not fit goes to a second
+   line (the link actions, last). */
+.note-bar {
+  flex-wrap: wrap;
+  max-width: calc(100vw - 16px);
+  /* A pill on one line (half its height), a rounded card on two. */
+  border-radius: 20px;
+}
+
 .note-tool {
   display: inline-flex;
   align-items: center;
@@ -1101,9 +1110,10 @@
   color: color-mix(in srgb, var(--muted) 55%, transparent);
 }
 
-/* "Virar cartão": the bar's one action that is not formatting, so it says what it does. Refused,
-   it stays focusable and only fades (its title and description say why). */
-.note-tool.note-tool-card {
+/* "Virar cartão", "Criar nota", "Ligar a uma nota…": the bar's actions that are not formatting, so
+   they say what they do. Refused, they stay focusable and only fade (title and description say
+   why). */
+.note-tool.note-tool-action {
   gap: 6px;
   width: auto;
   min-width: 32px;
@@ -1111,16 +1121,21 @@
   color: var(--text);
 }
 
-.note-tool.note-tool-card[data-compact] {
+.note-tool.note-tool-action[data-compact] {
   padding: 0;
 }
 
-.note-tool.note-tool-card[aria-disabled='true'] {
+/* An action's name is short and says what it does: never cut. */
+.note-tool.note-tool-action .note-tool-value {
+  max-width: none;
+}
+
+.note-tool.note-tool-action[aria-disabled='true'] {
   color: var(--muted);
   cursor: default;
 }
 
-.note-tool.note-tool-card[aria-disabled='true']:hover {
+.note-tool.note-tool-action[aria-disabled='true']:hover {
   background: transparent;
   color: var(--muted);
 }
@@ -1284,6 +1299,92 @@
 .note-suggest-empty {
   padding: 10px;
   color: var(--muted);
+}
+
+/* "Ligar a uma nota…": the palette's surface, the [[ list's rows, and under them the link as it
+   will read (the words in the link's own look, the note they open). */
+.note-picker .ui-dialog-description {
+  padding: 16px 20px 0;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  text-wrap: pretty;
+}
+
+.note-picker-input {
+  height: 52px;
+  padding: 0 20px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-size: 16px;
+  outline: none;
+  user-select: text;
+}
+
+.note-picker-input::placeholder {
+  color: var(--muted);
+}
+
+.note-picker-input:focus-visible {
+  border-bottom-color: var(--focus);
+  box-shadow: inset 0 -1px 0 var(--focus);
+}
+
+.note-picker-list {
+  max-height: min(336px, calc(100dvh - 240px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+}
+
+.note-picker-list .note-suggest-option {
+  cursor: default;
+}
+
+.note-picker-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 20px 12px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+
+.note-picker-preview {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+
+.note-picker-preview .note-wikilink {
+  cursor: default;
+  font-size: var(--fs-body);
+}
+
+.note-picker-target {
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note-picker-keys {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.note-picker-keys .ui-kbd:not(:first-child) {
+  margin-left: 8px;
 }
 
 /* Conflict and missing file: a banner in the header, the editor untouched below it */

@@ -1,5 +1,6 @@
 import type { VaultPath } from '@/platform/types'
 import {
+  cleanTitle,
   createLinkResolver,
   isLinkTarget,
   matchTitles,
@@ -31,6 +32,11 @@ function withoutExtension(path: VaultPath): string {
 function folderOf(path: VaultPath): string {
   const slash = path.lastIndexOf('/')
   return slash === -1 ? '' : path.slice(0, slash)
+}
+
+/** A title as compared with another: cleaned, Unicode composed, case aside. */
+function titleKey(title: string): string {
+  return cleanTitle(title).toLocaleLowerCase('pt-BR')
 }
 
 /**
@@ -133,6 +139,31 @@ export class LinkDirectory {
       folder: folderOf(note.path),
       text: this.linkTextFor(note.path, from),
     }))
+  }
+
+  /**
+   * The note whose title is `title` (case aside, accents not: 'Pato' is not 'Pató'), other than
+   * the note at `from`: the one in the same folder first, then the shallowest. Null when none.
+   */
+  titled(title: string, from: VaultPath): LinkSuggestion | null {
+    const key = titleKey(title)
+    if (key === '') return null
+    const here = folderOf(from)
+    const found = this.notes
+      .filter((note) => note.path !== from && titleKey(note.title) === key)
+      .sort(
+        (a, b) =>
+          Number(folderOf(b.path) === here) - Number(folderOf(a.path) === here) ||
+          a.path.split('/').length - b.path.split('/').length ||
+          (a.path < b.path ? -1 : a.path > b.path ? 1 : 0),
+      )[0]
+    if (found === undefined) return null
+    return {
+      path: found.path,
+      title: found.title,
+      folder: folderOf(found.path),
+      text: this.linkTextFor(found.path, from),
+    }
   }
 
   dispose(): void {

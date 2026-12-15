@@ -195,3 +195,39 @@ describe('notes with their own title', () => {
     expect(directory.revision()).toBeGreaterThan(0)
   })
 })
+
+describe('the note that already has a title', () => {
+  // "Criar nota" never makes a second note with a title that one already has: it links to it.
+  it('finds a note by its title, ignoring case but not accents, wherever it is', async () => {
+    const { directory } = await directoryOver({
+      'notes/bichos/Animais.md': 'x',
+      'notes/Aula 1.md': '---\ntitle: "Aula #1"\n---\nPilhas.\n',
+      'notes/Pato.md': 'x',
+    })
+
+    expect(directory.titled('animais', 'notes/x.md')).toMatchObject({
+      path: 'notes/bichos/Animais.md',
+      title: 'Animais',
+      text: 'Animais',
+    })
+    expect(directory.titled('  Aula   #1 ', 'notes/x.md')).toMatchObject({
+      path: 'notes/Aula 1.md',
+      title: 'Aula #1',
+      text: 'Aula 1',
+    })
+    // A different word, not the same one in other case.
+    expect(directory.titled('Pató', 'notes/x.md')).toBeNull()
+    expect(directory.titled('Aula 1', 'notes/x.md')).toBeNull()
+  })
+
+  it('prefers a note of the same folder, and never answers with the note asking', async () => {
+    const { directory } = await directoryOver({
+      'notes/a/Fila.md': 'x',
+      'notes/b/Fila.md': 'x',
+    })
+
+    expect(directory.titled('Fila', 'notes/b/x.md')?.path).toBe('notes/b/Fila.md')
+    expect(directory.titled('Fila', 'notes/x.md')?.path).toBe('notes/a/Fila.md')
+    expect(directory.titled('Fila', 'notes/a/Fila.md')?.path).toBe('notes/b/Fila.md')
+  })
+})

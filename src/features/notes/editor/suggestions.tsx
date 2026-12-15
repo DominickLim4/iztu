@@ -34,6 +34,7 @@ import { activityYaml, foldText, isLinkTarget, type NewActivity } from '@/vault'
 import { notesStrings } from '@/features/notes/strings'
 import { storeAndInsert } from './attachments'
 import type { NoteEditorContext } from './context'
+import { noteLink } from './link-from-selection'
 import {
   SuggestionList,
   type SuggestionListHandle,
@@ -435,13 +436,14 @@ export function linkSuggest(context: NoteEditorContext) {
           },
           command: ({ editor, range, props }) => {
             const embed = editor.state.doc.textBetween(range.from, range.from + 1) === '!'
-            const target = props.kind === 'note' ? props.text : props.target
+            const link =
+              props.kind === 'note' ? noteLink(props, embed) : { target: props.target, alias: null }
             editor
               .chain()
               .focus()
               .insertContentAt(range, {
                 type: 'wikiLink',
-                attrs: { target, heading: null, alias: null, embed },
+                attrs: { ...link, heading: null, embed },
               })
               .run()
           },

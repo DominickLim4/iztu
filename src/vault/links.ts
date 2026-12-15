@@ -54,6 +54,17 @@ export function isLinkTarget(text: string): boolean {
   return text.trim() === text && text !== '' && !unsafeInTarget.test(text)
 }
 
+/** What the words a link shows instead of its target may not contain: they would end or split it. */
+const unsafeInAlias = /[[\]|\r\n]/u
+
+/**
+ * Whether `text` can be written as the alias of a wikilink ('[[Animais|patinho]]') and read back
+ * as the same words: not blank, and without brackets, a bar or a line break.
+ */
+export function isLinkAlias(text: string): boolean {
+  return text.trim() !== '' && !unsafeInAlias.test(text)
+}
+
 export interface ResolvedLink {
   path: VaultPath
   /** More than one file matches; `path` is the shallowest of them, then the first by path. */

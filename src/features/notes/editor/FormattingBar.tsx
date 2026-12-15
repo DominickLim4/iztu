@@ -5,6 +5,8 @@ import {
   Check,
   ChevronDown,
   Code,
+  FilePlus2,
+  FileSymlink,
   Heading,
   Heading1,
   Heading2,
@@ -30,6 +32,7 @@ import { FaceChoices } from '@/features/notes/FaceChoices'
 import type { FacePart, NoteFaceControls } from '@/features/notes/faces'
 import { notesStrings } from '@/features/notes/strings'
 import { cardFromSelection, turnIntoCard, type CardRefusal } from './card-from-selection'
+import { linkFromSelection, noteTitleFromWords, type LinkRefusal } from './link-from-selection'
 import { Toolbar, ToolButton } from './Toolbar'
 
 const text = notesStrings.editor.bar
@@ -164,6 +167,61 @@ export interface FormattingBarProps {
   compact?: boolean
   /** Says what "Virar cartão" did, or why it could not. */
   announce?: (message: string, tone?: 'positive' | 'negative') => void
+  /** "Criar nota" (when `create` is given) and "Ligar a uma nota…"; without it, neither. */
+  links?: { create?: () => void; pick: () => void }
+}
+
+/** Why "Criar nota" cannot use the selection: a link's reasons, or no name a file can have. */
+export type CreateRefusal = LinkRefusal | 'name'
+
+function createRefusalOf(words: ReturnType<typeof linkFromSelection>): CreateRefusal | null {
+  if (!words.ok) return words.reason
+  return noteTitleFromWords(words.words) === null ? 'name' : null
+}
+
+/**
+ * One of the bar's actions that are not formatting, so it says what it does. Refused, it stays
+ * reachable (by the arrows, by a screen reader) and says why, in its title and its description.
+ */
+function ActionButton({
+  label,
+  icon,
+  compact,
+  refusal,
+  className,
+  onClick,
+}: {
+  label: string
+  icon: ReactNode
+  compact: boolean
+  /** Why it cannot act on the selection now; null when it can. */
+  refusal: string | null
+  className?: string
+  onClick: () => void
+}) {
+  const reasonId = useId()
+  return (
+    <>
+      <button
+        type="button"
+        className={['note-tool', 'note-tool-action', className].filter(Boolean).join(' ')}
+        data-compact={compact || undefined}
+        aria-label={label}
+        aria-disabled={refusal === null ? undefined : true}
+        aria-describedby={refusal === null ? undefined : reasonId}
+        title={refusal ?? label}
+        onClick={onClick}
+      >
+        {icon}
+        {compact ? null : <span className="note-tool-value">{label}</span>}
+      </button>
+      {refusal === null ? null : (
+        <span id={reasonId} className="ui-visually-hidden">
+          {refusal}
+        </span>
+      )}
+    </>
+  )
 }
 
 /**
@@ -192,6 +250,7 @@ export function FormattingBar({
   faces,
   compact = false,
   announce,
+  links,
 }: FormattingBarProps) {
   const [bar, setBar] = useState<HTMLDivElement | null>(null)
   // After a choice in one of the bar's menus the keys go back to the text; after Escape, to the
@@ -218,12 +277,17 @@ export function FormattingBar({
       cardRefusal: current.state.selection.empty
         ? ('empty' as const)
         : ((result) => (result.ok ? null : result.reason))(cardFromSelection(current.state)),
+      ...(links === undefined || current.state.selection.empty
+        ? { linkRefusal: 'empty' as const, createRefusal: 'empty' as const }
+        : ((words) => ({
+            linkRefusal: words.ok ? null : words.reason,
+            createRefusal: createRefusalOf(words),
+          }))(linkFromSelection(current.state))),
     }),
   })
   const [editingLink, setEditingLink] = useState(false)
   const [address, setAddress] = useState('')
   const inputId = useId()
-  const cardReasonId = useId()
 
   const applyLink = () => {
     setLinkAddress(editor, address)
@@ -384,28 +448,41 @@ export function FormattingBar({
         </BarMenu>
       )}
       <span className="note-toolbar-divider" aria-hidden="true" />
-      <button
-        type="button"
-        className="note-tool note-tool-card"
-        data-compact={compact || undefined}
-        aria-label={text.card}
-        // Refused, the button stays reachable (by the arrows, by a screen reader) and says why.
-        aria-disabled={state.cardRefusal === null ? undefined : true}
-        aria-describedby={state.cardRefusal === null ? undefined : cardReasonId}
-        title={state.cardRefusal === null ? text.card : text.cardRefused[state.cardRefusal]}
+      <ActionButton
+        label={text.card}
+        icon={<SquareStack aria-hidden="true" />}
+        compact={compact}
+        refusal={state.cardRefusal === null ? null : text.cardRefused[state.cardRefusal]}
+        className="note-tool-card"
         onClick={() => {
           const refusal = turnSelectionIntoCard(editor)
           if (refusal === null) announce?.(text.cardMade, 'positive')
           else announce?.(text.cardRefused[refusal], 'negative')
         }}
-      >
-        <SquareStack aria-hidden="true" />
-        {compact ? null : <span className="note-tool-value">{text.card}</span>}
-      </button>
-      {state.cardRefusal === null ? null : (
-        <span id={cardReasonId} className="ui-visually-hidden">
-          {text.cardRefused[state.cardRefusal]}
-        </span>
+      />
+      {links?.create === undefined ? null : (
+        <ActionButton
+          label={text.createNote}
+          icon={<FilePlus2 aria-hidden="true" />}
+          compact={compact}
+          refusal={state.createRefusal === null ? null : text.linkRefused[state.createRefusal]}
+          onClick={() => {
+            if (state.createRefusal === null) links.create?.()
+            else announce?.(text.linkRefused[state.createRefusal], 'negative')
+          }}
+        />
+      )}
+      {links === undefined ? null : (
+        <ActionButton
+          label={text.linkNote}
+          icon={<FileSymlink aria-hidden="true" />}
+          compact={compact}
+          refusal={state.linkRefusal === null ? null : text.linkRefused[state.linkRefusal]}
+          onClick={() => {
+            if (state.linkRefusal === null) links.pick()
+            else announce?.(text.linkRefused[state.linkRefusal], 'negative')
+          }}
+        />
       )}
     </Toolbar>
   )

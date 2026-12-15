@@ -109,7 +109,10 @@ describe('"Virar cartão" in the selection bar', () => {
     await vi.waitFor(() => {
       expect(document.activeElement?.closest('.note-bar')).not.toBeNull()
     })
-    await userEvent.keyboard('{End}')
+    // The bar's last actions are the link ones; the arrows reach the card on the way.
+    for (let step = 0; step < 20 && document.activeElement !== button; step++) {
+      await userEvent.keyboard('{ArrowRight}')
+    }
     expect(document.activeElement).toBe(button)
   })
 })

@@ -49,11 +49,24 @@ export interface NoteEditorContext {
     subscribe(listener: () => void): () => void
     /** Resolves once the vault's files are known (or after a short wait if they cannot be). */
     whenLoaded(): Promise<void>
+    /**
+     * The note titled `title` (case aside), other than the note at `from`, or null: "Criar nota"
+     * links to it instead of making a second one. Without it, no note is looked for.
+     */
+    titled?(title: string, from: VaultPath): LinkSuggestion | null
   }
-  /** Opens a note, as a link click does; `beside` when clicked with the modifier. */
-  openNote(path: VaultPath, options?: { beside?: boolean }): void
+  /**
+   * Opens a note, as a link click does; `beside` when clicked with the modifier, `focus` to hand
+   * it the keys (a note just made from the selection).
+   */
+  openNote(path: VaultPath, options?: { beside?: boolean; focus?: boolean }): void
   /** Creates the note an unresolved link names, then opens it. */
   createLinkedNote(target: string): void
+  /**
+   * Creates a note titled `title` in the folder of the note being edited, without opening it,
+   * and gives its path. Without it the selection's bar offers no "Criar nota".
+   */
+  createNote?: (title: string) => Promise<VaultPath>
   /** An object URL for a vault file shown inline; released when no longer shown. */
   images: {
     acquire(path: VaultPath): Promise<string>

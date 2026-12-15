@@ -3,6 +3,7 @@ import { NodeSelection } from '@tiptap/pm/state'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { BubbleMenu } from '@tiptap/react/menus'
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -14,11 +15,15 @@ import {
 import { notesStrings } from '@/features/notes/strings'
 import type { NoteBuffer } from '@/features/notes/buffer/note-buffer'
 import type { NoteFaceControls } from '@/features/notes/faces'
+import type { LinkSuggestion } from '@/features/notes/workspace/link-directory'
 import type { NoteEditorContext } from './context'
 import { noteEditorExtensions } from './extensions'
 import { taskPosition } from './task-position'
 import { revealPosition, type RevealTarget } from './reveal-position'
 import { FormattingBar } from './FormattingBar'
+import { createNoteFromSelection, linkToNote, type SelectedWords } from './link-actions'
+import { linkFromSelection } from './link-from-selection'
+import { NotePicker } from './NotePicker'
 import { TableBar } from './TableBar'
 import { focusToolbar } from './Toolbar'
 
@@ -66,6 +71,16 @@ function useCompact(ref: RefObject<HTMLElement | null>): boolean {
     }
   }, [ref])
   return compact
+}
+
+/** The selection's bar; a transaction with this meta set to 'hide' hides it. */
+const FORMATTING_BAR = 'noteFormattingBar'
+
+/** What the note picker links: the words, and a note that has them as its title already. */
+interface PickerRequest {
+  words: SelectedWords
+  existing: LinkSuggestion | null
+  initialQuery: string
 }
 
 function tableElement(editor: Editor): HTMLElement | null {
@@ -200,6 +215,55 @@ export function NoteEditor({
     editor.setEditable(editable, false)
   }, [editor, editable])
 
+  // "Ligar a uma nota…" and "Criar nota" on a title that a note has already: the picker, over
+  // the words selected when it opened. It is modal, so they stay as they are while it is open.
+  const [picker, setPicker] = useState<{
+    open: boolean
+    opening: number
+    request: PickerRequest | null
+  }>({ open: false, opening: 0, request: null })
+  const picked = useRef<LinkSuggestion | null>(null)
+  const announce = useCallback(
+    (message: string, tone?: 'positive' | 'negative') => {
+      context.announce(message, tone)
+    },
+    [context],
+  )
+  const whenLoaded = useCallback(() => context.links.whenLoaded(), [context])
+  // While the picker is open the bar stays hidden: its buttons would show under the dialog.
+  const picking = useRef(false)
+  const openPicker = (request: PickerRequest) => {
+    picked.current = null
+    picking.current = true
+    if (!editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(FORMATTING_BAR, 'hide'))
+    setPicker((last) => ({ open: true, opening: last.opening + 1, request }))
+  }
+  const closePicker = () => {
+    picking.current = false
+    setPicker((last) => ({ ...last, open: false }))
+  }
+  const links = {
+    pick: () => {
+      const words = linkFromSelection(editor.state)
+      if (words.ok) openPicker({ words, existing: null, initialQuery: '' })
+    },
+    ...(context.createNote === undefined
+      ? {}
+      : {
+          create: () => {
+            void createNoteFromSelection(editor, context, announce).then((outcome) => {
+              if (outcome.kind === 'exists') {
+                openPicker({
+                  words: outcome.words,
+                  existing: outcome.note,
+                  initialQuery: outcome.note.title,
+                })
+              }
+            })
+          },
+        }),
+  }
+
   // The editor's options are read when it is made (a new one only for a new document), so its
   // name follows the note's title here: a typed note's title can arrive after the editor.
   const label = text.note.editorLabel(title)
@@ -283,12 +347,13 @@ export function NoteEditor({
       {selectionBar ? (
         <BubbleMenu
           editor={editor}
-          pluginKey="noteFormattingBar"
+          pluginKey={FORMATTING_BAR}
           updateDelay={120}
           options={{ placement: 'top', offset: 8, flip: true, shift: { padding: 8 } }}
           shouldShow={({ editor: current, state, view: pmView }) => {
             const { selection: sel } = state
             if (!current.isEditable || sel.empty || sel instanceof NodeSelection) return false
+            if (picking.current) return false
             if (current.isActive('codeBlock')) return false
             const inBar = root.current?.querySelector('.note-bar')?.contains(document.activeElement)
             return pmView.hasFocus() || inBar === true
@@ -298,12 +363,38 @@ export function NoteEditor({
             editor={editor}
             apple={context.apple}
             compact={compact}
-            announce={(message, tone) => {
-              context.announce(message, tone)
-            }}
+            announce={announce}
+            links={links}
             {...(faces === undefined ? {} : { faces })}
           />
         </BubbleMenu>
+      ) : null}
+      {selectionBar ? (
+        <NotePicker
+          open={picker.open}
+          opening={picker.opening}
+          words={picker.request?.words.words ?? ''}
+          existing={picker.request?.existing ?? null}
+          initialQuery={picker.request?.initialQuery ?? ''}
+          suggest={(query) => context.links.suggest(query, context.path())}
+          whenLoaded={whenLoaded}
+          onChoose={(note) => {
+            picked.current = note
+            closePicker()
+          }}
+          onCancel={closePicker}
+          onCloseAutoFocus={(event) => {
+            // The keys go back to the text, not to the bar's button (hidden with the selection):
+            // with the link in place of the words, or with the words still selected.
+            event.preventDefault()
+            const note = picked.current
+            const request = picker.request
+            picked.current = null
+            if (editor.isDestroyed) return
+            if (note !== null && request !== null) linkToNote(editor, request.words, note, announce)
+            else editor.view.focus()
+          }}
+        />
       ) : null}
       <BubbleMenu
         editor={editor}

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { createLinkResolver, extractWikiLinks, rewriteWikiLinks, type WikiLink } from './links'
+import {
+  createLinkResolver,
+  extractWikiLinks,
+  isLinkAlias,
+  rewriteWikiLinks,
+  type WikiLink,
+} from './links'
 import { compose, seededRandom } from './testing/random'
 import { expectLinear } from './testing/scaling'
 
@@ -232,6 +238,31 @@ describe('extractWikiLinks', () => {
         expect(link.start).toBeGreaterThanOrEqual(previousEnd)
         previousEnd = link.end
       }
+    }
+  })
+})
+
+describe('isLinkAlias', () => {
+  // The words a link shows instead of its target ('[[Animais|patinho]]'): the editor writes the
+  // selected words there as they are, so only words that read back the same are accepted.
+  it('accepts words that read back as the same alias, spaces and # included', () => {
+    for (const alias of [
+      'patinho',
+      'o patinho feio',
+      'Aula #1',
+      'O que é?',
+      ' com espaço ',
+      'C++',
+    ]) {
+      expect(isLinkAlias(alias)).toBe(true)
+      const [link] = extractWikiLinks(`antes [[Animais|${alias}]] depois`)
+      expect(link).toMatchObject({ target: 'Animais', alias })
+    }
+  })
+
+  it('refuses what would end or split the link: brackets, a bar, a line break, nothing', () => {
+    for (const alias of ['a]b', 'a[b', 'a|b', 'linha\nnova', 'linha\rnova', '', '   ']) {
+      expect(isLinkAlias(alias)).toBe(false)
     }
   })
 })

@@ -137,6 +137,28 @@ describe('index: what a scan finds', () => {
     expect(await index.note('.studydom/trash/01JE/files/velha.md')).toBeNull()
   })
 
+  it('counts a link with an alias as a link to its target, the alias as the mention', async () => {
+    // "Ligar a uma nota…" writes the selected words as the alias: the note that holds them points
+    // to the target, and its backlink shows the words as written.
+    const index = await start(
+      await vault({
+        'notes/Animais.md': '# Animais\n',
+        'notes/Lagoa.md': 'O [[Animais|patinho]] nada na lagoa.\n',
+      }),
+    )
+    expect(await index.note('notes/Lagoa.md')).toMatchObject({
+      links: [{ target: 'Animais', resolved: 'notes/Animais.md', ambiguous: false }],
+    })
+    expect(await index.backlinks('notes/Animais.md')).toEqual([
+      {
+        from: 'notes/Lagoa.md',
+        title: 'Lagoa',
+        context: 'O patinho nada na lagoa.',
+        mention: { start: 2, end: 9 },
+      },
+    ])
+  })
+
   it('lists every task with its note, by note path then line, skipping code', async () => {
     const fs = await sample()
     await fs.write('A.md', '- [ ] primeira nota em ordem\n')

@@ -12,6 +12,7 @@ import {
 } from 'react'
 import type { VaultPath } from '@/platform/types'
 import {
+  dirname,
   frontmatterKeyRaw,
   MARKER_KEY,
   noteMarkerOf,
@@ -578,8 +579,14 @@ function OpenNote({
         suggest: (query, from) => runtime.links.suggest(query, from),
         subscribe: (listener) => runtime.links.subscribe(listener),
         whenLoaded: () => runtime.links.whenLoaded(),
+        titled: (title, from) => runtime.links.titled(title, from),
       },
-      openNote: open,
+      openNote: (path, options) => {
+        // A note made from the selection takes the keys once it shows, as a new note does.
+        if (options?.focus === true) runtime.requestFocus(path)
+        open(path, options?.beside === true ? { beside: true } : undefined)
+      },
+      createNote: (title) => runtime.workspace.createNote(dirname(buffer.path), title),
       createLinkedNote: (target) => {
         runtime.workspace.createLinkedNote(target, buffer.path).then(
           (created) => {

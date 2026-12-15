@@ -804,6 +804,7 @@ export {
   createLinkResolver,
   extractWikiLinks,
   headingKey,
+  isLinkAlias,
   isLinkTarget,
   rewriteWikiLinks,
   type LinkResolver,

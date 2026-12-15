@@ -447,6 +447,41 @@ export const notesStrings = {
         whole: 'Deixe parte do parágrafo fora da seleção: ela vira a pergunta.',
         long: 'Este parágrafo é longo demais para a frente de um cartão.',
       },
+      createNote: 'Criar nota',
+      linkNote: 'Ligar a uma nota…',
+      noteMade: (title: string) => `Nota “${title}” criada. O trecho agora leva a ela.`,
+      noteFailed: 'Não foi possível criar a nota. O texto continua como estava.',
+      noteMadeUnlinked: (title: string) =>
+        `Nota “${title}” criada, mas o trecho mudou enquanto isso: selecione de novo para ligar.`,
+      linked: (words: string, title: string) => `“${words}” agora leva à nota ${title}.`,
+      linkChanged: 'O trecho mudou: selecione de novo para ligar.',
+      /** Why the selection cannot become a link to a note (see LinkRefusal), or a note's title. */
+      linkRefused: {
+        empty: 'Selecione as palavras que vão virar link.',
+        blocks: 'Selecione palavras de uma linha só.',
+        kind: 'Só funciona em parágrafos, títulos e itens de lista.',
+        code: 'Código não vira link.',
+        link: 'O trecho já tem um link.',
+        inline: 'Selecione só palavras, sem imagens nem trechos especiais.',
+        chars: 'O trecho tem colchetes ou barra vertical, que um link não consegue mostrar.',
+        long: 'Selecione um trecho mais curto, de até 120 caracteres.',
+        name: 'O trecho não tem letras nem números para dar nome a uma nota.',
+      },
+    },
+    picker: {
+      title: 'Ligar a uma nota',
+      search: 'Buscar nota pelo título',
+      results: 'Notas',
+      what: (words: string) =>
+        `“${words}” continua escrito assim e passa a abrir a nota que você escolher.`,
+      exists: (title: string) => `Já existe a nota “${title}”: ligue o trecho a ela.`,
+      opens: 'abre',
+      empty: (query: string) =>
+        query === '' ? 'Nenhuma outra nota ainda.' : `Nenhuma nota chamada “${query}”.`,
+      loading: 'Lendo as notas…',
+      root: 'raiz',
+      choose: 'liga',
+      back: 'volta ao texto',
     },
     table: {
       label: 'Tabela',
