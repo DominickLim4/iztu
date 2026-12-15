@@ -180,8 +180,13 @@ test.describe('fonts and sizes of a note', () => {
     await page.keyboard.press('Alt+F10')
     const bar = page.getByRole('toolbar', { name: 'Formatação' })
     await expect(bar.getByRole('button', { name: 'Negrito' })).toBeFocused()
-    // End goes to the last button, "Virar cartão"; the font and the size come before it.
+    // End goes to the last button, "Ligar a uma nota…"; "Criar nota" and "Virar cartão" come
+    // before it, and the font and the size before them.
     await page.keyboard.press('End')
+    await expect(bar.getByRole('button', { name: 'Ligar a uma nota…' })).toBeFocused()
+    await page.keyboard.press('ArrowLeft')
+    await expect(bar.getByRole('button', { name: 'Criar nota' })).toBeFocused()
+    await page.keyboard.press('ArrowLeft')
     await expect(bar.getByRole('button', { name: 'Virar cartão' })).toBeFocused()
     await page.keyboard.press('ArrowLeft')
     const fonts = bar.getByRole('button', { name: 'Fonte do texto desta nota: Jost' })

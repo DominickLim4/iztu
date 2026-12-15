@@ -7,6 +7,7 @@ import {
   vaultFiles,
   type AppFixture,
 } from './app/fixtures'
+import { CHALLENGES } from '@/features/interview/bank/challenges'
 
 // Entrevistas in the built app: a whole training (choose, answer three questions by keyboard, the
 // coding challenge run in the real runner and handed in, the result with the reference solution),
@@ -16,12 +17,26 @@ import {
 
 const greeting = /^Bo(m dia|a tarde|a noite)\./
 
-/** A solution for each easy challenge of the app's bank, on one line (typed as a paste would). */
-const SOLUTIONS: Record<string, string> = {
-  'Soma dos pares':
-    'function somaDosPares(numeros) { return numeros.filter((n) => n % 2 === 0).reduce((a, b) => a + b, 0) }',
-  'Texto espelhado':
-    "function ehEspelhado(texto) { const s = texto.toLowerCase().split(' ').join(''); return s === [...s].reverse().join('') }",
+/** The bank's own reference solution in JavaScript, found by the challenge's title. */
+function referenceSolution(title: string): string {
+  const challenge = CHALLENGES.find((one) => one.title === title)
+  if (challenge === undefined) throw new Error(`no challenge titled "${title}"`)
+  return challenge.solution.js.trimEnd()
+}
+
+/** Replaces the editor's text with `text` as one paste, so the editor indents nothing on its own. */
+async function pasteIntoEditor(page: Page, text: string): Promise<void> {
+  const editor = page.locator('.cm-content')
+  await editor.click()
+  await page.keyboard.press('ControlOrMeta+a')
+  await editor.evaluate((element, pasted) => {
+    const data = new DataTransfer()
+    data.setData('text/plain', pasted)
+    element.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+    )
+  }, text)
+  await expect(page.locator('.cm-line')).toHaveCount(text.split('\n').length)
 }
 
 async function createVault(app: AppFixture): Promise<Page> {
@@ -91,13 +106,7 @@ test.describe('interview training', () => {
     const title = page.locator('.iv-challenge-title')
     await expect(title).toBeFocused()
     const name = (await title.textContent()) ?? ''
-    const solution = SOLUTIONS[name]
-    if (solution === undefined) throw new Error(`no solution for "${name}"`)
-    await page.locator('.cm-content').click()
-    await page.keyboard.press('ControlOrMeta+a')
-    await page.keyboard.press('Backspace')
-    await page.keyboard.insertText(solution)
-    await expect(page.locator('.cm-line')).toHaveText([solution])
+    await pasteIntoEditor(page, referenceSolution(name))
     await page.getByRole('button', { name: 'Executar testes' }).click()
     await expect(page.locator('.iv-report-count')).toHaveText(/^Todos os \d+ casos passaram\.$/u)
     await page.getByRole('button', { name: 'Entregar' }).click()
