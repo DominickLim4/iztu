@@ -153,8 +153,9 @@ describe('the force layout', () => {
     const elapsed = performance.now() - started
     expect(layout.stable).toBe(true)
     // Measured about 1 s here; the bound is loose for a slow machine.
-    expect(elapsed / ticks).toBeLessThan(40)
-  })
+    expect(elapsed / ticks).toBeLessThan(60)
+    // Under coverage and a full parallel run it took 7.7 s: the per-step bound is the measure.
+  }, 30_000)
 })
 
 describe('the random graph of the tests and the measures', () => {
