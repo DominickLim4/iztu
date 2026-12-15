@@ -24,19 +24,23 @@ function referenceSolution(title: string): string {
   return challenge.solution.js.trimEnd()
 }
 
-/** Replaces the editor's text with `text` as one paste, so the editor indents nothing on its own. */
-async function pasteIntoEditor(page: Page, text: string): Promise<void> {
-  const editor = page.locator('.cm-content')
-  await editor.click()
+/**
+ * Replaces the editor's text with `text`, typed line by line. The editor indents each new line by
+ * itself, so a line is typed without its own leading spaces; JavaScript does not mind the indent,
+ * and no easy challenge's solution has text spanning lines. (A synthetic paste would keep the
+ * indent, but Firefox drops the data of a paste event made by a script.)
+ */
+async function typeIntoEditor(page: Page, text: string): Promise<void> {
+  const lines = text.split('\n')
+  await page.locator('.cm-content').click()
   await page.keyboard.press('ControlOrMeta+a')
-  await editor.evaluate((element, pasted) => {
-    const data = new DataTransfer()
-    data.setData('text/plain', pasted)
-    element.dispatchEvent(
-      new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
-    )
-  }, text)
-  await expect(page.locator('.cm-line')).toHaveCount(text.split('\n').length)
+  await page.keyboard.press('Backspace')
+  for (const [at, line] of lines.entries()) {
+    if (at > 0) await page.keyboard.press('Enter')
+    const typed = line.trimStart()
+    if (typed !== '') await page.keyboard.insertText(typed)
+  }
+  await expect(page.locator('.cm-line')).toHaveCount(lines.length)
 }
 
 async function createVault(app: AppFixture): Promise<Page> {
@@ -106,7 +110,7 @@ test.describe('interview training', () => {
     const title = page.locator('.iv-challenge-title')
     await expect(title).toBeFocused()
     const name = (await title.textContent()) ?? ''
-    await pasteIntoEditor(page, referenceSolution(name))
+    await typeIntoEditor(page, referenceSolution(name))
     await page.getByRole('button', { name: 'Executar testes' }).click()
     await expect(page.locator('.iv-report-count')).toHaveText(/^Todos os \d+ casos passaram\.$/u)
     await page.getByRole('button', { name: 'Entregar' }).click()
