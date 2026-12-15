@@ -6,10 +6,12 @@ import {
   defineModule,
   fencedBlockSlot,
   noteAccessorySlot,
+  noteToolSlot,
   paneTabsSlot,
   typedNotesSlot,
   type FencedBlockProps,
   type NoteAccessoryProps,
+  type NoteToolProps,
   type PaneTabs,
   type TypedNote,
   type TypedNotes,
@@ -55,6 +57,8 @@ describe('the app’s pieces in the notes’ slots', () => {
       'lean-fold': ['sidebar'],
       // The open notes are the panes' tabs the app keeps itself.
       'pane-tabs': ['notes'],
+      // The tools in a note's header are all modules' (Grafo's button).
+      'note-tool': [],
     })
   })
 })
@@ -132,6 +136,30 @@ describe('the modules’ pieces in the notes’ slots', () => {
 
     expect(maps.accessories).toEqual({ ...app.accessories, sonda: ProbeAccessory })
     expect(maps.blocks).toEqual({ ...app.blocks, sonda: ProbeBlock })
+  })
+
+  it('puts the modules’ tools in a note’s header in the order of the list, each under its key', () => {
+    const First: ComponentType<NoteToolProps> = () => null
+    const Second: ComponentType<NoteToolProps> = () => null
+    const registry = createModuleRegistry(
+      [
+        defineModule({ id: 'um', label: 'Um', slots: [contribute(noteToolSlot, 'um', First)] }),
+        defineModule({
+          id: 'dois',
+          label: 'Dois',
+          slots: [contribute(noteToolSlot, 'dois', Second)],
+        }),
+      ],
+      { slugs: [], areas: [], slotKeys: APP_SLOT_KEYS },
+    )
+
+    expect(withModuleSlots(appMaps(), registry).tools).toEqual([
+      { key: 'um', Tool: First },
+      { key: 'dois', Tool: Second },
+    ])
+    expect(
+      withModuleSlots(appMaps(), createModuleRegistry([], { slugs: [], areas: [] })).tools,
+    ).toBeUndefined()
   })
 
   it('gives the app’s maps unchanged when no module fills a slot', () => {

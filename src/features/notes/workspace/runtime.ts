@@ -3,7 +3,7 @@ import { createSharedImageUrls } from '@/session/image-urls'
 import { addAttachment } from '@/vault'
 import type { EmbedPreviews, FencedBlockRenderers } from '@/features/notes/editor/context'
 import type { RevealTarget } from '@/features/notes/editor/reveal-position'
-import type { NoteAccessories, TypedNotes } from '@/features/notes/slots'
+import type { NoteAccessories, NoteTools, TypedNotes } from '@/features/notes/slots'
 import { FIXED_DEFAULT_FACES, type DefaultFaces } from '@/features/notes/faces'
 import { createExplainDrafts, type ExplainDrafts } from '@/features/notes/explain/drafts'
 import {
@@ -163,6 +163,8 @@ export interface NotesRuntime {
   types: TypedNotes | null
   /** Components the app shows with notes of a type; empty without any. */
   accessories: NoteAccessories
+  /** Controls the app shows in the header of every note; empty without any. */
+  tools: NoteTools
   /** The faces of notes that pick none, on this device. */
   defaultFaces: DefaultFaces
   /** "Explicar de memória": the drafts kept on this device. */
@@ -184,6 +186,7 @@ export interface NotesRuntimeOptions extends NotesWorkspaceOptions {
   blocks?: FencedBlockRenderers
   types?: TypedNotes
   accessories?: NoteAccessories
+  tools?: NoteTools
   defaultFaces?: DefaultFaces
   /** Saves what any editor holds of a path (the session's pending writes); all open notes without it. */
   flushPending?: (path: VaultPath) => Promise<boolean>
@@ -232,6 +235,7 @@ export function createNotesRuntime(options: NotesRuntimeOptions): NotesRuntime {
     blocks: options.blocks ?? null,
     types: options.types ?? null,
     accessories: options.accessories ?? {},
+    tools: options.tools ?? [],
     defaultFaces: options.defaultFaces ?? FIXED_DEFAULT_FACES,
     explainDrafts: createExplainDrafts(options.local, options.vaultId),
     keepExplanation: (path, text) =>

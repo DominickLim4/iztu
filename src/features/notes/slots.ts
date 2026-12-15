@@ -1,5 +1,5 @@
 import { useSyncExternalStore, type ComponentType } from 'react'
-import type { NoteAccessoryProps, TypedNote, TypedNotes } from '@/kernel'
+import type { NoteAccessoryProps, NoteToolProps, TypedNote, TypedNotes } from '@/kernel'
 import type { VaultPath } from '@/platform/types'
 
 // What the app may add to the notes area without the notes knowing what it adds: titles of typed
@@ -8,10 +8,13 @@ import type { VaultPath } from '@/platform/types'
 
 // The props of an accessory and the typed notes are the kernel's, so a module can fill those
 // slots without the notes.
-export type { NoteAccessoryProps, TypedNote, TypedNotes }
+export type { NoteAccessoryProps, NoteToolProps, TypedNote, TypedNotes }
 
 /** Components shown with notes of a frontmatter type, by type. */
 export type NoteAccessories = Readonly<Record<string, ComponentType<NoteAccessoryProps>>>
+
+/** Controls shown in the header of every note, in order, each under its key. */
+export type NoteTools = readonly { key: string; Tool: ComponentType<NoteToolProps> }[]
 
 const NO_SUBSCRIBE = () => () => undefined
 const NO_NOTE = () => null

@@ -1,0 +1,31 @@
+/* The note's graph, beside the count of its backlinks in the header: the same quiet pill. */
+.graph-note-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-press) var(--ease-out),
+    color var(--duration-press) var(--ease-out);
+}
+
+.graph-note-button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.graph-note-button:hover {
+  background: var(--hover-sheet);
+  color: var(--text);
+}
+
+.graph-note-button:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}

@@ -110,19 +110,19 @@ describe('Áreas do app', () => {
   it('moves an area into another group by the keyboard, says where, and keeps it', async () => {
     const session = await mount({ hash: '#/configuracoes/aparencia' })
     const section = page.getByRole('group', { name: 'Áreas do app' })
-    const handle = section.getByRole('button', { name: /^Cursos, 5 de 13: mover/u })
+    const handle = section.getByRole('button', { name: /^Cursos, 5 de 14: mover/u })
     await expect.element(handle).toBeVisible()
     handle.element().focus()
-    for (let step = 0; step < 4; step++) await userEvent.keyboard('{ArrowDown}')
+    for (let step = 0; step < 5; step++) await userEvent.keyboard('{ArrowDown}')
     await expect
       .element(section.getByText('Cursos agora está em Prática, 1 de 3.'))
       .toBeInTheDocument()
     await expect
-      .element(section.getByRole('button', { name: /^Cursos, 9 de 13: mover/u }))
+      .element(section.getByRole('button', { name: /^Cursos, 10 de 14: mover/u }))
       .toHaveFocus()
     await expect.poll(sidebarGroups).toEqual([
       ['Hoje', ['Início', 'Tarefas', 'Revisão']],
-      ['Biblioteca', ['Notas', 'Roadmaps', 'Flashcards', 'Leituras']],
+      ['Biblioteca', ['Notas', 'Roadmaps', 'Flashcards', 'Leituras', 'Grafo']],
       ['Prática', ['Cursos', 'Problemas', 'Questões']],
       ['Escrita', ['Blog']],
     ])
@@ -138,6 +138,7 @@ describe('Áreas do app', () => {
         { area: 'tracks' },
         { area: 'decks' },
         { area: 'readings' },
+        { area: 'graph' },
         { group: 'practice' },
         { area: 'courses' },
         { area: 'problems' },
@@ -293,7 +294,8 @@ describe('the right-click menu of the navigation', () => {
     await expect.element(page.getByRole('menuitem', { name: 'Organizar áreas…' })).toBeVisible()
     await userEvent.keyboard('{Enter}')
     await expect.element(readings).not.toBeInTheDocument()
-    await expect.element(sidebar().getByRole('link', { name: 'Problemas' })).toHaveFocus()
+    // The next area in the sidebar: Grafo, after Leituras in Biblioteca.
+    await expect.element(sidebar().getByRole('link', { name: 'Grafo' })).toHaveFocus()
   })
 
   it('offers only "Organizar áreas…" on Início, which opens the section with the keyboard in it', async () => {

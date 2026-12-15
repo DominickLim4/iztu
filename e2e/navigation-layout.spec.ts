@@ -18,6 +18,7 @@ const DEFAULT_BAR = [
   'Roadmaps',
   'Flashcards',
   'Leituras',
+  'Grafo',
   'Problemas',
   'Questões',
   'Blog',
@@ -74,9 +75,9 @@ test.describe('the areas of the app, with the menu bar', () => {
     await page.getByRole('menubar').getByRole('menuitem', { name: 'Configurações' }).click()
     const section = page.getByRole('group', { name: 'Áreas do app' })
 
-    // Cursos goes down past Roadmaps, Flashcards, Leituras and the divider of Prática.
-    await section.getByRole('button', { name: /^Cursos, 5 de 13: mover/u }).focus()
-    for (let step = 0; step < 4; step++) await page.keyboard.press('ArrowDown')
+    // Cursos goes down past Roadmaps, Flashcards, Leituras, Grafo and the divider of Prática.
+    await section.getByRole('button', { name: /^Cursos, 5 de 14: mover/u }).focus()
+    for (let step = 0; step < 5; step++) await page.keyboard.press('ArrowDown')
     await expect(section.getByText('Cursos agora está em Prática, 1 de 3.')).toBeAttached()
 
     // Flashcards leaves the bar by its switch.
@@ -92,6 +93,7 @@ test.describe('the areas of the app, with the menu bar', () => {
       'Notas',
       'Roadmaps',
       'Leituras',
+      'Grafo',
       'Cursos',
       'Problemas',
       'Questões',
@@ -111,6 +113,7 @@ test.describe('the areas of the app, with the menu bar', () => {
         { area: 'tracks' },
         { area: 'decks', hidden: true },
         { area: 'readings' },
+        { area: 'graph' },
         { group: 'practice' },
         { area: 'courses' },
         { area: 'problems' },
@@ -166,7 +169,7 @@ test.describe('the areas of the app, with the sidebar', () => {
       .poll(() => sidebarGroups(page))
       .toEqual([
         ['Hoje', ['Início', 'Tarefas', 'Revisão']],
-        ['Biblioteca', ['Notas', 'Cursos', 'Roadmaps', 'Flashcards', 'Leituras']],
+        ['Biblioteca', ['Notas', 'Cursos', 'Roadmaps', 'Flashcards', 'Leituras', 'Grafo']],
         ['Prática', ['Problemas', 'Questões']],
       ])
     await expect.poll(() => storedItems(page)).toContainEqual({ area: 'blog', hidden: true })

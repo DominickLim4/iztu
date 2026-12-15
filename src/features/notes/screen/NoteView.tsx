@@ -1,6 +1,7 @@
 import type { Editor } from '@tiptap/core'
 import { Brain, Ellipsis, Link2, Pencil, Pin, PinOff, Type } from 'lucide-react'
 import {
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -812,6 +813,14 @@ function OpenNote({
         {...(explaining === null ? { onExplain: startExplain } : {})}
       >
         <BacklinksToggle path={view.path} open={backlinksOpen} onToggle={onToggleBacklinks} />
+        {/* The modules' controls (the note's graph): their code may come on demand. */}
+        {runtime.tools.length === 0 ? null : (
+          <Suspense fallback={null}>
+            {runtime.tools.map(({ key, Tool }) => (
+              <Tool key={key} path={view.path} />
+            ))}
+          </Suspense>
+        )}
       </NoteHeader>
       {explaining === null ? null : (
         <ExplainView

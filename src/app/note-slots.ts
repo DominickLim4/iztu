@@ -3,6 +3,7 @@ import {
   fencedBlockSlot,
   leanFoldSlot,
   noteAccessorySlot,
+  noteToolSlot,
   paneTabsSlot,
   typedNotesSlot,
   type ModuleRegistry,
@@ -11,7 +12,7 @@ import {
   type Slot,
   type TypedNotes,
 } from '@/kernel'
-import type { FencedBlockRenderers, NoteAccessories } from '@/features/notes'
+import type { FencedBlockRenderers, NoteAccessories, NoteTools } from '@/features/notes'
 import { APP_LEAN_FOLD_KEYS } from './lean-folds'
 import { combineTypedNotes } from './typed-notes'
 
@@ -40,6 +41,7 @@ const APP_TAB_SOURCES = ['notes'] as const
  */
 export const APP_SLOT_KEYS: Readonly<Record<string, readonly string[]>> = {
   [noteAccessorySlot.id]: APP_NOTE_BARS,
+  [noteToolSlot.id]: [],
   [fencedBlockSlot.id]: [],
   [typedNotesSlot.id]: APP_NOTE_TYPES,
   [leanFoldSlot.id]: APP_LEAN_FOLD_KEYS,
@@ -49,6 +51,8 @@ export const APP_SLOT_KEYS: Readonly<Record<string, readonly string[]>> = {
 export interface NoteSlotMaps {
   accessories: NoteAccessories
   blocks: FencedBlockRenderers
+  /** The modules' controls in the header of every note, in the order of the list. */
+  tools?: NoteTools
 }
 
 /** The app's own pieces: the bar of a problem's statement; no fenced block. */
@@ -67,9 +71,11 @@ function filled<T>(app: Readonly<Record<string, T>>, registry: ModuleRegistry, s
 
 /** The app's maps with the modules' pieces added, as the notes are given them. */
 export function withModuleSlots(app: NoteSlotMaps, registry: ModuleRegistry): NoteSlotMaps {
+  const tools = [...registry.slot(noteToolSlot)].map(([key, { value }]) => ({ key, Tool: value }))
   return {
     accessories: filled(app.accessories, registry, noteAccessorySlot),
     blocks: filled(app.blocks, registry, fencedBlockSlot),
+    ...(tools.length === 0 ? {} : { tools }),
   }
 }
 

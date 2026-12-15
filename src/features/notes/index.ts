@@ -40,6 +40,8 @@ export type {
   NoteAccessories,
   NoteAccessoryProps,
   NoteTitles,
+  NoteTools,
+  NoteToolProps,
   TypedNote,
   TypedNotes,
 } from './slots'

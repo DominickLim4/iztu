@@ -1,7 +1,7 @@
-import { Fragment, type ReactNode, type Ref } from 'react'
+import { Fragment, lazy, Suspense, type ReactNode, type Ref } from 'react'
 import { settingsTabs, type SettingsSection, type SettingsTab } from './sections'
 import { AboutSection } from './AboutSection'
-import { AppearanceSection, type AppearanceControls } from './AppearanceSection'
+import type { AppearanceControls } from './AppearanceSection'
 import { DataSection } from './DataSection'
 import type { AppUpdateControls } from './AppUpdateStatus'
 import { NO_OFFLINE, type OfflineControls } from './OfflineRows'
@@ -43,6 +43,14 @@ export interface SettingsScreenProps {
 }
 
 const NO_EXTRA_ROWS: readonly SettingsExtraRow[] = []
+
+/**
+ * Aparência is loaded when it is opened, not with the first screen (it is the biggest section and
+ * no first screen shows it); the service worker stores it with the shell, so it opens offline.
+ */
+const AppearanceSection = lazy(() =>
+  import('./AppearanceSection').then((module) => ({ default: module.AppearanceSection })),
+)
 const APP_TABS = settingsTabs()
 
 /** One view per area, each with its own name as the h1; the tabs are links to the other areas. */
@@ -78,7 +86,11 @@ export function SettingsScreen({
   let whole: ReactNode = null
   switch (section) {
     case 'aparencia':
-      whole = <AppearanceSection controls={appearance} />
+      whole = (
+        <Suspense fallback={null}>
+          <AppearanceSection controls={appearance} />
+        </Suspense>
+      )
       break
     case 'acessibilidade':
       if (accessibility === undefined) break

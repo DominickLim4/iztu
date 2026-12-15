@@ -270,7 +270,7 @@ describe('the guides of the areas', () => {
       tourOf('home', hidden).steps.find((step) => step.target === target)?.text ?? ''
     expect(say(new Set(), 'nav')).toContain('Problemas, Questões e Blog')
     const fewer = say(new Set(['decks', 'blog']), 'nav')
-    expect(fewer).toContain('Leituras, Problemas e Questões')
+    expect(fewer).toContain('Leituras, Grafo, Problemas e Questões')
     expect(fewer).not.toContain('Flashcards')
     expect(fewer).not.toContain('Blog')
     expect(say(new Set(), 'new')).toContain('um pacote de flashcards')

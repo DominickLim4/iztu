@@ -119,6 +119,7 @@ describe('a module’s area in the navigation', () => {
       'Roadmaps',
       'Flashcards',
       'Leituras',
+      'Grafo',
     ])
     await expect.element(link).not.toHaveAttribute('aria-current')
 
@@ -167,7 +168,7 @@ describe('a module’s area in the navigation', () => {
     const session = await mount({ hash: '#/configuracoes/aparencia' })
     const section = page.getByRole('group', { name: 'Áreas do app' })
     await expect.element(section.getByRole('switch', { name: 'Mostrar Sonda' })).toBeChecked()
-    const handle = section.getByRole('button', { name: /^Sonda, 12 de 14: mover/u })
+    const handle = section.getByRole('button', { name: /^Sonda, 13 de 15: mover/u })
     await expect.element(handle).toBeVisible()
     handle.element().focus()
     await userEvent.keyboard('{ArrowUp}')

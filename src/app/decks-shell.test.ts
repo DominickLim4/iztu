@@ -111,7 +111,7 @@ describe('the area of Flashcards', () => {
 
   it('stands in the library, after Roadmaps and before Leituras', () => {
     const library = defaultNavLayout().groups.find((group) => group.id === 'library')
-    expect(library?.items).toEqual(['notes', 'courses', 'tracks', 'decks', 'readings'])
+    expect(library?.items).toEqual(['notes', 'courses', 'tracks', 'decks', 'readings', 'graph'])
   })
 
   it('takes three commands with it when it is hidden, and marks its screens as hidden', () => {

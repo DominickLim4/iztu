@@ -5,6 +5,7 @@ import { dayCloseModule } from '@/features/day-close'
 import { decksModule } from '@/features/decks/module'
 import { drawingsModule } from '@/features/drawings/module'
 import { focusModule } from '@/features/focus/module'
+import { graphModule } from '@/features/graph'
 import { HOME_BLOCKS } from '@/features/home/blocks'
 import { musicModule } from '@/features/music'
 import { problemsModule } from '@/features/problems'
@@ -61,6 +62,8 @@ export const APP_MODULES: readonly AnyModule[] = [
   tasksModule,
   // Its commands come after Tarefas', where the module block ends.
   coursesModule,
+  // Its commands come after Cursos', at the end of the module block.
+  graphModule,
   // Last, so its provider is innermost: its command registers right after the shell's own, under
   // Início with "Organizar Início", where it was before it moved.
   dayCloseModule,

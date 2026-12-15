@@ -2,6 +2,7 @@ import type { DomainContribution } from '@/vault/contrib'
 import { blogContribution } from './blog'
 import { coursesContribution } from './courses'
 import { decksContribution } from './decks'
+import { graphContribution } from './graph'
 import { problemsContribution } from './problems'
 import { questionsContribution } from './questions'
 import { readingsContribution } from './readings'
@@ -24,4 +25,5 @@ export const DOMAIN_CONTRIBUTIONS: readonly DomainContribution[] = [
   decksContribution,
   readingsContribution,
   blogContribution,
+  graphContribution,
 ]

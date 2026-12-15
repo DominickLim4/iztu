@@ -89,6 +89,18 @@ export interface TypedNotes {
 export const noteAccessorySlot: Slot<ComponentType<NoteAccessoryProps>> =
   defineSlot('note-accessory')
 
+export interface NoteToolProps {
+  /** The note shown. */
+  path: VaultPath
+}
+
+/**
+ * A small control a module adds to the header of every note, after the count of its backlinks (a
+ * button that shows the note's graph), under a key of its own ('<module>' or '<module>-<name>'),
+ * in the order of the list. Light, as the definition is: what is heavy comes on demand inside it.
+ */
+export const noteToolSlot: Slot<ComponentType<NoteToolProps>> = defineSlot('note-tool')
+
 /** A component that draws a fenced block, by the fence's language. */
 export const fencedBlockSlot: Slot<ComponentType<FencedBlockProps>> = defineSlot('fenced-block')
 

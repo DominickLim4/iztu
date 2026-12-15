@@ -44,7 +44,7 @@ describe('the sidebar groups', () => {
   it('go in the order of a study day, each destination once, Configurações apart', () => {
     expect(navGroups().map((group) => [group.label, group.items.map(areaLabel)])).toEqual([
       ['Hoje', ['Início', 'Tarefas', 'Revisão']],
-      ['Biblioteca', ['Notas', 'Cursos', 'Roadmaps', 'Flashcards', 'Leituras']],
+      ['Biblioteca', ['Notas', 'Cursos', 'Roadmaps', 'Flashcards', 'Leituras', 'Grafo']],
       ['Prática', ['Problemas', 'Questões']],
       ['Escrita', ['Blog']],
     ])
@@ -66,6 +66,7 @@ describe('the sidebar groups', () => {
       '#/tracks',
       '#/flashcards',
       '#/leituras',
+      '#/grafo',
       '#/problems',
       '#/questions',
       '#/blog',
@@ -167,7 +168,7 @@ describe('the navigation layout', () => {
       {
         id: 'library',
         label: 'Biblioteca',
-        items: ['notes', 'courses', 'tracks', 'decks', 'readings'],
+        items: ['notes', 'courses', 'tracks', 'decks', 'readings', 'graph'],
       },
       { id: 'practice', label: 'Prática', items: ['problems', 'questions'] },
       { id: 'writing', label: 'Escrita', items: ['blog'] },
@@ -194,9 +195,9 @@ describe('the navigation layout', () => {
     ])
     expect(layout.groups.map((group) => [group.label, group.items])).toEqual([
       ['Hoje', ['home', 'review']],
-      // Questões is not in this saved list: it joins the end of its own group, shown.
+      // Questões and Grafo are not in this saved list: each joins the end of its own group, shown.
       ['Prática', ['problems', 'courses', 'questions']],
-      ['Biblioteca', ['notes', 'tracks', 'readings']],
+      ['Biblioteca', ['notes', 'tracks', 'readings', 'graph']],
     ])
     expect([...layout.hidden].sort()).toEqual(['blog', 'decks', 'tasks'])
   })
@@ -204,7 +205,7 @@ describe('the navigation layout', () => {
   it('hides and shows one area, never Início', () => {
     const hidden = navLayoutOf(hideArea(defaultNavLayout(), 'decks'))
     expect(hidden.hidden).toEqual(new Set(['decks']))
-    expect(hidden.groups[1]?.items).toEqual(['notes', 'courses', 'tracks', 'readings'])
+    expect(hidden.groups[1]?.items).toEqual(['notes', 'courses', 'tracks', 'readings', 'graph'])
     expect(navLayoutOf(showArea(hidden, 'decks')).hidden.size).toBe(0)
     expect(navLayoutOf(hideArea(defaultNavLayout(), 'home')).hidden.size).toBe(0)
     expect(isHideable('home')).toBe(false)
@@ -267,7 +268,7 @@ describe('the areas of the modules', () => {
   it('are today’s order with the app’s modules, Leituras where it always was', () => {
     expect(navGroups().map((group) => [group.id, group.items])).toEqual([
       ['today', ['home', 'tasks', 'review']],
-      ['library', ['notes', 'courses', 'tracks', 'decks', 'readings']],
+      ['library', ['notes', 'courses', 'tracks', 'decks', 'readings', 'graph']],
       ['practice', ['problems', 'questions']],
       ['writing', ['blog']],
     ])
@@ -314,6 +315,7 @@ describe('the areas of the modules', () => {
       'tracks',
       'decks',
       'readings',
+      'graph',
     ])
   })
 
@@ -329,6 +331,7 @@ describe('the areas of the modules', () => {
       'decks',
       'alfa',
       'readings',
+      'graph',
     ])
     // Prática holds modules only: Problemas, then Questões.
     expect(navGroups().find((group) => group.id === 'practice')?.items).toEqual([

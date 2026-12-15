@@ -337,6 +337,27 @@ const screens: {
     },
   },
   {
+    name: 'Grafo com os filtros abertos',
+    open: async (page) => {
+      await go(page, '#/grafo')
+      await expect(page.getByRole('heading', { level: 1, name: 'Grafo' })).toBeVisible()
+      await expect(page.locator('.gr-stage')).toHaveAttribute('data-phase', 'settled')
+      await page.getByRole('button', { name: /^Filtros/u }).click()
+      await expect(page.getByRole('dialog', { name: 'Filtros do grafo' })).toBeVisible()
+    },
+  },
+  {
+    name: 'Grafo em lista, com as ligações de uma nota abertas',
+    open: async (page) => {
+      await go(page, '#/grafo/nota/notes/Grafos.md')
+      await expect(page.getByRole('heading', { level: 1, name: /^Grafo de / })).toBeVisible()
+      await page.getByRole('radio', { name: 'Lista' }).click()
+      const list = page.getByRole('region', { name: 'Notas e ligações' })
+      await list.locator('summary').first().click()
+      await expect(list.locator('details[open]')).toHaveCount(1)
+    },
+  },
+  {
     name: 'Saúde dos dados',
     open: async (page) => {
       await go(page, '#/saude')
