@@ -156,7 +156,7 @@ export function ModuleRoute({
     )
   }
   return (
-    <ModuleScope folders={foldersOf(definition)}>
+    <ModuleScope folders={foldersOf(definition)} module={definition.id}>
       <Screen location={location} headingRef={keepTitle} apple={apple} paneChrome={paneChrome} />
     </ModuleScope>
   )

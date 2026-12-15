@@ -136,6 +136,7 @@ describe('the registry of domain contributions', () => {
       'readings',
       'blog',
       'graph',
+      'interview',
     ])
     expect(registry.module('tracks')?.needs).toEqual(['courses'])
     expect(registry.module('questions')?.needs).toEqual(['courses'])

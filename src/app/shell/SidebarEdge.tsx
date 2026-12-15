@@ -8,14 +8,7 @@ import {
   type RefObject,
 } from 'react'
 import { strings } from '@/app/strings'
-import {
-  SIDEBAR_WIDTH_MIN,
-  SIDEBAR_WIDTH_STEP,
-  SIDEBAR_WIDTH_STEP_LARGE,
-  clampSidebarWidth,
-  sidebarWidthMax,
-  type SidebarWidthState,
-} from './sidebar-prefs'
+import type { SidebarWidthLimits, SidebarWidthState } from './sidebar-prefs'
 
 /** While the edge is dragged, the width shown (before it is saved) goes in this property. */
 export const DRAG_PROPERTY = '--sidebar-drag'
@@ -28,18 +21,7 @@ interface Drag {
   width: number | null
 }
 
-/**
- * The sidebar's right edge, which drags to change its width (a window splitter): Left and Right
- * move it a little, with Shift a little more, Home and End go to the narrowest and the widest, and
- * a double click goes back to the default. Dragging shows the width as the pointer moves (on the
- * shell, without a render) and saves it when let go; the keyboard saves each step, then shows it.
- */
-export function SidebarEdge({
-  state,
-  shell,
-  sidebar,
-  controls,
-}: {
+export interface SidebarEdgeProps {
   state: SidebarWidthState
   /** The element whose `--sidebar-drag` the drag sets, and that says it is being dragged. */
   shell: RefObject<HTMLElement | null>
@@ -47,10 +29,20 @@ export function SidebarEdge({
   sidebar: RefObject<HTMLElement | null>
   /** The sidebar's id. */
   controls: string
-}) {
+  limits: SidebarWidthLimits
+}
+
+/**
+ * The sidebar's right edge, which drags to change its width (a window splitter): Left and Right
+ * move it a little, with Shift a little more, Home and End go to the narrowest and the widest, and
+ * a double click goes back to the default. Dragging shows the width as the pointer moves (on the
+ * shell, without a render) and saves it when let go; the keyboard saves each step, then shows it.
+ * Loaded apart from the first screen (see Shell).
+ */
+export function SidebarEdge({ state, shell, sidebar, controls, limits }: SidebarEdgeProps) {
   const chosen = useSyncExternalStore(state.subscribe, state.getSnapshot, state.getSnapshot)
   const [shown, setShown] = useState<number | null>(null)
-  const [max, setMax] = useState(() => sidebarWidthMax(window.innerWidth))
+  const [max, setMax] = useState(() => limits.max(window.innerWidth))
   const drag = useRef<Drag | null>(null)
   /** Bumped by every drag, so the end of an older one does not undo a newer one's width. */
   const drags = useRef(0)
@@ -60,7 +52,7 @@ export function SidebarEdge({
     if (element === null) return
     const measure = () => {
       setShown(Math.round(element.getBoundingClientRect().width))
-      setMax(sidebarWidthMax(window.innerWidth))
+      setMax(limits.max(window.innerWidth))
     }
     measure()
     const observer = new ResizeObserver(measure)
@@ -70,7 +62,7 @@ export function SidebarEdge({
       observer.disconnect()
       window.removeEventListener('resize', measure)
     }
-  }, [sidebar])
+  }, [limits, sidebar])
 
   // Gone mid-drag (the sidebar collapsed by its shortcut, the mode changed): the drag ends here.
   useEffect(
@@ -82,7 +74,7 @@ export function SidebarEdge({
     [shell],
   )
 
-  const now = Math.min(Math.max(shown ?? chosen ?? SIDEBAR_WIDTH_MIN, SIDEBAR_WIDTH_MIN), max)
+  const now = Math.min(Math.max(shown ?? chosen ?? limits.min, limits.min), max)
 
   const release = (which: number) => {
     if (which !== drags.current) return
@@ -108,7 +100,7 @@ export function SidebarEdge({
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const from = state.wanted() ?? now
-    const step = event.shiftKey ? SIDEBAR_WIDTH_STEP_LARGE : SIDEBAR_WIDTH_STEP
+    const step = event.shiftKey ? limits.stepLarge : limits.step
     let next: number
     switch (event.key) {
       case 'ArrowLeft':
@@ -118,7 +110,7 @@ export function SidebarEdge({
         next = from + step
         break
       case 'Home':
-        next = SIDEBAR_WIDTH_MIN
+        next = limits.min
         break
       case 'End':
         next = max
@@ -127,7 +119,7 @@ export function SidebarEdge({
         return
     }
     event.preventDefault()
-    void state.setWidth(clampSidebarWidth(next, window.innerWidth))
+    void state.setWidth(limits.clamp(next, window.innerWidth))
   }
 
   return (
@@ -139,7 +131,7 @@ export function SidebarEdge({
       aria-orientation="vertical"
       aria-label={strings.shell.sidebarWidth}
       aria-controls={controls}
-      aria-valuemin={SIDEBAR_WIDTH_MIN}
+      aria-valuemin={limits.min}
       aria-valuemax={max}
       aria-valuenow={now}
       aria-valuetext={strings.shell.sidebarWidthValue(now)}
@@ -167,7 +159,7 @@ export function SidebarEdge({
       onPointerMove={(event) => {
         const current = drag.current
         if (current?.pointer !== event.pointerId) return
-        const width = clampSidebarWidth(
+        const width = limits.clamp(
           current.startWidth + event.clientX - current.startX,
           window.innerWidth,
         )

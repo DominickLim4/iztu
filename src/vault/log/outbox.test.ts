@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createMemoryVaultFS } from '@/platform/memory/memory'
 import { VaultFsError, type LocalStore, type VaultFS } from '@/platform/types'
 import { withHooks } from '@/vault/testing/fs-helpers'
-import { InvalidEventError, newAttemptEvent, type AttemptEvent } from './events'
+import { InvalidEventError, newAttemptEvent, newExtEvent, type AttemptEvent } from './events'
 import { LOG_DIR, appendEvent, readEvents } from './log'
 import { createEventOutbox, flushOutbox, recordEvent } from './outbox'
 
@@ -212,6 +212,46 @@ describe('event outbox (restriction 31)', () => {
     expect(await ids(fs)).toEqual([a.id, b.id])
     expect(store.data.get(`log-outbox:${VAULT_ID}`)).toEqual([future])
     await expect(outbox.add(future as unknown as AttemptEvent)).rejects.toThrow(InvalidEventError)
+  })
+
+  it('writes, lists and flushes the ext events of its registered kinds, and leaves the others', async () => {
+    const fs = createMemoryVaultFS()
+    const store = memoryStore()
+    const kinds = new Set(['interview.session'])
+    clock += 1000
+    const own = newExtEvent(
+      { kind: 'interview.session', data: { right: 3 } },
+      DEVICE,
+      new Date(clock),
+    )
+    clock += 1000
+    const other = newExtEvent(
+      { kind: 'leituras.lida', data: { item: 'a' } },
+      DEVICE,
+      new Date(clock),
+    )
+    const a = attempt()
+    store.data.set(`log-outbox:${VAULT_ID}`, [other, own, a])
+    const outbox = createEventOutbox(store, VAULT_ID, kinds)
+
+    expect(outbox.ext).toBe(kinds)
+    expect(await outbox.pending()).toEqual([own, a])
+    expect(await flushOutbox(fs, outbox)).toEqual({ written: 2, remaining: 0 })
+    expect(await ids(fs)).toEqual([own.id, a.id])
+    expect(store.data.get(`log-outbox:${VAULT_ID}`)).toEqual([other])
+    await expect(outbox.add(other)).rejects.toThrow(InvalidEventError)
+
+    clock += 1000
+    const next = newExtEvent(
+      { kind: 'interview.session', data: { right: 1 } },
+      DEVICE,
+      new Date(clock),
+    )
+    expect(await recordEvent(fs, outbox, DEVICE, next)).toMatchObject({ status: 'written' })
+    await expect(
+      recordEvent(fs, createEventOutbox(memoryStore(), VAULT_ID), DEVICE, next),
+    ).rejects.toThrow(InvalidEventError)
+    expect(await ids(fs)).toEqual([own.id, a.id, next.id])
   })
 
   it('refuses events of an unknown shape or of another device', async () => {

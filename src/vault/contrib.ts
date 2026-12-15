@@ -4,7 +4,7 @@ import type { NoteEntry } from '@/vault/indexer/picture'
 import type { NoteRecord } from '@/vault/indexer/record'
 import type { CatalogEntry, TreeEntry } from '@/vault/indexer/types'
 import type { CourseProgress } from '@/vault/log/course-progress'
-import type { ExtEvent, WritableEvent } from '@/vault/log/events'
+import type { ExtEvent, CoreEvent } from '@/vault/log/events'
 import type { ProblemProgress } from '@/vault/log/progress'
 import type { CardSource, ReviewKey, ReviewMemory } from '@/vault/review-format'
 
@@ -82,7 +82,7 @@ export interface IndexView {
   /** The notes that link to `path`, by path (the note itself included when it links to itself). */
   incoming(path: VaultPath): readonly VaultPath[]
   /** Every event of the core in the log, by (at, id); no `ext` among them. */
-  events(): readonly WritableEvent[]
+  events(): readonly CoreEvent[]
   /**
    * The module's own `ext` events, by (at, id): those whose kind is '<id>.<name>' for a name the
    * module declares, with data its schema takes (as the schema gives it back). Every other `ext`

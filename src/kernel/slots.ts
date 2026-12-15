@@ -250,6 +250,75 @@ export interface LeanFold {
  */
 export const leanFoldSlot: Slot<LeanFold> = defineSlot('lean-fold')
 
+// ---- what Revisão shows of a module's own -------------------------------------------------------
+
+/** One thing of a module's own the person got wrong, as Revisão lists it. */
+export interface RevisitItem {
+  /** Unique among the group's items. */
+  key: string
+  /** What it is, in a line (a question's statement, cut short by the module). */
+  title: string
+  /** A second, quieter line (where it came from); none when absent. */
+  detail?: string
+}
+
+/** A group of things to see again, as read now. */
+export interface RevisitGroup {
+  /** The group's heading ("Do treino para entrevistas"). */
+  label: string
+  /** The name of the way there ("Rever no treino"). */
+  action: string
+  /** Most recent first. */
+  items: readonly RevisitItem[]
+}
+
+/**
+ * What a module offers to see again in Revisão: the things the person got wrong in its area, which
+ * do not live in the review queue (they are not cards nor problems). Revisão lists them in a group
+ * of their own, under the queue, with one way to see them again (the module's own screen).
+ *
+ * The value lives in the module's definition, so it is stable and light: only `place` and `read`,
+ * which asks the index and loads the module's own code (its texts too) on demand.
+ */
+export interface Revisits {
+  /** Where they are seen again, all in one round. */
+  place: Place
+  /**
+   * The group now: read when Revisão shows and again when the index changes; null (or no items)
+   * for nothing to see again. Rejects when it cannot tell; Revisão then leaves the group out.
+   */
+  read(index: VaultIndex): Promise<RevisitGroup | null>
+}
+
+/** What modules offer to see again in Revisão, by a key of the module. */
+export const revisitSlot: Slot<Revisits> = defineSlot('revisit')
+
+// ---- what Perfil shows of a module's own -------------------------------------------------------
+
+/** A number of a module as Perfil shows it now: a tile with its icon, label and one line. */
+export interface ProfileFactValue {
+  label: string
+  Icon: ComponentType<{ 'aria-hidden'?: boolean | 'true' }>
+  value: number
+  /** How the number reads ("2 h 30 min"); the number as it is when absent. */
+  format?: (value: number) => string
+  /** One line under it (what it adds up). */
+  detail: string
+}
+
+/**
+ * A number a module adds to Perfil's own ("Seus números"), counted from the open vault's index
+ * when Perfil shows. Light, in the definition: `read` loads the module's own code (its texts and
+ * icon too) on demand.
+ */
+export interface ProfileFact {
+  /** Null for nothing to show (the tile is left out); rejects when it cannot tell (left out too). */
+  read(index: VaultIndex): Promise<ProfileFactValue | null>
+}
+
+/** The numbers modules add to Perfil, by a key of the module. */
+export const profileFactSlot: Slot<ProfileFact> = defineSlot('profile-fact')
+
 // ---- the tabs of a pane ------------------------------------------------------------------------
 
 /** Text waiting to be saved ('unsaved'), or something that needs a decision ('alert'). */

@@ -9,10 +9,12 @@ import { META_DIR } from '@/vault/vault'
 import {
   InvalidEventError,
   LOG_VERSION,
+  NO_EXT_KINDS,
   checkEvent,
   compareEvents,
   isDeviceId,
   logEventSchema,
+  type ExtKinds,
   type LogEvent,
   type WritableEvent,
 } from './events'
@@ -212,19 +214,22 @@ function withLine(bytes: Uint8Array, line: Uint8Array): Uint8Array {
  * that writer left, so two tabs appending at once both land. Existing bytes are never changed or
  * reordered: a file that does not end in LF gets one before the new line; CRLF line ends already in
  * the file stay as they are, and the new line ends in LF. If the file already holds an event with
- * this id, nothing is written, so appending again after an unclear failure never duplicates (an
- * `ext` line with the id does not count: it is a module's, not this event).
+ * this id, nothing is written, so appending again after an unclear failure never duplicates (a line
+ * with the id counts only when it is of the same class: an `ext` line never stands for an event of
+ * the core, nor one of the core for an `ext`).
  *
- * Throws only for a caller error: an event of an unknown shape or one this version does not write
- * (`ext`), an invalid device id, or an event of another device. Every storage failure is returned
- * as 'failed' with the event.
+ * Throws only for a caller error: an event of an unknown shape, an `ext` whose kind is not one of
+ * `ext` (the kinds of the modules the writer registered; none by default), an invalid device id,
+ * or an event of another device. Every storage failure is returned as 'failed' with the event.
  */
 export async function appendEvent(
   fs: VaultFS,
   device: string,
   event: WritableEvent,
+  ext: ExtKinds = NO_EXT_KINDS,
 ): Promise<AppendResult> {
-  const valid = checkEvent(event)
+  const valid = checkEvent(event, ext)
+  const isExt = valid.type === 'ext'
   if (valid.device !== device) {
     throw new InvalidEventError(`the event is of device "${valid.device}", not "${device}"`)
   }
@@ -240,7 +245,9 @@ export async function appendEvent(
       }
       const present =
         current !== null &&
-        parseLog(current.bytes, path).events.some((e) => e.type !== 'ext' && e.id === valid.id)
+        parseLog(current.bytes, path).events.some(
+          (e) => (e.type === 'ext') === isExt && e.id === valid.id,
+        )
       if (present) return { status: 'present', path }
       try {
         const stat = await fs.write(path, current === null ? line : withLine(current.bytes, line), {

@@ -329,6 +329,13 @@ export interface ModuleDefinition<L = unknown> {
   /** Top folders of the vault that are this module's: a file inside one is shown under its area. */
   folders?: readonly string[]
   /**
+   * The kinds of `ext` event the module writes in the event log, by the name after '<id>.' (its
+   * `ModuleHost.recordExt`): a-z first, a-z, 0-9 or '-', at most 40, each once. The log writes an
+   * `ext` of no other kind. Never change once released: the log keeps them. Its domain part (in
+   * src/vault/contrib) reads them back.
+   */
+  ext?: readonly string[]
+  /**
    * The kinds of the things its domain part lists in the catalog, by kind (the entries' `kind`):
    * each its own, none the app shows itself (a note).
    */

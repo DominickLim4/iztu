@@ -136,6 +136,18 @@
     "src/vault/contrib/decks.ts",
     "src/vault/contrib/blog.ts",
     "node_modules/yaml/",
-    "node_modules/hash-wasm/"
+    "node_modules/hash-wasm/",
+    "src/features/interview/route.tsx",
+    "src/features/interview/menu.ts",
+    "src/features/interview/revisit.ts",
+    "src/features/interview/strings.ts",
+    "src/features/interview/InterviewScreen.tsx",
+    "src/features/interview/sources.ts",
+    "src/features/interview/CodeEditor.tsx",
+    "src/features/interview/engine/",
+    "src/features/interview/bank/",
+    "src/vault/contrib/interview.ts",
+    "src/vault/contrib/interview-queries.ts",
+    "src/vault/contrib/interview-format.ts"
   ]
 }

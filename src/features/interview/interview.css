@@ -1,0 +1,1147 @@
+/*
+ * Entrevistas. The first screen is a reading column with two parts: the new training as one card
+ * (difficulty, language, how many questions, the vault, the plan with its time and the one
+ * action) and beside it what was done (the questions to review, the history). A training is a
+ * narrower column with the clock on top, the track of its stages, then one stage at a time: a
+ * question with its options as cards, or the challenge with its statement, the editor and the
+ * cases. The cards, the track and the verdict follow Questões' practice (copied: a module never
+ * imports another). Numbers that change are tabular; colour stays on the marks and the verdict.
+ */
+
+.iv-screen {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  min-height: 100%;
+  padding: 40px 24px 48px;
+}
+
+.iv-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--muted);
+}
+
+.iv-quiet {
+  color: var(--muted);
+  font: var(--type-small);
+}
+
+.iv-error {
+  color: var(--negative);
+  font: var(--type-small);
+}
+
+.iv-section-title {
+  font: var(--type-heading);
+  text-wrap: balance;
+}
+
+.iv-small-heading {
+  color: var(--muted);
+  font: var(--type-label);
+}
+
+.iv-num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ---- the first screen ---------------------------------------------------------------------- */
+
+.iv-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  width: 100%;
+  max-width: 980px;
+}
+
+.iv-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 4px;
+}
+
+.iv-title {
+  font: var(--type-title);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.iv-title:focus {
+  outline: none;
+}
+
+.iv-lead {
+  max-width: var(--measure-prose);
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+/* The choice beside its side column while both fit, one under the other once they do not: the
+   choice never goes under 55% of the row, and the side column (in rem) grows with the text size,
+   so at 150% they stack even on a wide window. */
+.iv-setup-columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.iv-setup-columns > .iv-choose {
+  flex: 999 1 0;
+  min-width: 55%;
+}
+
+.iv-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--sheet);
+}
+
+.iv-field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.iv-field-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  color: var(--text);
+  font: var(--type-label);
+}
+
+.iv-size-value {
+  color: var(--muted);
+  font: var(--type-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.iv-size {
+  width: 100%;
+  max-width: 420px;
+  height: var(--touch-target);
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.iv-size:focus-visible {
+  border-radius: 4px;
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+
+.iv-vault {
+  gap: 12px;
+}
+
+.iv-vault > .iv-field-label {
+  margin-bottom: 2px;
+}
+
+/* The plan: what the training will be and its time, beside the one action. */
+.iv-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+
+.iv-plan-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.iv-plan-text svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+
+.iv-plan > .ui-button {
+  min-width: 180px;
+}
+
+.iv-side {
+  display: flex;
+  flex: 1 1 20rem;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.iv-side .iv-card {
+  gap: 12px;
+  padding: 20px;
+}
+
+.iv-revisit > .ui-button {
+  align-self: flex-start;
+}
+
+.iv-history-list {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+}
+
+.iv-history-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 0;
+}
+
+.iv-history-item + .iv-history-item {
+  border-top: 1px solid var(--rule);
+}
+
+.iv-history-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--pill-positive-bg);
+  color: var(--pill-positive-ink);
+}
+
+.iv-history-mark[data-tone='wrong'] {
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.iv-history-mark svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.75;
+}
+
+.iv-history-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.iv-history-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.iv-history-score {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---- a training ---------------------------------------------------------------------------- */
+
+.iv-run {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  width: 100%;
+  max-width: 760px;
+}
+
+.iv-run-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: -12px -12px 0;
+  padding: 12px;
+  background: var(--frame);
+}
+
+.iv-run-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-height: 36px;
+}
+
+.iv-run-count {
+  flex: none;
+  color: var(--muted);
+  font-family: var(--font-code);
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The clock: big enough to read at a glance, never a countdown that shouts. */
+.iv-clock {
+  display: inline-flex;
+  align-items: center;
+  min-width: 5.5ch;
+  padding: 2px 12px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-code);
+  font-size: var(--fs-heading);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  transition:
+    background-color var(--duration-screen) var(--ease-out),
+    color var(--duration-screen) var(--ease-out);
+}
+
+.iv-clock[data-low] {
+  background: var(--pill-negative-bg);
+  color: var(--pill-negative-ink);
+}
+
+.iv-run-tools {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.iv-progress {
+  display: block;
+}
+
+.iv-track {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+}
+
+.iv-track-part {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--active);
+  transition:
+    background-color var(--duration-screen) var(--ease-out),
+    transform var(--duration-screen) var(--ease-out);
+}
+
+/* The challenge: a wider tick at the end with its own mark. */
+.iv-track-part[data-challenge] {
+  flex-grow: 2.5;
+  height: 18px;
+  border-radius: 9px;
+  color: var(--muted);
+}
+
+.iv-track-part[data-challenge] svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.5;
+}
+
+.iv-track-part[data-mark='right'] {
+  background: var(--positive);
+  color: var(--on-accent);
+}
+
+.iv-track-part[data-mark='wrong'] {
+  background: var(--negative);
+  color: var(--on-accent);
+}
+
+.iv-track-part[data-mark='partial'] {
+  background: var(--warning);
+  color: var(--on-accent);
+}
+
+.iv-track-part[data-current]:not([data-challenge]) {
+  transform: scaleY(1.67);
+}
+
+.iv-track-part[data-current][data-mark='open'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.iv-tally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  color: var(--muted);
+  font: var(--type-small);
+  font-variant-numeric: tabular-nums;
+  list-style: none;
+}
+
+.iv-tally-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.iv-tally-item svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.5;
+}
+
+.iv-tally-item[data-tone='right'] svg {
+  color: var(--positive);
+}
+
+.iv-tally-item[data-tone='wrong'] svg {
+  color: var(--negative);
+}
+
+.iv-paused {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 28px 24px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-panel);
+}
+
+.iv-paused-title {
+  font: var(--type-heading);
+}
+
+.iv-stage[hidden] {
+  display: none;
+}
+
+/* ---- a question ---------------------------------------------------------------------------- */
+
+.iv-question {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 660px;
+}
+
+.iv-kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--muted);
+  font: var(--type-small);
+}
+
+.iv-kind-shape {
+  padding: 2px 10px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* What is read: the reading size, a measure that keeps a line near 75 characters. */
+.iv-question-text {
+  max-width: 38em;
+  font-weight: 500;
+  font-size: var(--fs-prose);
+  line-height: var(--lh-prose);
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+.iv-question-text:focus,
+.iv-challenge-title:focus,
+.iv-result-title:focus {
+  outline: none;
+}
+
+.iv-question-text:focus-visible,
+.iv-challenge-title:focus-visible,
+.iv-result-title:focus-visible {
+  border-radius: 4px;
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 4px;
+}
+
+.iv-snippet {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.iv-snippet-lang {
+  color: var(--muted);
+  font: var(--type-small);
+}
+
+.iv-code {
+  max-width: 100%;
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--sheet-inset);
+  color: var(--text);
+  font-family: var(--font-code);
+  font-size: var(--fs-small);
+  font-variant-ligatures: none;
+  line-height: 1.6;
+  tab-size: 2;
+}
+
+.iv-code:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+
+.iv-many {
+  align-self: flex-start;
+  padding: 3px 12px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--muted);
+  font: var(--type-small);
+}
+
+.iv-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.iv-options[data-kind='truefalse'] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* An option: the whole card is the target. */
+.iv-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  padding: 12px 18px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--sheet);
+  color: var(--text);
+  font: var(--type-body);
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+  appearance: none;
+  transition:
+    background-color var(--duration-press) var(--ease-out),
+    border-color var(--duration-press) var(--ease-out),
+    color var(--duration-press) var(--ease-out);
+}
+
+.iv-option:hover:not([aria-disabled]) {
+  border-color: var(--control);
+  background: var(--hover-sheet);
+}
+
+.iv-option:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+
+.iv-option[aria-disabled] {
+  cursor: default;
+}
+
+.iv-option[data-chosen]:not([data-mark]) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.iv-option-letter {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1.5px solid transparent;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  font: var(--type-label);
+  transition:
+    background-color var(--duration-press) var(--ease-out),
+    color var(--duration-press) var(--ease-out);
+}
+
+.iv-option-letter svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.75;
+}
+
+.iv-option[data-chosen]:not([data-mark]) .iv-option-letter {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.iv-option-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.45;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+.iv-option-mark {
+  flex: none;
+  font: var(--type-small);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.iv-option[data-mark='right'] {
+  border-color: var(--positive);
+  background: var(--pill-positive-bg);
+  color: var(--pill-positive-ink);
+  animation: iv-right var(--duration-pop) var(--ease-spring);
+}
+
+.iv-option[data-mark='wrong'] {
+  border-color: var(--negative);
+  background: var(--pill-negative-bg);
+  color: var(--pill-negative-ink);
+  animation: iv-wrong 360ms var(--ease-out);
+}
+
+.iv-option[data-mark] .iv-option-letter {
+  border-color: currentColor;
+  background: transparent;
+  color: inherit;
+}
+
+.iv-option[data-dim] {
+  color: var(--muted);
+}
+
+.iv-options[data-kind='truefalse'] .iv-option {
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 6px 10px;
+  min-height: 88px;
+  padding: 14px 16px;
+  font: var(--type-label);
+  font-size: var(--fs-heading);
+}
+
+.iv-options[data-kind='truefalse'] .iv-option-text {
+  flex: 0 1 auto;
+}
+
+.iv-options[data-kind='truefalse'] .iv-option-letter {
+  width: 28px;
+  height: 28px;
+}
+
+.iv-options[data-kind='truefalse'] .iv-option-mark {
+  flex-basis: 100%;
+  text-align: center;
+}
+
+@keyframes iv-right {
+  45% {
+    transform: scale(1.015);
+  }
+}
+
+@keyframes iv-wrong {
+  20% {
+    transform: translateX(-5px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+.iv-feedback {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.iv-feedback-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--pill-positive-bg);
+  color: var(--pill-positive-ink);
+}
+
+.iv-feedback[data-tone='negative'] .iv-feedback-icon {
+  background: var(--pill-negative-bg);
+  color: var(--pill-negative-ink);
+}
+
+.iv-feedback-icon svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.75;
+}
+
+.iv-feedback-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding-top: 4px;
+}
+
+.iv-verdict {
+  font-weight: 600;
+}
+
+.iv-explanation {
+  max-width: var(--measure-prose);
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+.iv-question-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.iv-question-actions > .ui-button {
+  min-width: 140px;
+}
+
+/* ---- the challenge ------------------------------------------------------------------------- */
+
+.iv-challenge {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.iv-challenge-brief {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 660px;
+}
+
+.iv-challenge-title {
+  font: var(--type-title);
+  font-size: var(--fs-heading);
+  text-wrap: balance;
+}
+
+.iv-prose {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: var(--measure-prose);
+  font-size: var(--fs-prose);
+  line-height: var(--lh-prose);
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+.iv-examples {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.iv-examples ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  list-style: none;
+}
+
+.iv-examples code,
+.iv-case-call,
+.iv-case-detail code,
+.iv-report-message {
+  font-family: var(--font-code);
+  font-size: var(--fs-small);
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+}
+
+.iv-workbench {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.iv-editor-frame {
+  height: clamp(260px, 46vh, 460px);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--sheet);
+}
+
+.iv-editor {
+  height: 100%;
+}
+
+.iv-challenge-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.iv-report {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.iv-report-count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.iv-report-count[data-tone='positive'] {
+  color: var(--pill-positive-ink);
+}
+
+.iv-report-problem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--negative);
+}
+
+.iv-cases {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+}
+
+.iv-case {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+}
+
+.iv-case + .iv-case {
+  border-top: 1px solid var(--rule);
+}
+
+.iv-case-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.iv-case[data-status='passed'] .iv-case-icon {
+  background: var(--pill-positive-bg);
+  color: var(--pill-positive-ink);
+}
+
+.iv-case:is([data-status='failed'], [data-status='error']) .iv-case-icon {
+  background: var(--pill-negative-bg);
+  color: var(--pill-negative-ink);
+}
+
+.iv-case-icon svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 3;
+}
+
+.iv-case-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.iv-case-name {
+  font: var(--type-label);
+}
+
+.iv-case-detail {
+  color: var(--muted);
+  font: var(--type-small);
+}
+
+/* ---- the result ---------------------------------------------------------------------------- */
+
+.iv-result {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  width: 100%;
+  max-width: 760px;
+}
+
+.iv-result-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.iv-result-title {
+  font: var(--type-title);
+}
+
+.iv-result-figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px 40px;
+}
+
+.iv-score {
+  font: var(--type-kpi);
+  font-variant-numeric: tabular-nums;
+}
+
+.iv-score-unit {
+  color: var(--muted);
+  font: var(--type-body);
+}
+
+.iv-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+}
+
+.iv-figures dt {
+  color: var(--muted);
+  font: var(--type-small);
+}
+
+.iv-figures dd {
+  font: var(--type-label);
+  font-size: var(--fs-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.iv-result-track {
+  max-width: 480px;
+  margin-top: 6px;
+}
+
+.iv-result-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.iv-stage-times {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+}
+
+.iv-stage-time {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.iv-stage-time + .iv-stage-time {
+  border-top: 1px solid var(--rule);
+}
+
+.iv-stage-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.iv-stage-time[data-state='right'] .iv-stage-icon {
+  background: var(--pill-positive-bg);
+  color: var(--pill-positive-ink);
+}
+
+.iv-stage-time[data-state='wrong'] .iv-stage-icon {
+  background: var(--pill-negative-bg);
+  color: var(--pill-negative-ink);
+}
+
+.iv-stage-icon svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.75;
+}
+
+.iv-stage-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.iv-yours summary {
+  min-height: var(--touch-target);
+  padding: 8px 0;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.iv-misses {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+}
+
+.iv-miss {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 0;
+}
+
+.iv-miss + .iv-miss {
+  border-top: 1px solid var(--rule);
+}
+
+.iv-miss-prompt {
+  font-weight: 500;
+  text-wrap: pretty;
+}
+
+.iv-miss-answer {
+  color: var(--pill-positive-ink);
+  font-weight: 500;
+}
+
+.iv-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.iv-result-actions > .ui-button {
+  min-width: 150px;
+}
+
+/* ---- motion, forced colours, narrow panes -------------------------------------------------- */
+
+:root:is([data-motion='reduce'], [data-celebrations='off']) .iv-option {
+  animation: none;
+}
+
+:root[data-motion='reduce'] :is(.iv-track-part, .iv-clock) {
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  .iv-option[data-chosen]:not([data-mark]) {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+
+  .iv-option[data-chosen]:not([data-mark]) .iv-option-letter {
+    border-color: Highlight;
+  }
+
+  .iv-option[data-mark] {
+    border-width: 2px;
+  }
+
+  .iv-track-part {
+    border: 1px solid CanvasText;
+  }
+
+  .iv-track-part[data-current] {
+    background: Highlight;
+  }
+}
+
+@media (max-width: 560px) {
+  .iv-screen {
+    padding: 24px 16px 40px;
+  }
+
+  .iv-card {
+    padding: 18px 16px;
+  }
+
+  .iv-plan > .ui-button {
+    width: 100%;
+  }
+
+  .iv-run-tools {
+    margin-inline-start: 0;
+  }
+
+  .iv-options[data-kind='truefalse'] .iv-option {
+    min-height: 72px;
+  }
+}

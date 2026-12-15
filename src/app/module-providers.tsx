@@ -31,9 +31,14 @@ export function ModuleProviders({
       createElement(ModuleScope, {
         key: module.id,
         folders: foldersOf(module),
+        module: module.id,
         children: createElement(provider.Provider, {
           start: starts.of(module),
-          children: createElement(ModuleScope, { folders: NO_FOLDERS, children: inner }),
+          children: createElement(ModuleScope, {
+            folders: NO_FOLDERS,
+            module: null,
+            children: inner,
+          }),
         }),
       }),
     children,

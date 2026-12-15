@@ -112,6 +112,7 @@ describe('menu bar: folded groups', () => {
       'Biblioteca',
       'Problemas',
       'Questões',
+      'Entrevistas',
       'Blog',
       'Configurações',
     ])
@@ -207,6 +208,7 @@ describe('menu bar: the top items', () => {
       'Grafo',
       'Problemas',
       'Questões',
+      'Entrevistas',
       'Blog',
       'Configurações',
     ])
@@ -248,8 +250,9 @@ describe('menu bar: the top items', () => {
       'review',
       'problems',
       'courses',
-      // Not in the saved list: it joins the end of its own group (Prática), shown.
+      // Not in the saved list: they join the end of their own group (Prática), shown.
       'questions',
+      'interview',
       'notes',
       'tracks',
       'readings',
@@ -524,7 +527,7 @@ describe('menu bar: a module’s area', () => {
     const { ctx, went } = context()
     const menus = buildMenus(NO_MENU_DATA, ctx)
     const ids = menus.map((entry) => entry.id)
-    expect(ids.indexOf('sonda')).toBe(ids.indexOf('questions') + 1)
+    expect(ids.indexOf('sonda')).toBe(ids.indexOf('interview') + 1)
     const probe = menu(menus, 'sonda')
     expect(probe.label).toBe('Sonda')
     const only = items(probe.entries())

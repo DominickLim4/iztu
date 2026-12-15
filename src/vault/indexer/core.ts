@@ -14,7 +14,7 @@ import { cardSides, isDeckPath } from '@/vault/deck-format'
 import { isTrackPath } from '@/vault/tracks'
 import { isQuestionTopicPath } from '@/vault/question-format'
 import { courseProgress, type CourseProgress } from '@/vault/log/course-progress'
-import { isExtEvent, logEventSchema, type ExtEvent, type WritableEvent } from '@/vault/log/events'
+import { isExtEvent, logEventSchema, type ExtEvent, type CoreEvent } from '@/vault/log/events'
 import {
   ContributionError,
   createContributionRegistry,
@@ -245,14 +245,14 @@ function parseLogFile(value: unknown): LogFile | null {
  * and the core's events it comes from: the `ext` events of modules are left out of all of it.
  */
 function progressOf(logs: ReadonlyMap<VaultPath, LogFile>): {
-  events: WritableEvent[]
+  events: CoreEvent[]
   ext: ExtEvent[]
   problems: Map<string, ProblemProgress>
   courses: CourseProgress
   reviews: Map<ReviewKey, string>
 } {
   const files = [...logs].sort(([a], [b]) => byPath(a, b))
-  const events: WritableEvent[] = []
+  const events: CoreEvent[] = []
   const ext: ExtEvent[] = []
   for (const event of mergeEvents(files.map(([, file]) => file.events)).events) {
     if (isExtEvent(event)) ext.push(event)
@@ -435,14 +435,14 @@ class Index implements VaultIndexHandle {
 
   private readonly dirty = new Set<VaultPath>()
   private reviews: {
-    events: WritableEvent[]
+    events: CoreEvent[]
     signature: string
     retention: number
     ledger: ReviewLedger
   } | null = null
   /** The profile model of the last log, facts and time zone asked about. */
   private profileMemo: {
-    events: WritableEvent[]
+    events: CoreEvent[]
     key: string
     timeZone: string | undefined
     model: ProfileModel
@@ -1815,7 +1815,7 @@ export function createIndex(
 }
 
 /** Per lesson id, the ids of its mark events in log order: what tells that its marks changed. */
-function markDigests(events: readonly WritableEvent[]): Map<string, string> {
+function markDigests(events: readonly CoreEvent[]): Map<string, string> {
   const digests = new Map<string, string>()
   for (const event of events) {
     if (event.type !== 'mark' && event.type !== 'mark-change') continue

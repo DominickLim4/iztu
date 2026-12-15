@@ -1,13 +1,8 @@
-import {
-  BookOpen,
-  Braces,
-  CalendarCheck,
-  NotebookPen,
-  Repeat,
-  Timer,
-  type LucideIcon,
-} from 'lucide-react'
-import type { ProfileTotals } from '@/vault'
+import { BookOpen, Braces, CalendarCheck, NotebookPen, Repeat, Timer } from 'lucide-react'
+import type { ComponentType } from 'react'
+import { getModules, profileFactSlot, type ProfileFactValue } from '@/kernel'
+import { useIndexData } from '@/session'
+import type { ProfileTotals, VaultIndex } from '@/vault'
 import { CountUp } from './CountUp'
 import { profileStrings as text } from './strings'
 
@@ -18,7 +13,7 @@ function Tile({
   format,
   detail,
 }: {
-  icon: LucideIcon
+  icon: ComponentType<{ 'aria-hidden'?: boolean | 'true' }>
   label: string
   value: number
   format?: (value: number) => string
@@ -81,6 +76,38 @@ export function Numbers({ totals, longest }: { totals: ProfileTotals; longest: n
         value={totals.notesStudied}
         detail={t.writing(totals.postsPublished, totals.packs)}
       />
+      <ModuleTiles />
     </dl>
   )
+}
+
+interface ModuleTile extends ProfileFactValue {
+  key: string
+}
+
+/** The numbers modules add (`profileFactSlot`), each once it has one; in the order of the modules. */
+async function readModuleTiles(index: VaultIndex): Promise<ModuleTile[]> {
+  const entries = [...getModules().slot(profileFactSlot).entries()]
+  const read = await Promise.all(
+    entries.map(async ([key, entry]) => {
+      const fact = await entry.value.read(index).catch(() => null)
+      return fact === null ? null : { ...fact, key: `${entry.module.id}:${key}` }
+    }),
+  )
+  return read.flatMap((tile) => (tile === null ? [] : [tile]))
+}
+
+function ModuleTiles() {
+  const tiles = useIndexData(readModuleTiles)
+  if (tiles.status !== 'ready') return null
+  return tiles.value.map((tile) => (
+    <Tile
+      key={tile.key}
+      icon={tile.Icon}
+      label={tile.label}
+      value={tile.value}
+      {...(tile.format === undefined ? {} : { format: tile.format })}
+      detail={tile.detail}
+    />
+  ))
 }

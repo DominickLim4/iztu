@@ -1,20 +1,23 @@
 import type { LocalStore, VaultFS, VaultPath } from '@/platform/types'
 import {
   InvalidEventError,
+  NO_EXT_KINDS,
   checkEvent,
   compareEvents,
-  writableEventSchema,
+  type ExtKinds,
   type WritableEvent,
 } from './events'
 import { appendEvent } from './log'
 
 /**
  * Events of this device waiting to be written to the vault's log (restriction 31). Kept in the
- * device's local store, never in the vault. Entries that are not events this version writes (an
- * `ext` event a newer version left, or anything else) are kept as they are and never listed,
- * flushed or deleted.
+ * device's local store, never in the vault. Entries that are not events this outbox writes (an
+ * `ext` event of a kind it does not write, left by a newer version or a plugin, or anything else)
+ * are kept as they are and never listed, flushed or deleted.
  */
 export interface EventOutbox {
+  /** The `ext` kinds it writes: those of the modules the app registered. */
+  readonly ext: ExtKinds
   /** Adds the event unless an event with its id is already waiting. */
   add(event: WritableEvent): Promise<void>
   /** The waiting events this version writes, by (at, id). */
@@ -29,7 +32,11 @@ export interface EventOutbox {
  * the same instant can drop the other's change; recordEvent adds an event again after a failed
  * append, which narrows that to a page that crashes in the same moment.
  */
-export function createEventOutbox(store: LocalStore, vaultId: string): EventOutbox {
+export function createEventOutbox(
+  store: LocalStore,
+  vaultId: string,
+  ext: ExtKinds = NO_EXT_KINDS,
+): EventOutbox {
   const key = `log-outbox:${vaultId}`
   let queue: Promise<unknown> = Promise.resolve()
   const serial = <T>(task: () => Promise<T>): Promise<T> => {
@@ -41,14 +48,20 @@ export function createEventOutbox(store: LocalStore, vaultId: string): EventOutb
     const stored = await store.get<unknown>(key)
     return Array.isArray(stored) ? (stored as unknown[]) : []
   }
-  const idOf = (entry: unknown): string | null => {
-    const parsed = writableEventSchema.safeParse(entry)
-    return parsed.success ? parsed.data.id : null
+  /** The entry as an event this outbox writes; null for anything else, which it leaves alone. */
+  const eventOf = (entry: unknown): WritableEvent | null => {
+    try {
+      return checkEvent(entry, ext)
+    } catch {
+      return null
+    }
   }
+  const idOf = (entry: unknown): string | null => eventOf(entry)?.id ?? null
   return {
+    ext,
     add: (event) =>
       serial(async () => {
-        const valid = checkEvent(event)
+        const valid = checkEvent(event, ext)
         const entries = await load()
         if (entries.some((entry) => idOf(entry) === valid.id)) return
         await store.set(key, [...entries, valid])
@@ -57,8 +70,8 @@ export function createEventOutbox(store: LocalStore, vaultId: string): EventOutb
       serial(async () => {
         const events: WritableEvent[] = []
         for (const entry of await load()) {
-          const parsed = writableEventSchema.safeParse(entry)
-          if (parsed.success) events.push(parsed.data)
+          const event = eventOf(entry)
+          if (event !== null) events.push(event)
         }
         return events.sort(compareEvents)
       }),
@@ -92,7 +105,8 @@ function asError(error: unknown): Error {
  * Records an event of `device`: puts it in the outbox first, appends it to the log, then takes it
  * out of the outbox. If the page closes or the append fails, the event waits in the outbox; if the
  * append landed but the outbox was not cleared, flushing finds the id in the file and writes
- * nothing. Throws InvalidEventError for an event of an unknown shape or of another device.
+ * nothing. Throws InvalidEventError for an event of an unknown shape, an `ext` of a kind the
+ * outbox does not write, or an event of another device.
  */
 export async function recordEvent(
   fs: VaultFS,
@@ -100,12 +114,12 @@ export async function recordEvent(
   device: string,
   event: WritableEvent,
 ): Promise<RecordResult> {
-  const valid = checkEvent(event)
+  const valid = checkEvent(event, outbox.ext)
   if (valid.device !== device) {
     throw new InvalidEventError(`the event is of device "${valid.device}", not "${device}"`)
   }
   await outbox.add(valid).catch(() => undefined)
-  const result = await appendEvent(fs, device, valid)
+  const result = await appendEvent(fs, device, valid, outbox.ext)
   if (result.status !== 'failed') {
     await outbox.remove([valid.id]).catch(() => undefined)
     return { status: 'written', path: result.path }
@@ -138,7 +152,7 @@ export async function flushOutbox(fs: VaultFS, outbox: EventOutbox): Promise<Flu
   const pending = await outbox.pending()
   let written = 0
   for (const event of pending) {
-    const result = await appendEvent(fs, event.device, event)
+    const result = await appendEvent(fs, event.device, event, outbox.ext)
     if (result.status === 'failed') {
       return { written, remaining: pending.length - written, error: result.error }
     }

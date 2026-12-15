@@ -21,6 +21,7 @@ const DEFAULT_BAR = [
   'Grafo',
   'Problemas',
   'Questões',
+  'Entrevistas',
   'Blog',
   'Configurações',
 ]
@@ -76,9 +77,9 @@ test.describe('the areas of the app, with the menu bar', () => {
     const section = page.getByRole('group', { name: 'Áreas do app' })
 
     // Cursos goes down past Roadmaps, Flashcards, Leituras, Grafo and the divider of Prática.
-    await section.getByRole('button', { name: /^Cursos, 5 de 14: mover/u }).focus()
+    await section.getByRole('button', { name: /^Cursos, 5 de 15: mover/u }).focus()
     for (let step = 0; step < 5; step++) await page.keyboard.press('ArrowDown')
-    await expect(section.getByText('Cursos agora está em Prática, 1 de 3.')).toBeAttached()
+    await expect(section.getByText('Cursos agora está em Prática, 1 de 4.')).toBeAttached()
 
     // Flashcards leaves the bar by its switch.
     const decks = section.getByRole('switch', { name: 'Mostrar Flashcards' })
@@ -97,6 +98,7 @@ test.describe('the areas of the app, with the menu bar', () => {
       'Cursos',
       'Problemas',
       'Questões',
+      'Entrevistas',
       'Blog',
       'Configurações',
     ]
@@ -118,6 +120,7 @@ test.describe('the areas of the app, with the menu bar', () => {
         { area: 'courses' },
         { area: 'problems' },
         { area: 'questions' },
+        { area: 'interview' },
         { group: 'writing' },
         { area: 'blog' },
       ])
@@ -170,7 +173,7 @@ test.describe('the areas of the app, with the sidebar', () => {
       .toEqual([
         ['Hoje', ['Início', 'Tarefas', 'Revisão']],
         ['Biblioteca', ['Notas', 'Cursos', 'Roadmaps', 'Flashcards', 'Leituras', 'Grafo']],
-        ['Prática', ['Problemas', 'Questões']],
+        ['Prática', ['Problemas', 'Questões', 'Entrevistas']],
       ])
     await expect.poll(() => storedItems(page)).toContainEqual({ area: 'blog', hidden: true })
     await page.reload()

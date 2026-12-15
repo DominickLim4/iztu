@@ -6,7 +6,7 @@ import {
   newAttemptEvent,
   newLessonDoneEvent,
   newStudiedEvent,
-  type WritableEvent,
+  type CoreEvent,
 } from '@/vault/log/events'
 import { appendEvent, readEvents } from '@/vault/log/log'
 import { fullSnapshot, readOnly } from '@/vault/testing/index-helpers'
@@ -38,7 +38,7 @@ async function start(fs: VaultFS) {
 }
 
 let clock = Date.UTC(2026, 11, 1, 10, 0)
-async function record(fs: VaultFS, make: (now: Date) => WritableEvent) {
+async function record(fs: VaultFS, make: (now: Date) => CoreEvent) {
   clock += 60_000
   await appendEvent(fs, DEVICE, make(new Date(clock)))
 }

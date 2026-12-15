@@ -264,8 +264,10 @@ function isExtData(value: unknown): boolean {
 
 /**
  * An event of a module or a plugin (architecture-b2b §3.3): `kind` says whose and what, `data` is
- * the module's own and is kept exactly as it came, never read by the core. This version only reads
- * them (§3.14: reading ships one version before anything writes them); writing refuses them.
+ * the module's own and is kept exactly as it came, never read by the core. Read since the version
+ * before the first one that writes them (§3.14). Written only for a kind of a module the app
+ * registered (`checkEvent` with the writer's `ExtKinds`): a kind nobody registered, a plugin's or a
+ * newer version's, is read and kept, never written.
  */
 export const extEventSchema = z.object({
   ...envelope,
@@ -274,8 +276,8 @@ export const extEventSchema = z.object({
   data: z.unknown().refine(isExtData, { error: 'not JSON of at most 8 KiB' }),
 })
 
-/** Every kind of event this version writes; later phases add theirs to this union. */
-export const writableEventSchema = z.discriminatedUnion('type', [
+/** Every kind of event of the core: what the index folds into progress, reviews and the profile. */
+export const coreEventSchema = z.discriminatedUnion('type', [
   attemptEventSchema,
   lessonDoneEventSchema,
   activityEventSchema,
@@ -287,11 +289,26 @@ export const writableEventSchema = z.discriminatedUnion('type', [
   markChangeEventSchema,
 ])
 
-/** Every kind of event this version reads: the ones it writes, and `ext`. */
-export const logEventSchema = z.discriminatedUnion('type', [
-  ...writableEventSchema.options,
+/**
+ * Every shape of event this version writes: the core's, and `ext`. Whether an `ext` may be written
+ * also depends on its kind, which only `checkEvent` knows (the writer's registered kinds).
+ */
+export const writableEventSchema = z.discriminatedUnion('type', [
+  ...coreEventSchema.options,
   extEventSchema,
 ])
+
+/** Every kind of event this version reads: the same as it writes (an `ext` of any kind). */
+export const logEventSchema = writableEventSchema
+
+/**
+ * The `ext` kinds a writer may write ('interview.session'): those the modules the app registered
+ * declare. Every other `ext` is refused when written, and left as it is where it waits.
+ */
+export type ExtKinds = ReadonlySet<string>
+
+/** No `ext` kind at all: what a writer that registered no module writes (the core alone). */
+export const NO_EXT_KINDS: ExtKinds = new Set<string>()
 
 export type AttemptEvent = z.infer<typeof attemptEventSchema>
 export type LessonDoneEvent = z.infer<typeof lessonDoneEventSchema>
@@ -310,10 +327,12 @@ export type MarkChangeInput = Omit<MarkChangeEvent, 'v' | 'id' | 'at' | 'device'
 export type ReviewKind = (typeof REVIEW_KINDS)[number]
 export type ReviewRating = (typeof REVIEW_RATINGS)[number]
 export type ExtEvent = z.infer<typeof extEventSchema>
-/** An event the log reads: one this version writes, or an `ext`. */
-export type LogEvent = z.infer<typeof logEventSchema>
-/** An event this version writes (every one but `ext`). */
+/** An event of the core (every kind but `ext`). */
+export type CoreEvent = z.infer<typeof coreEventSchema>
+/** An event this version writes: one of the core, or an `ext` of a registered kind. */
 export type WritableEvent = z.infer<typeof writableEventSchema>
+/** An event the log reads: the same set (an `ext` of any kind). */
+export type LogEvent = WritableEvent
 export type AttemptRating = (typeof ATTEMPT_RATINGS)[number]
 
 /** An event the log refuses to write: not of a known shape, or for another device. */
@@ -329,18 +348,59 @@ export function isExtEvent(event: LogEvent): event is ExtEvent {
   return event.type === 'ext'
 }
 
+/** True for an event of the core: not a module's. */
+export function isCoreEvent(event: LogEvent): event is CoreEvent {
+  return event.type !== 'ext'
+}
+
 /**
- * The event as the log writes it (known fields only, in schema order); throws InvalidEventError,
- * also for an `ext` event, which this version never writes.
+ * The event as the log writes it (known fields only, in schema order). Throws InvalidEventError
+ * for an event of an unknown shape, and for an `ext` event whose kind is not one of `ext` (the
+ * kinds the writer's registered modules declare; none by default): `data` is JSON of at most
+ * EXT_DATA_MAX_BYTES, as for reading.
  */
-export function checkEvent(value: unknown): WritableEvent {
+export function checkEvent(value: unknown, ext: ExtKinds = NO_EXT_KINDS): WritableEvent {
   const parsed = writableEventSchema.safeParse(value)
-  if (parsed.success) return parsed.data
+  if (parsed.success) {
+    const event = parsed.data
+    if (event.type === 'ext' && !ext.has(event.kind)) {
+      throw new InvalidEventError(`ext kind "${event.kind}" is not of a registered module`)
+    }
+    return event
+  }
   const issue = parsed.error.issues[0]
   const where = issue === undefined ? '' : issue.path.map(String).join('.')
   throw new InvalidEventError(
     `invalid event${where === '' ? '' : ` at ${where}`}: ${issue?.message ?? ''}`,
   )
+}
+
+/** What a module writes in an `ext` event: '<module>.<name>' and its own JSON data. */
+export interface ExtInput {
+  kind: string
+  data: unknown
+}
+
+/**
+ * A new `ext` event of `device`, checked for its shape (kind, data of at most EXT_DATA_MAX_BYTES):
+ * throws InvalidEventError for a bad one. Whether its kind may be written is the writer's to check
+ * (recordEvent, with the kinds of its outbox).
+ */
+export function newExtEvent(input: ExtInput, device: string, now: Date = new Date()): ExtEvent {
+  const event = checkEvent(
+    {
+      v: LOG_VERSION,
+      id: ulid(now.getTime()),
+      at: now.toISOString(),
+      device,
+      type: 'ext',
+      kind: input.kind,
+      data: input.data,
+    },
+    new Set([input.kind]),
+  )
+  if (!isExtEvent(event)) throw new InvalidEventError('not an ext event')
+  return event
 }
 
 export type AttemptInput = Omit<AttemptEvent, 'v' | 'id' | 'at' | 'device' | 'type'>
@@ -349,7 +409,7 @@ export type LessonDoneInput = Omit<LessonDoneEvent, 'v' | 'id' | 'at' | 'device'
 export type ActivityInput = Omit<ActivityEvent, 'v' | 'id' | 'at' | 'device' | 'type'>
 export type ReviewInput = Omit<ReviewEvent, 'v' | 'id' | 'at' | 'device' | 'type'>
 
-function newEvent<T extends WritableEvent>(
+function newEvent<T extends CoreEvent>(
   type: T['type'],
   input: object,
   device: string,

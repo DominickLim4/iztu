@@ -112,7 +112,7 @@ describe('a module’s area in the navigation', () => {
     const link = sidebar().getByRole('link', { name: 'Sonda' })
     await expect.element(link).toBeVisible()
     expect(link.element().getAttribute('href')).toBe('#/sonda')
-    expect(sidebarGroup('Prática')).toEqual(['Problemas', 'Questões', 'Sonda'])
+    expect(sidebarGroup('Prática')).toEqual(['Problemas', 'Questões', 'Entrevistas', 'Sonda'])
     expect(sidebarGroup('Biblioteca')).toEqual([
       'Notas',
       'Cursos',
@@ -168,24 +168,27 @@ describe('a module’s area in the navigation', () => {
     const session = await mount({ hash: '#/configuracoes/aparencia' })
     const section = page.getByRole('group', { name: 'Áreas do app' })
     await expect.element(section.getByRole('switch', { name: 'Mostrar Sonda' })).toBeChecked()
-    const handle = section.getByRole('button', { name: /^Sonda, 13 de 15: mover/u })
+    const handle = section.getByRole('button', { name: /^Sonda, 14 de 16: mover/u })
     await expect.element(handle).toBeVisible()
     handle.element().focus()
     await userEvent.keyboard('{ArrowUp}')
     await expect
-      .element(section.getByText('Sonda agora está em Prática, 2 de 3.'))
+      .element(section.getByText('Sonda agora está em Prática, 3 de 4.'))
       .toBeInTheDocument()
-    await expect.poll(() => sidebarGroup('Prática')).toEqual(['Problemas', 'Sonda', 'Questões'])
+    await expect
+      .poll(() => sidebarGroup('Prática'))
+      .toEqual(['Problemas', 'Questões', 'Sonda', 'Entrevistas'])
     await expect
       .poll(async () => {
         const items = (await storedItems(session)) as { area?: string; group?: string }[] | null
-        return items?.slice(-6)
+        return items?.slice(-7)
       })
       .toEqual([
         { group: 'practice' },
         { area: 'problems' },
-        { area: 'sonda' },
         { area: 'questions' },
+        { area: 'sonda' },
+        { area: 'interview' },
         { group: 'writing' },
         { area: 'blog' },
       ])
@@ -198,7 +201,7 @@ describe('a module’s area in the navigation', () => {
     const names = [...bar.element().querySelectorAll('[role="menuitem"]')].map(
       (item) => item.textContent,
     )
-    expect(names.indexOf('Sonda')).toBe(names.indexOf('Questões') + 1)
+    expect(names.indexOf('Sonda')).toBe(names.indexOf('Entrevistas') + 1)
   })
 
   it('shows in the phone menu', async () => {
