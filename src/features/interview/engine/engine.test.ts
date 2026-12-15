@@ -92,7 +92,26 @@ describe('drawing a training', () => {
   })
 
   it('fills from the nearest difficulty when the chosen one runs out', () => {
-    const draw = drawTraining(pools(), choice({ difficulty: 'hard', size: 10 }), seededRandom(3))
+    // A bank with only seven hard questions that suit Python (the app's own has many more).
+    const hardForPython = BANK.questions
+      .filter(
+        (question) =>
+          question.difficulty === 'hard' &&
+          (question.langs === undefined || question.langs.includes('py')),
+      )
+      .slice(0, 7)
+    const bank: Bank = {
+      questions: [
+        ...BANK.questions.filter((question) => question.difficulty !== 'hard'),
+        ...hardForPython,
+      ],
+      challenges: BANK.challenges,
+    }
+    const draw = drawTraining(
+      pools({ bank }),
+      choice({ difficulty: 'hard', size: 10 }),
+      seededRandom(3),
+    )
     const difficulties = draw.questions.map((pick) =>
       pick.from === 'bank' ? pick.question.difficulty : 'vault',
     )

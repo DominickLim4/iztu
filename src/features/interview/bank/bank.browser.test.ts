@@ -70,10 +70,13 @@ describe('the questions that ask what code prints, in the real runner', () => {
         timeoutMs: TIMEOUT_MS,
       })
       expect(result.outcome, result.error?.message).toBe('completed')
+      // The options write each printed line, joined by ' / ' (the format's rule).
       const printed = result.output
         .map((chunk) => chunk.text)
         .join('')
-        .trim()
+        .trimEnd()
+        .split('\n')
+        .join(' / ')
       expect(printed).toBe(question.options[question.answer])
       expect(question.options.filter((option) => option === printed)).toHaveLength(1)
     }, 120_000)

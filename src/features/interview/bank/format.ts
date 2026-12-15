@@ -27,7 +27,10 @@ import {
 //     imprime: `code` obrigatório; o teste roda o código e confere que só a resposta certa bate).
 //   - `prompt`: uma pergunta, em pt-BR, com Markdown de linha (`código`, **negrito**). Sem
 //     "todas as anteriores", sem "nenhuma", sem duas opções verdadeiras ao mesmo tempo.
-//   - `options`: de 2 a 5, todas diferentes; `answer` é o índice da única certa.
+//   - `options`: de 2 a 5, todas diferentes; `answer` é o índice da única certa. O treino mostra as
+//     opções na ordem daqui: varie a posição da certa (o teste de qualidade confere que nenhuma
+//     posição concentra as respostas e que certo ou errado fica equilibrado).
+//   - `topic`: um dos temas que o teste de qualidade conhece (THEME_OF_TOPIC em ./bank.test.ts).
 //   - `explanation`: por que a certa é certa, em uma ou duas frases.
 //   - `langs`: só quando a pergunta depende da linguagem (um 'output' em Python leva ['py']; em
 //     JavaScript, ['js', 'ts']). Sem `langs`, vale para qualquer linguagem.

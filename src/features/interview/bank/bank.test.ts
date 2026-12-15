@@ -11,6 +11,35 @@ import { BANK } from './index'
 // no other option; the reference solutions pass every case). Python, and the three languages in
 // the app's real sandbox, are checked by ./bank.browser.test.ts.
 
+/** Each topic a question may name, and the theme of the bank it belongs to. */
+const THEME_OF_TOPIC: Readonly<Record<string, string>> = {
+  'Estruturas de dados': 'estruturas',
+  Algoritmos: 'estruturas',
+  Grafos: 'estruturas',
+  Complexidade: 'complexidade',
+  JavaScript: 'javascript',
+  TypeScript: 'javascript',
+  Python: 'python',
+  'Redes e web': 'redes',
+  'Bancos de dados': 'bancos',
+  Sistemas: 'sistemas',
+  'Sistemas operacionais': 'sistemas',
+  Concorrência: 'sistemas',
+  'Sistemas distribuídos': 'sistemas',
+  'Design de código': 'padroes',
+  Testes: 'padroes',
+  Git: 'padroes',
+}
+
+/** A text with case, accents, spacing and punctuation set aside: near-duplicates read the same. */
+function plain(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '')
+}
+
 /** The lines a JavaScript snippet prints with console.log, joined as the options write them. */
 function printed(code: string): string {
   const lines: string[] = []
@@ -42,10 +71,69 @@ describe('the app’s bank of the training', () => {
     for (const challenge of BANK.challenges) expect(challenge.origem).toBe('iztu')
   })
 
-  it('has, for now, 24 questions and 60 challenges: 8 and 20 of each difficulty', () => {
+  it('has 240 questions and 60 challenges: 80 and 20 of each difficulty', () => {
+    expect(BANK.questions).toHaveLength(240)
     for (const difficulty of INTERVIEW_DIFFICULTIES) {
-      expect(BANK.questions.filter((item) => item.difficulty === difficulty)).toHaveLength(8)
+      expect(BANK.questions.filter((item) => item.difficulty === difficulty)).toHaveLength(80)
       expect(BANK.challenges.filter((item) => item.difficulty === difficulty)).toHaveLength(20)
+    }
+  })
+
+  it('covers the eight themes, each with about thirty questions of all three difficulties', () => {
+    const themes = new Map<string, BankQuestion[]>()
+    for (const question of BANK.questions) {
+      const theme = THEME_OF_TOPIC[question.topic]
+      expect(theme, `${question.id}: topic "${question.topic}" belongs to no theme`).toBeDefined()
+      if (theme === undefined) continue
+      themes.set(theme, [...(themes.get(theme) ?? []), question])
+    }
+    expect([...themes.keys()].sort()).toEqual([...new Set(Object.values(THEME_OF_TOPIC))].sort())
+    for (const [theme, questions] of themes) {
+      expect(questions.length, theme).toBeGreaterThanOrEqual(25)
+      expect(questions.length, theme).toBeLessThanOrEqual(35)
+      for (const difficulty of INTERVIEW_DIFFICULTIES) {
+        const some = questions.filter((item) => item.difficulty === difficulty)
+        expect(some.length, `${theme} ${difficulty}`).toBeGreaterThanOrEqual(7)
+      }
+    }
+  })
+
+  it('asks each question once: no prompt (with its code) repeats another, even with other spacing, case or accents', () => {
+    const seen = new Map<string, string>()
+    for (const question of BANK.questions) {
+      const key = `${plain(question.prompt)}|${plain(question.code?.text ?? '')}`
+      expect(seen.get(key), `${question.id} repeats ${seen.get(key) ?? ''}`).toBeUndefined()
+      seen.set(key, question.id)
+    }
+  })
+
+  it('does not give the answer away by its place: the right option moves around, and true or false is about even', () => {
+    // The training shows the options in the bank's order, so the bank itself spreads the answers.
+    const ordered = BANK.questions.filter(
+      (item) => item.kind === 'choice' || item.kind === 'output',
+    )
+    const atPlace = new Map<number, number>()
+    for (const question of ordered) {
+      atPlace.set(question.answer, (atPlace.get(question.answer) ?? 0) + 1)
+    }
+    for (const [place, count] of atPlace) {
+      expect(count, `answers at option ${String(place + 1)}`).toBeLessThanOrEqual(
+        ordered.length * 0.4,
+      )
+    }
+    const truefalse = BANK.questions.filter((item) => item.kind === 'truefalse')
+    const truths = truefalse.filter((item) => item.answer === 0).length
+    expect(truths).toBeGreaterThanOrEqual(truefalse.length * 0.35)
+    expect(truths).toBeLessThanOrEqual(truefalse.length * 0.65)
+  })
+
+  it('offers no catch-all option ("todas as anteriores", "nenhuma das anteriores")', () => {
+    for (const question of BANK.questions) {
+      for (const option of question.options) {
+        expect(option, question.id).not.toMatch(
+          /(todas|nenhuma) (das|as) (anteriores|alternativas)/iu,
+        )
+      }
     }
   })
 
@@ -56,10 +144,26 @@ describe('the app’s bank of the training', () => {
     expect(new Set(titles).size).toBe(titles.length)
   })
 
-  it('has every kind of question, and at least six questions of each difficulty in each language', () => {
+  it('has every kind of question, mostly choice, and at least fifty questions of each difficulty in each language', () => {
     expect(new Set(BANK.questions.map((item) => item.kind))).toEqual(
       new Set(['choice', 'truefalse', 'complexity', 'output']),
     )
+    const ofKind = (kind: string) => BANK.questions.filter((item) => item.kind === kind).length
+    expect(ofKind('choice')).toBeGreaterThan(BANK.questions.length / 2)
+    expect(ofKind('truefalse')).toBeGreaterThanOrEqual(20)
+    expect(ofKind('complexity')).toBeGreaterThanOrEqual(15)
+    expect(ofKind('output')).toBeGreaterThanOrEqual(28)
+    for (const lang of ['js', 'py'] as const) {
+      const outputs = BANK.questions.filter(
+        (item) => item.kind === 'output' && item.code?.lang === lang,
+      )
+      for (const difficulty of INTERVIEW_DIFFICULTIES) {
+        expect(
+          outputs.filter((item) => item.difficulty === difficulty).length,
+          `${lang} ${difficulty}`,
+        ).toBeGreaterThanOrEqual(3)
+      }
+    }
     for (const difficulty of INTERVIEW_DIFFICULTIES) {
       for (const lang of INTERVIEW_LANGS) {
         const usable = BANK.questions.filter(
@@ -67,7 +171,7 @@ describe('the app’s bank of the training', () => {
             item.difficulty === difficulty &&
             (item.langs === undefined || item.langs.includes(lang)),
         )
-        expect(usable.length, `${difficulty} ${lang}`).toBeGreaterThanOrEqual(6)
+        expect(usable.length, `${difficulty} ${lang}`).toBeGreaterThanOrEqual(50)
       }
     }
   })
@@ -100,7 +204,7 @@ describe('the app’s bank of the training', () => {
     const outputs = BANK.questions.filter(
       (item) => item.kind === 'output' && item.code?.lang === 'js',
     )
-    expect(outputs.length).toBeGreaterThanOrEqual(3)
+    expect(outputs.length).toBeGreaterThanOrEqual(12)
     for (const question of outputs) {
       const shown = printed(question.code?.text ?? '')
       const matching = question.options.filter((option) => option === shown)
