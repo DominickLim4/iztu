@@ -112,12 +112,11 @@ describe('quitting the installed app right after typing', () => {
     await fs.write('notes/Aula.md', 'Começo da frase.\n')
     location.hash = '#/notes/notes/Aula.md'
     await expect.element(editor()).toHaveTextContent('Começo da frase.')
-    const element = editor().element() as HTMLElement
-    element.focus()
-    // The caret at the end of the text.
-    const selection = document.getSelection()
-    selection?.selectAllChildren(element)
-    selection?.collapseToEnd()
+    // The caret at the end of the text, the way a person puts it there. Setting the page's
+    // selection by hand raced the editor, which could put back its own caret at the start before
+    // reading the change (the CI's Chromium typed " Fim." before the sentence).
+    await userEvent.click(editor())
+    await userEvent.keyboard('{End}')
 
     await userEvent.keyboard(' Fim.')
     await expect.element(editor()).toHaveTextContent('Começo da frase. Fim.')
