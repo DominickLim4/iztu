@@ -363,3 +363,36 @@
     margin-top: 24px;
   }
 }
+
+/* What other areas send back to be seen again (the training's misses), group by group. */
+.rev-revisits {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 32em;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+
+.rev-revisit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.rev-revisit-title {
+  font: var(--type-label);
+}
+
+.rev-revisit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-inline-start: 1.1em;
+  text-wrap: pretty;
+}
+
+.rev-revisit-item {
+  overflow-wrap: break-word;
+}

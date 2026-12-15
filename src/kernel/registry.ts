@@ -99,6 +99,8 @@ export interface ModuleRegistry {
   catalogKind(kind: string): ModuleCatalogKind | undefined
   /** The way in outside the navigation's groups, with its module; null when no module has one. */
   readonly entry: ModuleEntry | null
+  /** Every `ext` kind the modules write ('<module>.<name>'): the only ones the log writes. */
+  readonly extKinds: ReadonlySet<string>
 }
 
 /** A kind of the catalog with the module that declared it. */
@@ -602,6 +604,7 @@ export function createModuleRegistry(
   /** The kinds of focus subject, by the module that gives them. */
   const subjectOwners = new Map<string, AnyModule>()
   let entry: ModuleEntry | null = null
+  const extKinds = new Set<string>()
 
   for (const definition of definitions) {
     const { id } = definition
@@ -611,6 +614,13 @@ export function createModuleRegistry(
     const guide = tourIds.get(id)
     if (guide !== undefined) refuse(definition, `the id is a guide of "${guide.id}"`)
     byId.set(id, definition)
+
+    for (const name of definition.ext ?? []) {
+      if (!NAME.test(name)) refuse(definition, `the ext kind "${name}" must match ${NAME.source}`)
+      const kind = `${id}.${name}`
+      if (extKinds.has(kind)) refuse(definition, `the ext kind "${name}" is declared twice`)
+      extKinds.add(kind)
+    }
 
     for (const tour of definition.tours ?? []) {
       const name = `the guide "${tour.id}"`
@@ -802,6 +812,7 @@ export function createModuleRegistry(
     byFolder: (top) => byFolder.get(top.toLowerCase()),
     catalogKind: (kind) => catalogKinds.get(kind),
     entry,
+    extKinds,
   }
 }
 

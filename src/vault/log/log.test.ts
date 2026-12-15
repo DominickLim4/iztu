@@ -8,6 +8,8 @@ import {
   InvalidEventError,
   checkEvent,
   newAttemptEvent,
+  newExtEvent,
+  writableEventSchema,
   type AttemptEvent,
   type LogEvent,
   type WritableEvent,
@@ -369,10 +371,11 @@ describe('event log: reading (Q4)', () => {
   })
 })
 
-// Events of modules and plugins travel in one type, `ext` (architecture-b2b §3.3). This version
-// reads them, one version before anything writes them (§3.14): a line `ext` is an event, not a
-// line skipped, it never displaces an event of the core, and nothing here writes one.
-describe('event log: ext events of modules (read, never written)', () => {
+// Events of modules and plugins travel in one type, `ext` (architecture-b2b §3.3). The version
+// before this one only read them (§3.14); this one writes them too, but only an `ext` of a kind a
+// module the app registered declares: a line `ext` is an event, not a line skipped, it never
+// displaces an event of the core, and a kind nobody registered is never written.
+describe('event log: ext events of modules', () => {
   let extClock = Date.UTC(2026, 11, 1, 9, 0)
   function ext(fields: Record<string, unknown> = {}): Record<string, unknown> {
     extClock += 1000
@@ -449,15 +452,92 @@ describe('event log: ext events of modules (read, never written)', () => {
     })
   })
 
-  it('refuses to write an ext event: checkEvent and appendEvent throw and nothing is written', async () => {
+  it('refuses to write an ext of a kind no module registered: nothing is written', async () => {
     const fs = createMemoryVaultFS()
     const event = ext()
 
+    // Its shape is one the log writes; its kind is not one this writer registered.
+    expect(writableEventSchema.safeParse(event).success).toBe(true)
     expect(() => checkEvent(event)).toThrow(InvalidEventError)
+    expect(() => checkEvent(event, new Set(['interview.session']))).toThrow(
+      /ext kind "leituras.lida" is not of a registered module/u,
+    )
     await expect(appendEvent(fs, DEVICE, event as unknown as WritableEvent)).rejects.toThrow(
       InvalidEventError,
     )
+    await expect(
+      appendEvent(fs, DEVICE, event as unknown as WritableEvent, new Set(['leituras.outra'])),
+    ).rejects.toThrow(InvalidEventError)
     expect(await fs.list('')).toEqual([])
+  })
+
+  it('writes an ext of a registered kind once, as it came, and reads it back', async () => {
+    const fs = createMemoryVaultFS()
+    const kinds = new Set(['leituras.lida'])
+    const event = ext()
+
+    expect(checkEvent(event, kinds)).toEqual(event)
+    expect(await appendEvent(fs, DEVICE, event as unknown as WritableEvent, kinds)).toMatchObject({
+      status: 'appended',
+    })
+    // Again after an unclear failure: the line is there, nothing is written twice.
+    expect(await appendEvent(fs, DEVICE, event as unknown as WritableEvent, kinds)).toMatchObject({
+      status: 'present',
+    })
+
+    expect((await readEvents(fs)).events).toEqual([event])
+  })
+
+  it('refuses an ext of a registered kind whose data is above the ceiling, or of a bad shape', async () => {
+    const fs = createMemoryVaultFS()
+    const kinds = new Set(['leituras.lida'])
+    const over = ext({ data: 'x'.repeat(EXT_DATA_MAX_BYTES - 1) })
+
+    expect(() => checkEvent(over, kinds)).toThrow(/data/u)
+    expect(() => checkEvent(ext({ kind: 'Leituras.lida' }), kinds)).toThrow(InvalidEventError)
+    expect(() =>
+      newExtEvent({ kind: 'leituras.lida', data: 'x'.repeat(EXT_DATA_MAX_BYTES) }, DEVICE),
+    ).toThrow(InvalidEventError)
+    expect(() => newExtEvent({ kind: 'leituras', data: 1 }, DEVICE)).toThrow(InvalidEventError)
+    expect(() => newExtEvent({ kind: 'leituras.lida', data: undefined }, DEVICE)).toThrow(
+      InvalidEventError,
+    )
+    await expect(appendEvent(fs, DEVICE, over as unknown as WritableEvent, kinds)).rejects.toThrow(
+      InvalidEventError,
+    )
+    expect(await fs.list('')).toEqual([])
+  })
+
+  it('makes a new ext event with its own id and time, the data kept as given', () => {
+    const at = new Date(Date.UTC(2026, 11, 2, 8, 0))
+    const made = newExtEvent({ kind: 'interview.session', data: { a: [1, 'b'] } }, DEVICE, at)
+
+    expect(made).toMatchObject({
+      v: 1,
+      at: at.toISOString(),
+      device: DEVICE,
+      type: 'ext',
+      kind: 'interview.session',
+      data: { a: [1, 'b'] },
+    })
+    expect(made.id).toMatch(/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/u)
+  })
+
+  it('never lets an ext line stand for an event of the core with its id, nor the other way', async () => {
+    const fs = createMemoryVaultFS()
+    const kinds = new Set(['leituras.lida'])
+    const core = attempt()
+    const twin = ext({ id: core.id })
+    await fs.write(FILE, line(core))
+
+    expect((await appendEvent(fs, DEVICE, twin as unknown as WritableEvent, kinds)).status).toBe(
+      'appended',
+    )
+    expect((await appendEvent(fs, DEVICE, core)).status).toBe('present')
+    expect((await readEvents(fs)).events.map((event) => event.type).sort()).toEqual([
+      'attempt',
+      'ext',
+    ])
   })
 
   it('keeps the bytes of an ext line already in the file when appending an event after it', async () => {

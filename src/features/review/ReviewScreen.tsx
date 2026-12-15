@@ -28,6 +28,7 @@ import {
 } from '@/vault'
 import { PROBLEMS_LIST } from '@/vault/contrib/problems-queries'
 import { mixQueue, sourceOf, type ProblemFacets } from './mix'
+import { RevisitGroups } from './Revisits'
 import {
   continuePractice,
   finish,
@@ -339,6 +340,7 @@ function Before({
               />
             </div>
           )}
+          <RevisitGroups />
           {queue.duplicates.length > 0 || queue.broken.length > 0 ? (
             <div className="rev-issues">
               {queue.duplicates.length > 0 ? (

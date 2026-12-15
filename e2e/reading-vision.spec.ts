@@ -476,6 +476,11 @@ test.describe('Leitura e visão', () => {
           expect(page.getByRole('heading', { level: 1, name: 'Flashcards' })).toBeVisible(),
       },
       {
+        name: 'Entrevistas',
+        hash: '#/treino',
+        ready: () => expect(page.getByRole('button', { name: 'Começar o treino' })).toBeVisible(),
+      },
+      {
         name: 'Blog',
         hash: '#/blog',
         ready: () => expect(page.getByText('Um ano de algoritmos').first()).toBeVisible(),

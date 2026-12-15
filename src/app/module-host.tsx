@@ -11,6 +11,7 @@ import {
 } from 'react'
 import {
   getCommands,
+  getModules,
   isAvailable,
   ModuleHostProvider,
   type LogChanges,
@@ -159,9 +160,13 @@ export function useLentPane(pane: ModulePane): void {
 
 /** What every scope shares: the host without its trash, and what a trash moves with. */
 interface HostParts {
-  shared: Omit<ModuleHost, 'trash'>
+  shared: Omit<ModuleHost, 'trash' | 'recordExt'>
   port: TrashPort
+  /** The app's writer of the log, for the `ext` events of a module's own kinds. */
+  record: EventsHostRecord
 }
+
+type EventsHostRecord = ReturnType<typeof useEventsHost>['record']
 
 const HostPartsContext = createContext<HostParts | null>(null)
 
@@ -280,6 +285,7 @@ export function AppModuleHost({
         // sent back, "Desfazer" in the report (named by `label`).
         trash: (path, label) => actions.trash(path, 'dir', { label }),
       },
+      record: events.record,
     }),
     [
       actions,
@@ -304,7 +310,9 @@ export function AppModuleHost({
       <LendPaneContext value={openPanes.lend}>
         <NoteViewsAppleContext value={apple}>
           <ShellQuietProvider value={quiet}>
-            <ModuleScope folders={NO_FOLDERS}>{children}</ModuleScope>
+            <ModuleScope folders={NO_FOLDERS} module={null}>
+              {children}
+            </ModuleScope>
           </ShellQuietProvider>
         </NoteViewsAppleContext>
       </LendPaneContext>
@@ -313,21 +321,44 @@ export function AppModuleHost({
 }
 
 /**
+ * An `ext` event of the module `module`'s own kind '<module>.<name>', recorded by `record`: only for
+ * a name the module declares in its `ext` (the log refuses any kind the registry does not list, as
+ * a second guard). Outside a module (`module` null), nothing is written.
+ */
+function moduleExtWriter(module: string | null, record: EventsHostRecord): ModuleHost['recordExt'] {
+  return (name, data) => {
+    const declared = module === null ? undefined : getModules().byId(module)?.ext
+    if (module === null || declared?.includes(name) !== true) {
+      return Promise.reject(new Error(`"${name}" is not an ext kind of ${module ?? 'no module'}`))
+    }
+    return record((log, device) => log.newExtEvent({ kind: `${module}.${name}`, data }, device))
+  }
+}
+
+/**
  * The module host as a module's own parts see it: its trash moves only folders below `folders`
- * (the module's `folders`, a stable list). With none, it moves nothing.
+ * (the module's `folders`, a stable list), and it records only the `ext` events of `module`'s own
+ * kinds. With no folders it moves nothing; with no module it records no `ext`.
  */
 export function ModuleScope({
   folders,
+  module,
   children,
 }: {
   folders: readonly string[]
+  /** The module's id; null for what is no module's. */
+  module: string | null
   children: ReactNode
 }) {
   const parts = useContext(HostPartsContext)
   if (parts === null) throw new Error('ModuleScope needs the AppModuleHost above it')
   const host = useMemo<ModuleHost>(
-    () => ({ ...parts.shared, trash: createModuleTrash(parts.port, folders) }),
-    [folders, parts],
+    () => ({
+      ...parts.shared,
+      trash: createModuleTrash(parts.port, folders),
+      recordExt: moduleExtWriter(module, parts.record),
+    }),
+    [folders, module, parts],
   )
   return <ModuleHostProvider host={host}>{children}</ModuleHostProvider>
 }

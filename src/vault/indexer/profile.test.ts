@@ -2,7 +2,7 @@ import { ulid } from 'ulid'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createMemoryVaultFS } from '@/platform/memory/memory'
 import type { VaultFS } from '@/platform/types'
-import { LOG_VERSION, checkEvent, type WritableEvent } from '@/vault/log/events'
+import { LOG_VERSION, checkEvent, type CoreEvent } from '@/vault/log/events'
 import { appendEvent, LOG_DIR } from '@/vault/log/log'
 import { createIndex, whenIdle, type IndexOptions } from './core'
 import { createMemoryIndexCache } from './memory-cache'
@@ -30,24 +30,25 @@ async function start(fs: VaultFS, cache = createMemoryIndexCache()) {
   return index
 }
 
-function event(
-  device: string,
-  type: string,
-  at: string,
-  fields: object,
-  id?: string,
-): WritableEvent {
-  return checkEvent({ v: LOG_VERSION, id: id ?? ulid(Date.parse(at)), at, device, type, ...fields })
+function event(device: string, type: string, at: string, fields: object, id?: string): CoreEvent {
+  return checkEvent({
+    v: LOG_VERSION,
+    id: id ?? ulid(Date.parse(at)),
+    at,
+    device,
+    type,
+    ...fields,
+  }) as CoreEvent
 }
 
-const lines = (events: readonly WritableEvent[]) =>
+const lines = (events: readonly CoreEvent[]) =>
   events.map((item) => `${JSON.stringify(item)}\n`).join('')
 
 const card = (id: string, front: string) =>
   `\`\`\`card\nid: ${id}\nfront: "${front}"\nback: "x"\n\`\`\`\n`
 const PACK_ID = ulid(Date.parse('2026-11-20T10:00:00Z'))
 
-async function sample(): Promise<{ fs: VaultFS; shared: WritableEvent }> {
+async function sample(): Promise<{ fs: VaultFS; shared: CoreEvent }> {
   const fs = createMemoryVaultFS()
   await fs.write(
     'problems/Dois/problem.md',
@@ -229,7 +230,7 @@ describe('profile of a large log', () => {
   /** About 50,000 events over five years, in month files of two devices. */
   async function largeLog(): Promise<{ fs: VaultFS; count: number }> {
     const fs = createMemoryVaultFS()
-    const files = new Map<string, WritableEvent[]>()
+    const files = new Map<string, CoreEvent[]>()
     let seed = 11
     const random = () => {
       seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648

@@ -56,8 +56,8 @@ import { PhoneMenu } from './PhoneMenu'
 import { ShellPieces } from './ShellPieces'
 import { SidebarFiles } from './SidebarFiles'
 import { DesktopShellHost, useDesktopTitleBar } from '@/app/desktop-shell/DesktopShellHost'
-import { SidebarEdge } from './SidebarEdge'
-import { FILES_GROUP, type SidebarPrefs } from './sidebar-prefs'
+import type { SidebarEdgeProps } from './SidebarEdge'
+import { FILES_GROUP, SIDEBAR_WIDTH_LIMITS, type SidebarPrefs } from './sidebar-prefs'
 import type { SidebarState } from './sidebar-state'
 import './shell.css'
 
@@ -70,6 +70,22 @@ const LazyMenuBar = lazy<ComponentType<AppMenuBarProps>>(() =>
     () => ({ default: MenuBarStandIn }),
   ),
 )
+/**
+ * The sidebar's edge (dragging its width) loads apart, so the first screen does not wait for it.
+ * Until it is there nothing stands in: it sits over the sidebar's border and takes no room, so the
+ * bar does not move when it arrives. If it cannot load, the sidebar keeps its width.
+ */
+const LazySidebarEdge = lazy<ComponentType<SidebarEdgeProps>>(() =>
+  import('./SidebarEdge').then(
+    (module) => ({ default: module.SidebarEdge }),
+    () => ({ default: NoSidebarEdge }),
+  ),
+)
+
+function NoSidebarEdge() {
+  return null
+}
+
 const PHONE_QUERY = '(max-width: 640px)'
 const NO_COUNTS = {}
 
@@ -330,7 +346,15 @@ export function Shell({ sidebar, prefs, apple }: ShellProps) {
         </nav>
       </aside>
       {menubar || collapsed ? null : (
-        <SidebarEdge state={prefs.width} shell={shell} sidebar={aside} controls={sidebarId} />
+        <Suspense fallback={null}>
+          <LazySidebarEdge
+            state={prefs.width}
+            shell={shell}
+            sidebar={aside}
+            controls={sidebarId}
+            limits={SIDEBAR_WIDTH_LIMITS}
+          />
+        </Suspense>
       )}
 
       <header className="app-topbar" ref={topBar}>

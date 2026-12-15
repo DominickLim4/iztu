@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { getModules } from '@/kernel'
 import type { LocalStore } from '@/platform/types'
 import { useOpenVault } from '@/session'
 import type { WritableEvent, RecordResult } from '@/vault'
@@ -15,8 +16,9 @@ import { strings } from './strings'
 
 // The one way the app writes to the event log: this device's id and its outbox (restriction 31).
 // An event that cannot reach the vault waits in the outbox and is written when a vault opens
-// again. Attempts, activity answers and finished lessons all go through here. The writing code
-// loads after the first screen (see event-log.ts).
+// again. Attempts, activity answers and finished lessons all go through here, and the `ext` events
+// of the modules' own kinds (only those the installed modules declare). The writing code loads
+// after the first screen (see event-log.ts).
 
 export type EventLog = typeof import('./event-log')
 
@@ -65,7 +67,7 @@ export function EventsHostProvider({
   const ready = useMemo(() => {
     const promise = loadEventLog().then(async (log) => ({
       log,
-      outbox: log.createEventOutbox(local, vaultId),
+      outbox: log.createEventOutbox(local, vaultId, getModules().extKinds),
       device: await log.deviceId(local),
     }))
     promise.catch(() => undefined)

@@ -5,6 +5,7 @@ export {
   flushOutbox,
   newActivityEvent,
   newAttemptEvent,
+  newExtEvent,
   newLessonDoneEvent,
   newMarkChangeEvent,
   newMarkEvent,

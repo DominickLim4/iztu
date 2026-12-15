@@ -6,7 +6,7 @@ import {
   newLessonDoneEvent,
   newRoadmapNodeEvent,
   newStudiedEvent,
-  type WritableEvent,
+  type CoreEvent,
 } from '@/vault/log/events'
 import { appendEvent } from '@/vault/log/log'
 import { buildProfileModel } from '@/vault/profile/model'
@@ -40,7 +40,7 @@ async function start(fs: VaultFS) {
 }
 
 let clock = Date.UTC(2026, 11, 3, 10, 0)
-async function record(fs: VaultFS, make: (now: Date) => WritableEvent) {
+async function record(fs: VaultFS, make: (now: Date) => CoreEvent) {
   clock += 60_000
   await appendEvent(fs, DEVICE, make(new Date(clock)))
 }

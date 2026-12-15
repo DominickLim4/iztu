@@ -110,20 +110,20 @@ describe('Áreas do app', () => {
   it('moves an area into another group by the keyboard, says where, and keeps it', async () => {
     const session = await mount({ hash: '#/configuracoes/aparencia' })
     const section = page.getByRole('group', { name: 'Áreas do app' })
-    const handle = section.getByRole('button', { name: /^Cursos, 5 de 13: mover/u })
+    const handle = section.getByRole('button', { name: /^Cursos, 5 de 14: mover/u })
     await expect.element(handle).toBeVisible()
     handle.element().focus()
     for (let step = 0; step < 4; step++) await userEvent.keyboard('{ArrowDown}')
     await expect
-      .element(section.getByText('Cursos agora está em Prática, 1 de 3.'))
+      .element(section.getByText('Cursos agora está em Prática, 1 de 4.'))
       .toBeInTheDocument()
     await expect
-      .element(section.getByRole('button', { name: /^Cursos, 9 de 13: mover/u }))
+      .element(section.getByRole('button', { name: /^Cursos, 9 de 14: mover/u }))
       .toHaveFocus()
     await expect.poll(sidebarGroups).toEqual([
       ['Hoje', ['Início', 'Tarefas', 'Revisão']],
       ['Biblioteca', ['Notas', 'Roadmaps', 'Flashcards', 'Leituras']],
-      ['Prática', ['Cursos', 'Problemas', 'Questões']],
+      ['Prática', ['Cursos', 'Problemas', 'Questões', 'Entrevistas']],
       ['Escrita', ['Blog']],
     ])
     await expect
@@ -142,6 +142,7 @@ describe('Áreas do app', () => {
         { area: 'courses' },
         { area: 'problems' },
         { area: 'questions' },
+        { area: 'interview' },
         { group: 'writing' },
         { area: 'blog' },
       ])

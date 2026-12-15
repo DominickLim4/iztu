@@ -37,6 +37,20 @@ export function clampSidebarWidth(width: number, windowWidth: number): number {
   return clamp(width, sidebarWidthMax(windowWidth))
 }
 
+/**
+ * The limits the sidebar's edge works with, handed to it by the shell: the edge loads apart from
+ * the first screen, and importing them itself would split this file out of the first load.
+ */
+export const SIDEBAR_WIDTH_LIMITS = {
+  min: SIDEBAR_WIDTH_MIN,
+  step: SIDEBAR_WIDTH_STEP,
+  stepLarge: SIDEBAR_WIDTH_STEP_LARGE,
+  max: sidebarWidthMax,
+  clamp: clampSidebarWidth,
+} as const
+
+export type SidebarWidthLimits = typeof SIDEBAR_WIDTH_LIMITS
+
 export async function loadSidebarWidth(local: LocalStore): Promise<number | null> {
   try {
     return sidebarWidthOf(await local.get<unknown>(SIDEBAR_WIDTH_KEY))

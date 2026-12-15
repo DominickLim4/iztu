@@ -13,6 +13,7 @@ import {
 const host: ModuleHost = {
   announce: () => undefined,
   record: () => Promise.resolve({ status: 'written', path: 'log/a.jsonl' }),
+  recordExt: () => Promise.resolve({ status: 'written', path: 'log/a.jsonl' }),
   OfflineHint: () => null,
   local: {
     get: () => Promise.resolve(undefined),

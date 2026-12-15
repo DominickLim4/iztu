@@ -387,6 +387,61 @@ const screens: {
     },
   },
   {
+    name: 'Entrevistas, a escolha do treino',
+    open: async (page) => {
+      await go(page, '#/treino')
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Treino para entrevistas' }),
+      ).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Começar o treino' })).toBeVisible()
+    },
+  },
+  {
+    name: 'Entrevistas, uma pergunta com a resposta',
+    open: async (page) => {
+      await page.getByRole('button', { name: 'Começar o treino' }).click()
+      await expect(page.locator('.iv-question-text')).toBeFocused()
+      await page.keyboard.press('1')
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('button', { name: 'Próxima' })).toBeFocused()
+    },
+    close: () => Promise.resolve(),
+  },
+  {
+    name: 'Entrevistas, o desafio de código',
+    open: async (page) => {
+      // The questions left, each answered with its first option, up to the challenge.
+      const count = page.locator('.iv-run-count')
+      const [at = 0, total = 0] = ((await count.textContent()) ?? '').split('/').map(Number)
+      for (let next = at + 1; next < total; next++) {
+        await page.keyboard.press('Enter')
+        await expect(count).toHaveText(`${String(next)}/${String(total)}`)
+        await expect(page.locator('.iv-question-text')).toBeFocused()
+        await page.keyboard.press('1')
+        await page.keyboard.press('Enter')
+        await expect(
+          page.getByRole('button', { name: /^(Próxima|Ir para o desafio)$/u }),
+        ).toBeFocused()
+      }
+      await page.keyboard.press('Enter')
+      await expect(page.locator('.iv-challenge-title')).toBeFocused()
+      await expect(page.locator('.cm-content')).toBeVisible()
+    },
+    close: () => Promise.resolve(),
+  },
+  {
+    name: 'Entrevistas, o resultado',
+    open: async (page) => {
+      await page.getByRole('button', { name: 'Entregar' }).click()
+      await expect(page.getByRole('heading', { level: 1, name: 'Treino concluído' })).toBeVisible({
+        timeout: 30_000,
+      })
+    },
+    close: async (page) => {
+      await page.getByRole('button', { name: 'Novo treino' }).click()
+    },
+  },
+  {
     name: 'um tema de questões e a nova questão',
     open: async (page) => {
       await go(page, '#/questions/tema/questions/Redes.md')

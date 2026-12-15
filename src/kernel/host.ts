@@ -3,7 +3,7 @@ import type { LocalStore, VaultPath } from '@/platform/types'
 import type { ThemeId } from '@/ui/themes'
 import type {
   FocusSubject,
-  WritableEvent,
+  CoreEvent,
   RecordResult,
   newActivityEvent,
   newAttemptEvent,
@@ -75,7 +75,14 @@ export interface ModuleHost {
    * Records the event `make` builds for this device's id. An event that cannot reach the vault
    * waits on the device ('queued') and is written when a vault opens again.
    */
-  record(make: (log: EventLogApi, device: string) => WritableEvent): Promise<RecordResult>
+  record(make: (log: EventLogApi, device: string) => CoreEvent): Promise<RecordResult>
+  /**
+   * Records an `ext` event of the module's own kind '<module>.<name>', with `data` (JSON, at most
+   * 8 KiB) as it is: for the module's own facts, which no event of the core holds. `name` must be
+   * one of the module's `ext`; anything else, and a call from outside a module's screen or
+   * provider, rejects with nothing written. Waits on the device as `record` does.
+   */
+  recordExt(name: string, data: unknown): Promise<RecordResult>
   /** The line that says a part of the app is not downloaded while offline; calls back when online. */
   OfflineHint: ComponentType<{ onOnline?: () => void }>
   /** What this device keeps outside the vault. A module uses keys of its own ('<id>-…'). */

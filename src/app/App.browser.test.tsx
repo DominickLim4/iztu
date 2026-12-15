@@ -112,6 +112,8 @@ const COMMAND_IDS_AFTER_OPENING = [
   'nav.courses',
   'courses.new',
   'courses.import',
+  'nav.interview',
+  'interview.review',
   'vault.health',
   'home.arrange',
   'day-close.open',

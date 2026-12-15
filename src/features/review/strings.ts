@@ -69,6 +69,11 @@ export const reviewStrings = {
   mixHint:
     'Alterna notas, tópicos e padrões a cada item e acrescenta algumas perguntas de aulas que você já concluiu. Vale só neste aparelho.',
   mixLoading: 'Separando perguntas de aulas concluídas…',
+  /** What other areas send back to be seen again (the training's misses), by group. */
+  revisits: {
+    count: (n: number) => count(n, 'item para rever', 'itens para rever'),
+    more: (n: number) => `e mais ${num.format(n)}`,
+  },
 
   session: {
     label: 'Sessão de revisão',
