@@ -16,6 +16,11 @@ afterAll(() => {
 const LANGS: readonly RunLang[] = ['js', 'ts', 'py']
 /** Python's first run downloads and starts it: generous, so a slow machine does not fail it. */
 const TIMEOUT_MS = 60_000
+/**
+ * The app gives a run of the cases 5 s (ChallengeStage); a reference solution, loading aside, takes
+ * at most half of it, so the biggest cases pass with room to spare on a slower machine.
+ */
+const SOLUTION_BUDGET_MS = 2500
 
 describe('the challenges of the bank, in the real runner', () => {
   for (const challenge of BANK.challenges) {
@@ -38,6 +43,7 @@ describe('the challenges of the bank, in the real runner', () => {
           solved.cases.filter((item) => item.status !== 'passed').map((item) => item.id),
         ).toEqual([])
         expect(solved.passed).toBe(cases.length)
+        expect(solved.durationMs).toBeLessThan(SOLUTION_BUDGET_MS)
 
         const started = await runner.run({
           lang,

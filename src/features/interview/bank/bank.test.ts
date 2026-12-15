@@ -42,11 +42,18 @@ describe('the app’s bank of the training', () => {
     for (const challenge of BANK.challenges) expect(challenge.origem).toBe('iztu')
   })
 
-  it('has, for now, 24 questions and 6 challenges: 8 and 2 of each difficulty', () => {
+  it('has, for now, 24 questions and 60 challenges: 8 and 20 of each difficulty', () => {
     for (const difficulty of INTERVIEW_DIFFICULTIES) {
       expect(BANK.questions.filter((item) => item.difficulty === difficulty)).toHaveLength(8)
-      expect(BANK.challenges.filter((item) => item.difficulty === difficulty)).toHaveLength(2)
+      expect(BANK.challenges.filter((item) => item.difficulty === difficulty)).toHaveLength(20)
     }
+  })
+
+  it('gives each challenge its own entry and title', () => {
+    const entries = BANK.challenges.map((item) => item.entry)
+    const titles = BANK.challenges.map((item) => item.title)
+    expect(new Set(entries).size).toBe(entries.length)
+    expect(new Set(titles).size).toBe(titles.length)
   })
 
   it('has every kind of question, and at least six questions of each difficulty in each language', () => {
