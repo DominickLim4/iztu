@@ -933,9 +933,11 @@ for (const scheme of ['light', 'dark'] as const) {
     test('the screens added since the first release have no violations a tool can find', async ({
       app,
     }) => {
-      // The same screens as each theme's test below, and the same time: in the CI's WebKit the
-      // loop takes about 120 s, 13 of them the device diagnostics' measurement.
-      test.setTimeout(150_000)
+      // The same screens as each theme's test below, and the same time. In the CI's Firefox the
+      // loop passed 150 s once the Grafo and Entrevistas screens joined it (the third try of a
+      // theme's test was at the last screen when the time ran out); 13 s of it are the device
+      // diagnostics' measurement.
+      test.setTimeout(300_000)
       await app.page.emulateMedia({ colorScheme: scheme })
       const page = await setUp(app)
       await expect(page.locator('html')).toHaveAttribute('data-theme', scheme)
@@ -1002,7 +1004,7 @@ for (const scheme of ['light', 'dark'] as const) {
 for (const theme of chosen) {
   test.describe(`accessibility checks, theme ${theme.name}`, () => {
     test('the theme picker and the screens have no violations a tool can find', async ({ app }) => {
-      test.setTimeout(150_000)
+      test.setTimeout(300_000)
       const page = await setUp(app)
       await go(page, '#/configuracoes/aparencia')
       const option = page
