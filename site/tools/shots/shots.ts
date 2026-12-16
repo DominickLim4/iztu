@@ -168,7 +168,7 @@ const full: Shot[] = [
     theme: 'light',
     hash: '/',
     description:
-      'Início do study-dom: saudação com as tarefas e revisões do dia, o botão Estudar agora e a linha de retenção com semanas de estudo.',
+      'Início do Iztu: saudação com as tarefas e revisões do dia, o botão Estudar agora e a linha de retenção com semanas de estudo.',
   },
   {
     file: 'notas-editor--light.png',
@@ -237,7 +237,7 @@ const full: Shot[] = [
     hash: '/tracks',
     wait: 2500,
     description:
-      'Lista de roadmaps: “Continuar de onde parei” com o roadmap aberto por último e os cartões por categoria, cada um com um mapa em miniatura dos blocos e o progresso.',
+      'Lista de roadmaps: “Continuar de onde parei” com o roadmap aberto por último e os cartões por categoria, cada um com a barra de progresso, os blocos feitos e o próximo bloco.',
   },
   {
     file: 'roadmap--light.png',
@@ -429,7 +429,7 @@ const themed: Shot[] = THEMES.filter((theme) => theme !== 'light').flatMap((them
     screen: 'Início',
     theme,
     hash: '/',
-    description: `Início do study-dom no tema ${THEME_NAMES[theme] ?? theme}.`,
+    description: `Início do Iztu no tema ${THEME_NAMES[theme] ?? theme}.`,
   },
   {
     file: `notas-editor--${theme}.png`,
@@ -1503,7 +1503,7 @@ const questionsBank = (theme: string, file: string, suffix = ''): Shot => ({
   hash: '/questions',
   wait: 2500,
   mouse: null,
-  description: `Questões: os temas de “Meus temas” por matéria e os “Dos cursos”, cada um com questões, respondidas, % de acerto e erradas, e o painel “Montar a prática” aberto com três temas escolhidos e “Misturar temas” ligado${suffix}.`,
+  description: `Questões: os temas de “Meus temas” por matéria e os “Dos cursos”, cada tema num cartão com a barra de certas, erradas e que faltam, quantas já foram feitas e a % de acerto, e o painel “Montar a prática” aberto com três temas escolhidos e “Misturar temas” ligado${suffix}.`,
   run: async (page) => {
     await page.getByRole('button', { name: 'Escolher todos de Redes', exact: true }).click()
     await page.getByRole('checkbox', { name: 'Escolher Índices e transações', exact: true }).check()
@@ -1528,7 +1528,7 @@ const questionsPractice = (theme: string, file: string, suffix = ''): Shot => ({
   theme,
   hash: '/questions',
   wait: 2500,
-  description: `Uma questão de múltipla escolha na prática, “Questão 2 de 9”, com mais de uma alternativa certa, já respondida: as marcas nas alternativas, “Você acertou.” e a explicação${suffix}.`,
+  description: `Uma questão de múltipla escolha na prática, “Questão 2 de 9”, com mais de uma alternativa certa, já respondida: a trilha da rodada no alto, as alternativas certas marcadas no próprio cartão, “Você acertou.” e a explicação${suffix}.`,
   run: async (page, demo) => {
     await keepLog(demo)
     await startRedes(page)

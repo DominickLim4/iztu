@@ -6,7 +6,7 @@
     "width": 2880,
     "height": 1800,
     "scale": 2,
-    "description": "Início do study-dom: saudação com as tarefas e revisões do dia, o botão Estudar agora e a linha de retenção com semanas de estudo.",
+    "description": "Início do Iztu: saudação com as tarefas e revisões do dia, o botão Estudar agora e a linha de retenção com semanas de estudo.",
     "crop": false
   },
   {
@@ -86,7 +86,7 @@
     "width": 2880,
     "height": 1800,
     "scale": 2,
-    "description": "Lista de roadmaps: “Continuar de onde parei” com o roadmap aberto por último e os cartões por categoria, cada um com um mapa em miniatura dos blocos e o progresso.",
+    "description": "Lista de roadmaps: “Continuar de onde parei” com o roadmap aberto por último e os cartões por categoria, cada um com a barra de progresso, os blocos feitos e o próximo bloco.",
     "crop": false
   },
   {
@@ -276,7 +276,7 @@
     "width": 2880,
     "height": 1800,
     "scale": 2,
-    "description": "Início do study-dom no tema Aurora.",
+    "description": "Início do Iztu no tema Aurora.",
     "crop": false
   },
   {
@@ -296,7 +296,7 @@
     "width": 2880,
     "height": 1800,
     "scale": 2,
-    "description": "Início do study-dom no tema Geada.",
+    "description": "Início do Iztu no tema Geada.",
     "crop": false
   },
   {
@@ -316,7 +316,7 @@
     "width": 2880,
     "height": 1800,
     "scale": 2,
-    "description": "Início do study-dom no tema Grafite.",
+    "description": "Início do Iztu no tema Grafite.",
     "crop": false
   },
   {
@@ -336,7 +336,7 @@
     "width": 2880,
     "height": 1800,
     "scale": 2,
-    "description": "Início do study-dom no tema Madrugada.",
+    "description": "Início do Iztu no tema Madrugada.",
     "crop": false
   },
   {
@@ -356,7 +356,7 @@
     "width": 2880,
     "height": 1800,
     "scale": 2,
-    "description": "Início do study-dom no tema Cerrado.",
+    "description": "Início do Iztu no tema Cerrado.",
     "crop": false
   },
   {
@@ -514,7 +514,7 @@
     "screen": "Configurações › temas",
     "theme": "light",
     "width": 1416,
-    "height": 2782,
+    "height": 3138,
     "scale": 2,
     "description": "Seletor de temas com amostras dos temas claros, escuros e aconchegantes.",
     "crop": true
@@ -644,7 +644,7 @@
     "screen": "Notas › texto da nota",
     "theme": "light",
     "width": 1640,
-    "height": 1308,
+    "height": 1352,
     "scale": 2,
     "description": "O texto de uma nota: título, parágrafos e um bloco de SQL com cores.",
     "crop": true
@@ -844,7 +844,7 @@
     "screen": "Configurações › Aparência › Áreas do app",
     "theme": "light",
     "width": 2296,
-    "height": 2014,
+    "height": 2230,
     "scale": 2,
     "description": "Configurações › Aparência › “Áreas do app”: as áreas e os grupos em ordem, cada um com a alça de arrastar, a chave que mostra ou oculta e as setas, com Flashcards e Leituras ocultas.",
     "crop": true
@@ -856,7 +856,7 @@
     "width": 2880,
     "height": 1800,
     "scale": 2,
-    "description": "Questões: os temas de “Meus temas” por matéria e os “Dos cursos”, cada um com questões, respondidas, % de acerto e erradas, e o painel “Montar a prática” aberto com três temas escolhidos e “Misturar temas” ligado.",
+    "description": "Questões: os temas de “Meus temas” por matéria e os “Dos cursos”, cada tema num cartão com a barra de certas, erradas e que faltam, quantas já foram feitas e a % de acerto, e o painel “Montar a prática” aberto com três temas escolhidos e “Misturar temas” ligado.",
     "crop": false
   },
   {
@@ -866,7 +866,7 @@
     "width": 2880,
     "height": 1800,
     "scale": 2,
-    "description": "Questões: os temas de “Meus temas” por matéria e os “Dos cursos”, cada um com questões, respondidas, % de acerto e erradas, e o painel “Montar a prática” aberto com três temas escolhidos e “Misturar temas” ligado, no tema escuro Grafite.",
+    "description": "Questões: os temas de “Meus temas” por matéria e os “Dos cursos”, cada tema num cartão com a barra de certas, erradas e que faltam, quantas já foram feitas e a % de acerto, e o painel “Montar a prática” aberto com três temas escolhidos e “Misturar temas” ligado, no tema escuro Grafite.",
     "crop": false
   },
   {
@@ -876,7 +876,7 @@
     "width": 2880,
     "height": 1800,
     "scale": 2,
-    "description": "Uma questão de múltipla escolha na prática, “Questão 2 de 9”, com mais de uma alternativa certa, já respondida: as marcas nas alternativas, “Você acertou.” e a explicação.",
+    "description": "Uma questão de múltipla escolha na prática, “Questão 2 de 9”, com mais de uma alternativa certa, já respondida: a trilha da rodada no alto, as alternativas certas marcadas no próprio cartão, “Você acertou.” e a explicação.",
     "crop": false
   },
   {
@@ -886,7 +886,7 @@
     "width": 2880,
     "height": 1800,
     "scale": 2,
-    "description": "Uma questão de múltipla escolha na prática, “Questão 2 de 9”, com mais de uma alternativa certa, já respondida: as marcas nas alternativas, “Você acertou.” e a explicação, no tema escuro Grafite.",
+    "description": "Uma questão de múltipla escolha na prática, “Questão 2 de 9”, com mais de uma alternativa certa, já respondida: a trilha da rodada no alto, as alternativas certas marcadas no próprio cartão, “Você acertou.” e a explicação, no tema escuro Grafite.",
     "crop": false
   },
   {
@@ -956,7 +956,7 @@
     "width": 2880,
     "height": 1800,
     "scale": 2,
-    "description": "Lista de roadmaps: “Continuar de onde parei” com o roadmap aberto por último e os cartões por categoria, cada um com um mapa em miniatura dos blocos e o progresso, no tema escuro Grafite.",
+    "description": "Lista de roadmaps: “Continuar de onde parei” com o roadmap aberto por último e os cartões por categoria, cada um com a barra de progresso, os blocos feitos e o próximo bloco, no tema escuro Grafite.",
     "crop": false
   },
   {
@@ -1094,7 +1094,7 @@
     "screen": "Configurações › temas",
     "theme": "dark",
     "width": 1416,
-    "height": 2782,
+    "height": 3138,
     "scale": 2,
     "description": "Seletor de temas com amostras dos temas claros, escuros e aconchegantes, no tema escuro Grafite.",
     "crop": true
@@ -1104,7 +1104,7 @@
     "screen": "Notas › texto da nota",
     "theme": "dark",
     "width": 1640,
-    "height": 1308,
+    "height": 1352,
     "scale": 2,
     "description": "O texto de uma nota: título, parágrafos e um bloco de SQL com cores, no tema escuro Grafite.",
     "crop": true
