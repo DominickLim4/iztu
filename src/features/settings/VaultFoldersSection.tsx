@@ -12,6 +12,7 @@ import { Button, ConfirmDialog, IconButton, MenuItem, MenuSeparator, Notice } fr
 import { folderRefusal } from './strings'
 import { vaultLabels } from './vault-labels'
 import { folderVaultFailure, vaultFoldersStrings as text } from './vault-folders-strings'
+import { MountsPanel } from './MountsSection'
 import { NameDialog, VaultList, type VaultListWords } from './VaultRows'
 import './vaults.css'
 
@@ -43,8 +44,12 @@ export function VaultFoldersPanel() {
   const session = useSession()
   const vaults = session.vaults()
   const dialog = session.vaultFolders()
+  // The class content this device shows (read-only) is kept here too, in the webview's storage.
   return vaults?.kind === 'folders' && dialog !== null ? (
-    <Folders vaults={vaults} dialog={dialog} />
+    <>
+      <Folders vaults={vaults} dialog={dialog} />
+      <MountsPanel />
+    </>
   ) : null
 }
 

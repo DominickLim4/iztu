@@ -54,19 +54,16 @@ async function bank(view: IndexView): Promise<QuestionBank> {
     const note = notes.get(path)
     if (note === undefined || !isQuestionTopicPath(path)) continue
     const record = note.record?.questions
-    topics.push(
-      questionTopic(
-        {
-          path,
-          source: 'own',
-          title: topicTitle(path, note.record?.headings ?? []),
-          groups: topicGroups(path),
-          broken: (record?.broken ?? []).map((item) => ({ ...item })),
-        },
-        record?.quizzes ?? [],
-        progress,
-      ),
-    )
+    const own: Parameters<typeof questionTopic>[0] = {
+      path,
+      source: 'own',
+      title: topicTitle(path, note.record?.headings ?? []),
+      groups: topicGroups(path),
+      broken: (record?.broken ?? []).map((item) => ({ ...item })),
+    }
+    const mount = view.mountOf(path)
+    if (mount !== null) own.mount = { ...mount }
+    topics.push(questionTopic(own, record?.quizzes ?? [], progress))
   }
   // Each course's lessons in its outline's order, the courses by path.
   for (const course of await view.ask(COURSES_LIST)) {
@@ -82,16 +79,18 @@ async function bank(view: IndexView): Promise<QuestionBank> {
         target: lesson.target,
       }
       if (lesson.id !== undefined) owner.lesson = lesson.id
+      const topic: Parameters<typeof questionTopic>[0] = {
+        path: lesson.path,
+        source: 'course',
+        title: lesson.title,
+        groups,
+        course: owner,
+        broken: [],
+      }
+      if (course.mount !== undefined) topic.mount = { ...course.mount }
       topics.push(
         questionTopic(
-          {
-            path: lesson.path,
-            source: 'course',
-            title: lesson.title,
-            groups,
-            course: owner,
-            broken: [],
-          },
+          topic,
           quizzes.map((quiz) => ({ id: quiz.id })),
           progress,
         ),

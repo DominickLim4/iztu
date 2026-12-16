@@ -161,3 +161,29 @@
   flex-direction: column;
   gap: var(--gap);
 }
+
+/*
+ * Conteúdo de turma, under the vaults: what this device shows of a class (read-only). Set apart from
+ * the vaults by a hairline, as the vaults are from each other, with a heading of its own.
+ */
+.settings-panel > .vaults-mounts {
+  align-self: stretch;
+}
+
+.vaults-mounts {
+  padding-top: var(--gap);
+  border-top: 1px solid var(--border);
+}
+
+.vaults-mounts-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vaults-mounts-title {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: 600;
+}

@@ -412,3 +412,16 @@
     padding: 24px 12px 40px;
   }
 }
+
+/* A course of a class shown on this device (a mount): said among its facts, quietly. */
+.crs-card-mounted {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.crs-card-mounted svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}

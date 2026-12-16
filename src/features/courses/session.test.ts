@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createMemoryVaultFS } from '@/platform/memory/memory'
+import { createMemoryMountStore, createMemoryVaultFS } from '@/platform/memory/memory'
+import { expectVaultFsError } from '@/platform/testing/vaultfs-contract'
 import type { VaultPath } from '@/platform/types'
 import { createPendingWrites } from '@/session/pending'
 import { createCourseEditor, createCourseImageLoader } from './session'
@@ -7,6 +8,11 @@ import { createCourseEditor, createCourseImageLoader } from './session'
 const DIR = 'courses/Heaps'
 const COURSE = `${DIR}/course.md`
 const LESSON = `${DIR}/01-a.md`
+
+const noMounts = () => {
+  const store = createMemoryMountStore()
+  return () => () => Promise.resolve(store)
+}
 
 async function setup() {
   const fs = createMemoryVaultFS()
@@ -17,6 +23,7 @@ async function setup() {
   const editor = createCourseEditor(
     {
       vaultFs: () => fs,
+      mounts: noMounts(),
       flushPending: (path) => {
         if (path !== undefined) flushed.push(path)
         return pending.flush(path)
@@ -28,6 +35,42 @@ async function setup() {
 }
 
 describe('course editor of the session', () => {
+  it('never writes a mounted course: every edit is refused, read-only, and nothing changes', async () => {
+    const fs = createMemoryVaultFS()
+    const store = createMemoryMountStore()
+    const encoder = new TextEncoder()
+    await store.put({
+      id: 'turma-a',
+      origin: { organization: 'org-sintetica', turma: 'turma-manha' },
+      publication: 1,
+      folder: 'grafos-turma',
+      files: new Map([
+        ['courses/course.md', encoder.encode('---\ntype: course\ntitle: G\n---\n## Um\n- [[a]]\n')],
+        ['courses/a.md', encoder.encode('---\ntype: lesson\n---\nTexto.\n')],
+      ]),
+    })
+    const editor = createCourseEditor(
+      {
+        vaultFs: () => fs,
+        mounts: () => () => Promise.resolve(store),
+        flushPending: () => Promise.resolve(true),
+      },
+      'courses/grafos-turma',
+    )
+
+    await expectVaultFsError(editor.addModule({ name: 'Dois', position: 1 }), 'read-only')
+    await expectVaultFsError(
+      editor.renameLesson({ target: 'a', title: 'Outra', path: 'courses/grafos-turma/a.md' }),
+      'read-only',
+    )
+    await expectVaultFsError(
+      editor.renameLesson({ target: 'a', title: 'Outra', path: 'courses/grafos-turma/a.md' }),
+      'read-only',
+    )
+    // Nothing was written into the vault itself (a folder there would hide the mount).
+    expect(await fs.list('', { recursive: true })).toEqual([])
+  })
+
   it('saves open editors of course.md and the lesson before writing', async () => {
     const { fs, pending, flushed, editor } = await setup()
     let saves = 0
@@ -105,7 +148,7 @@ describe('images of a course for the lesson editor', () => {
   it('keeps the URL a view shows when a view whose read failed lets go late', async () => {
     const revoke = vi.spyOn(URL, 'revokeObjectURL')
     const fs = createMemoryVaultFS()
-    const images = createCourseImageLoader({ vaultFs: () => fs })
+    const images = createCourseImageLoader({ vaultFs: () => fs, mounts: noMounts() })
     // Not there yet: the first view's read fails; the file arrives and a second view reads it.
     await expect(images.acquire(IMAGE)).rejects.toThrow()
     await fs.write(IMAGE, PNG)
@@ -122,7 +165,7 @@ describe('images of a course for the lesson editor', () => {
   it('gives an SVG as a data: URL, never one of the app’s origin', async () => {
     const fs = createMemoryVaultFS()
     await fs.write(`${DIR}/assets/a.svg`, '<svg xmlns="http://www.w3.org/2000/svg"></svg>')
-    const images = createCourseImageLoader({ vaultFs: () => fs })
+    const images = createCourseImageLoader({ vaultFs: () => fs, mounts: noMounts() })
     expect(await images.acquire(`${DIR}/assets/a.svg`)).toMatch(/^data:image\/svg\+xml;base64,/u)
   })
 })

@@ -30,6 +30,11 @@ interface MountRecord {
   manifest: MountManifest
 }
 
+/** The database of the mounts of a namespace (tests use their own, as the index cache does). */
+export function createMountStoreName(namespace?: string): string {
+  return namespace === undefined ? DEFAULT_DATABASE : `${namespace}-mounts`
+}
+
 export interface IndexedDbMountStoreOptions {
   databaseName?: string
   limits?: MountLimits

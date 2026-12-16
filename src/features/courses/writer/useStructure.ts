@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import type { Stat, VaultPath } from '@/platform/types'
-import { useOpenVault } from '@/session'
+import { useMountedFs } from '@/session/mounted'
 import { useCourseEditor } from '@/features/courses/session'
 import {
   moveToTrash,
@@ -102,7 +102,7 @@ export function useCourseStructure(
   },
 ): StructureControls {
   const editor = useCourseEditor(dir)
-  const vault = useOpenVault()
+  const fs = useMountedFs()
   const { refresh, announce, onModuleRenamed } = options
   const [status, setStatus] = useState<StructureStatus>({ kind: 'idle' })
   const last = useRef<{ seen: Stat; stat: Stat } | null>(null)
@@ -292,7 +292,7 @@ export function useCourseStructure(
     const { path } = status
     setStatus({ kind: 'busy' })
     try {
-      await moveToTrash(vault.fs, path)
+      await moveToTrash(fs, path)
       say(text.orphanTrashed, 'positive')
     } catch {
       say(text.failed, 'negative')

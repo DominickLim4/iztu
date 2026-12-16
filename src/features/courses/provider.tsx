@@ -264,6 +264,14 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
       const location = focusedCourses()
       return location?.screen === 'course' ? location : null
     }
+    /**
+     * The focused course, when it is the person's own: a class's, shown read-only, is never written
+     * or trashed (its screens offer neither; the commands are not available on it).
+     */
+    const ownCourse = () => {
+      const location = focusedCourse()
+      return catalog.courseAt(location?.dir ?? '')?.mount ? null : location
+    }
     /** The highlighter of the lesson read in the focused pane (not in write mode). */
     const focusedMarks = () => {
       const location = focusedCourse()
@@ -311,7 +319,7 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
           if (location !== null) go(coursesPlace({ ...location, write: true }))
         },
         when: () => {
-          const location = focusedCourse()
+          const location = ownCourse()
           return location !== null && location.write !== true
         },
       },
@@ -397,7 +405,7 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
           const location = focusedCourse()
           if (location !== null) askTrash(location.dir, null)
         },
-        when: () => focusedCourse() !== null,
+        when: () => ownCourse() !== null,
       },
       {
         id: 'courses.topics',

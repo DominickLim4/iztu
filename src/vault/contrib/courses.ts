@@ -143,6 +143,8 @@ function courseList(view: IndexView): IndexedCourse[] {
     if (facts?.origin !== undefined) course.origin = { ...facts.origin }
     if (facts?.category !== undefined) course.category = [...facts.category]
     if (facts?.description !== undefined) course.description = facts.description
+    const mount = view.mountOf(dir)
+    if (mount !== null) course.mount = { ...mount }
     courses.push(course)
   }
   return courses

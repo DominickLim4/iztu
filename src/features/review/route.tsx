@@ -1,6 +1,7 @@
 import { Suspense, useCallback, useMemo } from 'react'
 import { fencedBlockSlot, useModuleHost, useModules, usePane, type ScreenProps } from '@/kernel'
 import { useOpenVault, useSession, useVaultIndex } from '@/session'
+import { useMountedFs } from '@/session/mounted'
 import type { ReviewInput } from '@/vault'
 import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 import { pickLooseQuizzes } from './loose'
@@ -25,6 +26,8 @@ export function ReviewRoute({ location, headingRef }: ScreenProps<ReviewLocation
   const host = useModuleHost()
   const pane = usePane()
   const vault = useOpenVault()
+  // Lessons of a class's course shown on this device (read-only) are read through the mounts too.
+  const fs = useMountedFs()
   const session = useSession()
   const index = useVaultIndex()
   // A quiz of a lesson is drawn by the module that draws the 'quiz' block in a note (Cursos).
@@ -39,7 +42,7 @@ export function ReviewRoute({ location, headingRef }: ScreenProps<ReviewLocation
           index.contribution(COURSES_LIST),
           import('./loose-quizzes'),
         ])
-        const found = await loadLooseQuizzes(vault.fs, pickLooseQuizzes(courseList))
+        const found = await loadLooseQuizzes(fs, pickLooseQuizzes(courseList))
         for (const quiz of found) looseQuizzes.set(quiz.key, quiz)
         return found.map(({ key, lesson, course }) => ({ key, lesson, course }))
       },
@@ -54,7 +57,7 @@ export function ReviewRoute({ location, headingRef }: ScreenProps<ReviewLocation
         )
       },
     }),
-    [Quiz, index, vault.fs],
+    [Quiz, index, fs],
   )
 
   const onAutoStarted = useCallback(() => {

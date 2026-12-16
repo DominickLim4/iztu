@@ -47,3 +47,6 @@ export type {
 } from './slots'
 export type { NotesWorkspaceOptions, WorkspaceNotice } from './workspace/workspace'
 export type { RevealTarget } from './editor/reveal-position'
+// The open vault with the device's mounts shown inside it (a class's content, read-only): the notes
+// runtime reads lessons and topics through it. Here so that it comes with the notes' code, in one load.
+export { mountedView } from '@/session/mounted'

@@ -141,6 +141,10 @@ export const questionsStrings = {
     editFile: 'Editar arquivo',
     openLesson: 'Abrir a aula',
     fromLesson: 'Estas questões são de uma aula: para mudá-las, abra a aula.',
+    /** A topic of a class shown on this device (a mount): practised here, never changed. */
+    mounted: (folder: string) =>
+      `Este tema veio de “${folder}” e é só para leitura: dá para praticar, mas não mudar as questões. Suas respostas ficam nos seus dados.`,
+    mountedMark: 'Só leitura',
     empty: 'Nenhuma questão neste tema ainda.',
     missing: 'Este tema não está mais no lugar. Ele pode ter sido movido ou apagado.',
     loadError: 'Não foi possível ler este tema.',
@@ -209,6 +213,7 @@ export const questionsStrings = {
     nameTooLong: 'Até 200 caracteres.',
     groupInvalid: 'Use um nome de pasta sem / nem \\.',
     failed: 'Não foi possível criar o tema. Tente de novo.',
+    readOnly: 'Esta matéria veio de fora e só pode ser lida aqui. Escolha outro nome de matéria.',
   },
 
   paste: {

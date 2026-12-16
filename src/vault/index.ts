@@ -935,6 +935,7 @@ export type {
   IndexedQuestion,
   IndexedQuestionTopic,
   IndexedTask,
+  MountedFrom,
   HealthIndex,
   QuestionBank,
   QuestionState,

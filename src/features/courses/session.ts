@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import type { VaultPath } from '@/platform/types'
 import { useSession, type Session } from '@/session'
+import { mountedFs } from '@/session/mounted'
 // By its own path, not the barrel: re-exported there, it would be in the first load (with the
 // vault's course media checks) for the sake of a screen loaded on demand.
 import { createSharedImageUrls, type ImageUrls, type SharedImageUrls } from '@/session/image-urls'
@@ -88,14 +89,17 @@ export interface CourseEditor {
 
 const unsaved = { kind: 'refused', reason: 'unsaved' } as const
 
-/** The course editor of the course in `dir` ('courses/<folder>') over `session`'s open vault. */
+/**
+ * The course editor of the course in `dir` ('courses/<folder>') over `session`'s open vault, with
+ * the device's mounts shown inside it: a mounted course is never written (VaultFsError 'read-only').
+ */
 export function createCourseEditor(
-  session: Pick<Session, 'vaultFs' | 'flushPending'>,
+  session: Pick<Session, 'vaultFs' | 'mounts' | 'flushPending'>,
   dir: VaultPath,
 ): CourseEditor {
   const coursePath = joinPath(dir, COURSE_FILE)
   const fs = () => {
-    const open = session.vaultFs()
+    const open = mountedFs(session)
     if (open === null) throw new Error('the course editor needs an open vault')
     return open
   }
@@ -159,9 +163,11 @@ export function useCourseEditor(dir: VaultPath): CourseEditor {
  * every check of readCourseImage, so an image that is not allowed is never drawn. Shared between views and revoked once none shows them; a refused image rejects
  * with its problem.
  */
-export function createCourseImageLoader(session: Pick<Session, 'vaultFs'>): SharedImageUrls {
+export function createCourseImageLoader(
+  session: Pick<Session, 'vaultFs' | 'mounts'>,
+): SharedImageUrls {
   return createSharedImageUrls(async (path) => {
-    const fs = session.vaultFs()
+    const fs = mountedFs(session)
     if (fs === null) throw new Error('no open vault')
     const read = await readCourseImage(fs, path)
     if ('problem' in read) throw new Error(read.problem.code)

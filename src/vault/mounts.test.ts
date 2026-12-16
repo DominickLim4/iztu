@@ -203,6 +203,30 @@ describe('composeMounts', () => {
       expect(await fs.mountAt('courses/meu/course.md')).toBeNull()
       expect(await fs.mountAt('courses')).toBeNull()
     })
+
+    it('lists the folders the mounts show, with a fingerprint that moves with every version', async () => {
+      expect(await fs.shown()).toEqual({ roots: new Map(), fingerprint: '' })
+      await vault.write('courses/Tomada/course.md', 'da pessoa')
+      await store.put(mount('m1', 'turma-grafos', COURSE, 3))
+      await store.put(mount('m2', 'tomada', { 'courses/course.md': 'x' }))
+
+      const first = await fs.shown()
+      // The folder the vault holds wins: m2 shows nothing, so it has no root.
+      expect([...first.roots.keys()]).toEqual(['courses/turma-grafos', 'questions/turma-grafos'])
+      expect(first.roots.get('courses/turma-grafos')).toMatchObject({
+        id: 'm1',
+        folder: 'turma-grafos',
+        publication: 3,
+      })
+      expect(first.fingerprint).not.toBe('')
+
+      await store.put(mount('m1', 'turma-grafos', COURSE, 3))
+      const replaced = await fs.shown()
+      expect([...replaced.roots.keys()]).toEqual([...first.roots.keys()])
+      expect(replaced.fingerprint).not.toBe(first.fingerprint)
+      await store.remove('m2')
+      expect((await fs.shown()).fingerprint).not.toBe(replaced.fingerprint)
+    })
   })
 
   describe('a real folder of the same name', () => {
@@ -482,6 +506,78 @@ describe('composeMounts', () => {
           ['A2', 'segunda!'],
         ]).toContainEqual(texts.sort())
       }
+    })
+  })
+
+  describe('while it is watched', () => {
+    /** The store, counting how often the composition asks for the mounts. */
+    function counted(source: MountSource): { source: MountSource; lists: () => number } {
+      let lists = 0
+      return {
+        lists: () => lists,
+        source: {
+          list: () => {
+            lists += 1
+            return source.list()
+          },
+          readFile: (id, path) => source.readFile(id, path),
+          watch: (onChange) => source.watch(onChange),
+        },
+      }
+    }
+
+    it('reads the layout once for many reads, and again after each change it reports', async () => {
+      const lessons = Object.fromEntries(
+        Array.from({ length: 50 }, (_, at) => [`courses/l${String(at)}.md`, `aula ${String(at)}`]),
+      )
+      await store.put(mount('m1', 'turma', { 'courses/course.md': 'curso', ...lessons }))
+      const { source, lists } = counted(store)
+      const view = composeMounts(vault, source)
+      const heard: VaultPath[][] = []
+      const stop = view.watch((changed) => heard.push(changed))
+
+      for (const entry of await view.list('courses/turma', { recursive: true })) {
+        await view.readText(entry.path)
+      }
+      expect(lists()).toBe(1)
+
+      // The vault takes the mount's place: once the change is heard, the vault's own shows.
+      await vault.write('courses/turma/course.md', 'meu')
+      await expect.poll(() => heard.length).toBeGreaterThan(0)
+      expect((await view.readText('courses/turma/course.md')).text).toBe('meu')
+      expect(await view.stat('courses/turma/l1.md')).toBeNull()
+      expect(lists()).toBe(2)
+
+      // A mount stored is heard too.
+      await vault.remove('courses/turma')
+      await store.put(mount('m2', 'outra', { 'courses/course.md': 'outro' }))
+      await expect.poll(async () => (await view.shown()).roots.has('courses/outra')).toBe(true)
+
+      stop()
+    })
+
+    it('reads afresh at every call when nobody watches', async () => {
+      await store.put(mount('m1', 'turma', COURSE))
+      const { source, lists } = counted(store)
+      const view = composeMounts(vault, source)
+      await view.stat('courses/turma/course.md')
+      await view.stat('courses/turma/01-intro.md')
+      expect(lists()).toBe(2)
+
+      // A change made straight to the vault shows at once.
+      await vault.write('courses/turma/course.md', 'meu')
+      expect((await view.readText('courses/turma/course.md')).text).toBe('meu')
+    })
+
+    it('drops the layout after a change made through it', async () => {
+      await store.put(mount('m1', 'turma', COURSE))
+      const view = composeMounts(vault, store)
+      const stop = view.watch(() => undefined)
+      expect((await view.shown()).roots.has('courses/turma')).toBe(true)
+      // Unreported (no event reaches the watch yet), but made through the view: not kept.
+      await view.write('courses/nova/course.md', 'nova')
+      expect((await view.list('courses')).map((entry) => entry.path)).toContain('courses/nova')
+      stop()
     })
   })
 })

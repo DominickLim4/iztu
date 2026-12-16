@@ -2,6 +2,7 @@ import { FilePlus2, Plus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { VaultPath } from '@/platform/types'
 import { useOpenVault, useSessionDraft } from '@/session'
+import { useMountedFs } from '@/session/mounted'
 import { Button, SegmentedControl } from '@/ui'
 import { Field, GuideDialog, GuideHeading, GuideStep, GuideSteps } from '@/ui/Guide'
 import { ReorderList } from '@/ui/ReorderList'
@@ -551,7 +552,7 @@ function ReviewStep({
   /** The course's folder and its first lesson's outline target (null without lessons). */
   onCreated: (dir: VaultPath, first: string | null) => void
 }) {
-  const vault = useOpenVault()
+  const fs = useMountedFs()
   const planned = useMemo<CoursePlan | null>(() => {
     try {
       return planCourse(newCourseOf(course))
@@ -565,7 +566,7 @@ function ReviewStep({
   useEffect(() => {
     if (planned === null) return
     let alive = true
-    plannedFolder(vault.fs, planned.plan).then(
+    plannedFolder(fs, planned.plan).then(
       (next) => {
         if (alive) setDir(next)
       },
@@ -574,7 +575,7 @@ function ReviewStep({
     return () => {
       alive = false
     }
-  }, [planned, vault])
+  }, [planned, fs])
   const wanted = planned === null ? null : `${planned.plan.parent}/${planned.plan.stem}`
   const modules = newCourseOf(course).modules
 
@@ -594,7 +595,7 @@ function ReviewStep({
         setBusy(true)
         setFailure(null)
         const end = beginCourseWork()
-        createPlannedFolder(vault.fs, planned.plan)
+        createPlannedFolder(fs, planned.plan)
           .finally(end)
           .then(
             (created) => {

@@ -1485,3 +1485,18 @@
     transform: translateY(24px);
   }
 }
+
+/* A topic of a class shown on this device (a mount): said once, quietly, above its questions. */
+.qz-mounted {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.qz-mounted svg {
+  position: relative;
+  top: 2px;
+  width: 14px;
+  height: 14px;
+  flex: none;
+}

@@ -6,6 +6,7 @@ import {
   FileUp,
   Folder,
   FolderInput,
+  Lock,
   PenLine,
   Plus,
   Sparkles,
@@ -701,6 +702,8 @@ const CourseCard = memo(function CourseCard({
     course.level === undefined ? null : text.level(course.level),
     course.language === undefined ? null : (text.language[course.language] ?? course.language),
   ].filter((fact): fact is string => fact !== null)
+  // A course of a class shown on this device (a mount): opened and read, never changed here.
+  const mounted = course.mount !== undefined
   const opener = () =>
     card.current?.querySelector('.crs-card-more') ?? card.current ?? document.body
 
@@ -737,50 +740,60 @@ const CourseCard = memo(function CourseCard({
           >
             {list.open}
           </MenuItem>
-          <MenuItem
-            icon={<PenLine aria-hidden="true" />}
-            onSelect={() => {
-              actions.onWriteCourse(course.dir)
-            }}
-          >
-            {list.write}
-          </MenuItem>
-          {step?.path === null ? (
-            <MenuItem
-              icon={<Sparkles aria-hidden="true" />}
-              onSelect={() => {
-                actions.onGenerate(course.dir, step.target)
-              }}
-            >
-              {list.generateAction}
-            </MenuItem>
-          ) : null}
-          <MenuItem
-            icon={<FolderInput aria-hidden="true" />}
-            onSelect={() => {
-              actions.onSetCategory(entry)
-            }}
-          >
-            {list.moveTo}
-          </MenuItem>
-          <MenuSeparator />
-          <MenuItem
-            icon={<Trash2 aria-hidden="true" />}
-            tone="danger"
-            onSelect={() => {
-              actions.onTrash(course.dir, opener())
-            }}
-          >
-            {list.trash}
-          </MenuItem>
+          {mounted ? null : (
+            <>
+              <MenuItem
+                icon={<PenLine aria-hidden="true" />}
+                onSelect={() => {
+                  actions.onWriteCourse(course.dir)
+                }}
+              >
+                {list.write}
+              </MenuItem>
+              {step?.path === null ? (
+                <MenuItem
+                  icon={<Sparkles aria-hidden="true" />}
+                  onSelect={() => {
+                    actions.onGenerate(course.dir, step.target)
+                  }}
+                >
+                  {list.generateAction}
+                </MenuItem>
+              ) : null}
+              <MenuItem
+                icon={<FolderInput aria-hidden="true" />}
+                onSelect={() => {
+                  actions.onSetCategory(entry)
+                }}
+              >
+                {list.moveTo}
+              </MenuItem>
+              <MenuSeparator />
+              <MenuItem
+                icon={<Trash2 aria-hidden="true" />}
+                tone="danger"
+                onSelect={() => {
+                  actions.onTrash(course.dir, opener())
+                }}
+              >
+                {list.trash}
+              </MenuItem>
+            </>
+          )}
         </MoreMenu>
       </div>
       <div id={`${id}-about`} className="crs-card-about">
-        {facts.length === 0 ? null : (
+        {facts.length === 0 && !mounted ? null : (
           <p className="crs-card-facts">
             {facts.map((fact) => (
               <span key={fact}>{fact}</span>
             ))}
+            {mounted ? (
+              <span className="crs-card-mounted">
+                <Lock aria-hidden="true" />
+                {text.mounted.mark}
+              </span>
+            ) : null}
           </p>
         )}
         <div className="crs-card-foot">

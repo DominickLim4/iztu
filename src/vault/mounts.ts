@@ -95,6 +95,31 @@ export interface MountSource {
   watch(onChange: (ids: string[]) => void): () => void
 }
 
+/** A source with no mount: a vault composed with it shows only itself. */
+export const NO_MOUNTS: MountSource = {
+  list: () => Promise.resolve([]),
+  readFile: () => Promise.resolve(null),
+  watch: () => () => undefined,
+}
+
+/**
+ * `source` as the app reads it: a store that cannot answer shows no mounts (or not that file)
+ * instead of failing, so the person's own vault never depends on a class's content being readable.
+ */
+export function mountsOrNone(source: MountSource): MountSource {
+  return {
+    list: () => source.list().catch(() => []),
+    readFile: (id, path) => source.readFile(id, path).catch(() => null),
+    watch(onChange) {
+      try {
+        return source.watch(onChange)
+      } catch {
+        return () => undefined
+      }
+    },
+  }
+}
+
 /** Why a mount was refused: nothing of it was kept. */
 export type MountProblem =
   | { kind: 'invalid'; field: 'id' | 'origin' | 'publication' | 'folder' }
@@ -282,6 +307,17 @@ export interface MountPlace {
   readonly folder: string
 }
 
+/** What the mounts show at one moment (see MountedVaultFS.shown). */
+export interface MountsShown {
+  /** The folders the mounts show ('courses/<folder>', 'questions/<folder>'), each with its mount. */
+  readonly roots: ReadonlyMap<VaultPath, MountPlace>
+  /**
+   * The ids and versions of the mounts kept: it changes whenever one is stored, replaced or
+   * removed (also one that shows nothing). '' when there is none.
+   */
+  readonly fingerprint: string
+}
+
 /**
  * The vault with the mounts shown inside it: VaultFS for reading both, writing the vault only.
  * Every change under a mounted path fails with VaultFsError('read-only').
@@ -291,6 +327,8 @@ export interface MountedVaultFS extends VaultFS {
   conflicts(): Promise<MountConflict[]>
   /** The mount that shows `path`, or null for the vault's own paths. */
   mountAt(path: VaultPath): Promise<MountPlace | null>
+  /** The folders the mounts show now, and a fingerprint of their versions, from one reading. */
+  shown(): Promise<MountsShown>
 }
 
 type MountedNode =
@@ -305,9 +343,20 @@ interface Layout {
   /** The area folders that hold mounted content, by their exact path, and whether the vault has them. */
   areas: Map<VaultPath, { real: boolean }>
   conflicts: MountConflict[]
+  /** The mounts it was made from. */
+  manifests: readonly MountManifest[]
 }
 
 const AREA_STAT: Stat = { size: 0, mtime: 0 }
+
+function placeOfManifest(manifest: MountManifest): MountPlace {
+  return {
+    id: manifest.id,
+    origin: manifest.origin,
+    publication: manifest.publication,
+    folder: manifest.folder,
+  }
+}
 
 function byPath(a: { path: string }, b: { path: string }): number {
   return a.path < b.path ? -1 : a.path > b.path ? 1 : 0
@@ -334,12 +383,29 @@ function areaOf(path: VaultPath): MountArea | null {
 }
 
 /**
- * Shows the mounts of `source` inside `fs`. Pure: it keeps nothing between calls and writes only
- * what is asked of the vault, so it may wrap any vault (the index's, a reading screen's).
+ * Shows the mounts of `source` inside `fs`, and writes only what is asked of the vault, so it may
+ * wrap any vault (the index's, a reading screen's). Each call reads the mounts and the vault's area
+ * folders afresh, except while someone watches the view (the index does): then the layout is kept
+ * between calls and dropped at every change the watch reports (of the vault or of the mounts) and
+ * at every change made through the view, so a scan of many mounted files reads the layout once
+ * instead of once per file.
  */
 export function composeMounts(fs: VaultFS, source: MountSource): MountedVaultFS {
+  /** How many watch this view: while some do, `kept` holds the layout until a change. */
+  let watching = 0
+  let kept: Promise<Layout | null> | null = null
+  const forget = () => {
+    kept = null
+  }
+
   async function layout(manifests: readonly MountManifest[]): Promise<Layout> {
-    const result: Layout = { nodes: new Map(), roots: new Map(), areas: new Map(), conflicts: [] }
+    const result: Layout = {
+      nodes: new Map(),
+      roots: new Map(),
+      areas: new Map(),
+      conflicts: [],
+      manifests,
+    }
     const root = await fs.list('')
     const shown = new Map<string, string>()
     const areaNames = new Map<MountArea, { name: VaultPath; real: 'dir' | 'file' | null }>()
@@ -386,7 +452,9 @@ export function composeMounts(fs: VaultFS, source: MountSource): MountedVaultFS 
         shown.set(topKey, manifest.id)
         result.roots.set(topKey, manifest)
         result.areas.set(areaFolder.name, { real: areaFolder.real === 'dir' })
-        const dirStat: Stat = { size: 0, mtime: manifest.storedAt }
+        // Folders have size 0 and mtime 0, as every VaultFS gives them (the index tells a folder
+        // from a file by that).
+        const dirStat: Stat = AREA_STAT
         result.nodes.set(top, { kind: 'dir', path: top, stat: dirStat, mount: manifest })
         for (const [file, place] of files) {
           const names = place.rest.split('/')
@@ -405,12 +473,35 @@ export function composeMounts(fs: VaultFS, source: MountSource): MountedVaultFS 
     return result
   }
 
+  /** The layout now: kept while the view is watched (see composeMounts), read afresh otherwise. */
+  function current(): Promise<Layout | null> {
+    if (kept !== null) return kept
+    const reading = source
+      .list()
+      .then((manifests) => (manifests.length === 0 ? null : layout(manifests)))
+    if (watching > 0) {
+      kept = reading
+      // A layout that could not be read is not kept: the next call tries again.
+      reading.catch(() => {
+        if (kept === reading) kept = null
+      })
+    }
+    return reading
+  }
+
   /** The layout when `path` may touch a mount; null when it is the vault's alone. */
-  async function layoutFor(path: VaultPath): Promise<Layout | null> {
-    if (path !== '' && areaOf(path) === null) return null
-    const manifests = await source.list()
-    if (manifests.length === 0) return null
-    return layout(manifests)
+  function layoutFor(path: VaultPath): Promise<Layout | null> {
+    if (path !== '' && areaOf(path) === null) return Promise.resolve(null)
+    return current()
+  }
+
+  /** Runs a change of the vault made through the view; the kept layout goes with it. */
+  async function changing<T>(change: () => Promise<T>): Promise<T> {
+    try {
+      return await change()
+    } finally {
+      forget()
+    }
   }
 
   function mountedRoot(found: Layout, path: VaultPath): MountManifest | null {
@@ -520,7 +611,7 @@ export function composeMounts(fs: VaultFS, source: MountSource): MountedVaultFS 
     async write(path: VaultPath, data: string | Uint8Array, opts?: WriteOptions) {
       const normalized = normalizePath(path)
       guardChange(await layoutFor(normalized), normalized, 'to')
-      return fs.write(path, data, opts)
+      return changing(() => fs.write(path, data, opts))
     },
 
     async rename(from, to) {
@@ -529,42 +620,65 @@ export function composeMounts(fs: VaultFS, source: MountSource): MountedVaultFS 
       const [fromLayout, toLayout] = await Promise.all([layoutFor(moved), layoutFor(target)])
       guardChange(fromLayout, moved, 'from')
       guardChange(toLayout, target, 'to')
-      return fs.rename(from, to)
+      return changing(() => fs.rename(from, to))
     },
 
     async remove(path) {
       const normalized = normalizePath(path)
       guardChange(await layoutFor(normalized), normalized, 'from')
-      return fs.remove(path)
+      return changing(() => fs.remove(path))
     },
 
     watch(onChange) {
-      const stopVault = fs.watch(onChange)
+      watching += 1
+      // The kept layout goes before anyone hears of the change, so what they read next is new.
+      const stopVault = fs.watch((paths) => {
+        forget()
+        onChange(paths)
+      })
       const stopMounts = source.watch(() => {
+        forget()
         onChange([...MOUNT_AREAS])
       })
+      let stopped = false
       return () => {
+        if (stopped) return
+        stopped = true
         stopVault()
         stopMounts()
+        watching -= 1
+        if (watching === 0) forget()
       }
     },
 
     async conflicts() {
-      const manifests = await source.list()
-      if (manifests.length === 0) return []
-      return (await layout(manifests)).conflicts
+      return (await current())?.conflicts ?? []
     },
 
     async mountAt(path) {
       const normalized = normalizePath(path)
       const found = await layoutFor(normalized)
       const manifest = found === null ? null : mountedRoot(found, normalized)
-      if (manifest === null) return null
+      return manifest === null ? null : placeOfManifest(manifest)
+    },
+
+    async shown() {
+      const found = await current()
+      const roots = new Map<VaultPath, MountPlace>()
+      if (found === null) return { roots, fingerprint: '' }
+      for (const node of found.nodes.values()) {
+        // A mount's top folders are the dirs whose parent is an area folder.
+        if (node.kind === 'dir' && node.path.split('/').length === 2) {
+          roots.set(node.path, placeOfManifest(node.mount))
+        }
+      }
+      const fingerprint = [...found.manifests]
+        .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+        .map((manifest) => `${manifest.id}\u0000${String(manifest.storedAt)}`)
+        .join('\n')
       return {
-        id: manifest.id,
-        origin: manifest.origin,
-        publication: manifest.publication,
-        folder: manifest.folder,
+        roots: new Map([...roots].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))),
+        fingerprint,
       }
     },
   }

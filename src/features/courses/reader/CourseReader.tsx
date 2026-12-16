@@ -7,6 +7,7 @@ import {
   FilePen,
   FileText,
   Folder,
+  Lock,
   ArrowLeftRight,
   ListTree,
   NotebookPen,
@@ -248,7 +249,9 @@ export function CourseReader(props: CourseReaderProps) {
   const { dir, lesson: target, prefs: prefsStore, coursesHref, headingRef, onBack } = props
   const { data, refresh } = useCoursesData()
   const course = data.status === 'ready' ? courseAt(data.courses, dir) : null
-  const writing = props.write === true
+  // A course of a class shown on this device (a mount) is only read here: no Escrever, no edits.
+  const mounted = course?.mount
+  const writing = props.write === true && mounted === undefined
   const session = useSession()
   const prefs = useSyncExternalStore(prefsStore.subscribe, prefsStore.getSnapshot)
   const root = useRef<HTMLDivElement>(null)
@@ -502,25 +505,29 @@ export function CourseReader(props: CourseReaderProps) {
   // bar keeps only where you are, the notes beside and the menu (owner, 2026-12-08: "mais clean").
   const moreMenu = (
     <MoreMenu label={text.more} data-tour="course-mode">
-      <MenuLabel>{write.mode}</MenuLabel>
-      <MenuRadioGroup<'read' | 'write'>
-        label={write.mode}
-        value={writing ? 'write' : 'read'}
-        values={['read', 'write']}
-        onValueChange={(next) => {
-          switchMode(next === 'write')
-        }}
-      >
-        <MenuRadioItem value="read" icon={<BookOpen aria-hidden="true" />}>
-          {write.read}
-        </MenuRadioItem>
-        <MenuRadioItem value="write" icon={<PenLine aria-hidden="true" />}>
-          {write.write}
-        </MenuRadioItem>
-      </MenuRadioGroup>
-      <MenuSeparator />
+      {mounted === undefined ? (
+        <>
+          <MenuLabel>{write.mode}</MenuLabel>
+          <MenuRadioGroup<'read' | 'write'>
+            label={write.mode}
+            value={writing ? 'write' : 'read'}
+            values={['read', 'write']}
+            onValueChange={(next) => {
+              switchMode(next === 'write')
+            }}
+          >
+            <MenuRadioItem value="read" icon={<BookOpen aria-hidden="true" />}>
+              {write.read}
+            </MenuRadioItem>
+            <MenuRadioItem value="write" icon={<PenLine aria-hidden="true" />}>
+              {write.write}
+            </MenuRadioItem>
+          </MenuRadioGroup>
+          <MenuSeparator />
+        </>
+      ) : null}
       <ReadingWidthChoices value={width} onChange={setWidth} />
-      {course === null ? null : (
+      {course === null || mounted !== undefined ? null : (
         <>
           <MenuSeparator />
           <MenuItem
@@ -685,6 +692,12 @@ export function CourseReader(props: CourseReaderProps) {
             }}
           />
           <div className="crs-reader-actions">
+            {mounted === undefined ? null : (
+              <span className="crs-reader-mounted">
+                <Lock aria-hidden="true" />
+                {coursesStrings.mounted.mark}
+              </span>
+            )}
             {writing ? (
               <div className="crs-reader-editing">
                 <span className="crs-reader-editing-mark">
@@ -720,6 +733,7 @@ export function CourseReader(props: CourseReaderProps) {
           <div ref={column} className="crs-reader-column" data-width={width}>
             <ReaderContent
               {...props}
+              write={writing}
               structure={structure}
               onPreview={() => {
                 switchMode(false)
@@ -1074,15 +1088,19 @@ function LessonView({
     body = (
       <div className="crs-read-pending">
         <p className="crs-read-pending-title">{text.pendingTitle}</p>
-        <p className="crs-quiet">{text.pendingText}</p>
-        <Button
-          icon={<Sparkles />}
-          onClick={() => {
-            onGenerate(lesson.target)
-          }}
-        >
-          {coursesStrings.course.generate}
-        </Button>
+        {course.mount === undefined ? (
+          <>
+            <p className="crs-quiet">{text.pendingText}</p>
+            <Button
+              icon={<Sparkles />}
+              onClick={() => {
+                onGenerate(lesson.target)
+              }}
+            >
+              {coursesStrings.course.generate}
+            </Button>
+          </>
+        ) : null}
       </div>
     )
   } else if (decision === 'offer') {

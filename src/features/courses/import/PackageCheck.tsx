@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
-import { useOpenVault } from '@/session'
+import { useMountedFs } from '@/session/mounted'
 import { Notice, Spinner } from '@/ui'
 import type { ImportedGroup, PackageInput } from '@/vault/lazy'
 import { coursesStrings, packageProblemText } from '@/features/courses/strings'
@@ -10,8 +10,8 @@ const CHECK_DELAY_MS = 250
 
 /** The import flow of the open vault for one dialog, and its state. */
 export function useImportFlow(): { flow: ImportFlow; state: ImportFlowState } {
-  const vault = useOpenVault()
-  const flow = useMemo(() => createImportFlow(vault.fs), [vault])
+  const fs = useMountedFs()
+  const flow = useMemo(() => createImportFlow(fs), [fs])
   const state = useSyncExternalStore(flow.subscribe, flow.getState)
   return { flow, state }
 }

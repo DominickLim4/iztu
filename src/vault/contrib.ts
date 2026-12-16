@@ -2,7 +2,7 @@ import type { z } from 'zod'
 import type { VaultPath } from '@/platform/types'
 import type { NoteEntry } from '@/vault/indexer/picture'
 import type { NoteRecord } from '@/vault/indexer/record'
-import type { CatalogEntry, TreeEntry } from '@/vault/indexer/types'
+import type { CatalogEntry, MountedFrom, TreeEntry } from '@/vault/indexer/types'
 import type { CourseProgress } from '@/vault/log/course-progress'
 import type { ExtEvent, CoreEvent, ReviewKind } from '@/vault/log/events'
 import type { ProblemProgress } from '@/vault/log/progress'
@@ -81,6 +81,11 @@ export interface IndexView {
   tree(): readonly TreeEntry[]
   /** Where a link written in the note at `from` leads; null when it leads nowhere. */
   readonly resolve: (target: string, from: VaultPath) => VaultPath | null
+  /**
+   * The mount that shows `path` (read-only content of a class, see src/vault/mounts.ts); null for
+   * the vault's own paths.
+   */
+  readonly mountOf: (path: VaultPath) => MountedFrom | null
   /** The notes that link to `path`, by path (the note itself included when it links to itself). */
   incoming(path: VaultPath): readonly VaultPath[]
   /** Every event of the core in the log, by (at, id); no `ext` among them. */

@@ -23,6 +23,8 @@ export interface CoursesCatalog {
   lessonAt: (path: VaultPath) => FoundLesson | null
   /** The course in folder `dir` and its lesson with the outline target `target`. */
   lessonIn: (dir: VaultPath, target: string) => FoundLesson | null
+  /** The course in folder `dir`, as the index knows it. */
+  courseAt: (dir: VaultPath) => IndexedCourse | null
   /** Goes up each time the courses were read again. */
   version: () => number
   subscribe: (listener: () => void) => () => void
@@ -96,6 +98,7 @@ export function createCoursesCatalog(source: {
 
   return {
     lessonAt: (path) => lessons.get(pathKey(path)) ?? null,
+    courseAt: (dir) => courses.get(pathKey(dir)) ?? null,
     lessonIn(dir, target) {
       const course = courses.get(pathKey(dir))
       const key = target.normalize('NFC').toLowerCase()

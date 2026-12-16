@@ -83,8 +83,11 @@ import type { NoteHeading, NoteIssue } from './types'
  *     older version left them out as unknown); nothing the core works out from the log counts them.
  * 19: a plain note's own `title` (a title its file name cannot hold, see note-title.ts), shown
  *     instead of its file name; a note with a `type` or a module's file keeps its file name here.
+ * 20: the vault may show the device's mounts (a class's content, read-only, see ../mounts.ts):
+ *     their entries, courses and topics say which mount they come from, and the cache keeps the
+ *     mounts' fingerprint.
  */
-export const INDEX_VERSION = 19
+export const INDEX_VERSION = 20
 /** A roadmap's problems kept as issues of its track; the rest are counted in the last one. */
 export const MAX_ROADMAP_ISSUES = 50
 /** A block's title is cut to this length in the index. */

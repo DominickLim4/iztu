@@ -1,7 +1,8 @@
 import { Copy, Plus, Trash2 } from 'lucide-react'
 import { useCallback, useId, useMemo, useRef, useState, type SyntheticEvent } from 'react'
-import type { VaultPath } from '@/platform/types'
+import { isVaultFsError, type VaultPath } from '@/platform/types'
 import { useIndexData, useOpenVault, useSession } from '@/session'
+import { useMountedFs } from '@/session/mounted'
 import { Button, Dialog, DialogContent, IconButton, SegmentedControl } from '@/ui'
 import { Field } from '@/ui/Guide'
 import {
@@ -46,7 +47,10 @@ function useOwnTopics(): IndexedQuestionTopic[] {
   const bank = useIndexData(readBank, affectsQuestions)
   return useMemo(
     () =>
-      bank.status === 'ready' ? bank.value.topics.filter((topic) => topic.source === 'own') : [],
+      bank.status === 'ready'
+        ? // A topic of a class shown on this device (a mount) is never written.
+          bank.value.topics.filter((topic) => topic.source === 'own' && topic.mount === undefined)
+        : [],
     [bank],
   )
 }
@@ -190,7 +194,7 @@ function QuestionFormView({
   onClose: () => void
   onSaved: QuestionDialogProps['onSaved']
 }) {
-  const vault = useOpenVault()
+  const fs = useMountedFs()
   const session = useSession()
   const topics = useOwnTopics()
   const [value, setValue] = useState<QuestionForm>(() =>
@@ -229,7 +233,7 @@ function QuestionFormView({
         if (mode.kind === 'edit') {
           await session.flushPending(mode.path)
           const result = await updateQuestion(
-            vault.fs,
+            fs,
             mode.path,
             mode.question.id,
             content,
@@ -247,11 +251,11 @@ function QuestionFormView({
           }
           return
         }
-        const path = await topicPath(vault.fs, where)
+        const path = await topicPath(fs, where)
         // Made now: a second try writes to it rather than making another.
         if (where.kind === 'new') setDestination({ kind: 'topic', path })
         await session.flushPending(path)
-        const result = await addQuestions(vault.fs, path, [content])
+        const result = await addQuestions(fs, path, [content])
         if (result.kind !== 'saved') {
           setFailure(p.missingTopic)
           return
@@ -560,7 +564,7 @@ export function TopicDialog({ open, onClose, onCreated }: TopicDialogProps) {
 }
 
 function TopicForm({ onClose, onCreated }: Omit<TopicDialogProps, 'open'>) {
-  const vault = useOpenVault()
+  const fs = useMountedFs()
   const topics = useOwnTopics()
   const listId = useId()
   const [title, setTitle] = useState('')
@@ -590,15 +594,15 @@ function TopicForm({ onClose, onCreated }: Omit<TopicDialogProps, 'open'>) {
       return
     }
     setBusy(true)
-    createQuestionTopic(vault.fs, { title: name, groups: folder === null ? [] : [folder] }).then(
+    createQuestionTopic(fs, { title: name, groups: folder === null ? [] : [folder] }).then(
       ({ path }) => {
         setBusy(false)
         onCreated(path, t.created(name))
         onClose()
       },
-      () => {
+      (error: unknown) => {
         setBusy(false)
-        setErrors({ form: t.failed })
+        setErrors({ form: isVaultFsError(error, 'read-only') ? t.readOnly : t.failed })
       },
     )
   }
@@ -697,7 +701,7 @@ function PasteForm({
   onClose: () => void
   onWritten: PasteDialogProps['onWritten']
 }) {
-  const vault = useOpenVault()
+  const fs = useMountedFs()
   const session = useSession()
   const topics = useOwnTopics()
   const promptId = useId()
@@ -748,11 +752,11 @@ function PasteForm({
     setFailure(null)
     void (async () => {
       try {
-        const path = await topicPath(vault.fs, where)
+        const path = await topicPath(fs, where)
         // Made now: a second try writes to it rather than making another.
         if (where.kind === 'new') setDestination({ kind: 'topic', path })
         await session.flushPending(path)
-        const result = await addQuestions(vault.fs, path, ready)
+        const result = await addQuestions(fs, path, ready)
         if (result.kind !== 'saved') {
           setFailure(p.missingTopic)
           return

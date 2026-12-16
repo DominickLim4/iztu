@@ -35,6 +35,12 @@ export const coursesStrings = {
   origin: (at: string | undefined) =>
     at === undefined ? 'Conteúdo gerado' : `Conteúdo gerado em ${at}`,
   originHint: 'Pode conter erros: corrija a aula como corrige qualquer nota.',
+  /** A course of a class shown on this device (a mount): read and studied here, never changed. */
+  mounted: {
+    mark: 'Só leitura',
+    note: (folder: string) =>
+      `Este curso veio de “${folder}” e é só para leitura: dá para estudar, responder e concluir as aulas, mas não mudar o texto. Seu progresso, marcas e comentários ficam nos seus dados.`,
+  },
 
   /** The list: where you stopped, the tools over the cards, a card's menu. */
   list: {

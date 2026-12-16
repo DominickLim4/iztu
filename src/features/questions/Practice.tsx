@@ -1,6 +1,6 @@
 import { Check, X } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState, type Ref } from 'react'
-import { useOpenVault } from '@/session'
+import { useMountedFs } from '@/session/mounted'
 import { Button, InlineMarkdown, Spinner } from '@/ui'
 import { isTypingTarget } from '@/ui/typing'
 import { isTrueFalse } from '@/vault'
@@ -67,7 +67,7 @@ function practiceKey(practice: HTMLElement | null, event: KeyboardEvent): boolea
  * picks it up where it was.
  */
 export function Practice({ initial, services, onExit, headingRef }: PracticeProps) {
-  const vault = useOpenVault()
+  const fs = useMountedFs()
   const [state, setState] = useState(initial)
   const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -75,7 +75,7 @@ export function Practice({ initial, services, onExit, headingRef }: PracticeProp
 
   useEffect(() => {
     let current = true
-    loadSessionQuestions(vault.fs, initial.items).then(
+    loadSessionQuestions(fs, initial.items).then(
       (contents) => {
         if (!current) return
         setState((previous) => keepQuestions(previous, new Set(contents.keys())))
@@ -88,7 +88,7 @@ export function Practice({ initial, services, onExit, headingRef }: PracticeProp
     return () => {
       current = false
     }
-  }, [vault.fs, initial.items, attempt])
+  }, [fs, initial.items, attempt])
 
   // Saved after each step; cleared once it is over, so the bank no longer offers to go on.
   useEffect(() => {

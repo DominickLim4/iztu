@@ -1,7 +1,15 @@
-import { CircleAlert, CircleCheck, Circle, CircleDashed, Folder, Sparkles } from 'lucide-react'
+import {
+  CircleAlert,
+  CircleCheck,
+  Circle,
+  CircleDashed,
+  Folder,
+  Lock,
+  Sparkles,
+} from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type Ref } from 'react'
 import type { VaultPath } from '@/platform/types'
-import { useOpenVault } from '@/session'
+import { useMountedFs } from '@/session/mounted'
 import { Button, Meter, Notice, withModifier } from '@/ui'
 import {
   formatCourseCategory,
@@ -57,12 +65,12 @@ export function presentation(body: string): string[] {
 }
 
 function usePresentation(path: VaultPath): string[] | null {
-  const vault = useOpenVault()
+  const fs = useMountedFs()
   const [state, setState] = useState<{ path: VaultPath; text: string[] } | null>(null)
   useEffect(() => {
     let alive = true
     const read = () => {
-      vault.fs.readText(path).then(
+      fs.readText(path).then(
         ({ text: file }) => {
           if (alive) setState({ path, text: presentation(splitFrontmatter(file).body) })
         },
@@ -72,14 +80,14 @@ function usePresentation(path: VaultPath): string[] | null {
       )
     }
     read()
-    const stop = vault.fs.watch((paths) => {
+    const stop = fs.watch((paths) => {
       if (paths.some((changed) => changed === '' || path.startsWith(changed))) read()
     })
     return () => {
       alive = false
       stop()
     }
-  }, [path, vault])
+  }, [path, fs])
   return state !== null && state.path === path ? state.text : null
 }
 
@@ -157,9 +165,15 @@ export function CourseOverview({
             ))}
           </p>
         )}
-        {course.origin === undefined ? null : (
+        {course.origin === undefined || course.mount !== undefined ? null : (
           <p className="crs-quiet crs-course-origin">
             {text.origin(course.origin.at)}. {text.originHint}
+          </p>
+        )}
+        {course.mount === undefined ? null : (
+          <p className="crs-quiet crs-course-mounted">
+            <Lock aria-hidden="true" />
+            <span>{text.mounted.note(course.mount.folder)}</span>
           </p>
         )}
       </header>
@@ -197,7 +211,8 @@ export function CourseOverview({
             />
             <span className="crs-row-count">{text.progress(course.done, course.total)}</span>
           </div>
-          {next === null ? null : next.path === null ? (
+          {next === null ||
+          (next.path === null && course.mount !== undefined) ? null : next.path === null ? (
             <Button
               variant="primary"
               icon={<Sparkles />}
@@ -260,9 +275,13 @@ export function CourseOverview({
                     isNext={course.next?.target === item.lesson.target}
                     href={lessonHref(item.lesson.target)}
                     onOpen={onOpenLesson}
-                    onGenerate={() => {
-                      onGenerate(item.lesson.target)
-                    }}
+                    onGenerate={
+                      course.mount === undefined
+                        ? () => {
+                            onGenerate(item.lesson.target)
+                          }
+                        : null
+                    }
                   />
                 ))}
               </ol>
@@ -302,7 +321,8 @@ function LessonRow({
   isNext: boolean
   href: string
   onOpen: (target: string, beside: boolean) => void
-  onGenerate: () => void
+  /** "Gerar" for a lesson not written yet; null where the course is not changed here. */
+  onGenerate: (() => void) | null
 }) {
   const { lesson, number, pending } = item
   const Mark = pending ? CircleDashed : lesson.done ? CircleCheck : Circle
@@ -340,7 +360,7 @@ function LessonRow({
         ) : null}
       </a>
       <span className="crs-lesson-details">{details.join(' · ')}</span>
-      {pending ? (
+      {pending && onGenerate !== null ? (
         <Button size="sm" variant="ghost" icon={<Sparkles />} onClick={onGenerate}>
           {text.course.generate}
         </Button>

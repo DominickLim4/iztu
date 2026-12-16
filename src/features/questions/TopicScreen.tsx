@@ -4,6 +4,7 @@ import {
   Circle,
   FilePen,
   FileUp,
+  Lock,
   Pencil,
   Plus,
   Sparkles,
@@ -12,7 +13,8 @@ import {
 } from 'lucide-react'
 import { useCallback, useState, type MouseEvent, type Ref } from 'react'
 import type { VaultPath } from '@/platform/types'
-import { useIndexData, useOpenVault, useSession } from '@/session'
+import { useIndexData, useSession } from '@/session'
+import { useMountedFs } from '@/session/mounted'
 import {
   Button,
   EmptyState,
@@ -57,17 +59,17 @@ const STATE_TEXT: Record<QuestionState, string> = {
 
 /** One topic: its questions as they are in the file, how each was last answered, and their actions. */
 export function TopicScreen({ path, headingRef, services }: TopicScreenProps) {
-  const vault = useOpenVault()
+  const fs = useMountedFs()
   const session = useSession()
   const read = useCallback(
     async (index: VaultIndex) => {
       const [bank, file] = await Promise.all([
         index.contribution(QUESTIONS_BANK),
-        readTopic(vault.fs, path),
+        readTopic(fs, path),
       ])
       return { topic: bank.topics.find((topic) => topic.path === path) ?? null, file }
     },
-    [path, vault.fs],
+    [path, fs],
   )
   const data = useIndexData(read, affectsQuestions)
   const [dialog, setDialog] = useState<QuestionDialogMode | null>(null)
@@ -142,6 +144,8 @@ export function TopicScreen({ path, headingRef, services }: TopicScreenProps) {
   }
 
   const own = topic.source === 'own'
+  // A topic of a class shown on this device (a mount) is practised here, never changed.
+  const editable = own && topic.mount === undefined
   const states = new Map(topic.questions.map((question) => [question.id, question]))
   const percent = percentRight(topic)
 
@@ -157,7 +161,7 @@ export function TopicScreen({ path, headingRef, services }: TopicScreenProps) {
   const trash = async (question: TopicQuestion) => {
     try {
       await session.flushPending(path)
-      const result = await removeQuestion(vault.fs, path, question.id, question.content)
+      const result = await removeQuestion(fs, path, question.id, question.content)
       if (result.kind !== 'saved') {
         services.announce(result.kind === 'question-changed' ? tt.changed : tt.gone, 'negative')
         return
@@ -165,7 +169,7 @@ export function TopicScreen({ path, headingRef, services }: TopicScreenProps) {
       services.announce(tt.trashed, 'positive', {
         label: tt.undo,
         run: () => {
-          undoRemoval(session, vault.fs, path, result.undo).then(
+          undoRemoval(session, fs, path, result.undo).then(
             (outcome) => {
               if (outcome === 'missing-file') services.announce(tt.missing, 'negative')
               else services.announce(tt.restored, 'positive')
@@ -206,68 +210,76 @@ export function TopicScreen({ path, headingRef, services }: TopicScreenProps) {
             <Button variant="primary" disabled={topic.total === 0} onClick={practise}>
               {tt.practiceThis}
             </Button>
-            <MoreMenu label={tt.more(topic.title)}>
-              {own ? (
-                <>
-                  <MenuItem
-                    icon={<Plus aria-hidden="true" />}
-                    onSelect={() => {
-                      setDialog({ kind: 'new', topic: path })
-                    }}
-                  >
-                    {text.newQuestion}
-                  </MenuItem>
-                  <MenuItem
-                    icon={<FileUp aria-hidden="true" />}
-                    onSelect={() => {
-                      services.importQuestions('paste', path)
-                    }}
-                  >
-                    {text.importQuestions}
-                  </MenuItem>
-                  <MenuItem
-                    icon={<Sparkles aria-hidden="true" />}
-                    onSelect={() => {
-                      services.importQuestions('generate', path)
-                    }}
-                  >
-                    {text.generate}
-                  </MenuItem>
-                  <MenuSeparator />
+            {own && !editable ? null : (
+              <MoreMenu label={tt.more(topic.title)}>
+                {editable ? (
+                  <>
+                    <MenuItem
+                      icon={<Plus aria-hidden="true" />}
+                      onSelect={() => {
+                        setDialog({ kind: 'new', topic: path })
+                      }}
+                    >
+                      {text.newQuestion}
+                    </MenuItem>
+                    <MenuItem
+                      icon={<FileUp aria-hidden="true" />}
+                      onSelect={() => {
+                        services.importQuestions('paste', path)
+                      }}
+                    >
+                      {text.importQuestions}
+                    </MenuItem>
+                    <MenuItem
+                      icon={<Sparkles aria-hidden="true" />}
+                      onSelect={() => {
+                        services.importQuestions('generate', path)
+                      }}
+                    >
+                      {text.generate}
+                    </MenuItem>
+                    <MenuSeparator />
+                    <MenuItem
+                      icon={<FilePen aria-hidden="true" />}
+                      onSelect={() => {
+                        services.openFile(path)
+                      }}
+                    >
+                      {tt.editFile}
+                    </MenuItem>
+                  </>
+                ) : topic.course === undefined ? (
                   <MenuItem
                     icon={<FilePen aria-hidden="true" />}
                     onSelect={() => {
                       services.openFile(path)
                     }}
                   >
-                    {tt.editFile}
+                    {tt.openLesson}
                   </MenuItem>
-                </>
-              ) : topic.course === undefined ? (
-                <MenuItem
-                  icon={<FilePen aria-hidden="true" />}
-                  onSelect={() => {
-                    services.openFile(path)
-                  }}
-                >
-                  {tt.openLesson}
-                </MenuItem>
-              ) : (
-                <MenuItem
-                  icon={<FilePen aria-hidden="true" />}
-                  onSelect={() => {
-                    const course = topic.course
-                    if (course !== undefined) services.openLesson(course.dir, course.target)
-                  }}
-                >
-                  {tt.openLesson}
-                </MenuItem>
-              )}
-            </MoreMenu>
+                ) : (
+                  <MenuItem
+                    icon={<FilePen aria-hidden="true" />}
+                    onSelect={() => {
+                      const course = topic.course
+                      if (course !== undefined) services.openLesson(course.dir, course.target)
+                    }}
+                  >
+                    {tt.openLesson}
+                  </MenuItem>
+                )}
+              </MoreMenu>
+            )}
           </div>
         </header>
 
         {own ? null : <p className="qz-resume">{tt.fromLesson}</p>}
+        {own && topic.mount !== undefined ? (
+          <p className="qz-resume qz-mounted">
+            <Lock aria-hidden="true" />
+            <span>{tt.mounted(topic.mount.folder)}</span>
+          </p>
+        ) : null}
         {file.broken.length > 0 ? (
           <p className="qz-quiet">{text.stats.broken(file.broken.length)}</p>
         ) : null}
@@ -275,7 +287,7 @@ export function TopicScreen({ path, headingRef, services }: TopicScreenProps) {
         {file.questions.length === 0 ? (
           <EmptyState
             action={
-              own ? (
+              editable ? (
                 <Button
                   onClick={() => {
                     setDialog({ kind: 'new', topic: path })
@@ -300,7 +312,7 @@ export function TopicScreen({ path, headingRef, services }: TopicScreenProps) {
                     <p className="qz-topic-question">
                       <InlineMarkdown text={question.content.question} />
                     </p>
-                    {own ? (
+                    {editable ? (
                       <MoreMenu label={tt.questionMenu(index + 1)}>
                         <MenuItem
                           icon={<Pencil aria-hidden="true" />}

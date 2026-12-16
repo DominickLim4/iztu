@@ -2,9 +2,11 @@ import { ulid } from 'ulid'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createIndexCacheName, createIndexedDbIndexCache } from '@/platform/opfs/index-cache'
 import { createOpfsPlatform } from '@/platform/opfs/opfs'
+import { createIndexedDbMountStore, createMountStoreName } from '@/platform/mounts/idb-mount-store'
 import { expectVaultFsError, rejectionOf } from '@/platform/testing/vaultfs-contract'
 import type { Platform, VaultFS, VaultPath } from '@/platform/types'
 import { INDEX_VERSION, createVault, type IndexEvent, type VaultIndexHandle } from '@/vault'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 import { IndexWorkerError, createIndexClient } from './index-client'
 
 // The real index worker, over the real OPFS adapter and IndexedDB, in each engine.
@@ -19,6 +21,7 @@ afterEach(async () => {
     await opfs.removeEntry(namespace, { recursive: true }).catch(() => undefined)
     indexedDB.deleteDatabase(`${namespace}-local`)
     indexedDB.deleteDatabase(createIndexCacheName(namespace))
+    indexedDB.deleteDatabase(createMountStoreName(namespace))
   }
 })
 
@@ -143,6 +146,43 @@ describe('vault index in a dedicated worker', { timeout: 60_000 }, () => {
     const rest = await index.profileHistory(page.next, 25, 'America/Sao_Paulo')
     expect(rest.days.flatMap((day) => day.entries)).toHaveLength(5)
     expect(rest.next).toBeNull()
+  })
+
+  it('shows the device’s mounts, and follows a mount the page stores or removes', async () => {
+    const { namespace, vaultId, folder } = await setup(NOTES)
+    const store = createIndexedDbMountStore({ databaseName: createMountStoreName(namespace) })
+    const encoder = new TextEncoder()
+    const mount = (title: string) => ({
+      id: 'turma-a',
+      origin: { organization: 'org-sintetica', turma: 'turma-manha' },
+      publication: 1,
+      folder: 'grafos-turma',
+      files: new Map([
+        [
+          'courses/course.md',
+          encoder.encode(`---\ntype: course\ntitle: ${title}\n---\n- [[aula]]\n`),
+        ],
+        ['courses/aula.md', encoder.encode('---\ntype: lesson\n---\nTexto.\n')],
+      ]),
+    })
+    try {
+      await store.put(mount('Grafos da turma'))
+      const index = client({ vaultId, folder, namespace })
+      await ready(index)
+      const courses = () => index.contribution(COURSES_LIST)
+
+      expect((await courses()).map((course) => [course.title, course.mount])).toEqual([
+        ['Grafos da turma', { id: 'turma-a', folder: 'grafos-turma' }],
+      ])
+      await store.put(mount('Grafos, segunda publicação'))
+      await expect
+        .poll(async () => (await courses()).map((course) => course.title), { timeout: 20_000 })
+        .toEqual(['Grafos, segunda publicação'])
+      await store.remove('turma-a')
+      await expect.poll(async () => (await courses()).length, { timeout: 20_000 }).toBe(0)
+    } finally {
+      store.close()
+    }
   })
 
   it('keeps its cache in IndexedDB and answers the same from it after a restart', async () => {

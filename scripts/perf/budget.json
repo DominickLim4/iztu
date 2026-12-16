@@ -1,12 +1,12 @@
 {
   "initial-js": {
-    "max": 395264
+    "max": 395776
   },
   "initial-css": {
     "max": 35840
   },
   "index-worker": {
-    "max": 141312
+    "max": 146432
   },
   "shell-total": {
     "max": 513024
@@ -148,6 +148,11 @@
     "src/features/interview/bank/",
     "src/vault/contrib/interview.ts",
     "src/vault/contrib/interview-queries.ts",
-    "src/vault/contrib/interview-format.ts"
+    "src/vault/contrib/interview-format.ts",
+    "src/vault/mounts.ts",
+    "src/platform/mounts/",
+    "src/session/mounted.ts",
+    "src/features/settings/MountsSection.tsx",
+    "src/features/settings/mounts-strings.ts"
   ]
 }

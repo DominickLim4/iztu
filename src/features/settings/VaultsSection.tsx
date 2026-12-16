@@ -23,6 +23,7 @@ import { NameDialog, VaultList, type VaultListWords } from './VaultRows'
 import { vaultsStrings as text } from './vaults-strings'
 import './vaults.css'
 
+import { MountsPanel } from './MountsSection'
 const words: VaultListWords = {
   listLabel: text.listLabel,
   open: text.open,
@@ -58,7 +59,12 @@ interface PendingImport {
 /** The vaults kept, and what changes them; only where the browser keeps them (see DataSection). */
 export function VaultsPanel() {
   const vaults = useSession().vaults()
-  return vaults?.kind === 'storage' ? <Vaults vaults={vaults} /> : null
+  return vaults?.kind === 'storage' ? (
+    <>
+      <Vaults vaults={vaults} />
+      <MountsPanel />
+    </>
+  ) : null
 }
 
 function Vaults({ vaults }: { vaults: StorageVaults }) {

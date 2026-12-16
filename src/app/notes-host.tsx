@@ -128,7 +128,9 @@ export function NotesHostProvider({ local, children }: { local: LocalStore; chil
     if (pending.current?.vault === vault) return pending.current.promise
     const createDrawing = drawingMaker(modules)
     const promise = loadNotesModule().then(async (module) => {
-      const fs = vault.fs
+      // The notes read lessons and topics of the device's mounts too (a course's reader draws its
+      // lessons with them); a change under a mounted path is refused ('read-only').
+      const fs = module.mountedView(session, vault.fs)
       const runtime = module.createNotesRuntime({
         vaultId: vault.info.vaultId,
         fs,

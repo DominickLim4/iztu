@@ -21,6 +21,7 @@ if (!container) {
 const environment = await createAppEnvironment()
 const props = await bootstrap(environment.platform, {
   createIndex: environment.createIndex,
+  mounts: environment.mounts,
   captures: entryCaptures,
 })
 

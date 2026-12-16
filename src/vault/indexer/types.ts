@@ -17,6 +17,16 @@ import type { HealthReport } from '@/vault/health'
 import type { IndexQuery } from '@/vault/contrib'
 
 /**
+ * Where something mounted comes from (content of a class, shown read-only inside the vault by
+ * composeMounts, src/vault/mounts.ts): the mount's id and the folder it shows as, under courses/
+ * and questions/.
+ */
+export interface MountedFrom {
+  id: string
+  folder: string
+}
+
+/**
  * A file or folder of the vault as listed; `.studydom/`, folder placeholders and folder appearance
  * files are left out.
  */
@@ -30,6 +40,8 @@ export interface TreeEntry {
    * has none, it cannot be read, or it says nothing this version knows.
    */
   appearance?: FolderAppearance
+  /** The mount that shows it (read-only); absent for the vault's own files and folders. */
+  mount?: MountedFrom
 }
 
 /** A span of a string: `text.slice(start, end)`. */
@@ -295,6 +307,8 @@ export interface IndexedCourse {
   /** Lessons done, out of every lesson of the outline (pending ones included). */
   done: number
   total: number
+  /** The mount that shows it: the course is read-only. Absent for the vault's own courses. */
+  mount?: MountedFrom
   /** The first lesson of the outline not done yet (it may be pending), or null when all are. */
   next: { target: string; path: VaultPath | null } | null
   size: number
@@ -548,6 +562,8 @@ export interface IndexedQuestionTopic {
   groups: string[]
   /** A lesson's course: its folder and title, the lesson's id (the answers' `lesson`) and target. */
   course?: { dir: VaultPath; title: string; lesson?: string; target: string }
+  /** The mount that shows the topic (or the lesson's course): read-only. Absent for the vault's own. */
+  mount?: MountedFrom
   /** The valid quizzes, in file order, each id once. */
   questions: IndexedQuestion[]
   /** Quiz blocks of an own topic that cannot be used, with their line and first reason. */
@@ -587,6 +603,8 @@ export interface StoredIndex {
   search?: unknown
   /** The events of each log file under '.studydom/log', by path, with the stat they were read at. */
   logs?: Record<string, unknown>
+  /** The fingerprint of the mounts the vault showed (MountsShown); absent or '' for none. */
+  mounts?: string
 }
 
 /** Device-local storage of derived data, keyed by vault id; never inside the vault. */

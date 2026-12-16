@@ -22,6 +22,8 @@ export interface BootstrapOptions {
   createIndex?: SessionOptions['createIndex']
   /** What the modules took out of the page's address at the entry (./entry.ts); nothing without. */
   captures?: ModuleCaptures
+  /** The device's mounts (content of a class, read-only); none without. */
+  mounts?: SessionOptions['mounts']
 }
 
 /** Everything the app needs before its first render: device preferences, theme, the vault session. */
@@ -67,6 +69,7 @@ export async function bootstrap(
   const session = createSession(platform, {
     save: downloadFile,
     ...(options.createIndex === undefined ? {} : { createIndex: options.createIndex }),
+    mounts: options.mounts,
   })
   void session.open()
   // Copies into the folder chosen in Configurações › Dados: a moment after the vault opens, then

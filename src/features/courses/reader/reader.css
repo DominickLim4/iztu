@@ -1037,3 +1037,45 @@ a.crs-lesson-read:focus-visible {
 .crs-reader[data-topics-side='end'] .crs-reader-side .crs-topics-hide svg {
   transform: scaleX(-1);
 }
+
+/* ---- a course of a class shown on this device (a mount): read here, never changed --------------- */
+
+.crs-reader-mounted {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  white-space: nowrap;
+}
+
+.crs-reader-mounted svg,
+.crs-course-mounted svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.crs-course-mounted {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.crs-course-mounted svg {
+  position: relative;
+  top: 2px;
+}
+
+/* A narrow pane keeps the breadcrumb; the course's presentation still says it is only read. */
+@container pane (max-width: 480px) {
+  .crs-reader-mounted {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .crs-reader-mounted {
+    display: none;
+  }
+}

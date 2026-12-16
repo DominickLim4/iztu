@@ -1,7 +1,7 @@
 import { ArrowDown } from 'lucide-react'
 import { useCallback, useEffect, useId, useState } from 'react'
 import type { VaultPath } from '@/platform/types'
-import { useOpenVault } from '@/session'
+import { useMountedFs } from '@/session/mounted'
 import { Button, Spinner } from '@/ui'
 import type { QuizActivity } from '@/vault'
 import { readLesson } from '@/vault/lazy'
@@ -27,14 +27,14 @@ export interface LessonPretestProps {
  * "Ler a aula" both go on to the text.
  */
 export function LessonPretest({ path, onDone, onUnavailable }: LessonPretestProps) {
-  const vault = useOpenVault()
+  const fs = useMountedFs()
   const titleId = useId()
   const [quizzes, setQuizzes] = useState<QuizActivity[] | null>(null)
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set())
 
   useEffect(() => {
     let alive = true
-    readLesson(vault.fs, path).then(
+    readLesson(fs, path).then(
       (lesson) => {
         if (!alive) return
         const found = pretestQuizzes(lesson.activities)
@@ -50,7 +50,7 @@ export function LessonPretest({ path, onDone, onUnavailable }: LessonPretestProp
     }
     // Read once per lesson; the callbacks may change identity between renders.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [path, vault])
+  }, [path, fs])
 
   // A guess is counted on screen and nowhere else.
   const record = useCallback<RecordAnswer>((input) => {

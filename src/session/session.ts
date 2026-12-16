@@ -30,6 +30,7 @@ import {
   type VaultIndex,
   type VaultIndexHandle,
 } from '@/vault'
+import type { MountSource } from '@/vault/mounts'
 import { createIndexOwner } from './index-owner'
 import { createPendingWrites, type PendingFlush } from './pending'
 
@@ -160,6 +161,22 @@ export interface FolderVaults extends KeptVaults {
 /** The vaults kept on this device: in the browser's own storage, or folders of a computer. */
 export type SessionVaults = StorageVaults | FolderVaults
 
+/**
+ * The mounts this device keeps (content of a class, outside every vault), as the session hands
+ * them on: read by the index and the reading screens of Cursos and Questões (src/session/mounted.ts),
+ * and removed by the person.
+ */
+export interface SessionMounts extends MountSource {
+  /** Removes the mount and what it shows; nothing happens when there is no such mount. */
+  remove(id: string): Promise<void>
+}
+
+/**
+ * Gives the device's mount store, its code loaded the first time it is asked (never with the first
+ * page); src/session/mounted.ts calls it, once, and again only after it failed.
+ */
+export type MountsLoader = () => Promise<SessionMounts>
+
 export interface SessionOptions {
   /** Hands the exported archive to the person (a download on the web). */
   save: (bytes: Uint8Array, fileName: string) => void
@@ -171,6 +188,12 @@ export interface SessionOptions {
   createIndex?: (vault: Vault) => VaultIndexHandle
   /** Waits before recreating an index whose worker or storage failed; see DEFAULT_INDEX_RETRY_DELAYS. */
   indexRetryDelays?: readonly number[]
+  /**
+   * The device's mounts (src/app picks the store: IndexedDB in the browser and in the desktop's
+   * webview, memory in tests). Without it the session shows none. Never part of an export, a copy
+   * or the trash: those read the vault itself (vaultFs).
+   */
+  mounts?: MountsLoader | undefined
 }
 
 export interface Session {
@@ -215,8 +238,16 @@ export interface Session {
   canExport: () => boolean
   /** Asks the browser for persistent storage without waiting: Firefox may never answer. */
   requestPersistence: () => void
-  /** The open vault's file system, for features that read it; null unless ready. */
+  /**
+   * The open vault's own file system, for features that read it; null unless ready. Never shows
+   * the mounts: exporting, copying, the trash, the log and the profile all go through it.
+   */
   vaultFs: () => VaultFS | null
+  /**
+   * Loads the device's mounts, which the index and the reading screens of Cursos and Questões show
+   * inside the vault, read-only: read them through src/session/mounted.ts. Null without a store.
+   */
+  mounts: () => MountsLoader | null
   /**
    * The index of the open vault; null unless ready. It is replaced when the vault is, and when it
    * fails for good reason (its worker or its storage went away): follow subscribeIndex.
@@ -292,6 +323,7 @@ export function createSession(platform: Platform, options: SessionOptions): Sess
   let generation = 0
   let disposed = false
   const pending = createPendingWrites()
+  const mounts = options.mounts ?? null
   const folders = platform.vaultFolders
   const indexes =
     options.createIndex === undefined
@@ -738,6 +770,8 @@ export function createSession(platform: Platform, options: SessionOptions): Sess
       fs !== null && (snapshot.state.status === 'ready' || snapshot.state.status === 'error'),
 
     vaultFs: () => (snapshot.state.status === 'ready' ? fs : null),
+
+    mounts: () => mounts,
 
     // The owner opens an index only for a ready vault and closes it when the vault goes.
     index: () => indexes?.current() ?? null,

@@ -9,10 +9,11 @@ import {
 import { summarizeStudy } from '@/vault/activity-summary'
 import { readReviewSettings } from '@/vault/settings'
 import { isInBlogDir } from '@/vault/blog'
-import { courseDirOf, isCoursePath } from '@/vault/course-format'
+import { COURSES_DIR, courseDirOf, isCoursePath } from '@/vault/course-format'
 import { cardSides, isDeckPath } from '@/vault/deck-format'
 import { isTrackPath } from '@/vault/tracks'
-import { isQuestionTopicPath } from '@/vault/question-format'
+import { QUESTIONS_DIR, isQuestionTopicPath } from '@/vault/question-format'
+import type { MountsShown } from '@/vault/mounts'
 import { courseProgress, type CourseProgress } from '@/vault/log/course-progress'
 import { isExtEvent, logEventSchema, type ExtEvent, type CoreEvent } from '@/vault/log/events'
 import {
@@ -68,8 +69,10 @@ import {
   byPath,
   isNotePath,
   noteTitleOf,
+  ownEntries,
   type FolderLook,
   type LogFile,
+  type MountRoots,
   type NoteEntry,
 } from './picture'
 import { INDEX_VERSION, analyzeNote, parseRecord, type NoteRecord } from './record'
@@ -110,6 +113,38 @@ export interface IndexOptions {
   progressIntervalMs?: number
   /** The modules' domain parts the index answers queries of (see contrib.ts). */
   contributions?: readonly DomainContribution[]
+  /**
+   * The mounts the vault shows (the MountedVaultFS of src/vault/mounts.ts that the index reads):
+   * what they show is told apart by its mount, its links stay inside it, it is left out of the
+   * vault's health, and their fingerprint goes with the cache. Without it the vault shows none.
+   */
+  mounts?: IndexMounts
+}
+
+/** What the index asks of the mounts its vault shows. */
+export interface IndexMounts {
+  shown(): Promise<MountsShown>
+}
+
+const NO_MOUNTS: IndexMounts = {
+  shown: () => Promise.resolve({ roots: new Map(), fingerprint: '' }),
+}
+
+/** The folders that may hold mounted content, as pathKey gives their first name. */
+const MOUNT_AREA_KEYS: ReadonlySet<string> = new Set([COURSES_DIR, QUESTIONS_DIR])
+
+/** Whether `path` is, holds or is inside a folder where mounts show (the root holds them all). */
+function touchesMountAreas(path: VaultPath): boolean {
+  return path === '' || MOUNT_AREA_KEYS.has(pathKey(path.split('/')[0] ?? ''))
+}
+
+function sameRoots(a: MountRoots, b: MountRoots): boolean {
+  if (a.size !== b.size) return false
+  for (const [root, from] of a) {
+    const other = b.get(root)
+    if (other?.id !== from.id || other.folder !== from.folder) return false
+  }
+  return true
 }
 
 const defaults: Required<IndexOptions> = {
@@ -122,6 +157,7 @@ const defaults: Required<IndexOptions> = {
   maxRetryDelayMs: 60_000,
   progressIntervalMs: 100,
   contributions: DOMAIN_CONTRIBUTIONS,
+  mounts: NO_MOUNTS,
 }
 
 type ReadOutcome =
@@ -483,8 +519,9 @@ class Index implements VaultIndexHandle {
   async tree(): Promise<TreeEntry[]> {
     for (;;) {
       this.throwIfClosed()
-      if (this.picture !== null) return this.picture.tree()
-      if (this.listed !== null) return this.listed.tree()
+      // The page gets the vault's own tree; the mounts' entries stay with the contributions.
+      if (this.picture !== null) return ownEntries(this.picture.tree())
+      if (this.listed !== null) return ownEntries(this.listed.tree())
       if (this.openFailure !== null) throw this.openFailure
       await Promise.race([this.attempt.listed.promise, this.attempt.done.promise]).catch(
         () => undefined,
@@ -577,6 +614,7 @@ class Index implements VaultIndexHandle {
       notes: () => picture.notes,
       tree: () => picture.tree(),
       resolve: (target, from) => picture.links.resolve(target, from.normalize('NFC'))?.path ?? null,
+      mountOf: (path) => picture.mountOf(path.normalize('NFC')),
       incoming: (path) => picture.links.sources(path.normalize('NFC')),
       events: () => picture.events,
       // '\u0001' keeps the view's own memos apart from the module's ('\u0000').
@@ -636,8 +674,11 @@ class Index implements VaultIndexHandle {
         return { kinds, findings: await findings(this.viewOf(contribution, picture)) }
       }),
     )
+    // What is mounted is not the person's to tidy: it is left out, whatever it holds.
+    const own = (path: VaultPath) => picture.mountOf(path) === null
     const notes: HealthNote[] = []
     for (const [path, note] of picture.notes) {
+      if (!own(path)) continue
       const record = note.record
       const resolutions = picture.links.resolutions(path)
       notes.push({
@@ -663,9 +704,15 @@ class Index implements VaultIndexHandle {
     }
     return vaultHealth({
       notes,
-      files: picture.tree().map(({ path, kind, size }) => ({ path, kind, size })),
+      files: picture
+        .tree()
+        .filter((entry) => entry.mount === undefined)
+        .map(({ path, kind, size }) => ({ path, kind, size })),
       ownLinks: ownLinksOf(modules),
-      areas,
+      areas: areas.map((area) => ({
+        kinds: area.kinds,
+        findings: area.findings.filter((finding) => own(finding.path)),
+      })),
     })
   }
 
@@ -1052,6 +1099,14 @@ class Index implements VaultIndexHandle {
     if (this.disposed !== null) throw this.disposed
   }
 
+  /** The folders the mounts show, as the picture keeps them, and their fingerprint. */
+  private async readShown(): Promise<{ roots: MountRoots; fingerprint: string }> {
+    const shown = await this.options.mounts.shown()
+    const roots = new Map<VaultPath, { id: string; folder: string }>()
+    for (const [root, place] of shown.roots) roots.set(root, { id: place.id, folder: place.folder })
+    return { roots, fingerprint: shown.fingerprint }
+  }
+
   /**
    * Every file and folder outside `.studydom`, folder placeholders and appearance files left out
    * (the appearance files are `looks`). Folders are listed one level at a time, several at once:
@@ -1110,9 +1165,14 @@ class Index implements VaultIndexHandle {
     source: Known | Promise<Known>,
     onListed?: (picture: Picture) => void,
   ): Promise<{ picture: Picture; reused: number; cached: Known; logsRead: number }> {
-    const { entries: listing, looks } = await this.listVault()
+    const [{ entries: listing, looks }, shown] = await Promise.all([
+      this.listVault(),
+      this.readShown(),
+    ])
     this.throwIfDisposed()
     const picture = new Picture()
+    picture.mounts = shown.roots
+    picture.mountsFingerprint = shown.fingerprint
     for (const entry of listing) picture.entries.set(entry.path, treeEntry(entry))
     // The tree shows as soon as it is listed; the folders' colours follow once their files are
     // read (one each, so in a large vault they would hold the whole tree back), while the notes are.
@@ -1165,7 +1225,7 @@ class Index implements VaultIndexHandle {
     picture.progress = progress.problems
     picture.courseProgress = progress.courses
     picture.search = this.searchFor(picture, known, cached.search)
-    picture.links.reset(picture.files(), picture.notes, new Set(), new Set())
+    picture.links.reset(picture.files(), picture.notes, new Set(), new Set(), picture.mounts)
     return { picture, reused, cached, logsRead: logs.read }
   }
 
@@ -1486,8 +1546,27 @@ class Index implements VaultIndexHandle {
     const picture = this.picture
     if (picture === null) return
     const logsTouched = paths.some((path) => isWithin(path, LOG_DIR) || isWithin(LOG_DIR, path))
+    // A change where mounts show may change what they show (a mount stored or removed, a folder of
+    // the vault taking a mount's place): their folders are asked again, each one that came or went
+    // is listed again whole (a file written there replaces a whole mounted folder), and the links
+    // follow.
+    const asked = [...paths]
+    if (paths.some((path) => !isInMetaDir(path) && touchesMountAreas(path))) {
+      const shown = await this.readShown()
+      this.throwIfDisposed()
+      picture.mountsFingerprint = shown.fingerprint
+      if (!sameRoots(picture.mounts, shown.roots)) {
+        for (const root of [...picture.mounts.keys(), ...shown.roots.keys()]) {
+          picture.changed.add(root)
+          asked.push(root)
+        }
+        picture.mounts = shown.roots
+        picture.filesChanged = true
+        picture.treeChanged()
+      }
+    }
     const scopes: VaultPath[] = []
-    for (const path of [...new Set(paths)].sort((a, b) => a.length - b.length || byPath(a, b))) {
+    for (const path of [...new Set(asked)].sort((a, b) => a.length - b.length || byPath(a, b))) {
       if (isInMetaDir(path)) continue
       if (scopes.some((scope) => isWithin(path, scope))) continue
       scopes.push(path)
@@ -1650,7 +1729,7 @@ class Index implements VaultIndexHandle {
     const save = contentChanged.size > 0 || picture.filesChanged || logsTouched
     const filesWereChanged = picture.filesChanged
     if (picture.filesChanged) {
-      picture.links.reset(picture.files(), picture.notes, contentChanged, changed)
+      picture.links.reset(picture.files(), picture.notes, contentChanged, changed, picture.mounts)
     } else {
       for (const path of contentChanged) {
         const note = picture.notes.get(path)
@@ -1715,10 +1794,15 @@ class Index implements VaultIndexHandle {
     if (!isPlainObject(stored) || stored['version'] !== INDEX_VERSION) return discard()
     const entries = stored['entries']
     if (!isPlainObject(entries)) return discard()
+    // Made with other mounts: what was read where mounts show is read again (a record holds for
+    // its stat alone, but what was mounted then need not be what is now); the rest still holds.
+    const fingerprint = (await this.readShown().catch(() => null))?.fingerprint ?? null
+    const sameMounts = fingerprint !== null && (stored['mounts'] ?? '') === fingerprint
     for (const [path, value] of Object.entries(entries)) {
       const record = parseRecord(value)
       // One entry that is not what this version writes makes the whole cache suspect.
       if (record === null) return discard()
+      if (!sameMounts && touchesMountAreas(path)) continue
       records.set(path, record)
     }
     const logs = new Map<VaultPath, LogFile>()
@@ -1729,7 +1813,12 @@ class Index implements VaultIndexHandle {
       if (file === null) return discard()
       logs.set(path, file)
     }
-    return { records, valid: true, search: this.loadSearch(stored['search'], records), logs }
+    return {
+      records,
+      valid: sameMounts,
+      search: sameMounts ? this.loadSearch(stored['search'], records) : null,
+      logs,
+    }
   }
 
   /** The cached search index, if it is exactly the one built from these records. */
@@ -1786,7 +1875,13 @@ class Index implements VaultIndexHandle {
     const logs: Record<string, unknown> = Object.fromEntries(picture.logs)
     this.saving++
     try {
-      await this.cache.save(this.vaultId, { version: INDEX_VERSION, entries, search, logs })
+      await this.cache.save(this.vaultId, {
+        version: INDEX_VERSION,
+        entries,
+        search,
+        logs,
+        mounts: picture.mountsFingerprint,
+      })
     } catch {
       // The index works without a cache; the next open reads more.
     } finally {

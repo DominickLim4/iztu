@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { VaultPath } from '@/platform/types'
-import { useOpenVault } from '@/session'
+import { useMountedFs } from '@/session/mounted'
 import { Button, Dialog, DialogContent } from '@/ui'
 import { Field } from '@/ui/Guide'
 import { formatCourseCategory, parseCourseCategory, writeCourseCategory } from '@/vault'
@@ -35,7 +35,7 @@ export function CategoryDialog({
   onSaved,
   onCloseAutoFocus,
 }: CategoryDialogProps) {
-  const vault = useOpenVault()
+  const fs = useMountedFs()
   const [value, setValue] = useState(() =>
     current === undefined ? '' : formatCourseCategory(current),
   )
@@ -49,7 +49,7 @@ export function CategoryDialog({
     setTried(true)
     if (error !== null || busy) return
     setBusy(true)
-    writeCourseCategory(vault.fs, dir, names).then(
+    writeCourseCategory(fs, dir, names).then(
       (result) => {
         setBusy(false)
         if (result.ok) {

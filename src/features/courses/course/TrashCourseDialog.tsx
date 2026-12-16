@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { VaultPath } from '@/platform/types'
-import { useOpenVault } from '@/session'
+import { useMountedFs } from '@/session/mounted'
 import { ConfirmDialog, Notice } from '@/ui'
 import { courseAt, useCoursesData } from '@/features/courses/data'
 import type { TrashCourseOutcome } from '@/features/courses/services'
@@ -28,12 +28,12 @@ type Failure = 'busy' | 'unsaved' | 'not-found' | 'failed'
 
 /** The images of the course folder, counted as it is now (the index may not have read it yet). */
 function useImageCount(dir: VaultPath | null): number | null {
-  const vault = useOpenVault()
+  const fs = useMountedFs()
   const [state, setState] = useState<{ dir: VaultPath; images: number } | null>(null)
   useEffect(() => {
     if (dir === null) return
     let alive = true
-    vault.fs.list(dir, { recursive: true }).then(
+    fs.list(dir, { recursive: true }).then(
       (entries) => {
         const images = entries.filter((entry) => entry.kind === 'file' && IMAGE.test(entry.path))
         if (alive) setState({ dir, images: images.length })
@@ -45,7 +45,7 @@ function useImageCount(dir: VaultPath | null): number | null {
     return () => {
       alive = false
     }
-  }, [dir, vault])
+  }, [dir, fs])
   return state !== null && state.dir === dir ? state.images : null
 }
 
