@@ -77,10 +77,17 @@ async function probe(lang: RunLang, code: string, args: JsonValue[]) {
   return returned.value as Record<string, string>
 }
 
-/** Requests that left the sandbox; waits a moment for any that were sent asynchronously. */
+/**
+ * Requests that left the sandbox; waits a moment for any that were sent asynchronously. The
+ * witness keeps every hit of the test run: socket upgrades count unless another test's tag marks
+ * them as its own (Python's sockets carry no tag, so every untagged upgrade still counts).
+ */
 async function arrived(): Promise<string[]> {
   await new Promise((resolve) => setTimeout(resolve, 500))
-  return [...(await commands.probeHits(`/__probe/${tag}`)), ...(await commands.probeHits('ws:'))]
+  const sockets = (await commands.probeHits('ws:')).filter(
+    (hit) => !hit.startsWith('ws:/__probe/') || hit.startsWith(`ws:/__probe/${tag}`),
+  )
+  return [...(await commands.probeHits(`/__probe/${tag}`)), ...sockets]
 }
 
 const JS_NETWORK = `

@@ -1,11 +1,14 @@
 import type { Plugin } from 'vite'
 import { desktopContentPolicy } from '../src/platform/tauri/content-policy.ts'
+import { pluginFrameContentPolicy } from '../src/plugins/frame-policy.ts'
 import { frameContentPolicy } from '../src/runner/frame-policy.ts'
 import { inlineScripts, sha256, withZodWithoutEval, writePolicy } from './page-policy.ts'
 import {
   DESKTOP_MODE,
+  PLUGIN_FRAME_FILE,
   RUNNER_FRAME_FILE,
   bundleSandboxScript,
+  pluginFrameEntry,
   runnerFrameEntry,
 } from './sandbox-scripts.ts'
 
@@ -13,7 +16,8 @@ import {
 // shell's own origin at '/', into dist-desktop/, without the service worker and the web manifest,
 // with a content policy written into the page. The code runner's frame is a file of its own
 // (runner-frame.html) with its own policy, so the window's policy needs neither eval nor scripts
-// from blob: URLs, which only the language runtimes in that frame use.
+// from blob: URLs, which only the language runtimes in that frame use. A plugin's frame is a file
+// too (plugin-frame.html), with a plugin frame's policy (no network, no eval).
 
 export { DESKTOP_MODE }
 
@@ -27,11 +31,32 @@ export function runnerFrameDocument(script: string): string {
   )
 }
 
+/** A plugin's frame as a document: its policy allows its one script by hash; no network, no eval. */
+export function pluginFrameDocument(script: string): string {
+  const policy = pluginFrameContentPolicy(`'${sha256(script)}'`)
+  return (
+    '<!doctype html><html><head><meta charset="utf-8">' +
+    `<meta http-equiv="Content-Security-Policy" content="${policy}">` +
+    `<script>${script}</script></head><body></body></html>`
+  )
+}
+
 export function desktopShell(): Plugin {
   let production = false
-  let frameScript: Promise<string> | null = null
-  const frame = (): Promise<string> =>
-    (frameScript ??= bundleSandboxScript(runnerFrameEntry, production).then(({ code }) => code))
+  let frameScripts = new Map<string, Promise<string>>()
+  const script = (entry: string): Promise<string> => {
+    let found = frameScripts.get(entry)
+    if (found === undefined) {
+      found = bundleSandboxScript(entry, production).then(({ code }) => code)
+      frameScripts.set(entry, found)
+    }
+    return found
+  }
+  /** The frame files this build serves, by path, with how each is made. */
+  const frameFiles = new Map<string, () => Promise<string>>([
+    [RUNNER_FRAME_FILE, async () => runnerFrameDocument(await script(runnerFrameEntry))],
+    [PLUGIN_FRAME_FILE, async () => pluginFrameDocument(await script(pluginFrameEntry))],
+  ])
 
   return {
     name: 'study-dom-desktop-shell',
@@ -47,18 +72,19 @@ export function desktopShell(): Plugin {
     },
     // In development the frame script changes as its files are edited: bundle it again.
     handleHotUpdate() {
-      if (!production) frameScript = null
+      if (!production) frameScripts = new Map()
     },
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
-        if (request.url?.split('?')[0] !== RUNNER_FRAME_FILE) {
+        const make = frameFiles.get(request.url?.split('?')[0] ?? '')
+        if (make === undefined) {
           next()
           return
         }
-        frame().then(
-          (script) => {
+        make().then(
+          (document) => {
             response.setHeader('Content-Type', 'text/html; charset=utf-8')
-            response.end(runnerFrameDocument(script))
+            response.end(document)
           },
           (error: unknown) => {
             next(error)
@@ -79,11 +105,9 @@ export function desktopShell(): Plugin {
       },
     },
     async generateBundle() {
-      this.emitFile({
-        type: 'asset',
-        fileName: RUNNER_FRAME_FILE.slice(1),
-        source: runnerFrameDocument(await frame()),
-      })
+      for (const [path, make] of frameFiles) {
+        this.emitFile({ type: 'asset', fileName: path.slice(1), source: await make() })
+      }
     },
   }
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { sha256 } from './page-policy.ts'
-import { runnerHostDocument, webPage } from './web-shell.ts'
+import { pluginFrameDocument } from './desktop-shell.ts'
+import { pluginHostDocument, runnerHostDocument, webPage } from './web-shell.ts'
 
 const SOURCE = [
   '<!doctype html>',
@@ -74,4 +75,27 @@ describe("the code runner's host document", () => {
     expect(policy.get('worker-src')).toEqual(['blob:'])
     expect(policy.has('connect-src')).toBe(false)
   })
+})
+
+describe("the plugins' host document and the desktop plugin frame", () => {
+  const script = 'console.log("plugin frame")'
+
+  it('has no script of its own', () => {
+    expect(pluginHostDocument(script)).not.toMatch(/<script/iu)
+  })
+
+  it.each([
+    ['host document', pluginHostDocument(script)],
+    ['desktop frame', pluginFrameDocument(script)],
+  ])(
+    "the %s allows the frame's script by hash and blob: workers, with no eval and no network",
+    (_label, html) => {
+      const policy = policyOf(html)
+      expect(policy.get('default-src')).toEqual(["'none'"])
+      expect(policy.get('script-src')).toEqual([`'${sha256(script)}'`, 'blob:'])
+      expect(policy.get('worker-src')).toEqual(['blob:'])
+      expect(policy.has('connect-src')).toBe(false)
+      expect(html).not.toMatch(/unsafe-eval|wasm-unsafe-eval|unsafe-inline/u)
+    },
+  )
 })

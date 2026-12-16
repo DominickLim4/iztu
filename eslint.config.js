@@ -263,6 +263,35 @@ export default defineConfig(
       ],
     },
   },
+  // Plugins' host is the runner's sibling: its frame and worker are bundled into the sandbox, and
+  // it borrows nothing of the app (types from the vault at most). The app reaches it through its
+  // entry point, on demand.
+  {
+    files: ['src/plugins/**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            parentRelative,
+            {
+              regex: '^@/(?!plugins(/|$)|vault$)',
+              message: 'src/plugins imports nothing from the app except types from @/vault.',
+            },
+            {
+              regex: '^@/vault$',
+              allowTypeImports: true,
+              message: 'src/plugins may import types from @/vault, never code.',
+            },
+            {
+              regex: '^react(-dom)?(/|$)',
+              message: 'src/plugins has no UI and must not depend on React.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   // The kernel is what the shell and the modules share: the command registry and, later, the module
   // contract and the ports the shell implements. It knows neither the app, nor a feature, nor the
   // open vault; from the vault it borrows types only.
@@ -298,7 +327,7 @@ export default defineConfig(
   ),
   {
     files: ['src/**/*.{ts,tsx}', 'e2e/**/*.ts', 'dev/**/*.{ts,tsx}'],
-    ignores: ['src/runner/**'],
+    ignores: ['src/runner/**', 'src/plugins/**'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -308,8 +337,17 @@ export default defineConfig(
               regex: '^@/runner/',
               message: "Use the code runner through '@/runner' only.",
             },
+            {
+              regex: '^@/plugins/',
+              message: "Use plugins through '@/plugins' only.",
+            },
           ],
         },
+      ],
+      // The plugin API's global exists in a plugin's worker only (src/plugins/api.d.ts).
+      'no-restricted-globals': [
+        'error',
+        { name: 'iztu', message: 'iztu is the plugin API, defined in plugin workers only.' },
       ],
     },
   },

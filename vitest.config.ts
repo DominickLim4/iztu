@@ -89,6 +89,7 @@ export default mergeConfig(
           'src/features/tracks/{roadmap-edit,roadmap-history,roadmap-nav,roadmap-geometry}.ts',
           'src/app/guides/{guides,seen,start,tours}.ts',
           'src/app/guides/tour/geometry.ts',
+          'src/plugins/{manifest,limits,protocol,ui-tree}.ts',
         ],
         // src/mcp/main.ts only wires the process; the stdio test runs it as a built file.
         exclude: [

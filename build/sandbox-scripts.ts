@@ -16,12 +16,24 @@ export const RUNNER_FRAME_FILE = '/runner-frame.html'
  */
 export const RUNNER_HOST_FILE = 'runner-host.html'
 
+/** Where the desktop build serves a plugin's frame, a file with a policy of its own. */
+export const PLUGIN_FRAME_FILE = '/plugin-frame.html'
+
+/**
+ * The web build's document a plugin's frame is created in, beside index.html: it carries the
+ * plugin frame's policy (no eval), which the frame, built in place, inherits. See web-shell.ts.
+ */
+export const PLUGIN_HOST_FILE = 'plugin-host.html'
+
 /** The web app's production build, whose page has a content policy (see web-shell.ts). */
 export const isWebBuild = (env: { command: string; mode: string }): boolean =>
   env.command === 'build' && env.mode !== DESKTOP_MODE
 
 /** The code runner's frame script. */
 export const runnerFrameEntry = join(src, 'runner', 'frame.ts').split(sep).join('/')
+
+/** A plugin's frame script. */
+export const pluginFrameEntry = join(src, 'plugins', 'frame.ts').split(sep).join('/')
 
 export interface SandboxScript {
   code: string
@@ -80,20 +92,25 @@ export function sandboxScripts(): Plugin {
   const prefix = '\0sandbox-script:'
   const frameFileId = 'virtual:runner-frame-file'
   const hostFileId = 'virtual:runner-host-file'
+  const pluginFrameFileId = 'virtual:plugin-frame-file'
+  const pluginHostFileId = 'virtual:plugin-host-file'
   let production = false
-  let frameFile: string | null = null
-  let hostFile: string | null = null
+  /** What each virtual module says: a file of the build, or null. */
+  const files = new Map<string, string | null>()
   return {
     name: 'study-dom-sandbox-scripts',
     enforce: 'pre',
     configResolved(config) {
       production = config.command === 'build'
-      frameFile = config.mode === DESKTOP_MODE ? RUNNER_FRAME_FILE : null
-      hostFile = isWebBuild(config) ? RUNNER_HOST_FILE : null
+      const desktop = config.mode === DESKTOP_MODE
+      const web = isWebBuild(config)
+      files.set(frameFileId, desktop ? RUNNER_FRAME_FILE : null)
+      files.set(hostFileId, web ? RUNNER_HOST_FILE : null)
+      files.set(pluginFrameFileId, desktop ? PLUGIN_FRAME_FILE : null)
+      files.set(pluginHostFileId, web ? PLUGIN_HOST_FILE : null)
     },
     async resolveId(source, importer) {
-      if (source === frameFileId) return `\0${frameFileId}`
-      if (source === hostFileId) return `\0${hostFileId}`
+      if (files.has(source)) return `\0${source}`
       if (!source.endsWith(suffix)) return null
       const resolved = await this.resolve(source.slice(0, -suffix.length), importer, {
         skipSelf: true,
@@ -101,8 +118,9 @@ export function sandboxScripts(): Plugin {
       return resolved === null ? null : prefix + resolved.id
     },
     async load(id) {
-      if (id === `\0${frameFileId}`) return `export default ${JSON.stringify(frameFile)}`
-      if (id === `\0${hostFileId}`) return `export default ${JSON.stringify(hostFile)}`
+      if (id.startsWith('\0') && files.has(id.slice(1))) {
+        return `export default ${JSON.stringify(files.get(id.slice(1)))}`
+      }
       if (!id.startsWith(prefix)) return null
       const entry = id.slice(prefix.length)
       let script: SandboxScript

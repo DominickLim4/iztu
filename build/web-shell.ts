@@ -2,12 +2,15 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import { webContentPolicy } from '../src/platform/web/content-policy.ts'
+import { pluginFrameContentPolicy } from '../src/plugins/frame-policy.ts'
 import { frameContentPolicy } from '../src/runner/frame-policy.ts'
 import { inlineScripts, sha256, withZodWithoutEval, writePolicy } from './page-policy.ts'
 import {
+  PLUGIN_HOST_FILE,
   RUNNER_HOST_FILE,
   bundleSandboxScript,
   isWebBuild,
+  pluginFrameEntry,
   runnerFrameEntry,
 } from './sandbox-scripts.ts'
 
@@ -18,6 +21,8 @@ import {
 // inside runner-host.html, an empty document of the app's own origin, loaded like any other file
 // (the service worker keeps it for offline use), whose policy is the frame's own. The development
 // server and the browser tests have no page policy and build the frame in the page, as before.
+// Plugins' frames are made the same way, inside plugin-host.html, whose policy is a plugin frame's
+// (no network, and unlike the runner's, no eval).
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 
@@ -40,6 +45,16 @@ export function runnerHostDocument(frameScript: string): string {
   )
 }
 
+/** The plugins' host document: like the runner's, with a plugin frame's policy (no eval). */
+export function pluginHostDocument(frameScript: string): string {
+  const policy = pluginFrameContentPolicy(`'${sha256(frameScript)}'`)
+  return (
+    '<!doctype html><html><head><meta charset="utf-8">' +
+    `<meta http-equiv="Content-Security-Policy" content="${policy}">` +
+    '<title>Plugins</title></head><body></body></html>'
+  )
+}
+
 export function webShell(): Plugin {
   /** Only the app's own page: the storage harness reuses this configuration with another root. */
   let appRoot = false
@@ -58,6 +73,12 @@ export function webShell(): Plugin {
       // sandbox-scripts plugin): its hash is what the host's policy allows.
       const { code } = await bundleSandboxScript(runnerFrameEntry, true)
       this.emitFile({ type: 'asset', fileName: RUNNER_HOST_FILE, source: runnerHostDocument(code) })
+      const plugin = await bundleSandboxScript(pluginFrameEntry, true)
+      this.emitFile({
+        type: 'asset',
+        fileName: PLUGIN_HOST_FILE,
+        source: pluginHostDocument(plugin.code),
+      })
     },
   }
 }
