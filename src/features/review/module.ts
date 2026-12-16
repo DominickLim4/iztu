@@ -41,6 +41,7 @@ export const reviewModule: AnyModule = defineModule<ReviewLocation>({
     group: 'today',
     order: 30,
     icon: Repeat,
+    setup: { text: text.about },
     count: {
       read: ({ index }) => reviewService.count(index),
       spoken: text.countSpoken,

@@ -58,6 +58,8 @@ export const problemsModule: AnyModule = defineModule<ProblemsLocation>({
     order: 10,
     icon: Braces,
     opening: { order: 50, text: text.opening },
+    // Code exercises: marked in the opening only for software development.
+    setup: { offFor: ['general', 'medicine'] },
   },
   catalog: {
     // A problem found by name opens on its workspace, by its folder.

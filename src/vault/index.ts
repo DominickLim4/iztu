@@ -755,6 +755,7 @@ export {
   type ReadingStatus,
   type ReadingStatusWriteResult,
 } from './readings'
+export { STUDY_FIELDS, studyFieldOf, writeStudyField, type StudyField } from './study-field'
 export {
   DEFAULT_REVIEW_SETTINGS,
   REVIEW_LIMITS,

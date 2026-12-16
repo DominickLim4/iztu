@@ -3,6 +3,8 @@
 // load carries it (through ./module), never the screen's own texts (./strings).
 export const interviewLabels = {
   name: 'Entrevistas',
+  /** What the area is for, in the opening's list of areas. */
+  about: 'Treine para entrevistas técnicas, com tempo marcado.',
   goInterview: 'Ir para Entrevistas',
   reviewMisses: 'Rever erros do treino',
   keywords: {

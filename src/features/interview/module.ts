@@ -57,7 +57,13 @@ export const interviewModule: AnyModule = defineModule<InterviewLocation>({
     texts: { loading: text.loading, loadFailed: text.loadFailed },
   },
   // After Problemas (10) and Questões (20): it draws from both.
-  nav: { group: 'practice', order: 30, icon: Briefcase },
+  nav: {
+    group: 'practice',
+    order: 30,
+    icon: Briefcase,
+    // Technical interviews: marked in the opening only for software development.
+    setup: { text: text.about, offFor: ['general', 'medicine'] },
+  },
   menu: () => import('./menu'),
   commands: [
     {

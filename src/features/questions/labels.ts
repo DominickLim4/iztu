@@ -4,6 +4,8 @@
 // (through ./module), never the screen's own texts (./strings).
 export const questionsLabels = {
   name: 'Questões',
+  /** What the area is for, in the opening's list of areas. */
+  about: 'Treine com questões e veja onde errou.',
   goQuestions: 'Ir para Questões',
   newQuestion: 'Nova questão',
   newQuestionTopic: 'Novo tema de questões',

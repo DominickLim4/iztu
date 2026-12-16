@@ -1,9 +1,11 @@
 import type { Locator, Page } from '@playwright/test'
-import { expect, test } from './app/fixtures'
+import { expect, test, vaultFiles } from './app/fixtures'
 
 // The opening: once, after a vault is created on this device (with the guides on), a safe opens
-// and the areas of the app appear as thought balloons under "Por onde quer começar?". Choosing one
-// goes there; "Pular", "Explorar sozinho" and Esc stay on Início. It never plays again.
+// and asks "O que você estuda?"; then "Quais áreas você quer usar?", marked by the answer, and
+// Continuar keeps the choice in the vault; then the areas kept appear as thought balloons under
+// "Por onde quer começar?". Choosing one goes there; "Pular", "Explorar sozinho" and Esc stay on
+// Início (before Continuar, keeping nothing). It never plays again.
 
 // A device that never chose anything: the guides are on (the fixture turns them off by default).
 test.use({ device: {} })
@@ -11,7 +13,20 @@ test.use({ device: {} })
 const greeting = /^Bo(m dia|a tarde|a noite)\./
 const AREAS = ['Notas', 'Cursos', 'Roadmaps', 'Flashcards', 'Problemas', 'Tarefas', 'Blog']
 
+/** The opening, at whichever step. */
 function opening(page: Page): Locator {
+  return page.locator('.opening[role="dialog"]')
+}
+
+function fieldStep(page: Page): Locator {
+  return page.getByRole('dialog', { name: 'O que você estuda?' })
+}
+
+function areasStep(page: Page): Locator {
+  return page.getByRole('dialog', { name: 'Quais áreas você quer usar?' })
+}
+
+function balloonsStep(page: Page): Locator {
   return page.getByRole('dialog', { name: 'Por onde quer começar?' })
 }
 
@@ -21,12 +36,31 @@ function guide(page: Page, area: string): Locator {
 }
 
 function balloon(page: Page, name: string): Locator {
-  return opening(page).getByRole('button', { name: new RegExp(`^${name}\\b`) })
+  return balloonsStep(page).getByRole('button', { name: new RegExp(`^${name}\\b`) })
 }
 
 async function createVault(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Começar' }).click()
-  await expect(opening(page)).toBeVisible()
+  await expect(fieldStep(page)).toBeVisible()
+}
+
+/** Answers the first two steps: `field` (a card's name), then Continuar with its marks. */
+async function answer(page: Page, field: string): Promise<void> {
+  await fieldStep(page)
+    .getByRole('button', { name: new RegExp(`^${field}`) })
+    .click()
+  await areasStep(page).getByRole('button', { name: 'Continuar' }).click()
+  await expect(balloonsStep(page)).toBeVisible()
+}
+
+/** The answer kept in the vault's settings, if any. */
+async function storedField(page: Page): Promise<unknown> {
+  const entry = (await vaultFiles(page))['.studydom/settings.json']
+  if (entry === undefined) return undefined
+  const settings = JSON.parse(entry.slice(entry.indexOf(' ') + 1)) as {
+    study?: { field?: unknown }
+  }
+  return settings.study?.field
 }
 
 /** What the device says about the opening. */
@@ -102,18 +136,24 @@ test.describe('the opening', () => {
     const { page } = app
     await app.open()
     await createVault(page)
+    // The skip is there from the first frame; once the cards are in (about 4.4 s) the keyboard is
+    // on the first one.
+    await expect(opening(page).getByRole('button', { name: 'Pular' })).toBeVisible()
+    await expect(fieldStep(page).getByRole('button', { name: /^Estudos gerais/ })).toBeFocused({
+      timeout: 10_000,
+    })
+    await answer(page, 'Desenvolvimento de software')
 
-    const balloons = opening(page).getByRole('list', { name: 'Por onde quer começar?' })
+    const balloons = balloonsStep(page).getByRole('list', { name: 'Por onde quer começar?' })
     await expect(balloons.getByRole('button')).toHaveCount(AREAS.length)
     for (const [index, name] of AREAS.entries()) {
       await expect(balloons.getByRole('button').nth(index)).toHaveAccessibleName(
         new RegExp(`^${name}\\b`),
       )
     }
-    // The skip is there from the first frame; once the balloons are in (about 4.4 s) the keyboard
-    // is on them.
-    await expect(opening(page).getByRole('button', { name: 'Pular' })).toBeVisible()
-    await expect(balloon(page, 'Notas')).toBeFocused({ timeout: 10_000 })
+    // The step's title has the keyboard; the arrows go round the balloons.
+    await expect(balloonsStep(page).getByRole('heading', { level: 2 })).toBeFocused()
+    await balloon(page, 'Notas').focus()
     await page.keyboard.press('ArrowRight')
     await expect(balloon(page, 'Cursos')).toBeFocused()
     await page.keyboard.press('ArrowLeft')
@@ -189,14 +229,71 @@ test.describe('the opening', () => {
     await expect.poll(() => openingKey(page)).toBe('done')
   })
 
+  test('the answer and the areas left on are kept in the vault, and follow the app', async ({
+    app,
+  }) => {
+    const { page } = app
+    await app.open()
+    await createVault(page)
+    await fieldStep(page)
+      .getByRole('button', { name: /^Medicina/ })
+      .click()
+    const areas = areasStep(page)
+    await expect(areas.getByRole('checkbox', { name: 'Problemas', exact: true })).not.toBeChecked()
+    await expect(areas.getByRole('checkbox', { name: 'Grafo', exact: true })).toBeChecked()
+    await areas.getByRole('button', { name: 'Continuar' }).click()
+
+    await expect(balloonsStep(page)).toBeVisible()
+    await expect(balloon(page, 'Cursos')).toBeVisible()
+    await expect(balloon(page, 'Problemas')).toHaveCount(0)
+    await expect(balloon(page, 'Blog')).toHaveCount(0)
+    await balloonsStep(page).getByRole('button', { name: 'Explorar sozinho' }).click()
+    await expect(opening(page)).toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
+
+    const bar = page.getByRole('menubar')
+    await expect(bar.getByRole('menuitem', { name: 'Cursos' })).toBeVisible()
+    await expect(bar.getByRole('menuitem', { name: 'Problemas' })).toHaveCount(0)
+    await expect.poll(() => storedField(page)).toBe('medicine')
+
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
+    await expect(opening(page)).toHaveCount(0)
+    await expect(bar.getByRole('menuitem', { name: 'Cursos' })).toBeVisible()
+    await expect(bar.getByRole('menuitem', { name: 'Problemas' })).toHaveCount(0)
+
+    await bar.getByRole('menuitem', { name: 'Configurações' }).click()
+    const section = page.getByRole('group', { name: 'Áreas do app' })
+    await expect(section.getByRole('switch', { name: 'Mostrar Problemas' })).not.toBeChecked()
+    await expect(section.getByRole('switch', { name: 'Mostrar Entrevistas' })).not.toBeChecked()
+    await expect(section.getByRole('switch', { name: 'Mostrar Grafo' })).toBeChecked()
+  })
+
+  test('Pular at the second step keeps nothing', async ({ app }) => {
+    const { page } = app
+    await app.open()
+    await createVault(page)
+    await fieldStep(page)
+      .getByRole('button', { name: /^Medicina/ })
+      .click()
+    await areasStep(page).getByRole('button', { name: 'Pular' }).click()
+    await expect(opening(page)).toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
+    await expect(
+      page.getByRole('menubar').getByRole('menuitem', { name: 'Problemas' }),
+    ).toBeVisible()
+    await expect.poll(() => openingKey(page)).toBe('done')
+    expect(await storedField(page)).toBeUndefined()
+  })
+
   test('hovering the balloons moves nothing else', async ({ app }) => {
     const { page } = app
     await page.setViewportSize({ width: 1440, height: 900 })
     await app.open()
     await createVault(page)
-    // Once the balloons are in, the keyboard is on the first one.
-    await expect(balloon(page, 'Notas')).toBeFocused({ timeout: 10_000 })
-    await page.waitForTimeout(600)
+    await answer(page, 'Desenvolvimento de software')
+    // Once the balloons are in (about 1.3 s after their step comes).
+    await page.waitForTimeout(1900)
     const before = await layout(page)
     for (const name of AREAS) {
       await balloon(page, name).hover()
@@ -212,9 +309,12 @@ test.describe('the opening', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await app.open()
     await createVault(page)
+    await expect(fieldStep(page).getByRole('button', { name: /^Estudos gerais/ })).toBeFocused()
+    await answer(page, 'Estudos gerais')
     await expect(balloon(page, 'Flashcards')).toBeVisible()
-    await expect(balloon(page, 'Notas')).toBeFocused()
-    await opening(page).getByRole('button', { name: 'Explorar sozinho' }).click()
+    await expect(balloon(page, 'Problemas')).toHaveCount(0)
+    await expect(balloonsStep(page).getByRole('heading', { level: 2 })).toBeFocused()
+    await balloonsStep(page).getByRole('button', { name: 'Explorar sozinho' }).click()
     await expect(opening(page)).toHaveCount(0)
     await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
   })
@@ -227,6 +327,13 @@ test.describe('the opening with the sidebar, on a phone', () => {
     const { page } = app
     await app.open()
     await createVault(page)
+    const medicine = fieldStep(page).getByRole('button', { name: /^Medicina/ })
+    await expect(medicine).toBeInViewport()
+    await medicine.click()
+    // The areas scroll inside the layer; the way on stays in reach.
+    await expect(areasStep(page).getByRole('button', { name: 'Continuar' })).toBeInViewport()
+    await expect(areasStep(page).getByRole('button', { name: 'Voltar' })).toBeInViewport()
+    await areasStep(page).getByRole('button', { name: 'Continuar' }).click()
     const flashcards = balloon(page, 'Flashcards')
     await expect(flashcards).toBeInViewport()
     await expect(opening(page).getByRole('button', { name: 'Explorar sozinho' })).toBeInViewport()

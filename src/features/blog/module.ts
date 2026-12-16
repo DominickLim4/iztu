@@ -62,6 +62,9 @@ export const blogModule: AnyModule = defineModule<BlogLocation>({
     order: 10,
     icon: Newspaper,
     opening: { order: 70, text: text.opening },
+    // Marked in the opening only for software development, where writing about what one learnt
+    // in public is common.
+    setup: { offFor: ['general', 'medicine'] },
   },
   menu: () => import('./menu'),
   commands: [

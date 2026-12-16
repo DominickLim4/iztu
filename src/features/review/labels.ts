@@ -13,6 +13,8 @@ const NBSP = '\u00a0'
 
 export const reviewLabels = {
   name: 'Revisão',
+  /** What the area is for, in the opening's list of areas. */
+  about: 'Revise no dia certo para não esquecer.',
   goReview: 'Ir para Revisão',
   startReview: 'Começar revisão',
   /** The words the palette also finds each command by, by its id. */

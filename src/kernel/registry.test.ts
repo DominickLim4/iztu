@@ -681,6 +681,33 @@ describe('the opening’s balloon of a module', () => {
   })
 })
 
+describe('a module in the opening’s list of areas', () => {
+  function listed(setup: {
+    text?: string
+    offFor?: readonly ('general' | 'software' | 'medicine')[]
+  }) {
+    return moduleOf({
+      id: 'graph',
+      label: 'Grafo',
+      nav: { group: 'library', order: 60, icon: () => null, setup },
+    })
+  }
+
+  it('is kept as declared', () => {
+    const graph = listed({ text: 'Veja como suas notas se ligam.', offFor: ['general'] })
+    expect(createModuleRegistry([graph], NONE).byId('graph')?.nav?.setup).toEqual({
+      text: 'Veja como suas notas se ligam.',
+      offFor: ['general'],
+    })
+  })
+
+  it('refuses an empty line', () => {
+    expect(() => createModuleRegistry([listed({ text: ' ' })], NONE)).toThrow(
+      'module "graph": its line in the opening’s list of areas needs a text',
+    )
+  })
+})
+
 describe('guides of screens in the registry', () => {
   function guided(id: string, ...tours: string[]): AnyModule {
     return moduleOf({

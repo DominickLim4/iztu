@@ -6,7 +6,7 @@ import type { Command } from './commands'
 import type { CoursePlace, Place } from './places'
 import type { SlotContribution } from './slots'
 import type { ModuleStart } from './start'
-import type { AreaFinding, CatalogEntry } from '@/vault'
+import type { AreaFinding, CatalogEntry, StudyField } from '@/vault'
 
 // The module contract: what a module declares, in a light `module.ts` of its own, so the shell can
 // read the declarations instead of knowing each module. The declaration never imports the module's
@@ -297,6 +297,13 @@ export interface ModuleDefinition<L = unknown> {
      * (10, 20, …), saying in a line what the area is for. Without it, the opening leaves it out.
      */
     opening?: { order: number; text: string }
+    /**
+     * How the opening's "Quais áreas você quer usar?" lists it: `text`, what the area is for in a
+     * line, for an area with no balloon (one with a balloon says its balloon's line); `offFor`, the
+     * answers to "O que você estuda?" that leave it unmarked there (marked for any other answer).
+     * Without it, it is listed marked, with its balloon's line or none.
+     */
+    setup?: { text?: string; offFor?: readonly StudyField[] }
     count?: ModuleCount
   }
   /** Its menu in the menu bar, loaded when the bar is shown; without it, one item to the area. */

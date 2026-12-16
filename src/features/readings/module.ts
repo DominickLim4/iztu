@@ -60,7 +60,7 @@ export const readingsModule: AnyModule = defineModule<ReadingsLocation>({
     load: () => import('./route').then((loaded) => ({ Screen: loaded.ReadingsRoute })),
     texts: { loading: text.loading, loadFailed: text.loadFailed },
   },
-  nav: { group: 'library', order: 50, icon: BookMarked },
+  nav: { group: 'library', order: 50, icon: BookMarked, setup: { text: text.about } },
   catalog: {
     // A reading found by name opens the queue at its row: its state and its link are there, its
     // note one step on.

@@ -66,7 +66,13 @@ export const graphModule: AnyModule = defineModule<GraphLocation>({
     load: () => import('./route').then((loaded) => ({ Screen: loaded.GraphRoute })),
     texts: { loading: text.loading, loadFailed: text.loadFailed },
   },
-  nav: { group: 'library', order: 60, icon: Waypoints },
+  nav: {
+    group: 'library',
+    order: 60,
+    icon: Waypoints,
+    // Unmarked in the opening for general studies, where notes rarely link to each other at first.
+    setup: { text: text.about, offFor: ['general'] },
+  },
   commands: [
     {
       id: 'nav.graph',

@@ -1,35 +1,58 @@
 import { Dialog as RadixDialog } from 'radix-ui'
+import { BookOpen, Check, CodeXml, Stethoscope } from 'lucide-react'
 import {
+  createElement,
+  useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
   type KeyboardEvent,
+  type RefObject,
 } from 'react'
 import type { LocalStore } from '@/platform/types'
+import { useOpenVault } from '@/session'
 import { Button } from '@/ui'
 import { decorativeMotion } from '@/ui/motion'
+import { STUDY_FIELDS, isSettingsUnreadableError, type StudyField } from '@/vault'
 import { isOpeningShown, setOpeningShown } from '@/app/guides/guides'
 import { navigate } from '@/app/router'
 import { strings } from '@/app/strings'
-import { getModules } from '@/kernel'
-import { areaIcon, areaLabel, areaRoute, type AppAreaId, type AreaId } from '@/app/shell/nav-model'
+import { getModules, type ModuleIcon } from '@/kernel'
+import {
+  areaIcon,
+  areaLabel,
+  areaRoute,
+  navGroups,
+  type AppAreaId,
+  type AreaId,
+  type NavGroup,
+} from '@/app/shell/nav-model'
 import { BrandMark } from '@/app/shell/BrandMark'
+import { useAnnounce } from '@/app/shell/Announcer'
 import { useNavLayout } from '@/app/shell/nav-layout'
+import { saveOpeningChoice, type OpeningChoice } from './opening-choice'
 import { finishOpening, loadOpening } from './opening-state'
+import { presetHidden } from './presets'
+import { openingSteps } from './strings'
 import './opening.css'
 
 // The opening, once, after a vault is created on this device: a vault door draws itself in the
-// middle of the screen, a key glides into it, the handle turns, the door swings open, the vault
-// eases up, and the areas of the app appear as thought balloons whose trails lead back to it, under
-// "Por onde quer começar?". Choosing a balloon hands off to that area (whose own guide then
-// starts): the rest recedes, the chosen balloon comes to the middle, the area loads behind the
+// middle of the screen, a key glides into it, the handle turns, the door swings open and the vault
+// eases up. Then three steps under it, one at a time: "O que você estuda?" (three cards), "Quais
+// áreas você quer usar?" (the areas that can hide, marked by the answer; Continuar keeps the choice
+// in the vault's settings), and the areas kept as thought balloons whose trails lead back to the
+// vault, under "Por onde quer começar?". Choosing a balloon hands off to that area (whose own guide
+// then starts): the rest recedes, the chosen balloon comes to the middle, the area loads behind the
 // still opaque layer, and the layer opens onto it. "Explorar sozinho", "Pular" and Esc hand off
-// the same way, softer, to Início. The sequence's timings live in opening.css (SEQUENCE_MS is when
-// the last balloon has arrived); the hand-off's, in HANDOFF below.
+// the same way, softer, to Início; before Continuar they keep nothing. The sequence's timings live
+// in opening.css (SEQUENCE_MS is when the first step's cards have arrived); the hand-off's, in
+// HANDOFF below.
 
 const text = strings.opening
+const steps = openingSteps
 
 /** The app's own areas the opening offers, at 10, 20, … so a module's balloon can go between. */
 const APP_OPENING: readonly { area: keyof typeof text.areas & AppAreaId; order: number }[] = [
@@ -72,7 +95,7 @@ function byOrder(a: Placed, b: Placed): number {
   return a.area < b.area ? -1 : a.area > b.area ? 1 : 0
 }
 
-/** When the last balloon is in place, in full motion and in the still version. */
+/** When the first step's cards are in place, in full motion and in the still version. */
 const SEQUENCE_MS = 4500
 const STILL_SEQUENCE_MS = 800
 
@@ -88,25 +111,61 @@ const TRAIL = [
 type Phase = 'waiting' | 'open' | 'closed'
 /** A balloon's area, or 'explore' (Explorar sozinho, Pular, Esc): Início. */
 type Choice = { area: AreaId } | 'explore'
+/** The steps under the vault, in order. */
+type Step = 'field' | 'areas' | 'balloons'
 
 const NO_AREAS: ReadonlySet<string> = new Set()
+
+/** Always in the app: the opening shows them marked, and they cannot be unmarked. */
+const FIXED: ReadonlySet<AreaId> = new Set<AreaId>(['home', 'notes'])
+
+const FIELD_ICONS: Readonly<Record<StudyField, ModuleIcon>> = {
+  general: BookOpen,
+  software: CodeXml,
+  medicine: Stethoscope,
+}
+
+/**
+ * Keeps what the opening asked; false when it could not (said in the status line, and the
+ * navigation shows what the vault really keeps).
+ */
+export type SaveChoice = (choice: OpeningChoice) => Promise<boolean>
 
 /** The opening over the open vault: it offers only the areas shown in its navigation. */
 export function VaultOpening({ local }: { local: LocalStore }) {
   const { hidden } = useNavLayout()
-  return <Opening local={local} hidden={hidden} />
+  const { fs } = useOpenVault()
+  const announce = useAnnounce()
+  const save = useCallback<SaveChoice>(
+    async (choice) => {
+      try {
+        await saveOpeningChoice(fs, choice)
+        return true
+      } catch (error) {
+        announce(
+          isSettingsUnreadableError(error) ? strings.nav.unreadable : strings.nav.failed,
+          'negative',
+        )
+        return false
+      }
+    },
+    [announce, fs],
+  )
+  return <Opening local={local} hidden={hidden} save={save} />
 }
 
 /**
  * Plays the opening when this device asked for it; renders nothing otherwise. `hidden`: the areas
- * hidden from the navigation, which it does not offer.
+ * hidden from the navigation, which it does not offer as balloons; `save` keeps the answers.
  */
 export function Opening({
   local,
   hidden = NO_AREAS,
+  save,
 }: {
   local: LocalStore
   hidden?: ReadonlySet<string>
+  save: SaveChoice
 }) {
   // Creating the vault, or the app starting with an opening still to play, already said it is
   // coming: then it covers the app from its very first frame, and the device only confirms.
@@ -166,10 +225,7 @@ export function Opening({
             focusScreen()
           }}
         >
-          <OpeningScene
-            balloons={openingBalloons().filter(({ area }) => !hidden.has(area))}
-            onEnd={end}
-          />
+          <OpeningScene hidden={hidden} save={save} onEnd={end} />
         </RadixDialog.Content>
       </RadixDialog.Portal>
     </RadixDialog.Root>
@@ -235,7 +291,7 @@ async function handOff(layer: HTMLElement, choice: Choice): Promise<void> {
 
   const parts = [
     ...layer.querySelectorAll<HTMLElement>(
-      '.opening-bar, .opening-safe, .opening-heading, .opening-slot, .opening-explore',
+      '.opening-bar, .opening-safe, .opening-heading, .opening-slot, .opening-explore, .opening-field-slot, .opening-group, .opening-foot',
     ),
   ].filter((part) => part !== chosen)
   layer.querySelector('.opening-wash')?.animate([{ opacity: 1 }, { opacity: 0 }], {
@@ -388,74 +444,10 @@ function placeTrails(safe: HTMLElement, list: HTMLElement): void {
   }
 }
 
-function OpeningScene({
-  balloons: areas,
-  onEnd,
-}: {
-  balloons: readonly OpeningBalloon[]
-  onEnd: (choice: Choice) => void
-}) {
-  const root = useRef<HTMLDivElement>(null)
-  const safe = useRef<HTMLDivElement>(null)
-  const skip = useRef<HTMLButtonElement>(null)
-  const list = useRef<HTMLUListElement>(null)
-  const touched = useRef(false)
-  const frame = useRef(0)
-  const [still] = useState(() => !decorativeMotion())
-
-  // Gone (after its fade): guides may start now.
-  useEffect(
-    () => () => {
-      setOpeningShown(false)
-    },
-    [],
-  )
-
-  // Before the first paint: the trails, where the safe starts (the middle of the screen), then the
-  // sequence plays.
-  useLayoutEffect(() => {
-    const scene = root.current
-    const box = safe.current
-    const balloons = list.current
-    if (scene === null || box === null || balloons === null) return
-    placeTrails(box, balloons)
-    if (!still) {
-      const area = scene.getBoundingClientRect()
-      const rect = box.getBoundingClientRect()
-      const middle = area.top + Math.min(area.height, window.innerHeight) / 2
-      const shift = Math.max(0, middle - (rect.top + rect.height / 2))
-      scene.style.setProperty('--opening-shift', `${shift.toFixed(1)}px`)
-    }
-    scene.dataset['play'] = still ? 'still' : 'full'
-    const onResize = () => {
-      cancelAnimationFrame(frame.current)
-      frame.current = requestAnimationFrame(() => {
-        placeTrails(box, balloons)
-      })
-    }
-    window.addEventListener('resize', onResize)
-    return () => {
-      window.removeEventListener('resize', onResize)
-      cancelAnimationFrame(frame.current)
-    }
-  }, [still])
-
-  // Once the balloons are in, the keyboard goes to the first one, unless the person already moved.
-  useEffect(() => {
-    const timer = setTimeout(
-      () => {
-        if (touched.current || document.activeElement !== skip.current) return
-        list.current?.querySelector<HTMLButtonElement>('.opening-balloon')?.focus()
-      },
-      still ? STILL_SEQUENCE_MS : SEQUENCE_MS,
-    )
-    return () => {
-      clearTimeout(timer)
-    }
-  }, [still])
-
-  function onArrows(event: KeyboardEvent<HTMLUListElement>) {
-    const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('.opening-balloon')]
+/** Arrows (and Home, End) move the keyboard between the buttons of a list that match `selector`. */
+function arrowsOver(selector: string) {
+  return (event: KeyboardEvent<HTMLElement>) => {
+    const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>(selector)]
     const at = buttons.indexOf(document.activeElement as HTMLButtonElement)
     if (at < 0) return
     const last = buttons.length - 1
@@ -477,8 +469,137 @@ function OpeningScene({
     event.preventDefault()
     buttons[next]?.focus()
   }
+}
 
-  const words = text.question.split(' ')
+/** The areas the second step lets the person turn off: every area in use but Início and Notas. */
+function hideableAreas(): AreaId[] {
+  return navGroups()
+    .flatMap((group) => group.items)
+    .filter((area) => !FIXED.has(area))
+}
+
+/** What an area is for, in a line: its balloon's, or its line for this list; null when none says. */
+function areaLine(area: AreaId): string | null {
+  if (area === 'notes') return text.areas.notes
+  const nav = getModules().byId(area)?.nav
+  return nav?.opening?.text ?? nav?.setup?.text ?? null
+}
+
+/** How long the step on screen takes to leave, when things move. */
+const STEP_OUT_MS = 220
+
+function OpeningScene({
+  hidden,
+  save,
+  onEnd,
+}: {
+  hidden: ReadonlySet<string>
+  save: SaveChoice
+  onEnd: (choice: Choice) => void
+}) {
+  const root = useRef<HTMLDivElement>(null)
+  const safe = useRef<HTMLDivElement>(null)
+  const skip = useRef<HTMLButtonElement>(null)
+  const touched = useRef(false)
+  const changing = useRef(false)
+  const [still] = useState(() => !decorativeMotion())
+  const [step, setStep] = useState<Step>('field')
+  /** Whether a step has changed: from then on each new step's title takes the keyboard. */
+  const [moved, setMoved] = useState(false)
+  const [field, setField] = useState<StudyField | null>(null)
+  /** The areas unmarked in the second step. */
+  const [off, setOff] = useState<ReadonlySet<AreaId>>(NO_AREAS)
+  /** The areas Continuar hid, once kept. */
+  const [kept, setKept] = useState<ReadonlySet<AreaId>>(NO_AREAS)
+
+  // Gone (after its fade): guides may start now.
+  useEffect(
+    () => () => {
+      setOpeningShown(false)
+    },
+    [],
+  )
+
+  // Before the first paint: the safe starts in the middle of the screen, then the sequence plays.
+  useLayoutEffect(() => {
+    const scene = root.current
+    const box = safe.current
+    if (scene === null || box === null) return
+    if (!still) {
+      const area = scene.getBoundingClientRect()
+      const rect = box.getBoundingClientRect()
+      const middle = area.top + Math.min(area.height, window.innerHeight) / 2
+      const shift = Math.max(0, middle - (rect.top + rect.height / 2))
+      scene.style.setProperty('--opening-shift', `${shift.toFixed(1)}px`)
+    }
+    scene.dataset['play'] = still ? 'still' : 'full'
+  }, [still])
+
+  // Once the first step's cards are in, the keyboard goes to the first one, unless the person
+  // already moved.
+  useEffect(() => {
+    const timer = setTimeout(
+      () => {
+        if (touched.current || document.activeElement !== skip.current) return
+        root.current?.querySelector<HTMLButtonElement>('.opening-field')?.focus()
+      },
+      still ? STILL_SEQUENCE_MS : SEQUENCE_MS,
+    )
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [still])
+
+  /** The step on screen leaves (quickly, upward) once `first` has settled, then `next` comes. */
+  async function go(next: Step, first?: Promise<unknown>): Promise<void> {
+    if (changing.current) return
+    changing.current = true
+    const current = root.current?.querySelector<HTMLElement>('.opening-step')
+    const leaving =
+      current === null || current === undefined || still
+        ? Promise.resolve()
+        : current
+            .animate(
+              [
+                { opacity: 1, transform: 'none' },
+                { opacity: 0, transform: 'translateY(-10px)' },
+              ],
+              { duration: STEP_OUT_MS, easing: QUINT, fill: 'forwards' },
+            )
+            .finished.catch(() => undefined)
+    await Promise.all([leaving, first?.catch(() => undefined)])
+    // A step that starts lower than the window keeps the vault on top.
+    root.current?.closest('.opening')?.scrollTo({ top: 0 })
+    setMoved(true)
+    setStep(next)
+    changing.current = false
+  }
+
+  function chooseField(next: StudyField) {
+    // The same answer keeps the marks made; another one marks what it suggests.
+    if (next !== field) setOff(presetHidden(next, hideableAreas()))
+    setField(next)
+    void go('areas')
+  }
+
+  function toggle(area: AreaId) {
+    if (FIXED.has(area)) return
+    setOff((before) => {
+      const after = new Set(before)
+      if (after.has(area)) after.delete(area)
+      else after.add(area)
+      return after
+    })
+  }
+
+  function proceed() {
+    if (field === null || changing.current) return
+    const hiding = off
+    const saved = save({ field, hidden: hiding }).then((ok) => {
+      if (ok) setKept(hiding)
+    })
+    void go('balloons', saved)
+  }
 
   return (
     <div
@@ -515,76 +636,359 @@ function OpeningScene({
           <SafeArt />
         </div>
 
-        <div className="opening-heading">
-          <RadixDialog.Title className="opening-question">
-            {words.map((word, index) => (
-              <span key={word}>
-                <span className="opening-word">
-                  <span className="opening-word-in" style={{ '--w': index } as CSSProperties}>
-                    {word}
-                  </span>
-                </span>
-                {index < words.length - 1 ? ' ' : null}
-              </span>
-            ))}
-          </RadixDialog.Title>
-          <p className="opening-hint">{text.hint}</p>
-        </div>
+        {step === 'field' ? (
+          <FieldStep key="field" first={!moved} chosen={field} onChoose={chooseField} />
+        ) : step === 'areas' && field !== null ? (
+          <AreasStep
+            key="areas"
+            field={field}
+            off={off}
+            onToggle={toggle}
+            onBack={() => {
+              void go('field')
+            }}
+            onNext={proceed}
+          />
+        ) : (
+          <BalloonsStep
+            key="balloons"
+            safe={safe}
+            balloons={openingBalloons().filter(({ area }) => !hidden.has(area) && !kept.has(area))}
+            onEnd={onEnd}
+          />
+        )}
+      </div>
+    </div>
+  )
+}
 
-        <ul ref={list} className="opening-balloons" aria-label={text.question} onKeyDown={onArrows}>
-          {areas.map(({ area, text: says }, index) => {
-            const Icon = areaIcon(area)
-            return (
-              <li key={area} className="opening-slot">
-                <button
-                  type="button"
-                  className="opening-balloon"
-                  data-area={area}
-                  style={{ '--n': index } as CSSProperties}
-                  // Hover follows the pointer moving, not entering: Firefox sends mouseenter
-                  // when a balloon appears under a still pointer.
-                  onMouseMove={(event) => {
-                    event.currentTarget.dataset['hover'] = ''
-                  }}
-                  onMouseLeave={(event) => {
-                    delete event.currentTarget.dataset['hover']
-                  }}
-                  onClick={() => {
-                    onEnd({ area })
-                  }}
-                >
-                  <span className="opening-drift">
-                    <span className="opening-lift">
-                      <span className="opening-dot" aria-hidden="true" />
-                      <span className="opening-dot" aria-hidden="true" />
-                      <span className="opening-dot" aria-hidden="true" />
-                      <span className="opening-bubble">
-                        <span className="opening-bubble-in">
-                          <span className="opening-name">
-                            <Icon aria-hidden="true" />
-                            {areaLabel(area)}
-                          </span>
-                          <span className="opening-says">{says}</span>
+/**
+ * A step's question, the dialog's name while the step is on screen: its words rise one by one.
+ * `focus`: it takes the keyboard when it comes (every step after the first).
+ */
+function StepTitle({ question, focus }: { question: string; focus: boolean }) {
+  const title = useRef<HTMLHeadingElement>(null)
+  // Before the browser paints and before the dialog's focus trap sees the old step's button gone.
+  useLayoutEffect(() => {
+    if (focus) title.current?.focus({ preventScroll: true })
+  }, [focus])
+  const words = question.split(' ')
+  return (
+    <RadixDialog.Title ref={title} tabIndex={-1} className="opening-question">
+      {words.map((word, index) => (
+        <span key={`${String(index)}-${word}`}>
+          <span className="opening-word">
+            <span className="opening-word-in" style={{ '--w': index } as CSSProperties}>
+              {word}
+            </span>
+          </span>
+          {index < words.length - 1 ? ' ' : null}
+        </span>
+      ))}
+    </RadixDialog.Title>
+  )
+}
+
+/** Hover follows the pointer moving, not entering: Firefox sends mouseenter when a card appears under a still pointer. */
+const hover = {
+  onMouseMove: (event: { currentTarget: HTMLElement }) => {
+    event.currentTarget.dataset['hover'] = ''
+  },
+  onMouseLeave: (event: { currentTarget: HTMLElement }) => {
+    delete event.currentTarget.dataset['hover']
+  },
+}
+
+/** "O que você estuda?": three cards; choosing one goes on to the areas, marked by it. */
+function FieldStep({
+  first,
+  chosen,
+  onChoose,
+}: {
+  first: boolean
+  chosen: StudyField | null
+  onChoose: (field: StudyField) => void
+}) {
+  return (
+    <div className="opening-step" data-first={first ? '' : undefined}>
+      <div className="opening-heading">
+        <StepTitle question={steps.field.question} focus={!first} />
+        <p className="opening-hint">{steps.field.hint}</p>
+      </div>
+      <ul
+        className="opening-fields"
+        aria-label={steps.field.list}
+        onKeyDown={arrowsOver('.opening-field')}
+      >
+        {STUDY_FIELDS.map((field, index) => {
+          const Icon = FIELD_ICONS[field]
+          const choice = steps.field.choices[field]
+          return (
+            <li key={field} className="opening-field-slot">
+              <button
+                type="button"
+                className="opening-field"
+                data-field={field}
+                aria-current={chosen === field ? 'true' : undefined}
+                style={{ '--n': index } as CSSProperties}
+                {...hover}
+                onClick={() => {
+                  onChoose(field)
+                }}
+              >
+                <span className="opening-field-in">
+                  <Icon aria-hidden="true" className="opening-field-icon" />
+                  <span className="opening-field-name">{choice.name}</span>
+                  <span className="opening-field-says">{choice.says}</span>
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+/**
+ * The groups in columns, in their order: one per column while there are columns, then each to the
+ * shortest so far (a group's height counted in areas, plus one for its name): Hoje, Biblioteca,
+ * then Prática with Escrita under it.
+ */
+function intoColumns(groups: readonly NavGroup[], count: number): NavGroup[][] {
+  const columns: NavGroup[][] = []
+  const heights: number[] = []
+  for (const group of groups) {
+    const height = group.items.length + 1
+    if (columns.length < count) {
+      columns.push([group])
+      heights.push(height)
+      continue
+    }
+    // On a tie the later column, so the groups read in their order, down and then across.
+    const shortest = heights.lastIndexOf(Math.min(...heights))
+    columns[shortest]?.push(group)
+    heights[shortest] = (heights[shortest] ?? 0) + height
+  }
+  return columns
+}
+
+/** "Quais áreas você quer usar?": every area, grouped as in the bar, each a checkbox. */
+function AreasStep({
+  field,
+  off,
+  onToggle,
+  onBack,
+  onNext,
+}: {
+  field: StudyField
+  off: ReadonlySet<AreaId>
+  onToggle: (area: AreaId) => void
+  onBack: () => void
+  onNext: () => void
+}) {
+  const groups = navGroups()
+  const order = new Map(groups.flatMap((group) => group.items).map((area, index) => [area, index]))
+  return (
+    <div className="opening-step opening-step-areas">
+      <div className="opening-heading">
+        <StepTitle question={steps.pick.question} focus />
+        <p className="opening-hint">{steps.pick.hint[field]}</p>
+      </div>
+      <div className="opening-groups">
+        {intoColumns(groups, 3).map((column) => (
+          <div key={column.map((group) => group.id).join()} className="opening-column">
+            {column.map((group) => (
+              <AreaGroup key={group.id} group={group} off={off} order={order} onToggle={onToggle} />
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="opening-foot">
+        <p className="opening-later">{steps.pick.later}</p>
+        <div className="opening-actions">
+          <Button variant="secondary" onClick={onBack}>
+            {steps.pick.back}
+          </Button>
+          <Button variant="primary" onClick={onNext}>
+            {steps.pick.next}
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function AreaGroup({
+  group,
+  off,
+  order,
+  onToggle,
+}: {
+  group: NavGroup
+  off: ReadonlySet<AreaId>
+  order: ReadonlyMap<AreaId, number>
+  onToggle: (area: AreaId) => void
+}) {
+  const name = useId()
+  return (
+    <div className="opening-group" role="group" aria-labelledby={name}>
+      <h3 id={name} className="opening-group-name">
+        {group.label}
+      </h3>
+      <ul className="opening-areas">
+        {group.items.map((area) => (
+          <AreaChoice
+            key={area}
+            area={area}
+            on={!off.has(area)}
+            n={order.get(area) ?? 0}
+            onToggle={onToggle}
+          />
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** One area: the whole row is its checkbox; Início and Notas are marked and cannot be unmarked. */
+function AreaChoice({
+  area,
+  on,
+  n,
+  onToggle,
+}: {
+  area: AreaId
+  on: boolean
+  n: number
+  onToggle: (area: AreaId) => void
+}) {
+  const says = useId()
+  const fixed = FIXED.has(area)
+  const line = fixed ? steps.pick.always : areaLine(area)
+  return (
+    <li
+      className="opening-area"
+      data-area={area}
+      data-on={on ? '' : undefined}
+      data-fixed={fixed ? '' : undefined}
+      style={{ '--n': n } as CSSProperties}
+    >
+      <input
+        type="checkbox"
+        className="opening-area-box"
+        checked={on}
+        disabled={fixed}
+        aria-label={areaLabel(area)}
+        aria-describedby={line === null ? undefined : says}
+        onChange={() => {
+          onToggle(area)
+        }}
+      />
+      {createElement(areaIcon(area), { 'aria-hidden': 'true', className: 'opening-area-icon' })}
+      <span className="opening-area-name">{areaLabel(area)}</span>
+      {line === null ? null : (
+        <span id={says} className="opening-area-says">
+          {line}
+        </span>
+      )}
+      <span className="opening-area-mark" aria-hidden="true">
+        {on ? <Check /> : null}
+      </span>
+    </li>
+  )
+}
+
+/** "Por onde quer começar?": the areas kept, as thought balloons whose trails lead to the vault. */
+function BalloonsStep({
+  safe,
+  balloons: areas,
+  onEnd,
+}: {
+  safe: RefObject<HTMLDivElement | null>
+  balloons: readonly OpeningBalloon[]
+  onEnd: (choice: Choice) => void
+}) {
+  const list = useRef<HTMLUListElement>(null)
+  const frame = useRef(0)
+
+  // Before the first paint, and again when the window changes size: each trail points at the vault.
+  useLayoutEffect(() => {
+    const box = safe.current
+    const balloons = list.current
+    if (box === null || balloons === null) return
+    placeTrails(box, balloons)
+    const onResize = () => {
+      cancelAnimationFrame(frame.current)
+      frame.current = requestAnimationFrame(() => {
+        placeTrails(box, balloons)
+      })
+    }
+    window.addEventListener('resize', onResize)
+    return () => {
+      window.removeEventListener('resize', onResize)
+      cancelAnimationFrame(frame.current)
+    }
+  }, [safe])
+
+  return (
+    <div className="opening-step">
+      <div className="opening-heading">
+        <StepTitle question={text.question} focus />
+        <p className="opening-hint">{text.hint}</p>
+      </div>
+
+      <ul
+        ref={list}
+        className="opening-balloons"
+        aria-label={text.question}
+        onKeyDown={arrowsOver('.opening-balloon')}
+      >
+        {areas.map(({ area, text: says }, index) => {
+          const Icon = areaIcon(area)
+          return (
+            <li key={area} className="opening-slot">
+              <button
+                type="button"
+                className="opening-balloon"
+                data-area={area}
+                style={{ '--n': index } as CSSProperties}
+                {...hover}
+                onClick={() => {
+                  onEnd({ area })
+                }}
+              >
+                <span className="opening-drift">
+                  <span className="opening-lift">
+                    <span className="opening-dot" aria-hidden="true" />
+                    <span className="opening-dot" aria-hidden="true" />
+                    <span className="opening-dot" aria-hidden="true" />
+                    <span className="opening-bubble">
+                      <span className="opening-bubble-in">
+                        <span className="opening-name">
+                          <Icon aria-hidden="true" />
+                          {areaLabel(area)}
                         </span>
+                        <span className="opening-says">{says}</span>
                       </span>
                     </span>
                   </span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
 
-        <div className="opening-explore">
-          <Button
-            variant="secondary"
-            onClick={() => {
-              onEnd('explore')
-            }}
-          >
-            {text.explore}
-          </Button>
-        </div>
+      <div className="opening-explore">
+        <Button
+          variant="secondary"
+          onClick={() => {
+            onEnd('explore')
+          }}
+        >
+          {text.explore}
+        </Button>
       </div>
     </div>
   )

@@ -58,7 +58,7 @@ export const questionsModule: AnyModule = defineModule<QuestionsLocation>({
     texts: { loading: text.loading, loadFailed: text.loadFailed },
   },
   provider: { Provider: QuestionsProvider },
-  nav: { group: 'practice', order: 20, icon: ClipboardCheck },
+  nav: { group: 'practice', order: 20, icon: ClipboardCheck, setup: { text: text.about } },
   menu: () => import('./menu'),
   commands: [
     {

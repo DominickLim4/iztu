@@ -690,6 +690,10 @@ export function createModuleRegistry(
         }
         if (opening.text.trim() === '') refuse(definition, `${name} needs a text`)
       }
+      const setup = definition.nav.setup
+      if (setup?.text?.trim() === '') {
+        refuse(definition, 'its line in the opening’s list of areas needs a text')
+      }
     }
 
     for (const section of definition.settingsSections ?? []) {

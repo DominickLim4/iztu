@@ -21,8 +21,9 @@ function anyBalloon(page: Page): Locator {
   return page.locator('.tour-balloon')
 }
 
+/** The opening, at whichever step. */
 function opening(page: Page): Locator {
-  return page.getByRole('dialog', { name: 'Por onde quer começar?' })
+  return page.locator('.opening[role="dialog"]')
 }
 
 /** Creates the vault and skips the opening that follows: Início is on screen. */
@@ -111,6 +112,11 @@ test('no guide starts over the opening; choosing an area there starts that area�
   await app.open()
   await page.getByRole('button', { name: 'Começar' }).click()
   await expect(opening(page)).toBeVisible()
+  await expect(anyBalloon(page)).toHaveCount(0)
+  await opening(page)
+    .getByRole('button', { name: /^Desenvolvimento de software/ })
+    .click()
+  await opening(page).getByRole('button', { name: 'Continuar' }).click()
   await expect(anyBalloon(page)).toHaveCount(0)
   await opening(page)
     .getByRole('button', { name: /^Roadmaps\b/ })

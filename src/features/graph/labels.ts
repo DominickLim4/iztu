@@ -3,6 +3,8 @@
 // (./strings).
 export const graphLabels = {
   name: 'Grafo',
+  /** What the area is for, in the opening's list of areas. */
+  about: 'Veja como suas notas se ligam umas às outras.',
   goGraph: 'Abrir o grafo das notas',
   noteGraph: 'Ver o grafo desta nota',
   tour: {

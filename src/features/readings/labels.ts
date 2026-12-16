@@ -3,6 +3,8 @@
 // (through ./module), never the screen's own texts (./strings).
 export const readingsLabels = {
   name: 'Leituras',
+  /** What the area is for, in the opening's list of areas. */
+  about: 'Guarde o que quer ler e veja o que já leu.',
   /** A reading found by name, beside its name in the palette. */
   found: 'Leitura',
   goReadings: 'Abrir fila de leitura',
