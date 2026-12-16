@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { VaultPath } from '@/platform/types'
 import { answer, type AreaFinding, type DomainContribution, type IndexView } from '@/vault/contrib'
-import { byPath } from '@/vault/indexer/picture'
+import { byPath, type NoteEntry } from '@/vault/indexer/picture'
 import type { IndexedProblem } from '@/vault/indexer/types'
 import { UNTRIED } from '@/vault/log/progress'
 import { basename, dirname, pathKey } from '@/vault/paths'
@@ -107,8 +107,38 @@ export function problemFindings(
     }))
 }
 
+/** A problem in the review queue: its problem.md (the first by path) and every folder with its id. */
+export interface ProblemReviewItem {
+  path: VaultPath
+  dir: VaultPath
+  title: string
+  paths: VaultPath[]
+}
+
+/** The problems of the vault by id, as the review queue shows them (kind 'problem'). */
+export function problemReviewItems(
+  notes: ReadonlyMap<VaultPath, NoteEntry>,
+): Map<string, ProblemReviewItem> {
+  const items = new Map<string, ProblemReviewItem>()
+  for (const path of [...notes.keys()].sort(byPath)) {
+    const record = notes.get(path)?.record
+    const id = record?.problem?.id
+    if (id === undefined || !isProblemPath(path)) continue
+    const known = items.get(id)
+    if (known !== undefined) {
+      known.paths.push(path)
+      continue
+    }
+    const dir = dirname(path)
+    items.set(id, { path, dir, title: record?.problem?.title ?? basename(dir), paths: [path] })
+  }
+  return items
+}
+
 export const problemsContribution: DomainContribution = {
   id: 'problems',
+  // A problem enters the review queue with its first solved attempt (src/vault/reviews.ts).
+  review: { kind: 'problem', items: problemReviewItems },
   // A problem's statement lives on its workspace; a problem with issues is a finding of its own.
   health: {
     kinds: ['problem'],

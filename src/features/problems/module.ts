@@ -1,5 +1,5 @@
 import { Braces } from 'lucide-react'
-import { defineModule, go, type AnyModule } from '@/kernel'
+import { contribute, defineModule, go, noteAccessorySlot, type AnyModule } from '@/kernel'
 import { pathKey } from '@/vault'
 import { problemsLabels as text } from './labels'
 import {
@@ -14,14 +14,16 @@ import {
 } from './places'
 import { ProblemsProvider } from './provider'
 import { newProblem } from './requests'
+import { StatementBar } from './statement-bar'
 import { problemsSubjects } from './subjects'
 
 // Problemas (one folder of problems/ per problem: its statement, its code, its cases) as the app
 // sees it before its screens are loaded: where it lives in the address bar, its commands, its
-// place in the navigation, in "Novo", in the opening and in the menu bar, its guide, and the
-// provider that keeps a problem's files, shows "Novo problema" and runs the focused workspace's
-// tests from the palette. The screens come on demand from ./route. This file stays light: it never
-// imports ./index, the screens, the guide, the runtime or CodeMirror.
+// place in the navigation, in "Novo", in the opening and in the menu bar, its guide, the bar above
+// a problem's statement in the notes, and the provider that keeps a problem's files, shows "Novo
+// problema" and runs the focused workspace's tests from the palette. The screens come on demand
+// from ./route. This file stays light: it never imports ./index, the screens, the guide, the
+// runtime or CodeMirror.
 
 export { PROBLEMS_ID, type ProblemsLocation } from './places'
 
@@ -106,4 +108,6 @@ export const problemsModule: AnyModule = defineModule<ProblemsLocation>({
     ],
   },
   folders: [PROBLEMS_FOLDER],
+  // Above a problem's statement in the notes: the way back to its workspace.
+  slots: [contribute(noteAccessorySlot, 'problem', StatementBar)],
 })

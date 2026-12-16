@@ -296,11 +296,6 @@ export const strings = {
 
   loading: 'Abrindo seus dados…',
 
-  areaBars: {
-    problem: 'Enunciado do problema',
-    openProblem: 'Abrir a área de trabalho',
-  },
-
   firstSteps: {
     title: 'Primeiros passos',
     dismiss: 'Dispensar',

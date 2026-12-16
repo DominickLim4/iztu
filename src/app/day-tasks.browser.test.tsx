@@ -4,7 +4,7 @@ import { page } from 'vitest/browser'
 import { createMemoryPlatform } from '@/platform/memory/memory'
 import { createSession, type Session } from '@/session'
 import { createIndex, createMemoryIndexCache, createVault, type IndexedTask } from '@/vault'
-import type { AnyModule } from '@/kernel'
+import type { AnyModule, DayTask } from '@/kernel'
 import { App } from '@/app/App'
 import { useDayTasks } from '@/app/day-tasks'
 import { GUIDES_KEY } from '@/app/guides/guides'
@@ -113,7 +113,7 @@ describe('the day’s tasks a module gives', () => {
   })
 
   it('are what the shell reads, and their `toggle` ticks by the module', async () => {
-    const toggled: { task: IndexedTask; checked: boolean }[] = []
+    const toggled: { task: DayTask; checked: boolean }[] = []
     stop = startModules([
       ...APP_MODULES.filter((definition) => definition.id !== 'tasks'),
       createProbeModule({ dayTasks: probeDayTasks(toggled) }),

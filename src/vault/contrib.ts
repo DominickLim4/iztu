@@ -4,7 +4,7 @@ import type { NoteEntry } from '@/vault/indexer/picture'
 import type { NoteRecord } from '@/vault/indexer/record'
 import type { CatalogEntry, TreeEntry } from '@/vault/indexer/types'
 import type { CourseProgress } from '@/vault/log/course-progress'
-import type { ExtEvent, CoreEvent } from '@/vault/log/events'
+import type { ExtEvent, CoreEvent, ReviewKind } from '@/vault/log/events'
 import type { ProblemProgress } from '@/vault/log/progress'
 import type { CardSource, ReviewKey, ReviewMemory } from '@/vault/review-format'
 
@@ -20,7 +20,9 @@ import type { CardSource, ReviewKey, ReviewMemory } from '@/vault/review-format'
 // kinds of the log); a module is listed once; a query's name is used once in its module and the
 // query belongs to the module that answers it; a module needs only listed modules, and never
 // itself through a chain of needs; a kind of finding of Saúde dos dados follows NAME and is
-// declared by one module only (none of the core's: the index checks that, see health.ts).
+// declared by one module only (none of the core's: the index checks that, see health.ts); a kind
+// of item of the review queue (one the log's review events carry, by its type) is not the core's
+// cards and is declared by one module only.
 
 /** A module id, a query's name, the name part of an `ext` kind: a-z first, at most 40. */
 export const CONTRIBUTION_NAME = /^[a-z][a-z0-9-]{0,39}$/u
@@ -183,6 +185,21 @@ export interface HealthContribution {
   readonly ownLinks?: readonly string[]
 }
 
+/** The kind of item of the review queue the core keeps itself: a card written in a note. */
+export const CORE_REVIEW_KIND = 'card'
+
+/**
+ * What a module puts in the review queue beside the core's cards (VaultIndex.reviewQueue): its kind
+ * of item, one of the kinds the log's review events carry (REVIEW_KINDS) other than the core's,
+ * and what the queue shows of each of its items in the vault now, by id: the item's field named
+ * after the kind (a problem's `problem`). An id it does not list is not in the vault now: its
+ * history waits in the log. The log schedules every kind alike (src/vault/reviews.ts).
+ */
+export interface ReviewContribution {
+  readonly kind: ReviewKind
+  readonly items: (notes: ReadonlyMap<VaultPath, NoteEntry>) => ReadonlyMap<string, object>
+}
+
 /** The domain part of one module. */
 export interface DomainContribution {
   /** The module's id (its `ModuleDefinition.id`). */
@@ -204,6 +221,7 @@ export interface DomainContribution {
    * which its definition shows (ModuleDefinition.catalog).
    */
   readonly catalog?: (view: IndexView) => CatalogLister
+  readonly review?: ReviewContribution
 }
 
 /** What a module lists in the catalog at the note at `path` (see DomainContribution.catalog). */
@@ -227,6 +245,7 @@ export function createContributionRegistry(
   const byId = new Map<string, DomainContribution>()
   const answers = new Map<string, Map<string, QueryAnswer>>()
   const kinds = new Map<string, string>()
+  const reviews = new Map<string, string>()
   for (const contribution of list) {
     checkName('module', contribution.id)
     if (byId.has(contribution.id)) {
@@ -258,6 +277,21 @@ export function createContributionRegistry(
         )
       }
       kinds.set(kind, contribution.id)
+    }
+    const review = contribution.review?.kind
+    if (review !== undefined) {
+      if (review === CORE_REVIEW_KIND) {
+        throw new ContributionError(
+          `module "${contribution.id}" reviews "${review}", the core's own kind of review`,
+        )
+      }
+      const owner = reviews.get(review)
+      if (owner !== undefined) {
+        throw new ContributionError(
+          `kind of review "${review}" is declared by "${owner}" and "${contribution.id}"`,
+        )
+      }
+      reviews.set(review, contribution.id)
     }
   }
   for (const contribution of list) {

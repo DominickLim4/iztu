@@ -2,7 +2,7 @@ import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { APP_MODULES } from '@/app/modules'
 import { INDEX_METHODS } from '@/app/workers/index-protocol'
-import { moduleSlug } from '@/kernel'
+import { moduleSlug, noteAccessorySlot, typedNotesSlot, type AnyModule } from '@/kernel'
 import {
   checkLeaks,
   coreFiles,
@@ -50,10 +50,59 @@ const CORE_OWN: readonly LeakException[] = [
   },
 ]
 
-const guarded: GuardedModule[] = APP_MODULES.map((definition) => ({
-  id: definition.id,
-  slug: moduleSlug(definition),
+/** The slots whose keys are note types: a module draws (or types) its own notes there. */
+const NOTE_SLOTS: readonly string[] = [noteAccessorySlot.id, typedNotesSlot.id]
+
+/**
+ * A module's kinds: what it lists in the catalog and the note types it gives them, the note types
+ * it draws or types in the notes, the kinds of finding it reports (its words for them, loaded as
+ * Saúde dos dados loads them).
+ */
+async function kindsOf(definition: AnyModule): Promise<string[]> {
+  const names = new Set<string>()
+  for (const [kind, spec] of Object.entries(definition.catalog ?? {})) {
+    names.add(kind)
+    if (spec.note !== undefined) names.add(spec.note)
+  }
+  for (const { slot, key } of definition.slots ?? [])
+    if (NOTE_SLOTS.includes(slot.id)) names.add(key)
+  const health = await definition.health?.()
+  for (const kind of Object.keys(health?.health.kinds ?? {})) names.add(kind)
+  return [...names]
+}
+
+/**
+ * The kernel's places of a course, for good: `lesson` and `course` (src/kernel/places.ts) are the
+ * words modules send the person to a course by (Estudar agora, Questões, Roadmaps, Perfil) without
+ * naming Cursos, and the module keeping the course's folder says where they are and which of its
+ * screens show one (its location's `ofPlace` and `placeOf`). The shell reads them the same way: a
+ * lesson's note opens in its course, a link to a lesson's note goes there. They are also Cursos'
+ * kinds in the catalog and note types, so the guard counts them; these are the places that name
+ * them as places, each with its count.
+ */
+const COURSE_PLACES: readonly LeakException[] = [
+  ['src/kernel/places.ts', 'lesson', 2, 'the place of a lesson, and the type of the two'],
+  ['src/kernel/places.ts', 'course', 2, 'the place of a course, and the type of the two'],
+  ['src/app/router.ts', 'lesson', 2, 'a lesson’s route: its module’s, else its note'],
+  ['src/app/router.ts', 'course', 1, 'a course’s route: its module’s, else its course.md'],
+  ['src/app/module-host.tsx', 'lesson', 1, 'a link to a lesson’s note leads to its course'],
+  ['src/app/routes.tsx', 'lesson', 1, 'a lesson’s note asked for in the notes opens in its course'],
+  ['src/app/typed-notes.ts', 'lesson', 2, 'the lesson a note is, by the place its module gives it'],
+].map(([file, token, count, why]) => ({
+  file: String(file),
+  token: String(token),
+  count: Number(count),
+  until: 'core',
+  why: String(why),
 }))
+
+const guarded: GuardedModule[] = await Promise.all(
+  APP_MODULES.map(async (definition) => ({
+    id: definition.id,
+    slug: moduleSlug(definition),
+    names: await kindsOf(definition),
+  })),
+)
 
 const readings: GuardedModule[] = [{ id: 'readings', slug: 'leituras' }]
 const tokens = (text: string, file = 'src/app/x.ts') =>
@@ -86,7 +135,20 @@ describe('the core of the app and the modules of the registry', () => {
     expect(guarded.map((module) => module.id)).toContain('profile')
     expect(guarded.map((module) => module.id)).toContain('attention')
     const leaks = findCoreLeaks(ts.sys.getCurrentDirectory(), guarded)
-    expect(checkLeaks(leaks, CORE_OWN)).toEqual({ unlisted: [], leftover: [] })
+    expect(checkLeaks(leaks, [...CORE_OWN, ...COURSE_PLACES])).toEqual({
+      unlisted: [],
+      leftover: [],
+    })
+  })
+
+  it('knows the kinds of each module: of the catalog, of its notes, of its findings', () => {
+    const kinds = new Map(guarded.map((module) => [module.id, [...(module.names ?? [])].sort()]))
+    expect(kinds.get('problems')).toEqual(['problem'])
+    expect(kinds.get('courses')).toEqual(['course', 'lesson'])
+    expect(kinds.get('tracks')).toEqual(['roadmap', 'track', 'track-item'])
+    expect(kinds.get('readings')).toEqual(['reading'])
+    expect(kinds.get('decks')).toEqual(['deck'])
+    expect(kinds.get('blog')).toEqual(['post'])
   })
 
   it('names no module among the methods of the index: every area asks its module’s queries', () => {
@@ -120,10 +182,11 @@ describe('the core of the app and the modules of the registry', () => {
   })
 
   it('lists each of the core’s own names once, and none waits for a task (no B2 left)', () => {
-    const keys = CORE_OWN.map((entry) => `${entry.file} ${entry.token}`)
+    const own = [...CORE_OWN, ...COURSE_PLACES]
+    const keys = own.map((entry) => `${entry.file} ${entry.token}`)
     expect(new Set(keys).size).toBe(keys.length)
-    expect(CORE_OWN.filter((entry) => entry.until !== 'core')).toEqual([])
-    for (const entry of CORE_OWN) {
+    expect(own.filter((entry) => entry.until !== 'core')).toEqual([])
+    for (const entry of own) {
       expect(entry.count).toBeGreaterThan(0)
       expect(entry.why.trim()).not.toBe('')
     }
@@ -198,6 +261,14 @@ describe('what counts as naming a module', () => {
     expect(tokens("const a = 'nav.readingsx'")).toEqual([])
     expect(tokens("const a = 'readings-new'")).toEqual([])
     expect(tokens("// 'readings' and '#/leituras'\nconst a = 1")).toEqual([])
+  })
+
+  it('one of its kinds as text, not as the name of a property', () => {
+    const kinds: GuardedModule[] = [{ id: 'readings', slug: 'leituras', names: ['reading'] }]
+    const found = (text: string) => findLeaks('src/app/x.ts', text, kinds).map((l) => l.token)
+    expect(found("case 'reading': return 1")).toEqual(['reading'])
+    expect(found("type K = 'note' | 'reading'")).toEqual(['reading'])
+    expect(found("const a = { reading: 1 }; b.reading; const c = 'readingx'")).toEqual([])
   })
 
   it('anything in the list of modules but its import', () => {

@@ -13,17 +13,4 @@ export const menubarStrings = {
   recent: 'Recentes',
   allNotes: 'Todas as notas recentes',
   noNotes: 'Nenhuma nota ainda',
-  noCourses: 'Nenhum curso ainda',
-  noCategory: 'Sem categoria',
-  nextLesson: 'Próxima aula',
-  lessons: 'Aulas',
-  allDone: 'Todas as aulas concluídas',
-  noLessons: 'O sumário ainda não tem aulas',
-  lessonDone: 'concluída',
-  lessonPending: 'a gerar',
-  openCourse: 'Ver o curso inteiro…',
-  progress: (done: number, total: number) =>
-    `${done.toLocaleString('pt-BR')}/${total.toLocaleString('pt-BR')}`,
-  progressSpoken: (label: string, done: number, total: number) =>
-    `${label}, ${done.toLocaleString('pt-BR')} de ${total.toLocaleString('pt-BR')}`,
 } as const

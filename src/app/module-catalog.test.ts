@@ -4,7 +4,6 @@ import { createMemoryVaultFS } from '@/platform/memory/memory'
 import { createIndex, createMemoryIndexCache, whenIdle, type DomainContribution } from '@/vault'
 import { DOMAIN_CONTRIBUTIONS } from '@/vault/contrib/list'
 import { APP_MODULES } from './modules'
-import { APP_SLOT_KEYS } from './note-slots'
 
 // Each kind of thing a module's domain part lists in the catalog (src/vault/contrib) is shown by
 // that module's definition (ModuleDefinition.catalog), which declares no kind its domain part never
@@ -72,6 +71,12 @@ describe('the kinds of the catalog', () => {
     const types = APP_MODULES.flatMap((module) =>
       Object.values(module.catalog ?? {}).flatMap((spec) => spec.note ?? []),
     )
-    expect([...types].sort()).toEqual([...(APP_SLOT_KEYS[typedNotesSlot.id] ?? [])].sort())
+    expect([...types].sort()).toEqual(['course', 'lesson', 'problem', 'track'])
+    const typed = APP_MODULES.flatMap((module) =>
+      (module.slots ?? [])
+        .filter(({ slot }) => slot.id === typedNotesSlot.id)
+        .map(({ key }) => key),
+    )
+    expect(typed).toEqual(['post'])
   })
 })

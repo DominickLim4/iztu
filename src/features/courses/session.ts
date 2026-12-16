@@ -1,15 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import type { VaultPath } from '@/platform/types'
-import { useOpenVault, useSession, type Session } from '@/session'
+import { useSession, type Session } from '@/session'
 // By its own path, not the barrel: re-exported there, it would be in the first load (with the
 // vault's course media checks) for the sake of a screen loaded on demand.
-import {
-  createSharedImageUrls,
-  imageUrl,
-  revokeImageUrl,
-  type ImageUrls,
-  type SharedImageUrls,
-} from '@/session/image-urls'
+import { createSharedImageUrls, type ImageUrls, type SharedImageUrls } from '@/session/image-urls'
 import {
   COURSE_FILE,
   addCourseLesson,
@@ -31,7 +25,6 @@ import {
   type CourseEditOptions,
   type CourseEditFailure,
   type CourseEditResult,
-  type CourseImageReadProblem,
   type CourseInfoChange,
   type NewCourseLesson,
   type RemovedLesson,
@@ -161,56 +154,9 @@ export function useCourseEditor(dir: VaultPath): CourseEditor {
   return useMemo(() => createCourseEditor(session, dir), [session, dir])
 }
 
-/** An image of a course ready for an <img>: a URL of its checked bytes (see imageUrl), or its problem. */
-export type CourseImage =
-  | { status: 'loading' }
-  | { status: 'ready'; url: string; type: string }
-  | { status: 'problem'; problem: CourseImageReadProblem }
-  | { status: 'error' }
-
-/**
- * The image at vault path `path` (in a course's assets/ folder), read with every check of
- * readCourseImage and handed over as a URL for an <img> element (see imageUrl), never as markup: an SVG
- * shown this way runs no script. The URL is revoked when the image changes or the screen leaves.
- * `version` reads the file again when it changes.
- */
-export function useCourseImage(path: VaultPath | null, version?: unknown): CourseImage {
-  const vault = useOpenVault()
-  const [image, setImage] = useState<{ key: string; value: CourseImage } | null>(null)
-  const key = `${path ?? ''}\n${String(version)}`
-
-  useEffect(() => {
-    if (path === null) return
-    let current = true
-    let url: string | null = null
-    readCourseImage(vault.fs, path).then(
-      (read) => {
-        if (!current) return
-        if ('problem' in read) {
-          setImage({ key, value: { status: 'problem', problem: read.problem } })
-          return
-        }
-        url = imageUrl(read.file.bytes, read.file.type)
-        setImage({ key, value: { status: 'ready', url, type: read.file.type } })
-      },
-      () => {
-        if (current) setImage({ key, value: { status: 'error' } })
-      },
-    )
-    return () => {
-      current = false
-      if (url !== null) revokeImageUrl(url)
-    }
-  }, [vault, path, key])
-
-  if (path === null) return { status: 'loading' }
-  return image?.key === key ? image.value : { status: 'loading' }
-}
-
 /**
  * URLs for the images of a course's lessons, shown by the lesson editor: each read with
- * every check of readCourseImage (as useCourseImage reads them), so an image that is not allowed
- * is never drawn. Shared between views and revoked once none shows them; a refused image rejects
+ * every check of readCourseImage, so an image that is not allowed is never drawn. Shared between views and revoked once none shows them; a refused image rejects
  * with its problem.
  */
 export function createCourseImageLoader(session: Pick<Session, 'vaultFs'>): SharedImageUrls {

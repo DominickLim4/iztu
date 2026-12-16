@@ -1,5 +1,5 @@
 import { getModules } from '@/kernel'
-import { appPlaceOf, routeOfPlace, type Route } from '@/app/router'
+import { routeOfPlace, type Route } from '@/app/router'
 import type { VaultPath } from '@/platform/types'
 import { pathKey, type CatalogEntry } from '@/vault'
 
@@ -47,23 +47,15 @@ export function recentKeyOfRoute(route: Route): string | null {
     case 'note':
       return `note:${pathKey(route.path)}`
     case 'module': {
-      // The key is the module's own, whole (it keeps the keys a device stored before it moved).
+      // The key is the module's own, whole (it keeps the keys a device stored before it moved);
+      // a module that gives none has nothing remembered.
       const location = getModules().byId(route.module)?.route?.location
-      if (location?.recentKey === undefined) return coursePlaceKey(route)
+      if (location?.recentKey === undefined) return null
       return location.recentKey(location.parse(route.path, route.query))
     }
     default:
-      return coursePlaceKey(route)
+      return null
   }
-}
-
-/** The recent key of the course or the lesson a route shows; null when it shows neither. */
-function coursePlaceKey(route: Route): string | null {
-  const place = appPlaceOf(route)
-  if (place === null) return null
-  return place.name === 'course'
-    ? `course:${pathKey(place.course)}`
-    : `lesson:${pathKey(place.course)}#${pathKey(place.lesson)}`
 }
 
 /** The list with `key` first, once, cut to RECENT_LIMIT; the same list when it already leads. */

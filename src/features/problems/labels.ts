@@ -7,6 +7,9 @@ export const problemsLabels = {
   name: 'Problemas',
   /** A problem found by name, beside its name in the palette. */
   found: 'Problema',
+  /** The bar above a problem's statement in the notes, and its way back to the workspace. */
+  statement: 'Enunciado do problema',
+  openWorkspace: 'Abrir a área de trabalho',
   goProblems: 'Ir para Problemas',
   newProblem: 'Novo problema',
   runTests: 'Executar testes',

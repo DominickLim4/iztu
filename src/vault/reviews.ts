@@ -1,6 +1,5 @@
 import { DefaultScheduler, type DefaultSchedulerCard } from 'ts-fsrs'
-import type { VaultPath } from '@/platform/types'
-import type { LogEvent, ReviewRating } from './log/events'
+import type { LogEvent, ReviewKind, ReviewRating } from './log/events'
 import {
   REVIEW_SETTINGS,
   addDays,
@@ -128,10 +127,18 @@ export async function createReviewScheduler(
   return new FsrsReviews(scheduler, desiredRetention)
 }
 
-/** What can be reviewed now: the ids of the cards and problems in the vault. */
+/**
+ * What can be reviewed now: the ids of the cards in the vault, and of the items of each other kind
+ * (a module's: problems), by kind.
+ */
 export interface ReviewCatalog {
   cards: ReadonlySet<string>
-  problems: ReadonlySet<string>
+  items: ReadonlyMap<string, ReadonlySet<string>>
+}
+
+/** The kind of a review key: what comes before its first ':'. */
+function kindOf(key: ReviewKey): ReviewKind {
+  return key.slice(0, key.indexOf(':')) as ReviewKind
 }
 
 /** The state of every item after the whole log. */
@@ -203,8 +210,10 @@ export function reduceReviews(
     ) {
       ledger.firstCardReview.set(event.item, event.at)
     }
-    const id = key.slice(key.indexOf(':') + 1)
-    const known = key.startsWith('card:') ? catalog.cards.has(id) : catalog.problems.has(id)
+    const kind = kindOf(key)
+    const id = key.slice(kind.length + 1)
+    const known =
+      kind === 'card' ? catalog.cards.has(id) : catalog.items.get(kind)?.has(id) === true
     if (!known) {
       if (review.explicit || review.solved || cards.has(key)) {
         ledger.skipped.push({ event: event.id, key, reason: 'unknown' })
@@ -229,15 +238,15 @@ export function reduceReviews(
   return ledger
 }
 
-/** The cards and problems of the vault, as the queue shows them. */
+/** The cards and the other items of the vault (a module's: problems), as the queue shows them. */
 export interface ReviewSources {
   /** Card id → the notes it is written in, by path then line. */
   cards: ReadonlyMap<string, readonly CardSource[]>
-  /** Problem id → its problem.md (the first by path) and every folder with that id. */
-  problems: ReadonlyMap<
-    string,
-    { path: VaultPath; dir: VaultPath; title: string; paths: VaultPath[] }
-  >
+  /**
+   * By kind, item id → what the queue shows of it, as the item's field of that name (a problem's
+   * problem.md, the first by path, and every folder with its id).
+   */
+  items: ReadonlyMap<string, ReadonlyMap<string, object>>
   broken: ReviewQueue['broken']
 }
 
@@ -267,12 +276,12 @@ export function buildReviewQueue(
   const forecastDays = options.forecastDays ?? REVIEW_SETTINGS.forecastDays
 
   const describe = (key: ReviewKey, memory: ReviewMemory | null): ReviewItem => {
-    const kind = key.startsWith('card:') ? 'card' : 'problem'
+    const kind = kindOf(key)
     const id = key.slice(kind.length + 1)
     const item: ReviewItem = { key, kind, id, memory, preview: scheduler.preview(key, memory, now) }
-    const card = sources.cards.get(id)
-    const problem = sources.problems.get(id)
-    if (kind === 'card' && card?.[0] !== undefined) {
+    const card = kind === 'card' ? sources.cards.get(id) : undefined
+    const shown = kind === 'card' ? undefined : sources.items.get(kind)?.get(id)
+    if (card?.[0] !== undefined) {
       const first = card[0]
       item.card = {
         front: first.front,
@@ -282,9 +291,8 @@ export function buildReviewQueue(
       if (first.frontImage !== undefined) item.card.frontImage = { ...first.frontImage }
       if (first.backImage !== undefined) item.card.backImage = { ...first.backImage }
     }
-    if (kind === 'problem' && problem !== undefined) {
-      item.problem = { ...problem, paths: [...problem.paths] }
-    }
+    // A copy: the queue's items are the caller's to keep.
+    if (shown !== undefined) Object.assign(item, { [kind]: structuredClone(shown) })
     return item
   }
 

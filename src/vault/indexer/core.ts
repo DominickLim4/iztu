@@ -304,13 +304,15 @@ function filesByKey(picture: Picture): Map<string, TreeEntry> {
   return files
 }
 
-/** The cards (by id, every note that has them), broken card blocks and problems of a picture. */
-function reviewSources(picture: Picture): ReviewSources {
+/**
+ * The cards (by id, every note that has them) and broken card blocks of a picture, and the items of
+ * each kind of review the modules keep (`contributions`).
+ */
+function reviewSources(
+  picture: Picture,
+  contributions: readonly DomainContribution[],
+): ReviewSources {
   const cards = new Map<string, CardSource[]>()
-  const problems = new Map<
-    string,
-    { path: VaultPath; dir: VaultPath; title: string; paths: VaultPath[] }
-  >()
   const broken: ReviewSources['broken'] = []
   let files: Map<string, TreeEntry> | null = null
   const lookup = () => (files ??= filesByKey(picture))
@@ -327,23 +329,12 @@ function reviewSources(picture: Picture): ReviewSources {
       cards.set(card.id, list)
     }
     for (const issue of record.cardIssues ?? []) broken.push({ path, title, ...issue })
-    const id = record.problem?.id
-    if (id !== undefined && isProblemPath(path)) {
-      const known = problems.get(id)
-      if (known === undefined) {
-        const dir = dirname(path)
-        problems.set(id, {
-          path,
-          dir,
-          title: record.problem?.title ?? basename(dir),
-          paths: [path],
-        })
-      } else {
-        known.paths.push(path)
-      }
-    }
   }
-  return { cards, problems, broken }
+  const items = new Map<string, ReadonlyMap<string, object>>()
+  for (const { review } of contributions) {
+    if (review !== undefined) items.set(review.kind, review.items(picture.notes))
+  }
+  return { cards, items, broken }
 }
 
 function sameValue(a: unknown, b: unknown): boolean {
@@ -741,12 +732,14 @@ class Index implements VaultIndexHandle {
     const settings = await readReviewSettings(this.fs)
     const scheduler = await reviewScheduler(settings.desiredRetention)
     const picture = await this.ready()
-    const sources = reviewSources(picture)
+    const sources = reviewSources(picture, this.contributions.modules)
     const catalog = {
       cards: new Set(sources.cards.keys()),
-      problems: new Set(sources.problems.keys()),
+      items: new Map([...sources.items].map(([kind, items]) => [kind, new Set(items.keys())])),
     }
-    const signature = `${[...catalog.cards].sort().join('\n')}\0${[...catalog.problems].sort().join('\n')}`
+    const signature = [catalog.cards, ...catalog.items.values()]
+      .map((ids) => [...ids].sort().join('\n'))
+      .join('\0')
     // The fold over the log is redone only when the log or the set of items changed.
     let memo = this.reviews
     if (
@@ -1215,6 +1208,7 @@ class Index implements VaultIndexHandle {
     const { logs } = await this.readLogs(picture.logs)
     const before = picture.progress
     const beforeCourses = picture.courseProgress
+    const beforeLogs = picture.logs
     picture.logs = logs
     const progress = progressOf(logs)
     const beforeReviews = picture.reviewDigest
@@ -1222,6 +1216,15 @@ class Index implements VaultIndexHandle {
       picture.events.length !== progress.events.length ||
       picture.events.some((event, index) => event.id !== progress.events[index]?.id)
     const marksBefore = eventsChanged ? markDigests(picture.events) : null
+    // The modules' ext events change no note of the core, yet the modules' answers: the log files
+    // that brought the change are reported, so every page reads those answers again.
+    const extChanged =
+      picture.ext.length !== progress.ext.length ||
+      picture.ext.some((event, index) => event.id !== progress.ext[index]?.id)
+    if (extChanged) {
+      for (const [path, file] of logs) if (beforeLogs.get(path) !== file) picture.changed.add(path)
+      for (const path of beforeLogs.keys()) if (!logs.has(path)) picture.changed.add(path)
+    }
     picture.events = progress.events
     picture.ext = progress.ext
     picture.reviewDigest = progress.reviews

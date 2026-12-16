@@ -1,5 +1,5 @@
-/* The way back from a problem's own note, under its title, as quiet as a lesson's bar. */
-.area-bar {
+/* The way back from a problem's statement to its workspace, under its title, as quiet as a lesson's bar. */
+.prb-file-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -11,12 +11,12 @@
   user-select: none;
 }
 
-.area-bar-kind {
+.prb-file-bar-kind {
   color: var(--muted);
   font-size: var(--fs-small);
 }
 
-.area-bar-link {
+.prb-file-bar-link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -26,11 +26,11 @@
   text-underline-offset: 3px;
 }
 
-.area-bar-link:hover {
+.prb-file-bar-link:hover {
   text-decoration-color: currentColor;
 }
 
-.area-bar-link svg {
+.prb-file-bar-link svg {
   width: 14px;
   height: 14px;
   color: var(--muted);

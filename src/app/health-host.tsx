@@ -85,7 +85,8 @@ export function HealthRoute({ headingRef }: { headingRef: Ref<HTMLHeadingElement
 
   const open = useCallback(
     (place: FindingPlace) => {
-      const { route, reveal } = placeOf(place)
+      if (module === null) return
+      const { route, reveal } = placeOf(place, module.areas)
       if (reveal === null || route.name !== 'note') {
         pane.navigate(route)
         return
@@ -101,7 +102,7 @@ export function HealthRoute({ headingRef }: { headingRef: Ref<HTMLHeadingElement
         },
       )
     },
-    [ensure, pane],
+    [ensure, module, pane],
   )
 
   const createNote = useCallback(
@@ -166,7 +167,7 @@ export function HealthRoute({ headingRef }: { headingRef: Ref<HTMLHeadingElement
       onRetry={() => {
         setAttempt((value) => value + 1)
       }}
-      placeHref={(place) => routeHref(placeOf(place).route)}
+      placeHref={(place) => routeHref(placeOf(place, module.areas).route)}
       onOpen={open}
       onCreateNote={createNote}
     />

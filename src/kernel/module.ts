@@ -256,6 +256,11 @@ export interface HealthKindTexts {
   about: string
   /** The parts of a finding's line, one per thing to say; `finding` is of this kind. */
   details(finding: AreaFinding): readonly string[]
+  /**
+   * Where a finding of this kind opens; without it, the thing at its path as the module keeping its
+   * folder shows it (`item`).
+   */
+  place?(finding: AreaFinding): Place
 }
 
 /** The texts of the kinds of finding a module reports, by kind. */

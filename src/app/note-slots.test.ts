@@ -17,48 +17,18 @@ import {
   type TypedNotes,
 } from '@/kernel'
 import type { VaultPath } from '@/platform/types'
-import {
-  APP_SLOT_KEYS,
-  appNoteSlots,
-  withModuleSlots,
-  withModuleTabs,
-  withModuleTypedNotes,
-} from './note-slots'
+import { APP_SLOT_KEYS, moduleNoteSlots, withModuleTabs, withModuleTypedNotes } from './note-slots'
 
-// The app's own pieces in the two slots of the notes: the keys it fills today, which no module may
-// take.
+// The slots of the notes are the modules' alone; the app keeps only the side lists of Tela enxuta
+// and the panes' strip of open notes, which no module may take.
 
-const Accessory: ComponentType<NoteAccessoryProps> = () => null
-
-/** The pieces as the hosts hand them over: the bar of a problem's statement. */
-function appMaps() {
-  return appNoteSlots({ problem: Accessory })
-}
-
-describe('the app’s pieces in the notes’ slots', () => {
-  it('fills the accessory of problems (a lesson’s and a course’s are Cursos’, a post’s is the blog’s, a roadmap’s is Roadmaps’)', () => {
-    expect(Object.keys(appMaps().accessories).sort()).toEqual(['problem'])
-  })
-
-  it('draws no fenced block itself (the activities are Cursos’)', () => {
-    expect(appMaps().blocks).toEqual({})
-  })
-
-  it('keeps for itself exactly the keys it fills', () => {
-    const maps = appMaps()
-
+describe('the keys the app keeps itself', () => {
+  it('fills no slot of the notes itself (a problem’s bar is Problemas’, the activities Cursos’)', () => {
     expect(APP_SLOT_KEYS).toEqual({
-      'note-accessory': Object.keys(maps.accessories),
-      'fenced-block': Object.keys(maps.blocks),
-      // A module speaks only for its own type: never for the types the app's catalogs know, which
-      // include a roadmap's (its title stays in the app's catalog, which the focus timer reads).
-      'typed-notes': ['lesson', 'track', 'course', 'problem'],
       // The sidebar, whose name Tela enxuta's memory already uses (the course's topics are Cursos').
       'lean-fold': ['sidebar'],
       // The open notes are the panes' tabs the app keeps itself.
       'pane-tabs': ['notes'],
-      // The tools in a note's header are all modules' (Grafo's button).
-      'note-tool': [],
     })
   })
 })
@@ -114,7 +84,7 @@ describe('the sources of the panes’ tabs', () => {
 })
 
 describe('the modules’ pieces in the notes’ slots', () => {
-  it('adds what the modules put in each slot after the app’s own, which stay as they are', () => {
+  it('gives what the modules put in each slot, by key', () => {
     const ProbeAccessory: ComponentType<NoteAccessoryProps> = () => null
     const ProbeBlock: ComponentType<FencedBlockProps> = () => null
     const registry = createModuleRegistry(
@@ -124,18 +94,18 @@ describe('the modules’ pieces in the notes’ slots', () => {
           label: 'Sonda',
           slots: [
             contribute(noteAccessorySlot, 'sonda', ProbeAccessory),
+            contribute(noteAccessorySlot, 'problem', ProbeAccessory),
             contribute(fencedBlockSlot, 'sonda', ProbeBlock),
           ],
         }),
       ],
       { slugs: [], areas: [], slotKeys: APP_SLOT_KEYS },
     )
-    const app = appMaps()
 
-    const maps = withModuleSlots(app, registry)
+    const maps = moduleNoteSlots(registry)
 
-    expect(maps.accessories).toEqual({ ...app.accessories, sonda: ProbeAccessory })
-    expect(maps.blocks).toEqual({ ...app.blocks, sonda: ProbeBlock })
+    expect(maps.accessories).toEqual({ sonda: ProbeAccessory, problem: ProbeAccessory })
+    expect(maps.blocks).toEqual({ sonda: ProbeBlock })
   })
 
   it('puts the modules’ tools in a note’s header in the order of the list, each under its key', () => {
@@ -153,54 +123,19 @@ describe('the modules’ pieces in the notes’ slots', () => {
       { slugs: [], areas: [], slotKeys: APP_SLOT_KEYS },
     )
 
-    expect(withModuleSlots(appMaps(), registry).tools).toEqual([
+    expect(moduleNoteSlots(registry).tools).toEqual([
       { key: 'um', Tool: First },
       { key: 'dois', Tool: Second },
     ])
     expect(
-      withModuleSlots(appMaps(), createModuleRegistry([], { slugs: [], areas: [] })).tools,
+      moduleNoteSlots(createModuleRegistry([], { slugs: [], areas: [] })).tools,
     ).toBeUndefined()
   })
 
-  it('gives the app’s maps unchanged when no module fills a slot', () => {
-    const app = appMaps()
+  it('gives empty maps when no module fills a slot', () => {
+    const maps = moduleNoteSlots(createModuleRegistry([], { slugs: [], areas: [] }))
 
-    const maps = withModuleSlots(app, createModuleRegistry([], { slugs: [], areas: [] }))
-
-    expect(maps.accessories).toEqual(app.accessories)
-    expect(maps.blocks).toEqual(app.blocks)
-  })
-
-  it('lets a module put the bar of a type whose titles the app still knows', () => {
-    const Bar: ComponentType<NoteAccessoryProps> = () => null
-    const registry = createModuleRegistry(
-      [
-        defineModule({
-          id: 'tracks',
-          label: 'Roadmaps',
-          slots: [contribute(noteAccessorySlot, 'track', Bar)],
-        }),
-      ],
-      { slugs: [], areas: [], slotKeys: APP_SLOT_KEYS },
-    )
-
-    expect(withModuleSlots(appMaps(), registry).accessories['track']).toBe(Bar)
-  })
-
-  it('refuses, at install, a module that takes a key the app fills', () => {
-    const Taken: ComponentType<NoteAccessoryProps> = () => null
-    expect(() =>
-      createModuleRegistry(
-        [
-          defineModule({
-            id: 'sonda',
-            label: 'Sonda',
-            slots: [contribute(noteAccessorySlot, 'problem', Taken)],
-          }),
-        ],
-        { slugs: [], areas: [], slotKeys: APP_SLOT_KEYS },
-      ),
-    ).toThrow('module "sonda": the key "problem" of the slot "note-accessory" is the app’s own')
+    expect(maps).toEqual({ accessories: {}, blocks: {} })
   })
 })
 
@@ -319,13 +254,27 @@ describe('the typed notes the modules know', () => {
     expect(all.map((each) => each.listeners.size)).toEqual([0, 0, 0, 0])
   })
 
-  it('refuses, at install, a module that speaks for a type the app knows', () => {
-    expect(() => registryOf({ problem: source() })).toThrow(
-      'module "problem": the key "problem" of the slot "typed-notes" is the app’s own',
-    )
-    // A roadmap's bar may be a module's; its title is still the app's to say.
-    expect(() => registryOf({ track: source() })).toThrow(
-      'module "track": the key "track" of the slot "typed-notes" is the app’s own',
-    )
+  it('refuses, at install, a module that speaks for a note type the catalog gives', () => {
+    const catalog = (id: string, note: string) =>
+      defineModule({
+        id,
+        label: id,
+        catalog: { [id]: { label: id, icon: () => null, note, place: () => ({ name: 'home' }) } },
+      })
+    const typed = (id: string, key: string) =>
+      defineModule({ id, label: id, slots: [contribute(typedNotesSlot, key, source())] })
+    const reserved = { slugs: [], areas: [], slotKeys: APP_SLOT_KEYS }
+
+    expect(() =>
+      createModuleRegistry([catalog('lista', 'problem'), typed('sonda', 'problem')], reserved),
+    ).toThrow('module "sonda": typed notes "problem" are of "lista"')
+    // Whatever the order of the list, and the module's own catalog too.
+    expect(() =>
+      createModuleRegistry([typed('sonda', 'track'), catalog('lista', 'track')], reserved),
+    ).toThrow('module "sonda": typed notes "track"')
+    // A type no catalog gives is the module's to speak for.
+    expect(() =>
+      createModuleRegistry([catalog('lista', 'problem'), typed('sonda', 'sonda')], reserved),
+    ).not.toThrow()
   })
 })

@@ -1,4 +1,3 @@
-import type { ComponentType } from 'react'
 import {
   fencedBlockSlot,
   leanFoldSlot,
@@ -7,7 +6,6 @@ import {
   paneTabsSlot,
   typedNotesSlot,
   type ModuleRegistry,
-  type NoteAccessoryProps,
   type PaneTabs,
   type Slot,
   type TypedNotes,
@@ -17,33 +15,19 @@ import { APP_LEAN_FOLD_KEYS } from './lean-folds'
 import { combineTypedNotes } from './typed-notes'
 
 // The slots of the notes as the app fills them: what is known of typed notes, a component shown
-// with notes of a type, and a component that draws a fenced block. The app's own pieces come from
-// its hosts; the keys they take are kept from the modules (see ./modules), which add theirs through
-// the registry. The fenced blocks are all the modules' (Cursos' activities among them).
-
-/** The note types whose bar the app shows itself. */
-const APP_NOTE_BARS = ['problem'] as const
-
-/**
- * The note types the app's catalog types (see ./typed-notes): those the modules give the kinds they
- * list in the catalog (ModuleDefinition.catalog's `note`; module-catalog.test.ts holds the two
- * equal). The app's catalog answers for them, before any module's typed notes, so no module speaks
- * for them through the slot.
- */
-const APP_NOTE_TYPES = ['lesson', 'track', 'course', 'problem'] as const
+// with notes of a type, and a component that draws a fenced block. All of them are the modules'
+// (a problem's statement bar, Cursos' activities…), added through the registry; the app's catalog
+// types the notes the modules list in it (./typed-notes).
 
 /** The tabs the app keeps itself in the panes' strips: the open notes. */
 const APP_TAB_SOURCES = ['notes'] as const
 
 /**
- * The keys the app keeps itself in each slot of the notes, and in the side lists of Tela enxuta;
- * no module may take them.
+ * The keys the app keeps itself in the side lists of Tela enxuta and in the panes' strips; no
+ * module may take them. The slots of the notes are the modules' alone (the note types the catalog
+ * gives are the catalog's to answer for: the registry keeps them out of the typed notes' slot).
  */
 export const APP_SLOT_KEYS: Readonly<Record<string, readonly string[]>> = {
-  [noteAccessorySlot.id]: APP_NOTE_BARS,
-  [noteToolSlot.id]: [],
-  [fencedBlockSlot.id]: [],
-  [typedNotesSlot.id]: APP_NOTE_TYPES,
   [leanFoldSlot.id]: APP_LEAN_FOLD_KEYS,
   [paneTabsSlot.id]: APP_TAB_SOURCES,
 }
@@ -55,26 +39,19 @@ export interface NoteSlotMaps {
   tools?: NoteTools
 }
 
-/** The app's own pieces: the bar of a problem's statement; no fenced block. */
-export function appNoteSlots(parts: { problem: ComponentType<NoteAccessoryProps> }): NoteSlotMaps {
-  return { blocks: {}, accessories: { problem: parts.problem } }
-}
-
-/** A slot's map: the app's pieces, then what the modules put in it (the registry keeps them apart). */
-function filled<T>(app: Readonly<Record<string, T>>, registry: ModuleRegistry, slot: Slot<T>) {
-  const entries = registry.slot(slot)
-  if (entries.size === 0) return app
-  const map: Record<string, T> = { ...app }
-  for (const [key, { value }] of entries) map[key] = value
+/** A slot's map: what the modules put in it, by key. */
+function filled<T>(registry: ModuleRegistry, slot: Slot<T>): Record<string, T> {
+  const map: Record<string, T> = {}
+  for (const [key, { value }] of registry.slot(slot)) map[key] = value
   return map
 }
 
-/** The app's maps with the modules' pieces added, as the notes are given them. */
-export function withModuleSlots(app: NoteSlotMaps, registry: ModuleRegistry): NoteSlotMaps {
+/** The modules' pieces, as the notes are given them. */
+export function moduleNoteSlots(registry: ModuleRegistry): NoteSlotMaps {
   const tools = [...registry.slot(noteToolSlot)].map(([key, { value }]) => ({ key, Tool: value }))
   return {
-    accessories: filled(app.accessories, registry, noteAccessorySlot),
-    blocks: filled(app.blocks, registry, fencedBlockSlot),
+    accessories: filled(registry, noteAccessorySlot),
+    blocks: filled(registry, fencedBlockSlot),
     ...(tools.length === 0 ? {} : { tools }),
   }
 }

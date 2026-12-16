@@ -55,7 +55,7 @@ function attempt(
 
 const catalog = (cards: string[], problems: string[] = []): ReviewCatalog => ({
   cards: new Set(cards),
-  problems: new Set(problems),
+  items: new Map([['problem', new Set(problems)]]),
 })
 
 function reduce(lists: LogEvent[][], known: ReviewCatalog) {
@@ -235,7 +235,7 @@ describe('buildReviewQueue', () => {
       cards: new Map(
         ids.map((id, index) => [id, [source(`notes/n${String(index % 3)}.md`, index)]]),
       ),
-      problems: new Map(),
+      items: new Map(),
       broken: [],
       ...extra,
     }
@@ -325,7 +325,8 @@ describe('buildReviewQueue', () => {
       [[review('c-1', 3, -9000), attempt('P1', 1, 1, -9000)]],
       catalog(['c-1', 'c-2'], ['P1']),
     )
-    const queue = buildReviewQueue(ledger, { cards, problems, broken }, at(0), scheduler, {
+    const items = new Map([['problem', problems]])
+    const queue = buildReviewQueue(ledger, { cards, items, broken }, at(0), scheduler, {
       timeZone: 'UTC',
     })
     expect(queue.duplicates).toEqual([

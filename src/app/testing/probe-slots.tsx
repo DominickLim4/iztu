@@ -1,7 +1,6 @@
 import type { ComponentType } from 'react'
-import type { DayTasks, FencedBlockProps, NoteAccessoryProps, ShellPlace } from '@/kernel'
+import type { DayTask, DayTasks, FencedBlockProps, NoteAccessoryProps, ShellPlace } from '@/kernel'
 import { useProbeCount, useProbeStart } from './probe-provider'
-import type { IndexedTask } from '@/vault'
 
 // What the probe puts in the slots: in the notes', a bar shown with notes of type 'sonda' and a
 // drawing for the fenced blocks whose language is 'sonda'; when a test asks, the day's tasks; and a
@@ -35,7 +34,7 @@ function ProbeDayList() {
 
 /** The probe's day's tasks: "Todas as tarefas" leads to the probe; each toggle is kept in `toggled`. */
 export function probeDayTasks(
-  toggled: { task: IndexedTask; checked: boolean }[],
+  toggled: { task: DayTask; checked: boolean }[],
   saved = true,
 ): DayTasks {
   return {

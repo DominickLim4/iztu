@@ -242,6 +242,29 @@ describe('index: queries of modules (contribution)', () => {
     expect((await index.contribution(SEEN)).at(-1)).toEqual(['probe.seen', { item: 'g' }])
   })
 
+  it('tells its followers when the log gains only ext events, as with any event', async () => {
+    const fs = createMemoryVaultFS()
+    await fs.write(LOG, `${event({ type: 'ext', kind: 'probe.seen', data: { item: 'a' } })}\n`)
+    const index = await start(fs, LIST)
+    const changes: string[][] = []
+    index.subscribe((change) => changes.push(change.changed))
+
+    // Another page (or device) appends an ext event of the module: nothing of the core changes,
+    // yet the module's answers do, so every page reads them again.
+    const more = event({ type: 'ext', kind: 'probe.seen', data: { item: 'b' } })
+    await fs.write(LOG, `${(await fs.readText(LOG)).text}${more}\n`)
+    await settle(index)
+
+    expect(changes.flat()).toEqual([LOG])
+    expect((await index.contribution(SEEN)).at(-1)).toEqual(['probe.seen', { item: 'b' }])
+
+    // A log file written again with the same events tells no one.
+    changes.length = 0
+    await fs.write(LOG, (await fs.readText(LOG)).text)
+    await settle(index)
+    expect(changes.flat()).toEqual([])
+  })
+
   it('hands a module that declares no ext events none', async () => {
     const fs = createMemoryVaultFS()
     await fs.write(LOG, `${event({ type: 'ext', kind: 'quiet.seen', data: { item: 'a' } })}\n`)

@@ -16,8 +16,7 @@ import { tabsKey } from '@/features/notes/tabs/stored-tabs'
 import type { LocalStore, VaultPath } from '@/platform/types'
 import { readingWidth, useOpenVault, useSession } from '@/session'
 import { DRAWING_EXTENSION } from '@/vault'
-import { ProblemFileBar } from './area-bars'
-import { appNoteSlots, withModuleSlots, withModuleTypedNotes } from './note-slots'
+import { moduleNoteSlots, withModuleTypedNotes } from './note-slots'
 import { registerCommands, useModules, type ModuleRegistry, type PaneTabs } from '@/kernel'
 import { useEventsHost } from './events-host'
 import { usePanes } from './panes/panes-host'
@@ -140,8 +139,8 @@ export function NotesHostProvider({ local, children }: { local: LocalStore; chil
         registerPendingWrite: session.registerPendingWrite,
         embeds: filePreviews(modules),
         ...(createDrawing === undefined ? {} : { createDrawing }),
-        // The app's pieces, then the installed modules' (installed before the first render).
-        ...withModuleSlots(appNoteSlots({ problem: ProblemFileBar }), modules),
+        // The installed modules' pieces (installed before the first render).
+        ...moduleNoteSlots(modules),
         types,
         defaultFaces,
         flushPending: (path) => session.flushPending(path),

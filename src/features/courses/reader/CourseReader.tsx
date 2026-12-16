@@ -101,9 +101,9 @@ export interface LessonWriterSlots {
 }
 
 /**
- * The images of a course's assets/ folder a lesson shows, read with the course's checks (as
- * useCourseImage reads them), in read and write mode alike; any other vault image the lesson
- * shows is read as a note shows it.
+ * The images of a course's assets/ folder a lesson shows, read with the course's checks
+ * (readCourseImage), in read and write mode alike; any other vault image the lesson shows is read
+ * as a note shows it.
  */
 export interface LessonImages {
   acquire(path: VaultPath): Promise<string>

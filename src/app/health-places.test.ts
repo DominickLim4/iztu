@@ -1,9 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { linkTarget, placeOf } from './health-places'
-import { startModules } from './modules'
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import type { FindingPlace } from '@/features/health'
+import type { HealthKindTexts } from '@/kernel'
+import { linkTarget, placeOf as placeIn } from './health-places'
+import { APP_MODULES, startModules } from './modules'
 import { routeHref } from './router'
 
-// The app as it starts: its modules installed.
+// The app as it starts: its modules installed, and their words for their kinds of finding loaded
+// (as the screen loads them).
 let stop: () => void = () => undefined
 beforeEach(() => {
   stop = startModules()
@@ -11,6 +14,14 @@ beforeEach(() => {
 afterEach(() => {
   stop()
 })
+const areas = new Map<string, HealthKindTexts>()
+beforeAll(async () => {
+  for (const definition of APP_MODULES) {
+    const loaded = await definition.health?.()
+    for (const [kind, texts] of Object.entries(loaded?.health.kinds ?? {})) areas.set(kind, texts)
+  }
+})
+const placeOf = (place: FindingPlace) => placeIn(place, areas)
 
 describe('where a finding of Saúde dos dados opens', () => {
   it('a problem with something wrong in its files: its workspace, by its address', () => {
@@ -106,6 +117,15 @@ describe('where a finding of Saúde dos dados opens', () => {
     expect(
       placeOf({ finding: { kind: 'empty-file', path: 'notes/vazia.md', title: 'vazia' } }).route,
     ).toEqual({ name: 'note', path: 'notes/vazia.md' })
+  })
+
+  it('a kind whose module says nothing of where it opens: the thing at its path', () => {
+    expect(
+      placeIn({ finding: { kind: 'sonda', path: 'tracks/T.md', title: 'T' } }, new Map()),
+    ).toEqual({
+      route: { name: 'module', module: 'tracks', path: ['T.md'], query: '' },
+      reveal: null,
+    })
   })
 
   it('creates the note a link names without a ".md" the link may carry', () => {

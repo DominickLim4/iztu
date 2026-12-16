@@ -94,6 +94,7 @@ export {
   SHELL_PLACES,
   shellSlot,
   typedNotesSlot,
+  type DayTask,
   type DayTasks,
   type FencedBlockProps,
   type FencedBlockSource,

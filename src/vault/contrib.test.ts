@@ -116,6 +116,21 @@ describe('the registry of domain contributions', () => {
     ).toHaveLength(2)
   })
 
+  it('refuses a kind of review that is the core’s cards, or declared by two modules', () => {
+    const reviews = (id: string, kind: 'card' | 'problem') =>
+      module(id, ['list'], { review: { kind, items: () => new Map() } })
+    expect(refusal([reviews('a', 'card')])).toContain('"card"')
+    expect(refusal([reviews('a', 'problem'), reviews('b', 'problem')])).toContain('"problem"')
+    expect(createContributionRegistry([reviews('a', 'problem')]).modules).toHaveLength(1)
+  })
+
+  it('gives the review queue’s problems by Problemas’ contribution', () => {
+    const review = DOMAIN_CONTRIBUTIONS.filter((contribution) => contribution.review)
+    expect(review.map((contribution) => [contribution.id, contribution.review?.kind])).toEqual([
+      ['problems', 'problem'],
+    ])
+  })
+
   it('refuses a query key outside the rule when it is made', () => {
     expect(() => defineQuery('Leituras', 'list')).toThrow(ContributionError)
     expect(() => defineQuery('readings', 'a list')).toThrow(ContributionError)

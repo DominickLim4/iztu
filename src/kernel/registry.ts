@@ -17,7 +17,14 @@ import {
   type SettingsSectionSpec,
 } from './module'
 import type { AddressCapture } from './start'
-import { SHELL_PLACES, shellSlot, type ShellPiece, type ShellPlace, type Slot } from './slots'
+import {
+  SHELL_PLACES,
+  shellSlot,
+  typedNotesSlot,
+  type ShellPiece,
+  type ShellPlace,
+  type Slot,
+} from './slots'
 
 // The module registry: the list of module definitions the app runs with, checked once, and the
 // lookups the shell needs (a module by id, by URL segment; the declared commands in order). The
@@ -563,6 +570,21 @@ function checkCatalogKind(
   if (holder !== undefined) refuse(definition, `${name} belongs to "${holder.id}"`)
 }
 
+/**
+ * A note type the catalog gives (a kind's `note`) is the app's catalog's to answer for, before any
+ * module's typed notes: no module speaks for it through the slot of typed notes.
+ */
+function checkTypedNotes(
+  typed: ReadonlyMap<string, SlotEntry<unknown>> | undefined,
+  catalogKinds: ReadonlyMap<string, ModuleCatalogKind>,
+): void {
+  for (const { module, spec } of catalogKinds.values()) {
+    const note = spec.note ?? ''
+    const holder = typed?.get(note)?.module
+    if (holder !== undefined) refuse(holder, `typed notes "${note}" are of "${module.id}"`)
+  }
+}
+
 /** Checks the set and builds its lookups; throws, naming the module and the rule, when invalid. */
 export function createModuleRegistry(
   definitions: readonly AnyModule[],
@@ -785,6 +807,7 @@ export function createModuleRegistry(
   }
 
   for (const definition of definitions) checkParent(definition, byId, reserved.parentAreas ?? [])
+  checkTypedNotes(slots.get(typedNotesSlot.id), catalogKinds)
 
   const shell = new Map<ShellPlace, readonly ShellEntry[]>(
     SHELL_PLACES.map((place) => [

@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import type { VaultPath } from '@/platform/types'
-import type { FocusSubject, FrontmatterValue, IndexedTask, ReviewItem, VaultIndex } from '@/vault'
+import type { FocusSubject, FrontmatterValue, ReviewItem, VaultIndex } from '@/vault'
 import type { Place } from './places'
 
 // Slots: places where one part of the app shows what another part gives, without the two knowing
@@ -133,9 +133,18 @@ export interface DayTasks {
   List: ComponentType
   /** Where "Todas as tarefas" leads. */
   all: Place
-  /** Ticks or unticks a task by the module's writer; true once it is saved. */
-  toggle(task: IndexedTask, checked: boolean): Promise<boolean>
+  /**
+   * Ticks or unticks a task by the module's writer; true once it is saved. The task is one the
+   * module itself listed (its own query's answer): the kernel hands it back without reading it.
+   */
+  toggle(task: DayTask, checked: boolean): Promise<boolean>
 }
+
+/**
+ * A task as the module that gives the day's tasks lists it: opaque to the kernel and the shell,
+ * which only pass it from the module's list back to the module's `toggle`.
+ */
+export type DayTask = object
 
 /**
  * The day's tasks, under the key `today` (the block of Início of that id). Without it, Início shows

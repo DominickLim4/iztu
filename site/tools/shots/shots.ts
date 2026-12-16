@@ -1458,7 +1458,7 @@ let practiceLog: Record<string, string> = {}
 
 /** Chooses the subject "Redes" (both its topics) in the bank and starts a practice, one topic at a time. */
 async function startRedes(page: Page): Promise<void> {
-  await page.getByRole('checkbox', { name: 'Escolher tudo em Redes', exact: true }).check()
+  await page.getByRole('button', { name: 'Escolher todos de Redes', exact: true }).click()
   const panel = page.getByRole('complementary', { name: 'Montar a prática' })
   await panel.waitFor()
   await page.waitForTimeout(400)
@@ -1505,7 +1505,7 @@ const questionsBank = (theme: string, file: string, suffix = ''): Shot => ({
   mouse: null,
   description: `Questões: os temas de “Meus temas” por matéria e os “Dos cursos”, cada um com questões, respondidas, % de acerto e erradas, e o painel “Montar a prática” aberto com três temas escolhidos e “Misturar temas” ligado${suffix}.`,
   run: async (page) => {
-    await page.getByRole('checkbox', { name: 'Escolher tudo em Redes', exact: true }).check()
+    await page.getByRole('button', { name: 'Escolher todos de Redes', exact: true }).click()
     await page.getByRole('checkbox', { name: 'Escolher Índices e transações', exact: true }).check()
     const panel = page.getByRole('complementary', { name: 'Montar a prática' })
     await panel.waitFor()

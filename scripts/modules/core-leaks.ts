@@ -12,6 +12,8 @@ import ts from 'typescript'
 //     of contributions lives, is not the core;
 //   - a text equal to '<id>' or 'nav.<id>', or starting with '<id>.' (its commands); or equal to
 //     '/<slug>' or '#/<slug>', or starting with one of these and then '/' or '?' (its addresses);
+//     or equal to one of its kinds (`names`: what it lists in the catalog, the note types it gives
+//     and draws, the kinds of finding it reports in Saúde dos dados);
 //   - the name of a property equal to '<id>' (`{ readings: … }`, `strings.nav.readings`), unless
 //     the id is a name the platform and the shell give their own properties (SHARED_NAMES).
 // Comments, and names that only resemble the id ('reading', `ReadingProvider`, `readings` as a
@@ -21,6 +23,13 @@ export interface GuardedModule {
   id: string
   /** The first segment of its URLs; null for a module without a route. */
   slug: string | null
+  /**
+   * Its kinds, which only it may name: the kinds of thing it lists in the catalog and the note
+   * types it gives them, the note types it draws or types in the notes, the kinds of finding it
+   * reports. Counted as a text equal to one (not as a property's name: `{ course: dir }` is a
+   * place's field, not Cursos' name).
+   */
+  names?: readonly string[]
 }
 
 /** One place where the core names a module. */
@@ -77,8 +86,9 @@ export function coreFiles(root: string): string[] {
 }
 
 function namesModule(text: string, modules: readonly GuardedModule[]): boolean {
-  return modules.some(({ id, slug }) => {
+  return modules.some(({ id, slug, names = [] }) => {
     if (text === id || text === `nav.${id}` || text.startsWith(`${id}.`)) return true
+    if (names.includes(text)) return true
     if (slug === null) return false
     return [`/${slug}`, `#/${slug}`].some(
       (address) =>

@@ -75,9 +75,10 @@ export const resultSchemas = {
     }),
   ),
   reviewQueue: (() => {
+    // A kind is the core's cards or a module's (its contribution's `review`), as the catalog's.
     const item = z.looseObject({
       key: z.string(),
-      kind: z.enum(['card', 'problem']),
+      kind: z.string().regex(CONTRIBUTION_NAME),
       id: z.string(),
       memory: z.looseObject({ state: z.string(), due: z.string() }).nullable(),
       preview: z.array(
