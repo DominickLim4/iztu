@@ -1,7 +1,9 @@
 import type { LocalStore } from '@/platform/types'
 
 // The session of Estudar agora kept on this device (`host.local`), never in the vault: read once,
-// checked, then saved and only then changed, so what the screen shows is what a reload brings back.
+// checked, changed at once and saved. The device's store keeps a change even when the page goes
+// away before it was written (it is noted ahead, see src/platform/opfs/write-ahead.ts), so what
+// the screen shows is what a reload brings back.
 
 export interface DeviceValue<T> {
   /** The value; null until it was read (see `loaded`), or when the check found none. */
@@ -11,9 +13,8 @@ export interface DeviceValue<T> {
   ready: Promise<void>
   subscribe: (listener: () => void) => () => void
   /**
-   * Saves (null deletes it), then applies: a reload while the save is in flight would lose a
-   * value already shown. A failed save still applies, for this page. Overlapping calls end at the
-   * last one. Never rejects.
+   * Applies at once, then saves (null deletes it); resolves once saved. A failed save still
+   * applies, for this page. Overlapping calls end at the last one. Never rejects.
    */
   set: (next: T | null) => Promise<void>
 }
@@ -30,8 +31,6 @@ export function createDeviceValue<T>(
   let value: T | null = null
   let loaded = false
   let changed = false
-  /** The change asked for last; only it applies once saved. */
-  let wanted: { next: T | null } | null = null
   const listeners = new Set<() => void>()
   const apply = (next: T | null) => {
     value = next
@@ -57,12 +56,9 @@ export function createDeviceValue<T>(
     },
     async set(next) {
       changed = true
-      const asked = { next }
-      wanted = asked
-      await (next === null ? local.delete(key) : local.set(key, next)).catch(() => undefined)
-      if (wanted !== asked) return
       loaded = true
       apply(next)
+      await (next === null ? local.delete(key) : local.set(key, next)).catch(() => undefined)
     },
   }
 }

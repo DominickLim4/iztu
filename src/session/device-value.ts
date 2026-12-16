@@ -2,7 +2,9 @@ import type { LocalStore } from '@/platform/types'
 
 // A small value a screen keeps on this device (never in the vault): a list's filter and order, the
 // sections closed, what was opened last. One store per device store and key, shared by every
-// screen, read once and written on every change; shaped for useSyncExternalStore.
+// screen, read once, changed at once and written on every change; shaped for useSyncExternalStore.
+// The device's store keeps a change even when the page goes away before it was written (it is
+// noted ahead, see src/platform/opfs/write-ahead.ts): a reload right after it brings it back.
 
 export interface DeviceValue<T> {
   /** null until the device has answered (a device that fails gives the default, unsaved). */

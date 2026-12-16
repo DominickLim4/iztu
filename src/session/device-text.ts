@@ -21,10 +21,10 @@ export interface DeviceDraft<T> {
 }
 
 /**
- * Typed text kept on this device (a draft): unlike createDeviceValue, a change shows before it is
- * saved. A controlled field that waited for the store at each key would lose the keys typed
- * meanwhile; a reload right after typing can lose at most the last `delay` ms (call flush when the
- * field closes). `check` reads what is stored, as for createDeviceValue.
+ * Typed text kept on this device (a draft): a change shows at once, as every value the device keeps
+ * does, but is written only once the typing pauses. A reload right after typing can lose at most
+ * the last `delay` ms (call flush when the field closes); once written, the device's store keeps it
+ * even when the page goes away first. `check` reads what is stored.
  */
 export function createDeviceDraft<T>(
   local: LocalStore,

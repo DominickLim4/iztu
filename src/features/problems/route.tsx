@@ -199,10 +199,8 @@ function ProblemRoute({
   useEffect(() => {
     if (!ready || !pane.room) return
     let current = true
-    void statementSeen.ready.then(async () => {
+    void statementSeen.ready.then(() => {
       if (!current || !statementSeen.claim(dir)) return
-      // Saved before it shows: a reload right after it came never brings it again.
-      await statementSeen.saved()
       // Shown already (in a pane, or as a tab of this one): left where it is.
       if (shownNow.current !== dir || pane.shownIn({ name: 'note', path: statement }) !== null)
         return

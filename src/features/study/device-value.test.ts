@@ -3,7 +3,7 @@ import type { LocalStore } from '@/platform/types'
 import { createDeviceValue } from './device-value'
 import { studySessionKey } from './labels'
 
-// A value kept on this device (never in the vault): read once, then saved and only then changed.
+// A value kept on this device (never in the vault): read once, changed at once and saved.
 
 function local(initial: Record<string, unknown> = {}, failing = false): LocalStore {
   const values = new Map(Object.entries(initial))
@@ -57,7 +57,7 @@ describe('createDeviceValue', () => {
     expect(await device.get(FLAG)).toBe(true)
   })
 
-  it('shows a change only once it is saved, so a reload brings back what the screen showed', async () => {
+  it('shows a change at once, while it is saved, and resolves once it is', async () => {
     const device = local()
     const saves: (() => void)[] = []
     const slow: LocalStore = {
@@ -75,14 +75,18 @@ describe('createDeviceValue', () => {
     store.subscribe(() => {
       heard++
     })
-    const saving = store.set(true)
-    // Still saving: a reload now would read "off", and so does the screen.
-    expect(store.getSnapshot()).toBe(false)
-    expect(heard).toBe(0)
-    for (const save of saves) save()
-    await saving
+    let saved = false
+    const saving = store.set(true).then(() => {
+      saved = true
+    })
+    // Shown before the device has it (the device's store keeps it across a reload meanwhile).
     expect(store.getSnapshot()).toBe(true)
     expect(heard).toBe(1)
+    await Promise.resolve()
+    expect(saved).toBe(false)
+    for (const save of saves) save()
+    await saving
+    expect(await device.get(FLAG)).toBe(true)
   })
 
   it('ends overlapping changes at the last one asked for', async () => {
