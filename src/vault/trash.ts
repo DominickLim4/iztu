@@ -23,6 +23,18 @@ const MANIFEST = 'manifest.json'
 const PAYLOAD = 'files'
 const EPOCH = new Date(0).toISOString()
 
+/**
+ * A plugin's package, `.studydom/plugins/<id>`: the one folder inside the metadata folder that goes
+ * to the trash (removing a plugin), so that it can be restored as any deletion can. Only the
+ * package folder itself, never a file in it nor the plugins folder.
+ */
+const PLUGIN_PACKAGE = /^\.studydom\/plugins\/[a-z][a-z0-9-]{1,39}$/u
+
+/** Whether `path` is inside the metadata folder and is not a plugin's package folder. */
+function isKeptOut(path: VaultPath, kind: 'file' | 'dir'): boolean {
+  return isInMetaDir(path) && !(kind === 'dir' && PLUGIN_PACKAGE.test(path))
+}
+
 /** Where a top-level folder sat in the notes tree: its separator (null: none) and place there. */
 export interface TrashPlacement {
   section: string | null
@@ -184,7 +196,7 @@ async function readTrashItem(fs: VaultFS, id: string): Promise<TrashItem | null>
   if (payload.length === 0) return null
   const manifest = await readManifest(fs, id, payload)
   const item = manifest === null ? itemFromPayload(id, payload) : { id, ...manifest }
-  return item === null || isInMetaDir(item.originalPath) ? null : item
+  return item === null || isKeptOut(item.originalPath, item.kind) ? null : item
 }
 
 /**
@@ -201,10 +213,13 @@ export async function moveToTrash(
   options: { placement?: TrashPlacement | null } = {},
 ): Promise<TrashItem> {
   const target = normalizePath(path)
-  if (target === '' || isInMetaDir(target)) {
+  if (target === '' || isKeptOut(target, 'dir')) {
     throw new VaultFsError('invalid-path', target, { detail: 'not something that can be deleted' })
   }
   const entry = await storedEntry(fs, target)
+  if (isKeptOut(entry.path, entry.kind)) {
+    throw new VaultFsError('invalid-path', target, { detail: 'not something that can be deleted' })
+  }
   const item: TrashItem = {
     id: ulid(now.getTime()),
     originalPath: entry.path,

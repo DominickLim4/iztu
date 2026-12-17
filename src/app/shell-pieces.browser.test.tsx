@@ -167,6 +167,7 @@ describe('a section of Configurações a module adds', () => {
       'Revisão',
       'Música',
       'Dados',
+      'Plugins',
       'Sonda',
       'Sobre',
     ])

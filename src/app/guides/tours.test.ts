@@ -256,6 +256,11 @@ describe('the guides of the areas', () => {
           text: 'Tudo o que você cria fica guardado neste navegador. Faça uma cópia de segurança de vez em quando: com ela, você leva tudo para outro aparelho.',
           target: 'settings-tab-dados',
         },
+        {
+          title: 'Plugins',
+          text: 'Instale, ligue e desligue plugins. Eles rodam isolados: sem internet e sem os dados guardados pelo app.',
+          target: 'settings-tab-plugins',
+        },
       ],
     })
   })

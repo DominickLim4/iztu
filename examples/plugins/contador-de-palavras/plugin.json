@@ -1,0 +1,12 @@
+{
+  "id": "contador-de-palavras",
+  "name": "Contador de palavras",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "description": "Conta as palavras da nota aberta e das notas de uma pasta.",
+  "permissions": {
+    "commands": true,
+    "panel": true,
+    "notesRead": [""]
+  }
+}

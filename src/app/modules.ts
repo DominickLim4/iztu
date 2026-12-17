@@ -9,6 +9,7 @@ import { graphModule } from '@/features/graph'
 import { HOME_BLOCKS } from '@/features/home/blocks'
 import { interviewModule } from '@/features/interview'
 import { musicModule } from '@/features/music'
+import { pluginsModule } from '@/features/plugins'
 import { problemsModule } from '@/features/problems'
 import { profileModule } from '@/features/profile/module'
 import { questionsModule } from '@/features/questions'
@@ -67,6 +68,9 @@ export const APP_MODULES: readonly AnyModule[] = [
   graphModule,
   // Entrevistas (M6): its commands come after Cursos', at the end of the modules' block.
   interviewModule,
+  // Plugins: its provider starts the plugins that are on once the app is idle; its commands (the
+  // plugins', registered as they start) come after the other modules'.
+  pluginsModule,
   // Last, so its provider is innermost: its command registers right after the shell's own, under
   // Início with "Organizar Início", where it was before it moved.
   dayCloseModule,

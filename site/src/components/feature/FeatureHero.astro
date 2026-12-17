@@ -3,7 +3,8 @@
  * The first screen of a feature page: the page's sentence (h1) and one supporting line on the left
  * five columns, the action under them, and the area's real screen on the right, large, on a plate
  * of the page's tint. On a phone
- * the screen comes after the action.
+ * the screen comes after the action. A page about something with no screen of its own (plugins:
+ * what each one draws is its own) leaves `shot` out, and the text takes the width alone.
  *
  */
 import Shot from '@/components/Shot.astro'
@@ -15,8 +16,8 @@ interface Props {
   title: string
   /** One sentence, up to about 30 words, that says plainly what it is. */
   lead: string
-  /** The area's full screen (a whole window, not a crop). */
-  shot: string
+  /** The area's full screen (a whole window, not a crop); left out when there is none. */
+  shot?: string
   /** The same screen in a dark theme, for a dark system setting. */
   dark?: string
   /** A short line under the action (what happens when you click it). Optional. */
@@ -27,7 +28,7 @@ const { title, lead, shot, dark, note = 'Abre no navegador, sem conta e sem inst
   Astro.props
 ---
 
-<section class="f-hero wrap grid" aria-labelledby="f-hero-title">
+<section class:list={['f-hero wrap grid', { 'f-hero--text': !shot }]} aria-labelledby="f-hero-title">
   <div class="f-hero__text" data-reveal>
     <h1 id="f-hero-title" class="t-head">{title}</h1>
     <p class="t-lead">{lead}</p>
@@ -36,15 +37,19 @@ const { title, lead, shot, dark, note = 'Abre no navegador, sem conta e sem inst
       <p class="t-small t-muted">{note}</p>
     </div>
   </div>
-  <Plate class="f-hero__picture">
-    <Shot
-      file={shot}
-      dark={dark}
-      priority
-      sizes="(min-width: 64rem) 58vw, 100vw"
-      class="f-hero__shot"
-    />
-  </Plate>
+  {
+    shot && (
+      <Plate class="f-hero__picture">
+        <Shot
+          file={shot}
+          dark={dark}
+          priority
+          sizes="(min-width: 64rem) 58vw, 100vw"
+          class="f-hero__shot"
+        />
+      </Plate>
+    )
+  }
 </section>
 
 <style>
@@ -77,6 +82,12 @@ const { title, lead, shot, dark, note = 'Abre no navegador, sem conta e sem inst
   }
 
   .f-hero__picture { grid-column: 6 / -1; }
+
+  /* Without a screen, the sentence keeps its measure on the left and the section stays short. */
+  .f-hero--text { padding-bottom: clamp(1rem, 3vw, 2.5rem); }
+  @media (min-width: 64rem) {
+    .f-hero--text .f-hero__text { grid-column: 1 / span 7; }
+  }
   @media (max-width: 63.99rem) {
     .f-hero__text, .f-hero__picture { grid-column: 1 / -1; }
     .f-hero__text { justify-items: center; text-align: center; }

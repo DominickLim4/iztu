@@ -146,6 +146,16 @@ export const features = [
     status: 'complete',
     outline: [],
   },
+  {
+    slug: 'plugins',
+    tint: 'gelo',
+    name: 'Plugins',
+    title: 'Plugins que você liga',
+    summary:
+      'Pequenos programas guardados no cofre acrescentam comandos e painéis ao app. Cada um roda isolado, sem internet, e só depois que você liga.',
+    status: 'complete',
+    outline: [],
+  },
 ]
 
 /** @param {string} slug */

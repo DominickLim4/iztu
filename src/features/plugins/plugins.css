@@ -1,0 +1,419 @@
+/*
+ * Plugins. Configurações › Plugins lists them as the other lists of Configurações do: rows divided by
+ * hairlines, the name at 500, what it is in muted small type, and its state in words with a small
+ * dot (the only colour: green while it runs, the warning colour when its code changed, the negative
+ * one when it is held, stopped or broken). A plugin's panel sits in a frame that names it: a hairline
+ * border, a strip on the surface with the "Plugin" tag, the plugin's name and version, then what the
+ * plugin drew on the sheet. Nothing a plugin draws sits outside that frame.
+ */
+.settings-panel > .plg,
+.settings-panel > .plg-device,
+.settings-panel > .plg-probe {
+  align-self: stretch;
+}
+
+.plg,
+.plg-device,
+.plg-probe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+
+.plg-empty-title {
+  font-weight: 500;
+}
+
+.plg-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plg-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 63px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.plg-item:first-child {
+  border-top: 0;
+}
+
+.plg-text {
+  display: flex;
+  flex: 1 1 240px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.plg-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.plg-name {
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+
+.plg-version,
+.plg-about,
+.plg-reason {
+  color: var(--muted);
+  font: var(--type-small);
+}
+
+.plg-about {
+  max-width: 60ch;
+  overflow-wrap: anywhere;
+}
+
+.plg-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  font: var(--type-small);
+}
+
+.plg-state-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.plg-state-word::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  content: '';
+}
+
+.plg-item[data-state='running'] .plg-state-word::before {
+  background: var(--positive);
+}
+
+.plg-item[data-state='changed'] .plg-state-word::before {
+  background: var(--warning);
+}
+
+.plg-item[data-state='invalid'] .plg-state-word::before,
+.plg-item[data-state='stopped'] .plg-state-word::before,
+.plg-item[data-state='held'] .plg-state-word::before {
+  background: var(--negative);
+}
+
+.plg-reason {
+  max-width: 60ch;
+  overflow-wrap: anywhere;
+}
+
+.plg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.plg-status:empty {
+  display: none;
+}
+
+.plg-status {
+  color: var(--muted);
+  font: var(--type-small);
+}
+
+/* The consent: what it asks as a plain list, what is new marked in words, the limits after. */
+.plg-consent {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.plg-consent-lead {
+  font-weight: 500;
+}
+
+.plg-consent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.plg-consent-list li {
+  overflow-wrap: anywhere;
+}
+
+.plg-consent-later {
+  color: var(--muted);
+  font: var(--type-small);
+}
+
+.plg-consent-new {
+  margin-left: 8px;
+  padding: 1px 7px;
+  border: 1px solid var(--pill-warning-edge);
+  border-radius: 999px;
+  background: var(--pill-warning-bg);
+  color: var(--pill-warning-ink);
+  font: var(--type-small);
+  white-space: nowrap;
+}
+
+.plg-consent-never,
+.plg-consent-fine,
+.plg-consent-dropped,
+.plg-consent-about,
+.plg-consent-none {
+  color: var(--muted);
+  font: var(--type-small);
+}
+
+.plg-consent-never {
+  padding: 10px 12px;
+  border-radius: var(--radius-row);
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* The self-test, in Sobre. */
+.plg-probe[data-state='failed'] .plg-probe-line {
+  color: var(--negative);
+}
+
+.plg-probe-failed {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font: var(--type-small);
+}
+
+.plg-probe-failed-title {
+  font-weight: 500;
+}
+
+.plg-probe-failed ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.plg-probe-detail {
+  display: block;
+  color: var(--muted);
+  font-family: var(--font-code);
+  overflow-wrap: anywhere;
+}
+
+/* A plugin's panel. */
+.plg-panel-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: calc(820px + 48px);
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+}
+
+.plg-screen-title {
+  font: var(--type-title);
+}
+
+.plg-screen-title:focus,
+.plg-frame-name:focus {
+  outline: none;
+}
+
+.plg-frame {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--sheet);
+  overflow: hidden;
+}
+
+.plg-frame-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.plg-frame-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font: var(--type-small);
+  user-select: none;
+}
+
+.plg-frame-tag svg {
+  width: 14px;
+  height: 14px;
+  align-self: center;
+}
+
+.plg-frame-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: var(--type-heading);
+}
+
+.plg-frame-version {
+  margin-left: auto;
+  color: var(--muted);
+  font: var(--type-small);
+}
+
+.plg-frame-body {
+  padding: 20px 18px 22px;
+  min-width: 0;
+}
+
+.plg-tree,
+.plg-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.plg-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  min-width: 0;
+}
+
+.plg-heading {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.plg-heading[data-level='2'] {
+  font: var(--type-heading);
+}
+
+.plg-heading[data-level='3'],
+.plg-heading[data-level='4'] {
+  font: var(--type-body);
+  font-weight: 600;
+}
+
+.plg-p {
+  max-width: var(--measure-prose);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.plg-ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 22px;
+}
+
+.plg-code {
+  max-width: 100%;
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  border-radius: var(--radius-row);
+  background: var(--surface);
+  font-family: var(--font-code);
+  font-size: var(--fs-small);
+}
+
+.plg-divider {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.plg-field {
+  flex: 1 1 200px;
+  max-width: 360px;
+}
+
+.plg-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--touch-target);
+}
+
+.plg-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.plg-link {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--muted);
+  text-underline-offset: 3px;
+}
+
+.plg-link:hover {
+  text-decoration-color: currentColor;
+}
+
+.plg-link:focus-visible {
+  border-radius: 4px;
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}
+
+.plg-muted {
+  color: var(--muted);
+  font: var(--type-small);
+}
+
+.plg-image {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-row);
+}
+
+@media (max-width: 560px) {
+  .plg-panel-screen {
+    padding: 20px 12px 32px;
+  }
+
+  .plg-frame-body {
+    padding: 16px 14px 18px;
+  }
+}

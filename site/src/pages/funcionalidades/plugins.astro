@@ -1,0 +1,134 @@
+---
+/**
+ * Plugins. Complete page. Facts: the app's src/plugins (the host, the manifest and its limits,
+ * api.d.ts for the API of version 1) and src/features/plugins (Configurações › Plugins, the
+ * consent per device bound to the code, the self-test, "Desligar todos os plugins neste
+ * aparelho", #/?sem-plugins); the example is examples/plugins/contador-de-palavras in the
+ * repository, and its plugin.json is shown as it is.
+ * There is no screenshot: what a plugin shows is its own, and the page says what the app
+ * guarantees around it. The hero leaves its picture out.
+ */
+import FeatureLayout from '@/layouts/FeatureLayout.astro'
+import FeatureHero from '@/components/feature/FeatureHero.astro'
+import FileExcerpt from '@/components/feature/FileExcerpt.astro'
+import FactList from '@/components/feature/FactList.astro'
+import GoodToKnow from '@/components/feature/GoodToKnow.astro'
+import { REPO_URL } from '@/config'
+
+const manifest = `{
+  "id": "contador-de-palavras",
+  "name": "Contador de palavras",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "description": "Conta as palavras da nota aberta e das notas de uma pasta.",
+  "permissions": {
+    "commands": true,
+    "panel": true,
+    "notesRead": [""]
+  }
+}`
+
+const how = [
+  {
+    name: 'Guardado no cofre',
+    text: 'Um plugin é uma pasta com dois arquivos, plugin.json e main.js, dentro de .studydom/plugins no cofre. Vai junto na cópia de segurança.',
+  },
+  {
+    name: 'Instalar não liga',
+    text: 'Em Configurações › Plugins, “Instalar de uma pasta…” ou “Instalar de um .zip…”. O app confere os arquivos e o plugin entra desligado.',
+  },
+  {
+    name: 'Você permite, aparelho por aparelho',
+    text: '“Ligar…” mostra em palavras simples o que ele pede, com as pastas pelo nome. A permissão vale só para o aparelho em que você ligou.',
+  },
+  {
+    name: 'Mudou, pergunta de novo',
+    text: 'A permissão fica presa ao código. Se plugin.json ou main.js mudam por qualquer caminho, o plugin para e aparece “O código mudou” até você permitir de novo.',
+  },
+  {
+    name: 'Isolado do app',
+    text: 'Roda à parte, sem internet, sem os dados que o app guarda no aparelho e sem a pasta .studydom. Cada pedido dele é conferido contra o que você permitiu.',
+  },
+  {
+    name: 'Desligar tudo de uma vez',
+    text: '“Desligar todos os plugins neste aparelho”, em Configurações › Plugins. Ou abra o app com #/?sem-plugins no fim do endereço: nenhum roda.',
+  },
+]
+
+const api = [
+  {
+    name: 'Comandos',
+    text: 'iztu.commands.register põe um comando na paleta, com o nome do plugin na frente. Pede a permissão commands.',
+  },
+  {
+    name: 'Um painel',
+    text: 'iztu.ui.show desenha o painel do plugin com peças do próprio app: títulos, texto, listas, campos, botões, links para notas e imagens. Pede panel.',
+  },
+  {
+    name: 'Ler notas',
+    text: 'iztu.notes.read, list e query leem e buscam notas só nas pastas permitidas em notesRead; "" quer dizer todas as suas notas.',
+  },
+  {
+    name: 'Eventos',
+    text: 'iztu.on("noteOpened") avisa quando você abre uma nota dessas pastas; iztu.on("action") traz o botão do painel apertado, com os valores dos campos.',
+  },
+  {
+    name: 'Avisos',
+    text: 'iztu.ui.notify mostra uma frase curta na linha de avisos do app, com o nome do plugin. Não pede permissão.',
+  },
+  {
+    name: 'Recusas claras',
+    text: 'Um pedido fora do permitido é recusado com um código: not-allowed para pasta ou permissão que falta, invalid para caminho com .. ou absoluto.',
+  },
+]
+
+const limits = [
+  'Nesta versão, um plugin só lê notas: não escreve nem apaga nada, não grava no histórico, não guarda configuração e não aparece no Início.',
+  'Um plugin não desenha a própria tela: o painel é montado pelo app a partir de peças fixas, sempre numa moldura com o nome dele.',
+  'Não há loja nem lista de plugins: você instala os arquivos que tem. Ligue só plugins de quem você confia.',
+  'Até 20 plugins por cofre; main.js até 1 MB e plugin.json até 16 KB.',
+  'Antes do primeiro plugin, e a cada versão do app, o app confere o isolamento no aparelho. Se algo escapar, nenhum plugin roda ali, e Configurações › Sobre diz o que falhou.',
+  'Os plugins foram testados no app no navegador. No app de computador, eles não foram conferidos à mão.',
+]
+---
+
+<FeatureLayout
+  slug="plugins"
+  description="Plugins do Iztu: pequenos programas guardados no cofre que acrescentam comandos e painéis ao app. Rodam isolados, sem internet, e só depois que você liga."
+>
+  <FeatureHero
+    title="Plugins que você liga"
+    lead="Pequenos programas guardados no cofre acrescentam comandos à paleta e painéis ao app. Cada um roda isolado, sem internet, e só depois que você liga."
+    note="Abre no navegador, sem conta. Os plugins ficam em Configurações › Plugins."
+  />
+
+  <FactList id="como" title="Como funciona" items={how} />
+
+  <FileExcerpt
+    id="manifesto"
+    title="O manifesto diz o que ele pede"
+    path="plugin.json, em .studydom/plugins/contador-de-palavras/ no cofre"
+    code={manifest}
+  >
+    <p>
+      O plugin.json dá o nome, a versão e as permissões. Tudo o que não está nele é recusado, e é
+      daqui que sai a lista que você lê antes de ligar.
+    </p>
+    <p>
+      Este é o do exemplo “Contador de palavras”: um comando “Contar a nota aberta” e um painel
+      que conta as palavras das notas de uma pasta e acompanha a nota aberta.{' '}
+      <a href={`${REPO_URL}/tree/main/examples/plugins/contador-de-palavras`}
+        >O código dele está no repositório</a
+      >.
+    </p>
+  </FileExcerpt>
+
+  <FactList
+    id="api"
+    title="A API, versão 1"
+    intro="O main.js roda como um script comum e alcança o app só pelo objeto iztu."
+    items={api}
+  />
+
+  <GoodToKnow items={limits} />
+</FeatureLayout>

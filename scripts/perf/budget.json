@@ -1,6 +1,6 @@
 {
   "initial-js": {
-    "max": 395776
+    "max": 398848
   },
   "initial-css": {
     "max": 35840
@@ -153,6 +153,18 @@
     "src/platform/mounts/",
     "src/session/mounted.ts",
     "src/features/settings/MountsSection.tsx",
-    "src/features/settings/mounts-strings.ts"
+    "src/features/settings/mounts-strings.ts",
+    "src/plugins/",
+    "src/features/plugins/runtime.ts",
+    "src/features/plugins/route.tsx",
+    "src/features/plugins/settings-rows.tsx",
+    "src/features/plugins/strings.ts",
+    "src/features/plugins/broker.ts",
+    "src/features/plugins/packages.ts",
+    "src/features/plugins/consent.ts",
+    "src/features/plugins/self-test.ts",
+    "src/features/plugins/PanelTree.tsx",
+    "src/features/plugins/ConsentDialog.tsx",
+    "src/features/plugins/note-watcher.tsx"
   ]
 }

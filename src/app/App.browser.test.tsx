@@ -116,6 +116,7 @@ const COMMAND_IDS_AFTER_OPENING = [
   'graph.note',
   'nav.interview',
   'interview.review',
+  'plugins.manage',
   'vault.health',
   'home.arrange',
   'day-close.open',

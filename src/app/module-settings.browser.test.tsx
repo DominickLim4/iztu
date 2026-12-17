@@ -76,6 +76,7 @@ const SECTION_LABELS = {
   revisao: 'Revisão',
   musica: 'Música',
   dados: 'Dados',
+  plugins: 'Plugins',
   sobre: 'Sobre',
 } as const
 type Section = keyof typeof SECTION_LABELS
@@ -111,7 +112,8 @@ describe('Configurações without modules that add rows', () => {
       'Detalhes técnicos',
       'Uso offline',
     ],
-    sobre: ['Versão', 'Privacidade', 'Diagnóstico do aparelho'],
+    plugins: ['Plugins do cofre', 'Neste aparelho'],
+    sobre: ['Versão', 'Privacidade', 'Diagnóstico do aparelho', 'Isolamento dos plugins'],
   }
 
   it('shows each section’s rows as before', async () => {

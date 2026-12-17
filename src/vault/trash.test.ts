@@ -123,6 +123,45 @@ describe('moveToTrash', () => {
     })
   })
 
+  it("moves a plugin's folder, the one place inside the metadata folder that can go", async () => {
+    const fs = await vault({
+      '.studydom/plugins/contador/plugin.json': '{}',
+      '.studydom/plugins/contador/main.js': 'x',
+    })
+    const item = await moveToTrash(fs, '.studydom/plugins/contador', first)
+
+    expect(item).toMatchObject({ originalPath: '.studydom/plugins/contador', kind: 'dir' })
+    expect(await listTrash(fs)).toEqual([item])
+    expect(await fs.stat('.studydom/plugins/contador')).toBeNull()
+    expect(await restoreFromTrash(fs, item.id)).toBe('.studydom/plugins/contador')
+    expect(await fs.readText('.studydom/plugins/contador/main.js')).toMatchObject({ text: 'x' })
+  })
+
+  it('refuses anything else under the plugins folder', async () => {
+    const fs = await vault({
+      '.studydom/plugins/contador/main.js': 'x',
+      '.studydom/plugins/solto.js': 'x',
+      '.studydom/plugins/Nome Ruim/main.js': 'x',
+    })
+
+    await expectUntouched(fs, async () => {
+      await expectVaultFsError(moveToTrash(fs, '.studydom/plugins', first), 'invalid-path')
+      await expectVaultFsError(
+        moveToTrash(fs, '.studydom/plugins/contador/main.js', first),
+        'invalid-path',
+      )
+      await expectVaultFsError(moveToTrash(fs, '.studydom/plugins/solto.js', first), 'invalid-path')
+      await expectVaultFsError(
+        moveToTrash(fs, '.studydom/plugins/Nome Ruim', first),
+        'invalid-path',
+      )
+      await expectVaultFsError(
+        keepPreviousVersion(fs, '.studydom/plugins/contador/main.js', 'x', first),
+        'invalid-path',
+      )
+    })
+  })
+
   it('trashes the stored spelling of a path given in another case', async () => {
     const fs = await vault({ 'notes/Nota.md': 'n' })
 

@@ -1092,6 +1092,7 @@ describe('menu bar: Problemas, Flashcards, Roadmaps, Configurações', () => {
       'Revisão',
       'Música',
       'Dados',
+      'Plugins',
       'Sobre',
     ])
     expect(item(settings, 'Dados').current).toBe(true)

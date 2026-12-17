@@ -150,6 +150,7 @@ describe('the shell around the music player, as before it became a module', () =
       ['Revisão', 'settings-tab-revisao', '#/configuracoes/revisao'],
       ['Música', 'settings-tab-musica', '#/configuracoes/musica'],
       ['Dados', 'settings-tab-dados', '#/configuracoes/dados'],
+      ['Plugins', 'settings-tab-plugins', '#/configuracoes/plugins'],
       ['Sobre', 'settings-tab-sobre', '#/configuracoes/sobre'],
     ])
     expect(document.querySelector('.settings-tab[aria-current="page"]')?.textContent).toBe('Música')

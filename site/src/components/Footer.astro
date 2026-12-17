@@ -20,7 +20,7 @@ import { features } from '@/data/features.mjs'
     {['Estudo', 'Organização'].map((name, i) => (
       <nav aria-label={name}>
         <h2>{name}</h2>
-        {features.slice(i * 6, i * 6 + 6).map(f => (
+        {features.slice(i * 6, i === 0 ? 6 : undefined).map(f => (
           <a href={href('funcionalidades/' + f.slug + '/')}>{f.name}</a>
         ))}
       </nav>

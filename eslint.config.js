@@ -141,6 +141,16 @@ export default defineConfig(
     },
   },
 
+  // Example plugins: classic scripts run in a plugin's worker, where `iztu` is the app's API
+  // (src/plugins/api.d.ts).
+  {
+    files: ['examples/plugins/**/*.js'],
+    languageOptions: {
+      sourceType: 'script',
+      globals: { iztu: 'readonly' },
+    },
+  },
+
   // The marketing site is a project of its own (Astro, its own package.json and checks: see
   // site/README.md); the app's rules and TypeScript projects do not cover it.
   { ignores: ['site/**'] },
