@@ -1,20 +1,26 @@
-import { defineModule, go, type AnyModule } from '@/kernel'
+import { contribute, defineModule, go, liveFencedBlockSlot, type AnyModule } from '@/kernel'
 import { pluginNames } from './boot'
 import { PLUGINS_ID, PLUGINS_SECTION } from './ids'
 import { pluginsLabels as text } from './labels'
+import { pluginBlocks } from './live-blocks'
 import { PluginsProvider } from './provider'
 
 // Plugins as the app sees it before any of its code loads: a section of Configurações, a row in
 // Sobre for the isolation self-test, a plugin's panel as a place ('#/plugins/<id>', opened from the
-// palette, never from the navigation) and a light provider that starts the plugins that are on,
-// once the app is idle. The host, the list and the panel load on demand.
+// palette, never from the navigation) and its code in the app's editor ('#/plugins/<id>/codigo'),
+// a block on Início with what the running plugins show there, the fenced blocks they draw in notes
+// (the kernel's live blocks), and a light provider that starts the plugins that are on, once the
+// app is idle. The host, the list, the panel, the editor and what draws blocks load on demand.
 
-/** The panel of a plugin, by its id; null for none. */
+/** The panel of a plugin, by its id, or its code (`code`); null for none. */
 export interface PluginsLocation {
   id: string | null
+  code?: boolean
 }
 
 const ID = /^[a-z][a-z0-9-]{1,39}$/u
+/** The editor's segment after a plugin's id. */
+const CODE = 'codigo'
 
 const rows = {
   list: () => import('./settings-rows').then((loaded) => ({ Row: loaded.PluginListRow })),
@@ -28,12 +34,22 @@ export const pluginsModule: AnyModule = defineModule<PluginsLocation>({
   provider: { Provider: PluginsProvider },
   route: {
     location: {
-      parse: (path) => ({ id: path[0] !== undefined && ID.test(path[0]) ? path[0] : null }),
-      format: (location) => ({ path: location.id === null ? [] : [location.id], query: '' }),
+      parse: (path) => {
+        const id = path[0] !== undefined && ID.test(path[0]) ? path[0] : null
+        return id !== null && path[1] === CODE ? { id, code: true } : { id }
+      },
+      format: (location) => ({
+        path:
+          location.id === null ? [] : location.code === true ? [location.id, CODE] : [location.id],
+        query: '',
+      }),
       recentKey: () => null,
       startsTour: () => false,
-      title: (location) =>
-        location.id === null ? null : (pluginNames.get(location.id) ?? location.id),
+      title: (location) => {
+        if (location.id === null) return null
+        const name = pluginNames.get(location.id) ?? location.id
+        return location.code === true ? text.codeTitle(name) : name
+      },
     },
     load: () => import('./route').then((loaded) => ({ Screen: loaded.PluginPanelRoute })),
     texts: { loading: text.loading, loadFailed: text.loadFailed },
@@ -48,6 +64,19 @@ export const pluginsModule: AnyModule = defineModule<PluginsLocation>({
       },
     },
   ],
+  home: [
+    {
+      id: PLUGINS_ID,
+      label: text.home.label,
+      description: text.home.description,
+      // Last, after "Fechar o dia" (60).
+      order: 70,
+      // Each plugin's panel names it; with none running, nothing is drawn.
+      bare: true,
+      load: () => import('./home-block').then((loaded) => ({ Block: loaded.PluginsHomeBlock })),
+    },
+  ],
+  slots: [contribute(liveFencedBlockSlot, PLUGINS_ID, pluginBlocks)],
   // Between Dados (40) and Sobre (50).
   settingsSections: [
     {

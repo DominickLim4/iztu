@@ -1,6 +1,9 @@
 import {
+  loadApiTypes,
+  PluginCallError,
   runIsolationProbe,
   startPlugin,
+  type ActionSource,
   type Broker,
   type BrokerContext,
   type CommandRegistration,
@@ -12,10 +15,19 @@ import {
   type StartPluginOptions,
   type WireUiNode,
 } from '@/plugins'
-import { getModules, go, registerModuleCommands, type Command } from '@/kernel'
+import { fencedBlockSlot, getModules, go, registerModuleCommands, type Command } from '@/kernel'
+import { CODE_FENCE_LANGUAGES } from '@/kernel/code-fences'
 import type { LocalStore, VaultFS, VaultPath } from '@/platform/types'
 import type { Session } from '@/session'
 import type { VaultIndex } from '@/vault'
+import {
+  createPlugin,
+  readSources,
+  saveSources,
+  type CreateResult,
+  type PluginSources,
+  type SaveResult,
+} from './authoring'
 import { onPluginsOffThisPage, pluginNames, pluginsOffThisPage } from './boot'
 import { createReadBroker } from './broker'
 import type { WriteBrokerDeps } from './write'
@@ -37,6 +49,7 @@ import {
   type PickedPackage,
   type PluginPackage,
 } from './packages'
+import { pluginBlockDrawers } from './live-blocks'
 import { readProbeRecord, runSelfTest, type ProbeRecord } from './self-test'
 import { pluginStrings as text } from './strings'
 
@@ -107,6 +120,16 @@ export interface PluginView {
   consent: Consent | undefined
   state: PluginState
   reason: string | null
+  /** Languages of fenced blocks it declared that the app keeps: it never draws them. */
+  blocked: readonly string[]
+}
+
+/** What a running plugin shows on Início. */
+export interface HomeView {
+  id: string
+  name: string
+  tree: WireUiNode
+  notesRead: readonly string[]
 }
 
 export interface RuntimeSnapshot {
@@ -138,6 +161,11 @@ export interface RuntimeDeps {
   flushPending?: (path: VaultPath) => Promise<boolean>
   /** This device's id in the event log, for a plugin's events. */
   device?: () => Promise<string>
+  /**
+   * The languages of fenced blocks the app keeps: drawn by a module, or kept as code by the notes.
+   * The registry's and the kernel's by default.
+   */
+  appLanguages?: () => ReadonlySet<string>
   /** Tests only: another host, self-test or palette. */
   start?: (options: StartPluginOptions) => PluginHandle
   probe?: () => Promise<ProbeResult>
@@ -190,7 +218,23 @@ export interface PluginRuntime {
   remove: (id: string) => Promise<void>
   runProbe: () => Promise<ProbeRecord>
   noteOpened: (path: VaultPath | null) => void
-  action: (id: string, action: string, values: Record<string, string | number | boolean>) => void
+  /** A button the plugin drew was pressed, in its panel or in its block on Início. */
+  action: (
+    id: string,
+    action: string,
+    values: Record<string, string | number | boolean>,
+    from: ActionSource,
+  ) => void
+  /** What the running plugins show on Início, in the order of the list; follow subscribePanels. */
+  homes: () => readonly HomeView[]
+  /** Stops a plugin and starts its code again, as it is in the vault now. */
+  reload: (id: string) => Promise<void>
+  /** "Novo plugin": makes one in the vault, off. */
+  create: (name: string) => Promise<CreateResult>
+  /** The two files of a plugin, for the app's editor. */
+  sources: (id: string) => Promise<PluginSources>
+  /** Saves them from the editor (authoring.ts: the consent's exception). */
+  save: (loaded: PluginSources, manifest: string, code: string) => Promise<SaveResult>
   /** The question to the person now (the first of those waiting); null when none. */
   question: () => WriteQuestionView | null
   subscribeQuestions: (listener: () => void) => () => void
@@ -203,6 +247,11 @@ function defaultRegister(commands: Command[]): () => void {
   const definition = getModules().byId(PLUGINS_ID)
   if (definition === undefined) return () => undefined
   return registerModuleCommands(definition, commands)
+}
+
+/** The app's own languages: the modules' blocks and those the notes keep as code. */
+function defaultAppLanguages(): ReadonlySet<string> {
+  return new Set([...getModules().slot(fencedBlockSlot).keys(), ...CODE_FENCE_LANGUAGES])
 }
 
 function stateOf(
@@ -233,6 +282,8 @@ export function createPluginRuntime(deps: RuntimeDeps): PluginRuntime {
   const probe = deps.probe ?? runIsolationProbe
   const register = deps.register ?? defaultRegister
   const version = deps.version ?? __APP_VERSION__
+  const appLanguages = deps.appLanguages ?? defaultAppLanguages
+  const keptByApp = (language: string) => appLanguages().has(language.toLowerCase())
 
   let packages: PluginPackage[] = []
   let consents: Consents = {}
@@ -247,6 +298,9 @@ export function createPluginRuntime(deps: RuntimeDeps): PluginRuntime {
   /** Plugins that stopped by themselves, with why, until they are turned off or started again. */
   const stopped = new Map<string, string>()
   const panels = new Map<string, WireUiNode>()
+  /** What each running plugin shows on Início, and the list as shown (rebuilt on a change). */
+  const homeTrees = new Map<string, HomeView>()
+  let homeList: readonly HomeView[] = []
   let currentNote: VaultPath | null = null
   /** Questions to the person, first come first shown. */
   let questions: { view: WriteQuestionView; resolve: (yes: boolean) => void }[] = []
@@ -289,6 +343,7 @@ export function createPluginRuntime(deps: RuntimeDeps): PluginRuntime {
           consent: consents[pkg.id],
           state,
           reason,
+          blocked: pkg.ok ? (pkg.manifest.permissions.blocks ?? []).filter(keptByApp) : [],
         }
       }),
       deviceOff,
@@ -301,6 +356,10 @@ export function createPluginRuntime(deps: RuntimeDeps): PluginRuntime {
   }
 
   function publishPanels(): void {
+    homeList = packages.flatMap((pkg) => {
+      const home = homeTrees.get(pkg.id)
+      return home === undefined ? [] : [home]
+    })
     for (const listener of [...panelListeners]) listener()
   }
 
@@ -327,7 +386,9 @@ export function createPluginRuntime(deps: RuntimeDeps): PluginRuntime {
     entry.handle.stop()
     for (const unregister of entry.commands.values()) unregister()
     entry.panelCommand?.()
-    if (panels.delete(id)) publishPanels()
+    pluginBlockDrawers.release(id)
+    const drawn = panels.delete(id)
+    if (homeTrees.delete(id) || drawn) publishPanels()
     dropQuestions(id)
   }
 
@@ -403,6 +464,34 @@ export function createPluginRuntime(deps: RuntimeDeps): PluginRuntime {
           deps.announce(text.notice(manifest.name, message), 'positive')
         },
       }),
+      'home.show': ({ tree }) => {
+        if (running.get(id) !== entry) return null
+        homeTrees.set(id, {
+          id,
+          name: manifest.name,
+          tree,
+          notesRead: manifest.permissions.notesRead ?? [],
+        })
+        publishPanels()
+        return null
+      },
+      'blocks.register': async ({ language }) => {
+        await Promise.resolve()
+        if (keptByApp(language)) {
+          throw new PluginCallError('not-allowed', text.blocks.keptByApp(language))
+        }
+        if (running.get(id) !== entry) return null
+        const holder = pluginBlockDrawers.claim(language, {
+          pluginId: id,
+          name: manifest.name,
+          notesRead: manifest.permissions.notesRead ?? [],
+          draw: (source) => entry.handle.render(language, source),
+        })
+        if (holder !== null) {
+          throw new PluginCallError('conflict', text.blocks.takenBy(language, holder.name))
+        }
+        return null
+      },
       ...lazyBroker(
         () => import('./write').then((code) => code.createWriteBroker(writeDeps)),
         WRITE_METHODS,
@@ -433,7 +522,9 @@ export function createPluginRuntime(deps: RuntimeDeps): PluginRuntime {
         entry.commands.clear()
         entry.panelCommand?.()
         entry.panelCommand = null
-        if (panels.delete(id)) publishPanels()
+        pluginBlockDrawers.release(id)
+        const drawn = panels.delete(id)
+        if (homeTrees.delete(id) || drawn) publishPanels()
         dropQuestions(id)
         deps.announce(text.stoppedNotice(manifest.name), 'negative')
       }
@@ -641,8 +732,41 @@ export function createPluginRuntime(deps: RuntimeDeps): PluginRuntime {
       const event: PluginEvent = { type: 'noteOpened', path }
       for (const entry of running.values()) entry.handle.emit(event)
     },
-    action(id, action, values) {
-      running.get(id)?.handle.emit({ type: 'action', action, values })
+    action(id, action, values, from) {
+      running.get(id)?.handle.emit({ type: 'action', action, values, from })
+    },
+    homes: () => homeList,
+    async reload(id) {
+      stopRunning(id)
+      stopped.delete(id)
+      active = true
+      await refresh()
+    },
+    async create(name) {
+      const fs = deps.fs()
+      if (fs === null) return { ok: false, reason: text.readFailed }
+      const result = await createPlugin(fs, { name, apiTypes: await loadApiTypes() })
+      await refresh()
+      return result
+    },
+    sources(id) {
+      const fs = deps.fs()
+      if (fs === null) return Promise.reject(new Error('no vault'))
+      return readSources(fs, id)
+    },
+    async save(loaded, manifest, code) {
+      const fs = deps.fs()
+      if (fs === null) return { ok: false, reason: 'changed' }
+      const result = await saveSources({
+        fs,
+        local: deps.local,
+        vaultId: deps.vaultId,
+        loaded,
+        manifest,
+        code,
+      })
+      await refresh()
+      return result
     },
     question: () => questions[0]?.view ?? null,
     subscribeQuestions(listener) {

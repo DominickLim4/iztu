@@ -13,6 +13,12 @@ export interface Consent {
   permissions: PluginPermissions
   /** When it was given, ISO 8601. */
   at: string
+  /**
+   * 'editor': renewed without asking, when the person saved the plugin in the app's own editor on
+   * this device with the same permissions (plan decision 5's exception). The hash is still that
+   * of the code saved: any other change, from outside, asks again.
+   */
+  by?: 'editor'
 }
 
 export type Consents = Readonly<Record<string, Consent>>
@@ -46,12 +52,13 @@ function readPermissions(value: unknown): PluginPermissions | null {
 
 function readConsent(value: unknown): Consent | null {
   if (typeof value !== 'object' || value === null) return null
-  const { hash, permissions, at } = value as Record<string, unknown>
+  const { hash, permissions, at, by } = value as Record<string, unknown>
   if (typeof hash !== 'string' || !/^[0-9a-f]{64}$/u.test(hash) || typeof at !== 'string') {
     return null
   }
   const read = readPermissions(permissions)
-  return read === null ? null : { hash, permissions: read, at }
+  if (read === null) return null
+  return by === 'editor' ? { hash, permissions: read, at, by } : { hash, permissions: read, at }
 }
 
 /** The consents kept for the vault; what does not read well is left out (and asks again). */
@@ -89,6 +96,33 @@ export function grantConsent(
     ...consents,
     [manifest.id]: { hash, permissions: manifest.permissions, at: now.toISOString() },
   }))
+}
+
+/**
+ * Keeps the consent of the plugin `id` as `consent`, or none: the editor renews it before saving
+ * and puts it back when the save fails.
+ */
+export function putConsent(
+  local: LocalStore,
+  vaultId: string,
+  id: string,
+  consent: Consent | undefined,
+): Promise<Consents> {
+  return change(local, vaultId, (consents) => {
+    const rest = Object.fromEntries(Object.entries(consents).filter(([key]) => key !== id))
+    return consent === undefined ? rest : { ...rest, [id]: consent }
+  })
+}
+
+/** Whether two sets of permissions allow the same things (lists in any order). */
+export function samePermissions(a: PluginPermissions, b: PluginPermissions): boolean {
+  for (const flag of FLAGS) if ((a[flag] === true) !== (b[flag] === true)) return false
+  for (const list of LISTS) {
+    const left = new Set(a[list] ?? [])
+    const right = new Set(b[list] ?? [])
+    if (left.size !== right.size || [...left].some((item) => !right.has(item))) return false
+  }
+  return true
 }
 
 /** Forgets the consent: the plugin no longer runs on this device. */

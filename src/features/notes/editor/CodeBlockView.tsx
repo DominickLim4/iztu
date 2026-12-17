@@ -12,6 +12,8 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react'
+import type { FencedBlockProps, LiveFencedBlocks } from '@/kernel'
+import { CODE_FENCE_LANGUAGES } from '@/kernel/code-fences'
 import { notesStrings } from '@/features/notes/strings'
 import type { FencedBlockRenderers, FencedBlockSource, NoteEditorContext } from './context'
 import { FENCED_RENDER_ATTRIBUTE } from './fenced'
@@ -131,9 +133,9 @@ function useCaretInside(editor: Editor, getPos: () => number | undefined): boole
 }
 
 /**
- * A fenced block whose language has a registered component: the component, with a toggle that
- * shows the code for editing. The code also shows while the caret is in it (moved there with the
- * keyboard), so nothing is ever typed into a hidden block.
+ * A fenced block whose language has a component to draw it (`draw`): the component, with a toggle
+ * that shows the code for editing. The code also shows while the caret is in it (moved there with
+ * the keyboard), so nothing is ever typed into a hidden block.
  */
 function RenderedBlock({
   node,
@@ -142,9 +144,13 @@ function RenderedBlock({
   updateAttributes,
   context,
   language,
-}: ReactNodeViewProps & { context: NoteEditorContext; language: string }) {
+  draw,
+}: ReactNodeViewProps & {
+  context: NoteEditorContext
+  language: string
+  draw: (props: FencedBlockProps) => ReactNode
+}) {
   const blocks = context.blocks ?? {}
-  const Renderer = blocks[language]
   const [wanted, setWanted] = useState(false)
   const caretInside = useCaretInside(editor, getPos)
   const showSource = wanted || caretInside
@@ -195,7 +201,7 @@ function RenderedBlock({
           <span>{showSource ? text.hideSource : text.showSource}</span>
         </button>
       </div>
-      {showSource || Renderer === undefined ? null : (
+      {showSource ? null : (
         <div
           className="note-code-render"
           contentEditable={false}
@@ -203,13 +209,13 @@ function RenderedBlock({
         >
           <RenderBoundary source={source}>
             <Suspense fallback={<p className="note-code-render-loading">{text.rendering}</p>}>
-              <Renderer
-                language={language}
-                source={source}
-                path={context.path()}
-                topLevel={topLevel}
-                earlier={earlier}
-                {...(editor.isEditable
+              {draw({
+                language,
+                source,
+                path: context.path(),
+                topLevel,
+                earlier,
+                ...(editor.isEditable
                   ? {
                       replaceSource: (next: string) => {
                         const at = getPos()
@@ -225,8 +231,8 @@ function RenderedBlock({
                         editor.view.dispatch(tr)
                       },
                     }
-                  : {})}
-              />
+                  : {}),
+              })}
             </Suspense>
           </RenderBoundary>
         </div>
@@ -252,14 +258,71 @@ function RenderedBlock({
 export function CodeBlockView(props: ReactNodeViewProps & { context: NoteEditorContext }) {
   const { node, context } = props
   const language = typeof node.attrs['language'] === 'string' ? node.attrs['language'] : null
+  const Renderer =
+    language !== null && context.blocks !== undefined && Object.hasOwn(context.blocks, language)
+      ? context.blocks[language]
+      : undefined
+  if (language !== null && Renderer !== undefined) {
+    return (
+      <RenderedBlock
+        {...props}
+        language={language}
+        draw={(blockProps) => <Renderer {...blockProps} />}
+      />
+    )
+  }
+  // A language the notes keep as code is never handed to what draws blocks while it runs.
   if (
     language !== null &&
-    context.blocks !== undefined &&
-    Object.hasOwn(context.blocks, language)
+    context.liveBlocks !== undefined &&
+    !CODE_FENCE_LANGUAGES.has(language.toLowerCase())
   ) {
-    return <RenderedBlock {...props} language={language} />
+    return <LiveBlock {...props} language={language} live={context.liveBlocks} />
   }
   return <PlainBlock {...props} language={language} />
+}
+
+const NO_REASON = null
+
+/**
+ * A block of a language drawn while something runs (a plugin): drawn by it while it draws that
+ * language, and shown as code when it does not (it stopped, it is off) or gives the block up (late,
+ * failing): until the block's text or what draws blocks changes.
+ */
+function LiveBlock(
+  props: ReactNodeViewProps & {
+    context: NoteEditorContext
+    language: string
+    live: LiveFencedBlocks
+  },
+) {
+  const { live, language, node } = props
+  const subscribe = useCallback((listener: () => void) => live.subscribe(listener), [live])
+  const read = useCallback(() => live.version(), [live])
+  const version = useSyncExternalStore(subscribe, read, read)
+  const [given, setGiven] = useState<{ source: string; version: number; reason: string } | null>(
+    null,
+  )
+  const source = node.textContent
+  const gaveUp = given !== null && given.source === source && given.version === version
+  if (!live.has(language) || gaveUp) {
+    return <PlainBlock {...props} language={language} note={gaveUp ? given.reason : NO_REASON} />
+  }
+  const { Block } = live
+  return (
+    <RenderedBlock
+      {...props}
+      language={language}
+      draw={(blockProps) => (
+        <Block
+          {...blockProps}
+          showCode={(reason) => {
+            setGiven({ source: blockProps.source, version, reason })
+          }}
+        />
+      )}
+    />
+  )
 }
 
 /** A code block shown as code; one in JavaScript, TypeScript or Python can also run. */
@@ -268,7 +331,12 @@ function PlainBlock({
   updateAttributes,
   editor,
   language,
-}: ReactNodeViewProps & { language: string | null }) {
+  note = null,
+}: ReactNodeViewProps & {
+  language: string | null
+  /** Why a block that something draws shows as code now. */
+  note?: string | null
+}) {
   const entry = languageEntry(language)
   const lang = runnableLang(language)
   // The block's text when "Executar" is pressed, not when the view was drawn.
@@ -298,6 +366,7 @@ function PlainBlock({
             onStop={stop}
           />
         )}
+        {note === null ? null : <span className="note-code-note">{note}</span>}
       </div>
       <pre spellCheck={false}>
         <NodeViewContent<'code'> as="code" />

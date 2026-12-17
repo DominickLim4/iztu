@@ -75,10 +75,12 @@ async function mount(
 }
 
 /** Início's rows, top to bottom, each as the classes of its blocks. */
+// A bare block that draws nothing leaves its row empty, and an empty row is not shown: the block
+// of Plugins, with no plugin running, is one.
 const blockRows = () =>
-  [...document.querySelectorAll('.home-blocks .home-row')].map((row) =>
-    [...row.children].map((block) => block.className),
-  )
+  [...document.querySelectorAll('.home-blocks .home-row')]
+    .filter((row) => row.children.length > 0)
+    .map((row) => [...row.children].map((block) => block.className))
 
 /** The names of Início's panels, top to bottom. */
 const regions = () =>
@@ -171,6 +173,7 @@ describe('Início with a module that adds a block', () => {
         { id: 'today' },
         { id: 'continue' },
         { id: 'close-day' },
+        { id: 'plugins' },
       ])
     await panel.getByRole('button', { name: 'Pronto' }).click()
     await expect.poll(regions).toEqual(['Para hoje', 'Continuar'])
@@ -189,8 +192,8 @@ describe('Início with a module that adds a block', () => {
     await expect.element(probeBlock()).toBeVisible()
 
     let panel = await openArranger()
-    await moveUp(panel, /^Resumo da sonda, 4 de 7: mover/u, 3)
-    await expect.element(panel.getByText('Resumo da sonda agora é 1 de 7.')).toBeInTheDocument()
+    await moveUp(panel, /^Resumo da sonda, 4 de 8: mover/u, 3)
+    await expect.element(panel.getByText('Resumo da sonda agora é 1 de 8.')).toBeInTheDocument()
     await panel.getByRole('button', { name: 'Pronto' }).click()
     await expect.poll(regions).toEqual(['Resumo da sonda', 'Para hoje', 'Continuar'])
     await expect
@@ -203,6 +206,7 @@ describe('Início with a module that adds a block', () => {
         { id: 'today' },
         { id: 'continue' },
         { id: 'close-day' },
+        { id: 'plugins' },
       ])
 
     // The module goes away: its block too, but not its entry.
@@ -213,8 +217,8 @@ describe('Início with a module that adds a block', () => {
     await expect
       .element(panel.getByRole('switch', { name: 'Resumo da sonda' }))
       .not.toBeInTheDocument()
-    await moveUp(panel, /^Continuar, 5 de 6: mover/u, 1)
-    await expect.element(panel.getByText('Continuar agora é 4 de 6.')).toBeInTheDocument()
+    await moveUp(panel, /^Continuar, 5 de 7: mover/u, 1)
+    await expect.element(panel.getByText('Continuar agora é 4 de 7.')).toBeInTheDocument()
     await panel.getByRole('button', { name: 'Pronto' }).click()
     await expect
       .poll(() => storedBlocks(session))
@@ -226,6 +230,7 @@ describe('Início with a module that adds a block', () => {
         { id: 'continue' },
         { id: 'today' },
         { id: 'close-day' },
+        { id: 'plugins' },
       ])
 
     // Back again, where it was left.
@@ -323,13 +328,16 @@ describe('Início with a block a module inherits from the app', () => {
     // "Organizar Início" names it, with the line it declares, and keeps its old id when it moves.
     const panel = await openArranger()
     await expect.element(panel.getByText('Era do Início; agora vem da sonda.')).toBeVisible()
-    await moveUp(panel, /^Estudar agora, 2 de 8: mover/u, 1)
-    await expect.element(panel.getByText('Estudar agora agora é 1 de 8.')).toBeInTheDocument()
+    // Plugins, which the saved arrangement does not name, comes right after the block before it
+    // by default: the probe's.
+    await moveUp(panel, /^Estudar agora, 3 de 9: mover/u, 2)
+    await expect.element(panel.getByText('Estudar agora agora é 1 de 9.')).toBeInTheDocument()
     await expect
       .poll(() => storedBlocks(session))
       .toEqual([
         { id: 'study-now' },
         { id: OLD },
+        { id: 'plugins' },
         { id: 'first-steps' },
         { id: 'retention' },
         { id: 'sonda-resumo' },

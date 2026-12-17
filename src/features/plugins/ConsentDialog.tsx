@@ -17,6 +17,8 @@ const AVAILABLE: readonly (keyof PluginPermissions)[] = [
   'notesWrite',
   'log',
   'settings',
+  'home',
+  'blocks',
 ]
 
 function permissionText(change: PermissionChange): string {
@@ -123,6 +125,9 @@ export function ConsentDialog({
                 <Folders change={change} />
                 {change.key === 'notesWrite' ? (
                   <p className="plg-consent-detail">{text.permissions.writeDetail}</p>
+                ) : null}
+                {change.key === 'blocks' && (plugin?.blocked.length ?? 0) > 0 ? (
+                  <p className="plg-consent-detail">{text.blocks.blocked(plugin?.blocked ?? [])}</p>
                 ) : null}
               </li>
             ))}

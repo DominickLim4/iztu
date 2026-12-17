@@ -1,4 +1,12 @@
-import type { Command, Iztu, IztuErrorCode, IztuEvents, JsonValue, UiNode } from './api'
+import type {
+  BlockDrawer,
+  Command,
+  Iztu,
+  IztuErrorCode,
+  IztuEvents,
+  JsonValue,
+  UiNode,
+} from './api'
 import type { LoadMessage, PageMessage, PluginMethod, WorkerMessage } from './channel'
 import { PLUGIN_LIMITS, fitsBytes } from './limits'
 
@@ -62,6 +70,7 @@ function call(method: PluginMethod, params: Record<string, unknown>): Promise<un
 }
 
 const commands = new Map<string, Command['run']>()
+const drawers = new Map<string, BlockDrawer>()
 const listeners: { [E in keyof IztuEvents]: Set<(data: IztuEvents[E]) => void> } = {
   noteOpened: new Set(),
   action: new Set(),
@@ -130,6 +139,26 @@ const api: Iztu = {
       await call('log.append', data === undefined ? { kind } : { kind, data })
     },
   },
+  home: {
+    async show(tree: UiNode) {
+      await call('home.show', { tree: wireTree(tree, 1) })
+    },
+  },
+  blocks: {
+    async render(language: string, draw: BlockDrawer) {
+      if (typeof draw !== 'function') {
+        throw new IztuError('invalid', 'O bloco precisa de uma função que o desenhe.')
+      }
+      const own = (source: string) => draw(source)
+      drawers.set(language, own)
+      try {
+        await call('blocks.register', { language })
+      } catch (error) {
+        if (drawers.get(language) === own) drawers.delete(language)
+        throw error
+      }
+    },
+  },
   settings: {
     get: () => call('settings.get', {}) as Promise<JsonValue>,
     async set(value: JsonValue) {
@@ -180,6 +209,31 @@ function invoke(id: number, name: string): void {
     )
 }
 
+/** Draws a fenced block for the page: its tree, or why not. */
+function render(id: number, language: string, source: string): void {
+  const draw = drawers.get(language)
+  const fail = (error: unknown) => {
+    send({ t: 'rendered', id, ok: false, error: describe(error) })
+  }
+  if (draw === undefined) {
+    fail(`Blocos desconhecidos: ${language}.`)
+    return
+  }
+  Promise.resolve(source)
+    .then(draw)
+    .then((tree) => {
+      let text: string
+      try {
+        text = stringify({ t: 'rendered', id, ok: true, tree: wireTree(tree, 1) })
+      } catch (error) {
+        fail(error)
+        return
+      }
+      if (fitsBytes(text, PLUGIN_LIMITS.maxMessageBytes)) post(text)
+      else fail('O bloco desenhado passa de 1 MiB.')
+    }, fail)
+}
+
 function emit(name: keyof IztuEvents, data: unknown): void {
   for (const listener of listeners[name] as Set<(value: unknown) => void>) {
     try {
@@ -205,6 +259,9 @@ function handle(message: PageMessage): void {
     case 'event':
       if (message.name === 'noteOpened') emit('noteOpened', message.data)
       else emit('action', message.data)
+      return
+    case 'render':
+      render(message.id, message.language, message.source)
       return
   }
 }

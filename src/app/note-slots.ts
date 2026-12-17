@@ -1,10 +1,12 @@
 import {
   fencedBlockSlot,
   leanFoldSlot,
+  liveFencedBlockSlot,
   noteAccessorySlot,
   noteToolSlot,
   paneTabsSlot,
   typedNotesSlot,
+  type LiveFencedBlocks,
   type ModuleRegistry,
   type PaneTabs,
   type Slot,
@@ -37,6 +39,8 @@ export interface NoteSlotMaps {
   blocks: FencedBlockRenderers
   /** The modules' controls in the header of every note, in the order of the list. */
   tools?: NoteTools
+  /** Blocks drawn by what runs (plugins), the modules' together. */
+  liveBlocks?: LiveFencedBlocks
 }
 
 /** A slot's map: what the modules put in it, by key. */
@@ -53,7 +57,17 @@ export function moduleNoteSlots(registry: ModuleRegistry): NoteSlotMaps {
     accessories: filled(registry, noteAccessorySlot),
     blocks: filled(registry, fencedBlockSlot),
     ...(tools.length === 0 ? {} : { tools }),
+    ...liveBlocksOf(registry),
   }
+}
+
+/**
+ * The live blocks a module gives (plugins, the only one today): the first in the order of the list.
+ * Built once, with the registry.
+ */
+function liveBlocksOf(registry: ModuleRegistry): { liveBlocks?: LiveFencedBlocks } {
+  const [first] = registry.slot(liveFencedBlockSlot).values()
+  return first === undefined ? {} : { liveBlocks: first.value }
 }
 
 /** A module's typed notes, answering only for its own type (the slot's key). */

@@ -89,13 +89,13 @@ describe('Organizar Início', () => {
     await expect.element(panel.getByRole('heading', { name: 'Organizar Início' })).toHaveFocus()
 
     // The keyboard on the handle (a click does not focus a button in WebKit on macOS).
-    const handle = panel.getByRole('button', { name: /^Continuar, 5 de 6: mover/u })
+    const handle = panel.getByRole('button', { name: /^Continuar, 5 de 7: mover/u })
     await expect.element(handle).toBeVisible()
     handle.element().focus()
     await userEvent.keyboard('{ArrowUp}')
-    await expect.element(panel.getByText('Continuar agora é 4 de 6.')).toBeInTheDocument()
+    await expect.element(panel.getByText('Continuar agora é 4 de 7.')).toBeInTheDocument()
     await expect
-      .element(panel.getByRole('button', { name: /^Continuar, 4 de 6: mover/u }))
+      .element(panel.getByRole('button', { name: /^Continuar, 4 de 7: mover/u }))
       .toHaveFocus()
 
     await panel.getByRole('button', { name: 'Pronto' }).click()
@@ -110,6 +110,7 @@ describe('Organizar Início', () => {
         { id: 'continue' },
         { id: 'today' },
         { id: 'close-day' },
+        { id: 'plugins' },
       ])
   })
 
@@ -147,8 +148,10 @@ describe('Organizar Início', () => {
         { id: 'first-steps' },
         { id: 'retention' },
         { id: 'continue' },
-        // New to that list, it comes after the block before it by default ("Continuar").
+        // New to that list, each comes after the block before it by default ("Continuar", then
+        // "Fechar o dia").
         { id: 'close-day' },
+        { id: 'plugins' },
         { id: 'today' },
       ])
   })

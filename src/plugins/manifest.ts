@@ -35,7 +35,8 @@ const CONTROL = /[\u0000-\u001f\u007f]/u
 // eslint-disable-next-line no-control-regex -- control characters are what it looks for
 const DESCRIPTION_CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f]/u
 
-const BLOCK_LANGUAGE = /^[a-z0-9][a-z0-9_+#.-]{0,31}$/u
+/** The language word of a fenced block a plugin may draw (```contagem). */
+export const BLOCK_LANGUAGE = /^[a-z0-9][a-z0-9_+#.-]{0,31}$/u
 
 /**
  * What a plugin may do, as its manifest declares it. Anything not declared is refused. P1:

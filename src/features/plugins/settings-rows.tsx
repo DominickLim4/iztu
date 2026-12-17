@@ -1,9 +1,20 @@
-import { FolderOpen, FileArchive, LayoutPanelLeft, Power, ShieldCheck, Trash2 } from 'lucide-react'
+import {
+  Code2,
+  FilePlus2,
+  FolderOpen,
+  FileArchive,
+  LayoutPanelLeft,
+  Power,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react'
 import { useId, useRef, useState, type ChangeEvent } from 'react'
 import { go } from '@/kernel'
 import { Button, ConfirmDialog, EmptyState, MenuItem, MoreMenu, Notice, Spinner } from '@/ui'
 import { ConsentDialog } from './ConsentDialog'
+import { NewPluginDialog } from './NewPluginDialog'
 import { PLUGINS_ID } from './ids'
+import { PLUGIN_ID } from '@/plugins'
 import {
   ZIP_LIMIT_BYTES,
   pickPackage,
@@ -72,6 +83,7 @@ function PluginList({ runtime }: { runtime: PluginRuntime }) {
   const [consenting, setConsenting] = useState<string | null>(null)
   const [removing, setRemoving] = useState<PluginView | null>(null)
   const [busy, setBusy] = useState(false)
+  const [creating, setCreating] = useState(false)
   const folderInput = useRef<HTMLInputElement>(null)
   const zipInput = useRef<HTMLInputElement>(null)
   const listId = useId()
@@ -178,6 +190,15 @@ function PluginList({ runtime }: { runtime: PluginRuntime }) {
       )}
 
       <div className="settings-actions plg-install">
+        <Button
+          variant="secondary"
+          icon={<FilePlus2 aria-hidden="true" />}
+          onClick={() => {
+            setCreating(true)
+          }}
+        >
+          {text.create.action}
+        </Button>
         <input
           ref={(element) => {
             if (element !== null) element.webkitdirectory = true
@@ -226,6 +247,18 @@ function PluginList({ runtime }: { runtime: PluginRuntime }) {
           {outcome.message}
         </Notice>
       ) : null}
+
+      <NewPluginDialog
+        open={creating}
+        onOpenChange={setCreating}
+        onCreate={async (name) => {
+          const made = await runtime.create(name)
+          if (!made.ok) return made.reason
+          setCreating(false)
+          go({ name: 'module', module: PLUGINS_ID, path: [made.id, 'codigo'] })
+          return null
+        }}
+      />
 
       <ConsentDialog
         plugin={consentFor}
@@ -316,6 +349,9 @@ function PluginItem({
           <span className="plg-state-word">{STATE_WORDS[state]}</span>
           {plugin.reason === null ? null : <span className="plg-reason">{plugin.reason}</span>}
         </p>
+        {plugin.blocked.length === 0 ? null : (
+          <p className="plg-reason">{text.blocks.blocked(plugin.blocked)}</p>
+        )}
       </div>
       <div className="plg-actions">
         {state === 'running' && manifest?.permissions.panel === true ? (
@@ -357,6 +393,16 @@ function PluginItem({
           </Button>
         ) : null}
         <MoreMenu label={text.actions.more(plugin.name)}>
+          {PLUGIN_ID.test(plugin.id) ? (
+            <MenuItem
+              icon={<Code2 aria-hidden="true" />}
+              onSelect={() => {
+                go({ name: 'module', module: PLUGINS_ID, path: [plugin.id, 'codigo'] })
+              }}
+            >
+              {text.actions.editCode}
+            </MenuItem>
+          ) : null}
           <MenuItem tone="danger" icon={<Trash2 aria-hidden="true" />} onSelect={onRemove}>
             {text.actions.remove}
           </MenuItem>

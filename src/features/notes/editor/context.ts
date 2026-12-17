@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import type { FencedBlockProps, FencedBlockSource } from '@/kernel'
+import type { FencedBlockProps, FencedBlockSource, LiveFencedBlocks } from '@/kernel'
 import type { VaultPath } from '@/platform/types'
 import type { ResolvedLink } from '@/vault'
 import type { LinkSuggestion } from '@/features/notes/workspace/link-directory'
@@ -86,4 +86,9 @@ export interface NoteEditorContext {
   createDrawing?: () => Promise<VaultPath>
   /** Components for fenced blocks of some languages; blocks of other languages show their code. */
   blocks?: FencedBlockRenderers
+  /**
+   * Blocks of languages drawn while something runs (a plugin), asked only for a language that is
+   * neither in `blocks` nor one the notes keep as code.
+   */
+  liveBlocks?: LiveFencedBlocks
 }

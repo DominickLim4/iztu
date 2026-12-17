@@ -135,7 +135,27 @@ function withinShape(value: unknown): string | null {
   return null
 }
 
-export function readUiTree(value: unknown): UiTreeCheck {
+/** Whether the tree holds a node a person acts on (a button, a field). */
+function hasControls(tree: WireUiNode): boolean {
+  const stack: WireUiNode[] = [tree]
+  while (stack.length > 0) {
+    const node = stack.pop()
+    if (node === undefined) break
+    if (node.type === 'button' || node.type === 'field') return true
+    if (node.type === 'stack' || node.type === 'row') stack.push(...node.children)
+    else if (node.type === 'list') stack.push(...node.items)
+  }
+  return false
+}
+
+/**
+ * Reads a tree a plugin sent. `still`: a tree drawn in a note's fenced block, which shows and
+ * answers nothing (no button, no field).
+ */
+export function readUiTree(
+  value: unknown,
+  { still = false }: { still?: boolean } = {},
+): UiTreeCheck {
   const shape = withinShape(value)
   if (shape !== null) return { ok: false, reason: shape }
   if (!fitsBytes(JSON.stringify(value), PLUGIN_LIMITS.maxTreeBytes)) {
@@ -145,7 +165,11 @@ export function readUiTree(value: unknown): UiTreeCheck {
     }
   }
   const parsed = nodeSchema.safeParse(value)
-  return parsed.success
-    ? { ok: true, tree: parsed.data }
-    : { ok: false, reason: 'A interface tem um elemento que a versão 1 não aceita.' }
+  if (!parsed.success) {
+    return { ok: false, reason: 'A interface tem um elemento que a versão 1 não aceita.' }
+  }
+  if (still && hasControls(parsed.data)) {
+    return { ok: false, reason: 'Um bloco numa nota não tem botões nem campos.' }
+  }
+  return { ok: true, tree: parsed.data }
 }

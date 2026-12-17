@@ -129,7 +129,7 @@ describe('a plugin that keeps to its permissions', () => {
     plugin.emit({ type: 'noteOpened', path: 'Outros/Segredo.md' })
     plugin.emit({ type: 'noteOpened', path: '.studydom/settings.json' })
     plugin.emit({ type: 'noteOpened', path: 'Estudos/Go.md' })
-    plugin.emit({ type: 'action', action: 'contar', values: { min: 3 } })
+    plugin.emit({ type: 'action', action: 'contar', values: { min: 3 }, from: 'panel' })
     await until(() => (record.notes.length >= 2 ? true : undefined))
     await new Promise((resolve) => setTimeout(resolve, 200))
     expect(record.notes).toEqual(['aberta Estudos/Go.md', 'contar=3'])
@@ -298,6 +298,116 @@ describe('what the app refuses and answers', () => {
   })
 })
 
+describe('a block on Início and fenced blocks in notes (P2)', () => {
+  const COUNT = `
+    iztu.blocks.render('contagem', (text) => ({
+      type: 'text', text: text.trim().split(/\\s+/u).length + ' palavras',
+    }))
+  `
+
+  it('draws a fenced block of a language it declared, from the text inside it', async () => {
+    const languages: string[] = []
+    const record = recorder({
+      'blocks.register': ({ language }) => {
+        languages.push(language)
+        return null
+      },
+    })
+    const plugin = start(COUNT, { blocks: ['contagem'] }, record.broker)
+    await until(() => languages[0])
+    expect(languages).toEqual(['contagem'])
+    expect(await plugin.render('contagem', 'um dois três')).toEqual({
+      type: 'text',
+      text: '3 palavras',
+    })
+  })
+
+  it('refuses a language the manifest does not declare, and a block it never registered', async () => {
+    const languages: string[] = []
+    const record = recorder({
+      'blocks.register': ({ language }) => {
+        languages.push(language)
+        return null
+      },
+    })
+    const plugin = start(
+      `iztu.blocks.render('mermaid', () => ({ type: 'divider' }))
+        .catch((error) => iztu.ui.notify(error.code))`,
+      { blocks: ['contagem'] },
+      record.broker,
+    )
+    expect(await until(() => record.notes[0])).toBe('not-allowed')
+    expect(languages).toEqual([])
+    await expect(plugin.render('contagem', 'x')).rejects.toThrow()
+    await expect(plugin.render('mermaid', 'x')).rejects.toThrow()
+  })
+
+  it('gives up a block that does not answer in time, and the plugin keeps running', async () => {
+    const record = recorder({ 'blocks.register': () => null })
+    const plugin = start(
+      `iztu.blocks.render('lento', () => new Promise(() => {})).then(() => iztu.ui.notify('pronto'))`,
+      { blocks: ['lento'] },
+      record.broker,
+      { renderDeadlineMs: 300 },
+    )
+    await until(() => record.notes[0])
+    const began = performance.now()
+    await expect(plugin.render('lento', 'x')).rejects.toThrow(/não respondeu/u)
+    expect(performance.now() - began).toBeLessThan(2000)
+    expect(plugin.status.state).toBe('running')
+  })
+
+  it('refuses a block tree with a button, and a block that throws', async () => {
+    const record = recorder({ 'blocks.register': () => null })
+    const plugin = start(
+      `
+      iztu.blocks.render('botao', () => ({ type: 'button', label: 'Ir', action: 'go' }))
+      iztu.blocks.render('erro', () => { throw new Error('quebrou') })
+        .then(() => iztu.ui.notify('pronto'))
+      `,
+      { blocks: ['botao', 'erro'] },
+      record.broker,
+    )
+    await until(() => record.notes[0])
+    await expect(plugin.render('botao', 'x')).rejects.toThrow(/botões nem campos/u)
+    await expect(plugin.render('erro', 'x')).rejects.toThrow(/quebrou/u)
+    expect(plugin.status.state).toBe('running')
+  })
+
+  it('shows a tree on Início only with home, and hears its buttons only with home', async () => {
+    const homes: unknown[] = []
+    const record = recorder({
+      'home.show': ({ tree }) => {
+        homes.push(tree)
+        return null
+      },
+    })
+    const plugin = start(
+      `
+      iztu.on('action', ({ action, from }) => { iztu.ui.notify(action + '@' + from) })
+      iztu.home.show({ type: 'button', label: 'Somar', action: 'somar' })
+      `,
+      { home: true },
+      record.broker,
+    )
+    await until(() => homes[0])
+    expect(homes).toEqual([{ type: 'button', label: 'Somar', action: 'somar' }])
+    plugin.emit({ type: 'action', action: 'painel', values: {}, from: 'panel' })
+    plugin.emit({ type: 'action', action: 'somar', values: {}, from: 'home' })
+    expect(await until(() => record.notes[0])).toBe('somar@home')
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(record.notes).toEqual(['somar@home'])
+
+    const without = recorder({ 'home.show': () => null })
+    start(
+      `iztu.home.show({ type: 'divider' }).catch((error) => iztu.ui.notify(error.code))`,
+      { panel: true },
+      without.broker,
+    )
+    expect(await until(() => without.notes[0])).toBe('not-allowed')
+  })
+})
+
 describe('what stops a plugin', () => {
   it('stops a plugin that keeps calling after being told to wait', async () => {
     const plugin = start(
@@ -319,6 +429,10 @@ describe('what stops a plugin', () => {
     ['a port', `postMessage('x', [new MessageChannel().port1])`],
     ['a second ready', `postMessage(JSON.stringify({ t: 'ready' }))`],
     ['a result never asked for', `postMessage(JSON.stringify({ t: 'result', id: 99, ok: true }))`],
+    [
+      'a block never asked for',
+      `postMessage(JSON.stringify({ t: 'rendered', id: 99, ok: true, tree: {} }))`,
+    ],
   ])('stops a plugin that sends %s', async (_label, code) => {
     const plugin = start(`setTimeout(() => { ${code} }, 50)`, {}, recorder().broker)
     expect(await stopped(plugin)).toMatchObject({ reason: 'malformed' })

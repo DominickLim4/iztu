@@ -1,4 +1,5 @@
 import type { LocalStore, VaultFS, VaultPath } from '@/platform/types'
+import type { LiveFencedBlocks } from '@/kernel'
 import { createSharedImageUrls } from '@/session/image-urls'
 import { addAttachment } from '@/vault'
 import type { EmbedPreviews, FencedBlockRenderers } from '@/features/notes/editor/context'
@@ -159,6 +160,8 @@ export interface NotesRuntime {
   createDrawing: (() => Promise<VaultPath>) | null
   /** Components the app draws fenced blocks of some languages with; null without any. */
   blocks: FencedBlockRenderers | null
+  /** Fenced blocks of languages drawn by what runs (plugins); null without them. */
+  liveBlocks: LiveFencedBlocks | null
   /** Titles of typed notes, from the app; null without them (every note shows its file name). */
   types: TypedNotes | null
   /** Components the app shows with notes of a type; empty without any. */
@@ -184,6 +187,7 @@ export interface NotesRuntimeOptions extends NotesWorkspaceOptions {
   embeds?: EmbedPreviews
   createDrawing?: () => Promise<VaultPath>
   blocks?: FencedBlockRenderers
+  liveBlocks?: LiveFencedBlocks
   types?: TypedNotes
   accessories?: NoteAccessories
   tools?: NoteTools
@@ -233,6 +237,7 @@ export function createNotesRuntime(options: NotesRuntimeOptions): NotesRuntime {
     embeds: options.embeds ?? null,
     createDrawing: options.createDrawing ?? null,
     blocks: options.blocks ?? null,
+    liveBlocks: options.liveBlocks ?? null,
     types: options.types ?? null,
     accessories: options.accessories ?? {},
     tools: options.tools ?? [],

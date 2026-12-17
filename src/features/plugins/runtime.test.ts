@@ -12,6 +12,7 @@ import type {
 import type { Command } from '@/kernel'
 import { consentKey, DEVICE_OFF_KEY, PROBE_KEY } from './ids'
 import { pickPackage } from './packages'
+import { pluginBlockDrawers, pluginBlocks } from './live-blocks'
 import { createPluginRuntime, type PluginRuntime, type RuntimeDeps } from './runtime'
 
 // The plugins of the open vault on a page: which run, and when. A fake host stands for the isolated
@@ -59,7 +60,11 @@ afterEach(() => {
 })
 
 async function setup(
-  options: { probe?: ProbeResult; files?: Record<string, string> } = {},
+  options: {
+    probe?: ProbeResult
+    files?: Record<string, string>
+    appLanguages?: readonly string[]
+  } = {},
 ): Promise<Setup> {
   const fs = createMemoryVaultFS()
   const files = options.files ?? {
@@ -86,6 +91,7 @@ async function setup(
     local,
     announce: (message) => state.notices.push(message),
     version: VERSION,
+    appLanguages: () => new Set(options.appLanguages ?? ['quiz', 'python']),
     probe: () => {
       state.probes += 1
       return Promise.resolve(options.probe ?? PASSED)
@@ -114,6 +120,8 @@ async function setup(
           handle.set({ state: 'stopped', reason: 'stopped', message: 'Parado.' })
         },
         runCommand: () => Promise.resolve(),
+        render: (language, source) =>
+          Promise.resolve({ type: 'text', text: `${language}:${source}` }),
         emit(event) {
           handle.events.push(event)
         },
@@ -194,6 +202,7 @@ describe('turning a plugin on', () => {
           onStatus: () => () => undefined,
           stop: () => undefined,
           runCommand: () => Promise.resolve(),
+          render: () => Promise.reject(new Error('no blocks')),
           emit: () => undefined,
         }
       },
@@ -308,12 +317,12 @@ describe('what a running plugin reaches', () => {
     expect(runtime.panel('contador')).toEqual({ type: 'text', text: 'oi' })
 
     runtime.noteOpened('Diário/hoje.md')
-    runtime.action('contador', 'contar', { pasta: 'Estudos' })
+    runtime.action('contador', 'contar', { pasta: 'Estudos' }, 'panel')
     // The note open when it started reaches it first; the host filters by notesRead.
     expect(handle?.events).toEqual([
       { type: 'noteOpened', path: 'Estudos/grafos.md' },
       { type: 'noteOpened', path: 'Diário/hoje.md' },
-      { type: 'action', action: 'contar', values: { pasta: 'Estudos' } },
+      { type: 'action', action: 'contar', values: { pasta: 'Estudos' }, from: 'panel' },
     ])
   })
 
@@ -481,5 +490,117 @@ describe('a plugin that writes', () => {
     await expect(waiting).rejects.toMatchObject({ code: 'not-allowed' })
     expect(runtime.question()).toBeNull()
     expect(await fs.stat('Diário/mais.md')).toBeNull()
+  })
+})
+
+const BLOCKS_MANIFEST = (id: string, name: string, blocks: string[]) =>
+  JSON.stringify({
+    id,
+    name,
+    version: '1.0.0',
+    apiVersion: 1,
+    permissions: { home: true, blocks },
+  })
+
+function contextOf(id: string, manifest: string) {
+  return {
+    pluginId: id,
+    manifest: JSON.parse(manifest) as never,
+    signal: new AbortController().signal,
+    run: null,
+    asking: <T>(work: Promise<T>) => work,
+  }
+}
+
+describe('a block on Início and fenced blocks in notes (P2)', () => {
+  const files = {
+    '.studydom/plugins/contagem/plugin.json': BLOCKS_MANIFEST('contagem', 'Contagem', [
+      'contagem',
+      'quiz',
+      'python',
+    ]),
+    '.studydom/plugins/contagem/main.js': 'v1',
+    '.studydom/plugins/outro/plugin.json': BLOCKS_MANIFEST('outro', 'Outro', ['contagem']),
+    '.studydom/plugins/outro/main.js': 'v1',
+  }
+
+  it('says which languages it declared the app keeps, before it runs', async () => {
+    const { runtime } = await setup({ files })
+    const view = runtime.getSnapshot().plugins.find((plugin) => plugin.id === 'contagem')
+    expect(view?.blocked).toEqual(['quiz', 'python'])
+  })
+
+  it('draws its language in notes while it runs, never one the app keeps', async () => {
+    const { runtime, started } = await setup({ files })
+    await runtime.enable('contagem')
+    await settle()
+    const handle = started[0]
+    const context = contextOf('contagem', files['.studydom/plugins/contagem/plugin.json'])
+    const register = handle?.broker['blocks.register']
+    await expect(register?.({ language: 'quiz' }, context)).rejects.toMatchObject({
+      code: 'not-allowed',
+    })
+    await expect(register?.({ language: 'python' }, context)).rejects.toMatchObject({
+      code: 'not-allowed',
+    })
+    expect(pluginBlocks.has('quiz')).toBe(false)
+
+    const before = pluginBlocks.version()
+    await register?.({ language: 'contagem' }, context)
+    expect(pluginBlocks.has('contagem')).toBe(true)
+    expect(pluginBlocks.version()).toBeGreaterThan(before)
+    expect(await pluginBlockDrawers.get('contagem')?.draw('um dois')).toEqual({
+      type: 'text',
+      text: 'contagem:um dois',
+    })
+
+    // Another plugin does not take it while the first draws it.
+    await runtime.enable('outro')
+    await settle()
+    const other = started.find((found) => found.id === 'outro')
+    await expect(
+      other?.broker['blocks.register']?.(
+        { language: 'contagem' },
+        contextOf('outro', files['.studydom/plugins/outro/plugin.json']),
+      ),
+    ).rejects.toMatchObject({ code: 'conflict' })
+
+    handle?.set({ state: 'stopped', reason: 'crashed', message: 'Falhou.' })
+    expect(pluginBlocks.has('contagem')).toBe(false)
+  })
+
+  it('keeps the block it shows on Início while it runs, and hears its buttons', async () => {
+    const { runtime, started } = await setup({ files })
+    await runtime.enable('contagem')
+    await settle()
+    const handle = started[0]
+    const context = contextOf('contagem', files['.studydom/plugins/contagem/plugin.json'])
+    expect(runtime.homes()).toEqual([])
+    await handle?.broker['home.show']?.({ tree: { type: 'text', text: 'oi' } }, context)
+    expect(runtime.homes()).toEqual([
+      expect.objectContaining({
+        id: 'contagem',
+        name: 'Contagem',
+        tree: { type: 'text', text: 'oi' },
+      }),
+    ])
+    runtime.action('contagem', 'somar', {}, 'home')
+    expect(handle?.events).toEqual([{ type: 'action', action: 'somar', values: {}, from: 'home' }])
+
+    await runtime.disable('contagem')
+    expect(runtime.homes()).toEqual([])
+  })
+
+  it('reloads a running plugin: the old one stops and the same code starts again', async () => {
+    const { runtime, started } = await setup({ files })
+    await runtime.enable('contagem')
+    await settle()
+    await runtime.reload('contagem')
+    await settle()
+    expect(started.filter((found) => found.id === 'contagem')).toHaveLength(2)
+    expect(started[0]?.status.state).toBe('stopped')
+    expect(runtime.getSnapshot().plugins.find((plugin) => plugin.id === 'contagem')?.state).toBe(
+      'running',
+    )
   })
 })

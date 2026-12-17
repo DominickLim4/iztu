@@ -1,6 +1,12 @@
 import bootstrapSource from './worker-bootstrap.ts?sandbox-script'
 import type { FieldValue } from './api'
-import type { CallErrorCode, PageMessage, PluginMethod, WorkerMessage } from './channel'
+import type {
+  ActionSource,
+  CallErrorCode,
+  PageMessage,
+  PluginMethod,
+  WorkerMessage,
+} from './channel'
 import { PLUGIN_LIMITS, TokenBucket, fitsBytes } from './limits'
 import { watchSilence, type SilenceWatch } from './liveness'
 import { MANIFEST_LIMITS, PLUGIN_ID, withinFolders, type PluginManifest } from './manifest'
@@ -13,6 +19,7 @@ import {
   type PluginParams,
   type PluginResults,
 } from './protocol'
+import { readUiTree, type WireUiNode } from './ui-tree'
 
 // The page side of a running plugin. It mounts the plugin's frame, hands it the bootstrap and
 // main.js, and from then on treats everything that comes back as untrusted: each message is
@@ -100,7 +107,7 @@ export type PluginStatus =
 
 export type PluginEvent =
   | { type: 'noteOpened'; path: string }
-  | { type: 'action'; action: string; values: Record<string, FieldValue> }
+  | { type: 'action'; action: string; values: Record<string, FieldValue>; from: ActionSource }
 
 export interface PluginHandle {
   readonly id: string
@@ -112,9 +119,17 @@ export interface PluginHandle {
   runCommand(name: string): Promise<void>
   /**
    * Tells the plugin of an event: a note opened (only one inside its notesRead folders reaches it)
-   * or a button of its panel (only with the panel permission).
+   * or a button of its panel (only with the panel permission) or of its block on Início (only with
+   * home).
    */
   emit(event: PluginEvent): void
+  /**
+   * Asks the plugin to draw a fenced block of `language` (one it registered) from the block's
+   * text. Rejects with a PluginCallError: 'not-allowed' when it is not running or did not register
+   * the language, 'invalid' for a tree a note cannot show (a button, a field, past the limits),
+   * 'failed' when the plugin's drawing threw, 'timeout' past the deadline, 'busy' or 'too-large'.
+   */
+  render(language: string, source: string): Promise<WireUiNode>
 }
 
 export interface StartPluginOptions {
@@ -128,6 +143,7 @@ export interface StartPluginOptions {
 export interface HostTuning {
   silenceMs?: number
   callDeadlineMs?: number
+  renderDeadlineMs?: number
   frame?: FrameOptions
 }
 
@@ -151,6 +167,7 @@ export function startPlugin(options: StartPluginOptions): PluginHandle {
 export function launchPlugin(options: StartPluginOptions, tuning: HostTuning = {}): PluginHandle {
   const { id, manifest, code, broker } = options
   const deadlineMs = tuning.callDeadlineMs ?? PLUGIN_LIMITS.callDeadlineMs
+  const renderMs = tuning.renderDeadlineMs ?? PLUGIN_LIMITS.renderDeadlineMs
   let status: PluginStatus = { state: 'starting' }
   const listeners = new Set<(status: PluginStatus) => void>()
   let frame: MountedFrame | null = null
@@ -163,6 +180,17 @@ export function launchPlugin(options: StartPluginOptions, tuning: HostTuning = {
   const invokes = new Map<
     number,
     { resolve: () => void; reject: (error: Error) => void; deadline: Deadline }
+  >()
+  /** The fenced block languages the plugin registered, and the blocks it is drawing now. */
+  const languages = new Set<string>()
+  let nextRender = 1
+  const renders = new Map<
+    number,
+    {
+      resolve: (tree: WireUiNode) => void
+      reject: (error: Error) => void
+      timer: ReturnType<typeof setTimeout>
+    }
   >()
   /** Runs of commands so far, and the one going on (see BrokerContext.run). */
   let runs = 0
@@ -235,6 +263,11 @@ export function launchPlugin(options: StartPluginOptions, tuning: HostTuning = {
       waiting.reject(new Error(STOP_MESSAGES.stopped))
     }
     invokes.clear()
+    for (const drawing of renders.values()) {
+      clearTimeout(drawing.timer)
+      drawing.reject(new Error(STOP_MESSAGES.stopped))
+    }
+    renders.clear()
     run = null
     for (const entry of deadlines) entry.disarm()
     deadlines.clear()
@@ -285,6 +318,20 @@ export function launchPlugin(options: StartPluginOptions, tuning: HostTuning = {
     }
     let params: unknown = parsed.value
     let registered: string | null = null
+    let language: string | null = null
+    if (method === 'blocks.register') {
+      const wanted = (parsed.value as PluginParams['blocks.register']).language
+      if (!(manifest.permissions.blocks ?? []).includes(wanted)) {
+        refuse(callId, 'not-allowed', `O plugin não declarou blocos "${wanted}" no plugin.json.`)
+        return
+      }
+      if (languages.has(wanted)) {
+        refuse(callId, 'invalid', `Os blocos "${wanted}" já foram registrados.`)
+        return
+      }
+      languages.add(wanted)
+      language = wanted
+    }
     if (method === 'commands.register') {
       const { name, title } = parsed.value as PluginParams['commands.register']
       if (commands.has(name)) {
@@ -312,6 +359,7 @@ export function launchPlugin(options: StartPluginOptions, tuning: HostTuning = {
       ((params: unknown, context: BrokerContext) => unknown) | undefined
     if (handler === undefined) {
       if (registered !== null) commands.delete(registered)
+      if (language !== null) languages.delete(language)
       refuse(callId, 'not-allowed', `${method} ainda não está disponível.`)
       return
     }
@@ -329,6 +377,7 @@ export function launchPlugin(options: StartPluginOptions, tuning: HostTuning = {
     const timer = deadline(() => {
       controller.abort()
       if (registered !== null) commands.delete(registered)
+      if (language !== null) languages.delete(language)
       settle(() => {
         refuse(callId, 'timeout', `O app não respondeu em ${String(deadlineMs / 1000)} s.`)
       })
@@ -347,6 +396,7 @@ export function launchPlugin(options: StartPluginOptions, tuning: HostTuning = {
     } catch (error) {
       // After the deadline the name was already given back (and may be registered again).
       if (registered !== null && !call.settled) commands.delete(registered)
+      if (language !== null && !call.settled) languages.delete(language)
       settle(() => {
         if (error instanceof PluginCallError)
           refuse(callId, error.code, error.message.slice(0, 2000))
@@ -365,6 +415,24 @@ export function launchPlugin(options: StartPluginOptions, tuning: HostTuning = {
     endInvoke(message.id)
     if (message.ok) waiting.resolve()
     else waiting.reject(new Error(message.error))
+  }
+
+  function onRendered(message: WorkerMessage & { t: 'rendered' }): void {
+    const drawing = renders.get(message.id)
+    if (drawing === undefined) {
+      // A late answer to a block given up is dropped; one never asked for is malformed.
+      if (message.id >= nextRender) stopWith('malformed')
+      return
+    }
+    renders.delete(message.id)
+    clearTimeout(drawing.timer)
+    if (!message.ok) {
+      drawing.reject(new PluginCallError('failed', message.error))
+      return
+    }
+    const tree = readUiTree(message.tree, { still: true })
+    if (tree.ok) drawing.resolve(tree.tree)
+    else drawing.reject(new PluginCallError('invalid', tree.reason))
   }
 
   function onWorker(text: string): void {
@@ -393,6 +461,9 @@ export function launchPlugin(options: StartPluginOptions, tuning: HostTuning = {
         return
       case 'result':
         onResult(message)
+        return
+      case 'rendered':
+        onRendered(message)
         return
     }
   }
@@ -459,13 +530,46 @@ export function launchPlugin(options: StartPluginOptions, tuning: HostTuning = {
         if (withinFolders(event.path, manifest.permissions.notesRead ?? [])) {
           toWorker({ t: 'event', name: 'noteOpened', data: { path: event.path } })
         }
-      } else if (manifest.permissions.panel === true) {
+      } else if (manifest.permissions[event.from] === true) {
         toWorker({
           t: 'event',
           name: 'action',
-          data: { action: event.action, values: event.values },
+          data: { action: event.action, values: event.values, from: event.from },
         })
       }
+    },
+    render(language, source) {
+      if (status.state !== 'running') {
+        return Promise.reject(new PluginCallError('not-allowed', 'O plugin não está rodando.'))
+      }
+      if (!languages.has(language)) {
+        return Promise.reject(
+          new PluginCallError('not-allowed', `O plugin não registrou os blocos "${language}".`),
+        )
+      }
+      if (renders.size >= PLUGIN_LIMITS.maxRendersInFlight) {
+        return Promise.reject(
+          new PluginCallError('busy', 'O plugin já está desenhando blocos demais.'),
+        )
+      }
+      return new Promise<WireUiNode>((resolve, reject) => {
+        const renderId = nextRender++
+        const timer = setTimeout(() => {
+          renders.delete(renderId)
+          reject(
+            new PluginCallError(
+              'timeout',
+              `O plugin não respondeu em ${String(renderMs / 1000)} s.`,
+            ),
+          )
+        }, renderMs)
+        renders.set(renderId, { resolve, reject, timer })
+        if (!toWorker({ t: 'render', id: renderId, language, source })) {
+          clearTimeout(timer)
+          renders.delete(renderId)
+          reject(new PluginCallError('too-large', 'O bloco passa de 1 MiB.'))
+        }
+      })
     },
   }
 

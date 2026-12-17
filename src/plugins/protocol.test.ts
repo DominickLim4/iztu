@@ -32,6 +32,18 @@ describe('parseWorkerMessage', () => {
       ok: false,
       error: 'x',
     })
+    expect(parseWorkerMessage(message({ t: 'rendered', id: 2, ok: true, tree: {} }))).toEqual({
+      t: 'rendered',
+      id: 2,
+      ok: true,
+      tree: {},
+    })
+    expect(parseWorkerMessage(message({ t: 'rendered', id: 2, ok: false, error: 'x' }))).toEqual({
+      t: 'rendered',
+      id: 2,
+      ok: false,
+      error: 'x',
+    })
   })
 
   it.each([
@@ -85,6 +97,20 @@ describe('parseParams', () => {
     expect(parseParams('log.append', { kind: 'x', data: 'y'.repeat(2049) }).ok).toBe(false)
     expect(parseParams('settings.set', { value: 'y'.repeat(65_537) }).ok).toBe(false)
     expect(parseParams('notes.list', undefined).ok).toBe(false)
+    expect(parseParams('home.show', { tree: { type: 'html', html: '<b>' } }).ok).toBe(false)
+    expect(parseParams('blocks.register', { language: 'Contagem' }).ok).toBe(false)
+    expect(parseParams('blocks.register', { language: 'a'.repeat(33) }).ok).toBe(false)
+  })
+
+  it('reads the home block as a tree and a block language as a fence word', () => {
+    expect(parseParams('home.show', { tree: { type: 'text', text: 'oi' } })).toEqual({
+      ok: true,
+      value: { tree: { type: 'text', text: 'oi' } },
+    })
+    expect(parseParams('blocks.register', { language: 'contagem' })).toEqual({
+      ok: true,
+      value: { language: 'contagem' },
+    })
   })
 })
 
@@ -101,5 +127,9 @@ describe('isGranted', () => {
     expect(isGranted('notes.write', { notesWrite: ['Estudos'] })).toBe(true)
     expect(isGranted('log.append', { commands: true })).toBe(false)
     expect(isGranted('settings.set', { settings: true })).toBe(true)
+    expect(isGranted('home.show', { panel: true })).toBe(false)
+    expect(isGranted('home.show', { home: true })).toBe(true)
+    expect(isGranted('blocks.register', { blocks: [] })).toBe(false)
+    expect(isGranted('blocks.register', { blocks: ['contagem'] })).toBe(true)
   })
 })

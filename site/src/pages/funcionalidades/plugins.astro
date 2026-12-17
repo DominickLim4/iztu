@@ -4,8 +4,12 @@
  * api.d.ts for the API of version 1) and src/features/plugins (Configurações › Plugins, the
  * consent per device bound to the code, the self-test, "Desligar todos os plugins neste
  * aparelho", #/?sem-plugins; writing in write.ts and write-budget.ts: notesWrite folders, the
- * revision, the trash, the id, 20 notes per run before asking, the log, data.json); the examples
- * are examples/plugins/contador-de-palavras and examples/plugins/resumo-do-dia in the repository,
+ * revision, the trash, the id, 20 notes per run before asking, the log, data.json; P2: the block
+ * on Início in home-block.tsx and HomeFrames.tsx, the fenced blocks in live-blocks.ts and
+ * FencedBlock.tsx with the 3 s deadline of src/plugins/limits.ts and the app's own languages in
+ * src/kernel/code-fences.ts, "Novo plugin…" and the editor in authoring.ts and editor.tsx, with the
+ * consent kept on a save from the app's editor that keeps the permissions); the examples are
+ * examples/plugins/contador-de-palavras, resumo-do-dia and contagem-de-leitura in the repository,
  * and their plugin.json are shown as they are.
  * There is no screenshot: what a plugin shows is its own, and the page says what the app
  * guarantees around it. The hero leaves its picture out.
@@ -45,6 +49,18 @@ const writer = `{
   }
 }`
 
+const blocks = `{
+  "id": "contagem-de-leitura",
+  "name": "Contagem de leitura",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "description": "Desenha os blocos \`\`\`contagem com as palavras e o tempo de leitura do texto dentro deles, e mostra no Início quanto contou.",
+  "permissions": {
+    "home": true,
+    "blocks": ["contagem"]
+  }
+}`
+
 const how = [
   {
     name: 'Guardado no cofre',
@@ -67,6 +83,10 @@ const how = [
     text: 'Roda à parte, sem internet, sem os dados que o app guarda no aparelho e sem a pasta .studydom. Cada pedido dele é conferido contra o que você permitiu.',
   },
   {
+    name: 'Feito no próprio app',
+    text: '“Novo plugin…”, em Configurações › Plugins, cria a pasta com um comando de exemplo e abre main.js num editor de código, com “Salvar” e “Recarregar plugin”. Salvar ali sem mudar as permissões não pergunta de novo; mudar as permissões, ou mudar o código por fora, pergunta.',
+  },
+  {
     name: 'Desligar tudo de uma vez',
     text: '“Desligar todos os plugins neste aparelho”, em Configurações › Plugins. Ou abra o app com #/?sem-plugins no fim do endereço: nenhum roda.',
   },
@@ -80,6 +100,14 @@ const api = [
   {
     name: 'Um painel',
     text: 'iztu.ui.show desenha o painel do plugin com peças do próprio app: títulos, texto, listas, campos, botões, links para notas e imagens. Pede panel.',
+  },
+  {
+    name: 'Um bloco no Início',
+    text: 'iztu.home.show desenha um bloco no Início com as mesmas peças do painel, numa moldura com o nome do plugin. Some quando o plugin para, e você o oculta ou move em “Organizar Início”. Pede home.',
+  },
+  {
+    name: 'Blocos nas notas',
+    text: 'iztu.blocks.render desenha os blocos de código cercado das linguagens listadas em blocks, a partir do texto do bloco. A nota continua com o mesmo Markdown. Pede blocks.',
   },
   {
     name: 'Ler notas',
@@ -99,7 +127,7 @@ const api = [
   },
   {
     name: 'Eventos',
-    text: 'iztu.on("noteOpened") avisa quando você abre uma nota das pastas que ele lê; iztu.on("action") traz o botão do painel apertado, com os valores dos campos.',
+    text: 'iztu.on("noteOpened") avisa quando você abre uma nota das pastas que ele lê; iztu.on("action") traz o botão apertado, do painel ou do Início, com os valores dos campos.',
   },
   {
     name: 'Avisos',
@@ -115,7 +143,8 @@ const limits = [
   'Um plugin não apaga nem move notas. Ele só grava arquivos .md nas pastas que você permitiu, nunca no conteúdo de uma turma nem na pasta .studydom.',
   'Nada é sobrescrito sem ser visto: para alterar uma nota, o plugin manda a revisão que leu; se ela mudou depois, nada é gravado.',
   'Acima de 20 notas de uma vez, o app pergunta a você antes, com o nome do plugin e a próxima nota. “Não permitir” encerra as gravações daquela vez.',
-  'Nesta versão, um plugin ainda não aparece no Início nem desenha blocos dentro das notas.',
+  'Um plugin nunca desenha um bloco de uma linguagem que o app já desenha ou colore, como python, javascript, quiz ou card: o app recusa e diz o motivo na lista de plugins.',
+  'Um bloco que o plugin não desenha em 3 segundos, ou de um plugin desligado, aparece como código comum, com o motivo ao lado. Um bloco numa nota não tem botões nem campos.',
   'Um plugin não desenha a própria tela: o painel é montado pelo app a partir de peças fixas, sempre numa moldura com o nome dele.',
   'Não há loja nem lista de plugins: você instala os arquivos que tem. Ligue só plugins de quem você confia.',
   'Até 20 plugins por cofre; main.js até 1 MB e plugin.json até 16 KB.',
@@ -126,11 +155,11 @@ const limits = [
 
 <FeatureLayout
   slug="plugins"
-  description="Plugins do Iztu: pequenos programas guardados no cofre que acrescentam comandos e painéis ao app e escrevem notas nas pastas que você permitir. Rodam isolados, sem internet, e só depois que você liga."
+  description="Plugins do Iztu: pequenos programas guardados no cofre que acrescentam comandos, painéis, um bloco no Início e blocos nas notas, e escrevem notas nas pastas que você permitir. Rodam isolados, sem internet, e só depois que você liga."
 >
   <FeatureHero
     title="Plugins que você liga"
-    lead="Pequenos programas guardados no cofre acrescentam comandos à paleta e painéis ao app, e escrevem notas nas pastas que você permitir. Cada um roda isolado, sem internet, e só depois que você liga."
+    lead="Pequenos programas guardados no cofre acrescentam comandos à paleta, painéis, um bloco no Início e blocos desenhados nas notas, e escrevem notas nas pastas que você permitir. Você instala os seus ou escreve um no próprio app. Cada um roda isolado, sem internet, e só depois que você liga."
     note="Abre no navegador, sem conta. Os plugins ficam em Configurações › Plugins."
   />
 
@@ -166,6 +195,22 @@ const limits = [
       hoje”, grava uma nota com elas na pasta Resumo do dia. Ele lê todas as notas, mas só grava
       naquela pasta; o que você escrever abaixo de “Suas anotações” fica onde está.{' '}
       <a href={`${REPO_URL}/tree/main/examples/plugins/resumo-do-dia`}
+        >O código dele está no repositório</a
+      >.
+    </p>
+  </FileExcerpt>
+
+  <FileExcerpt
+    id="blocos"
+    title="Blocos nas notas e no Início"
+    path="plugin.json, em .studydom/plugins/contagem-de-leitura/ no cofre"
+    code={blocks}
+  >
+    <p>
+      O exemplo “Contagem de leitura” desenha cada bloco <code>```contagem</code> de uma nota com
+      as palavras do texto dentro dele e o tempo de leitura, e mostra no Início quantos blocos
+      contou, com um botão para zerar. Ele não lê nenhuma nota: só recebe o texto de cada bloco.{' '}
+      <a href={`${REPO_URL}/tree/main/examples/plugins/contagem-de-leitura`}
         >O código dele está no repositório</a
       >.
     </p>

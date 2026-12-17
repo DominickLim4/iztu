@@ -27,7 +27,12 @@ export {
 } from './manifest'
 export type { CodeCheck, ManifestCheck, PluginManifest, PluginPermissions } from './manifest'
 export { PLUGIN_LIMITS } from './limits'
+
+/** The API's types (api.d.ts) as text: what "Novo plugin" puts beside a new plugin's code. */
+export function loadApiTypes(): Promise<string> {
+  return import('./api.d.ts?raw').then((loaded) => loaded.default)
+}
 export type { PluginParams, PluginResults } from './protocol'
 export type { WireUiNode } from './ui-tree'
-export type { CallErrorCode, PluginMethod } from './channel'
+export type { ActionSource, CallErrorCode, PluginMethod } from './channel'
 export type * from './api'

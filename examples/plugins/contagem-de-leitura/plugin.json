@@ -1,0 +1,11 @@
+{
+  "id": "contagem-de-leitura",
+  "name": "Contagem de leitura",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "description": "Desenha os blocos ```contagem com as palavras e o tempo de leitura do texto dentro deles, e mostra no Início quanto contou.",
+  "permissions": {
+    "home": true,
+    "blocks": ["contagem"]
+  }
+}

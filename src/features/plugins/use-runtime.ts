@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { usePluginsAccess } from './provider'
+import { useLoadedRuntime, usePluginsAccess } from './provider'
 import type { PluginRuntime, RuntimeSnapshot } from './runtime'
 
 // The runtime of the open vault for a screen of the module: loaded when the screen shows (its code
@@ -10,7 +10,12 @@ export type RuntimeLoad =
 
 export function useRuntime(): RuntimeLoad {
   const access = usePluginsAccess()
-  const [load, setLoad] = useState<RuntimeLoad>({ status: 'loading' })
+  // Loaded already (by Configurações, or a plugin on at start): the screen has its title from its
+  // first draw, so the keyboard the app gives a new screen's title finds it.
+  const ready = useLoadedRuntime()
+  const [load, setLoad] = useState<RuntimeLoad>(() =>
+    ready === null ? { status: 'loading' } : { status: 'ready', runtime: ready },
+  )
   useEffect(() => {
     let alive = true
     access.load().then(

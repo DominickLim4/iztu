@@ -25,8 +25,11 @@
 //                         reading needs notesRead as well
 //   log: true             events of its own in the vault's log
 //   settings: true        a settings file of its own
-//   home: true            a block on the home screen (not yet available)
-//   blocks: string[]      languages of fenced blocks it draws in notes (not yet available)
+//   home: true            a block on Início (the home screen), drawn by the app from
+//                         `iztu.home.show`
+//   blocks: string[]      languages of fenced blocks it draws in notes (```contagem): see
+//                         `iztu.blocks.render`. A language the app already draws or highlights
+//                         (quiz, python, …) is never the plugin's.
 // The vault's .studydom folder is never reachable, nor content of a class mounted in the vault.
 // Limits: 100 calls at once then 20 per second, 10 s per call, 1 MiB per message; the worker must
 // not block for more than a few seconds. Writing: 20 different notes per run of its commands (or
@@ -156,9 +159,16 @@ export interface Command {
 export interface IztuEvents {
   /** A note was opened; only notes inside the folders the plugin may read. */
   noteOpened: { path: string }
-  /** A button of the plugin's panel was pressed. */
-  action: { action: string; values: Record<string, FieldValue> }
+  /** A button of the plugin's panel or of its block on Início was pressed. */
+  action: { action: string; values: Record<string, FieldValue>; from: 'panel' | 'home' }
 }
+
+/**
+ * Draws one fenced block from the text inside it (the note's own text, never changed by the
+ * plugin). Returns the tree to show, without buttons or fields: a block in a note shows, it does
+ * not ask. It has 3 s to answer; late, failing or with the plugin off, the block shows its code.
+ */
+export type BlockDrawer = (source: string) => UiNode | Promise<UiNode>
 
 export interface Iztu {
   readonly apiVersion: 1
@@ -193,6 +203,22 @@ export interface Iztu {
       text: string,
       options?: { revision?: string },
     ): Promise<{ revision: string }>
+  }
+  home: {
+    /**
+     * Draws the plugin's block on Início, under its name, in place of the one drawn before. The
+     * person can hide it or move it in "Organizar Início"; it goes away when the plugin stops.
+     * Its buttons reach `iztu.on('action', …)` with `from: 'home'`. Needs `home`.
+     */
+    show(tree: UiNode): Promise<void>
+  }
+  blocks: {
+    /**
+     * Draws fenced blocks of `language` (one of the `blocks` the plugin declared) in notes,
+     * with `draw`. Refused ('not-allowed') for a language not declared or one the app already
+     * draws, and ('conflict') when another plugin draws it. Needs `blocks`.
+     */
+    render(language: string, draw: BlockDrawer): Promise<void>
   }
   log: {
     /**

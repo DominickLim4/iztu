@@ -54,6 +54,7 @@ export const pluginStrings = {
     openPanel: 'Abrir painel',
     more: (name: string) => `Mais ações de ${name}`,
     remove: 'Remover…',
+    editCode: 'Editar código',
     removeTitle: (name: string) => `Remover ${name}?`,
     removeText:
       'O plugin sai do cofre e vai para a Lixeira, de onde pode ser restaurado. Em cada aparelho ele para de rodar.',
@@ -110,7 +111,8 @@ export const pluginStrings = {
     log: 'Registrar eventos próprios no histórico do cofre',
     settings: 'Guardar a configuração dele no cofre',
     home: 'Mostrar um bloco no Início',
-    blocks: (items: readonly string[]) => `Desenhar blocos de código em ${list(items)} nas notas`,
+    blocks: (items: readonly string[]) =>
+      `Desenhar nas notas os blocos de código ${list(items.map((item) => `"${item}"`))}`,
     later: 'ainda não disponível nesta versão do app',
   },
   panel: {
@@ -148,6 +150,58 @@ export const pluginStrings = {
     refuse: 'Não permitir: o plugin não grava mais nenhuma nota desta vez.',
     confirm: (more: number) => `Permitir mais ${String(more)}`,
     cancel: 'Não permitir',
+  },
+  editor: {
+    title: (name: string) => `Código de ${name}`,
+    frameLabel: (name: string) => `Código do plugin ${name}`,
+    fileLabel: 'Arquivo',
+    codeLabel: (file: string) => `Texto de ${file}`,
+    states: {
+      invalid: 'Com problema',
+      off: 'Desligado neste aparelho',
+      changed: 'Precisa da sua permissão de novo',
+      held: 'Parado neste aparelho',
+      waiting: 'Ligando…',
+      starting: 'Ligando…',
+      running: 'Ligado',
+      stopped: 'Parou',
+    },
+    unsaved: 'Alterações não salvas',
+    save: 'Salvar',
+    reload: 'Recarregar plugin',
+    saved: 'Salvo.',
+    savedAsk:
+      'Salvo. As permissões mudaram: o plugin só volta a rodar depois que você revisar e ligar de novo.',
+    reloaded: 'Plugin recarregado com o código salvo.',
+    changedOutside:
+      'Um arquivo do plugin mudou fora deste editor desde que foi aberto. Nada foi salvo.',
+    reopen: 'Abrir a versão atual',
+    saveFailed: 'Não foi possível salvar o plugin.',
+    readFailed: 'Os arquivos do plugin não puderam ser lidos.',
+  },
+  create: {
+    action: 'Novo plugin…',
+    title: 'Novo plugin',
+    description:
+      'O app cria a pasta do plugin no cofre, com um comando de exemplo, e abre o código para você editar. Ele fica desligado até você ligar.',
+    nameLabel: 'Nome do plugin',
+    namePlaceholder: 'Ex.: Meu contador',
+    confirm: 'Criar e abrir o código',
+    cancel: 'Cancelar',
+    empty: 'Dê um nome ao plugin.',
+    failed: 'O plugin não pôde ser criado.',
+  },
+  blocks: {
+    keptByApp: (language: string) =>
+      `Os blocos "${language}" já são do app: um plugin não os desenha.`,
+    takenBy: (language: string, name: string) =>
+      `Os blocos "${language}" já são desenhados por ${name}.`,
+    blocked: (items: readonly string[]) =>
+      `Não desenha ${list(items.map((item) => `"${item}"`))}: ${items.length === 1 ? 'essa linguagem já é' : 'essas linguagens já são'} do app.`,
+    late: (name: string) => `${name} não desenhou este bloco a tempo; ele aparece como código.`,
+    failed: (name: string) => `${name} não conseguiu desenhar este bloco; ele aparece como código.`,
+    frame: (name: string) => `Bloco do plugin ${name}`,
+    drawing: 'Desenhando…',
   },
   notice: (name: string, message: string) => `${name}: ${message}`,
   openPanel: (name: string) => `${name}: Abrir painel`,

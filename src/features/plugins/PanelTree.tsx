@@ -118,10 +118,17 @@ export function PanelTree({
   tree,
   notesRead,
   onAction,
+  headingOffset = 0,
 }: {
   tree: WireUiNode
   notesRead: readonly string[]
-  onAction: (action: string, values: Record<string, FieldValue>) => void
+  /** Without it, the tree has no buttons (a block in a note, checked by the host). */
+  onAction?: (action: string, values: Record<string, FieldValue>) => void
+  /**
+   * Levels the tree's headings go down by: 0 in the panel (its frame's title is the h1), 1 on
+   * Início (the frame's name is an h2), 2 in a note.
+   */
+  headingOffset?: number
 }) {
   const initial = useMemo(() => fieldsOf(tree), [tree])
   const [values, setValues] = useState(initial)
@@ -147,7 +154,8 @@ export function PanelTree({
           </div>
         )
       case 'heading': {
-        const Heading = `h${String(node.level)}` as 'h2' | 'h3' | 'h4'
+        const Heading = `h${String(Math.min(6, node.level + headingOffset))}` as
+          'h2' | 'h3' | 'h4' | 'h5' | 'h6'
         return (
           <Heading key={key} className="plg-heading" data-level={node.level}>
             {node.text}
@@ -179,6 +187,7 @@ export function PanelTree({
       case 'divider':
         return <hr key={key} className="plg-divider" />
       case 'button':
+        if (onAction === undefined) return null
         return (
           <span key={key} className="plg-button">
             <Button

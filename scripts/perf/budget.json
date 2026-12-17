@@ -1,6 +1,6 @@
 {
   "initial-js": {
-    "max": 398848
+    "max": 399872
   },
   "initial-css": {
     "max": 35840
@@ -165,6 +165,14 @@
     "src/features/plugins/self-test.ts",
     "src/features/plugins/PanelTree.tsx",
     "src/features/plugins/ConsentDialog.tsx",
-    "src/features/plugins/note-watcher.tsx"
+    "src/features/plugins/note-watcher.tsx",
+    "src/features/plugins/editor.tsx",
+    "src/features/plugins/CodeEditor.tsx",
+    "src/features/plugins/authoring.ts",
+    "src/features/plugins/NewPluginDialog.tsx",
+    "src/features/plugins/FencedBlock.tsx",
+    "src/features/plugins/HomeFrames.tsx",
+    "src/features/plugins/home-block.tsx",
+    "src/kernel/code-fences.ts"
   ]
 }

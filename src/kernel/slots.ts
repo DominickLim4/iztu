@@ -70,6 +70,33 @@ export interface FencedBlockProps extends FencedBlockSource {
   replaceSource?: (source: string) => void
 }
 
+/** A fenced block drawn by a component known only while the app runs (a plugin's). */
+export interface LiveFencedBlockProps extends FencedBlockProps {
+  /**
+   * Gives the block up: it shows as code, with `reason` beside it, until its text or what draws
+   * blocks changes. Called when the drawing did not come in time, failed or was refused.
+   */
+  showCode: (reason: string) => void
+}
+
+/**
+ * Fenced blocks of languages that come and go while the app runs (a plugin's, drawn while it
+ * runs). The notes ask it only for a language no module draws and that is not one they keep as
+ * code (`@/kernel/code-fences`): it never takes a language from the app.
+ */
+export interface LiveFencedBlocks {
+  /** Whether blocks of `language` are drawn now. */
+  has(language: string): boolean
+  /** Changes whenever what `has` answers may have changed. */
+  version(): number
+  subscribe(listener: () => void): () => void
+  /** Draws one block; light, and stable for the life of the page. */
+  Block: ComponentType<LiveFencedBlockProps>
+}
+
+/** Fenced blocks drawn by what runs, under one key per module. */
+export const liveFencedBlockSlot: Slot<LiveFencedBlocks> = defineSlot('live-fenced-blocks')
+
 /** A note whose frontmatter has a `type` (lesson, course, problem, track…) and a `title`. */
 export interface TypedNote {
   type: string

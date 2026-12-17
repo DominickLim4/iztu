@@ -26,6 +26,16 @@ export interface PluginsAccess {
 
 const PluginsContext = createContext<PluginsAccess | null>(null)
 
+const LoadedContext = createContext<PluginRuntime | null>(null)
+
+/**
+ * The runtime once something loaded it (a plugin on at start, a screen of the module), or null: for
+ * what shows plugins only when they run (the block on Início), without loading them.
+ */
+export function useLoadedRuntime(): PluginRuntime | null {
+  return use(LoadedContext)
+}
+
 export function usePluginsAccess(): PluginsAccess {
   const access = use(PluginsContext)
   if (access === null) throw new Error('usePluginsAccess outside the plugins provider')
@@ -146,8 +156,10 @@ export function PluginsProvider({ children }: { children: ReactNode }) {
 
   return (
     <PluginsContext value={access}>
-      {children}
-      {loaded === null ? null : <loaded.Watcher runtime={loaded.runtime} />}
+      <LoadedContext value={loaded?.runtime ?? null}>
+        {children}
+        {loaded === null ? null : <loaded.Watcher runtime={loaded.runtime} />}
+      </LoadedContext>
     </PluginsContext>
   )
 }

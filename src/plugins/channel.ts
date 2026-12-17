@@ -23,6 +23,8 @@ export const PLUGIN_METHODS = [
   'log.append',
   'settings.get',
   'settings.set',
+  'home.show',
+  'blocks.register',
 ] as const
 
 export type PluginMethod = (typeof PLUGIN_METHODS)[number]
@@ -38,6 +40,11 @@ export type WorkerMessage =
   | { t: 'call'; id: number; method: PluginMethod; params?: unknown }
   | { t: 'result'; id: number; ok: true }
   | { t: 'result'; id: number; ok: false; error: string }
+  | { t: 'rendered'; id: number; ok: true; tree: unknown }
+  | { t: 'rendered'; id: number; ok: false; error: string }
+
+/** Where a button the plugin drew was pressed: its panel or its block on Início. */
+export type ActionSource = 'panel' | 'home'
 
 /** Page to worker. */
 export type PageMessage =
@@ -45,7 +52,12 @@ export type PageMessage =
   | { t: 'reply'; id: number; ok: false; code: CallErrorCode; message: string }
   | { t: 'invoke'; id: number; command: string }
   | { t: 'event'; name: 'noteOpened'; data: { path: string } }
-  | { t: 'event'; name: 'action'; data: { action: string; values: Record<string, unknown> } }
+  | {
+      t: 'event'
+      name: 'action'
+      data: { action: string; values: Record<string, unknown>; from: ActionSource }
+    }
+  | { t: 'render'; id: number; language: string; source: string }
 
 /** Frame to worker, once, before anything of the page: where main.js is. */
 export interface LoadMessage {

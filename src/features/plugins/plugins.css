@@ -469,6 +469,191 @@
   border-radius: var(--radius-row);
 }
 
+/*
+ * A fenced block a plugin draws in a note: a hairline frame on the sheet, the plugin named on its
+ * first line in muted small type (the code toggle of the note floats at the other corner), then the
+ * still tree. Nothing of it passes for the note's own text.
+ */
+.plg-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 16px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-row);
+  background: var(--sheet);
+}
+
+.plg-block-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-right: 120px;
+  color: var(--muted);
+  font: var(--type-small);
+  user-select: none;
+}
+
+.plg-block-tag svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.plg-block-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Inside a note: the note's own spacing for headings and paragraphs stays out of the block. */
+.plg-block .plg-heading,
+.plg-block .plg-p {
+  margin: 0;
+}
+
+.plg-block-drawing {
+  color: var(--muted);
+  font: var(--type-small);
+}
+
+/* What the running plugins show on Início: Início's own panel, marked "Plugin" at its right. */
+.plg-homes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+
+.plg-home-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.plg-home-tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font: var(--type-small);
+  user-select: none;
+}
+
+.plg-home-tag svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* A plugin's code in the app's editor: the frame of a panel, wider, the code taking the height. */
+.plg-editor-screen {
+  max-width: calc(1080px + 48px);
+}
+
+.plg-editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.plg-editor-state {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  min-width: 0;
+  font: var(--type-small);
+}
+
+.plg-editor-state .plg-state-word[data-state='running']::before {
+  background: var(--positive);
+}
+
+.plg-editor-state .plg-state-word[data-state='changed']::before {
+  background: var(--warning);
+}
+
+.plg-editor-state
+  .plg-state-word:is([data-state='invalid'], [data-state='stopped'], [data-state='held'])::before {
+  background: var(--negative);
+}
+
+.plg-editor-dirty {
+  color: var(--muted);
+}
+
+.plg-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.plg-editor-reason {
+  max-width: 72ch;
+  margin: 12px 18px 0;
+  color: var(--muted);
+  font: var(--type-small);
+  overflow-wrap: anywhere;
+}
+
+.plg-editor-screen .plg-status {
+  margin: 12px 18px 0;
+}
+
+.plg-editor-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 12px 18px 0;
+}
+
+.plg-editor-code {
+  display: flex;
+  flex-direction: column;
+  height: clamp(320px, 64vh, 720px);
+  min-height: 0;
+  margin-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.plg-editor-code > .ui-spinner,
+.plg-editor-code > .ui-notice {
+  margin: 16px 18px;
+}
+
+.plg-code-editor {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.plg-new-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+@media (max-width: 560px) {
+  .plg-editor-bar {
+    padding: 12px 14px;
+  }
+
+  .plg-block-tag {
+    padding-right: 0;
+  }
+}
+
 @media (max-width: 560px) {
   .plg-panel-screen {
     padding: 20px 12px 32px;

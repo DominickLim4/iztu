@@ -53,10 +53,10 @@ test.describe('Organizar Início', () => {
     await expect(panel.getByRole('heading', { name: 'Organizar Início' })).toBeFocused()
 
     // "Continuar" goes up one place, from its handle.
-    await panel.getByRole('button', { name: /^Continuar, 5 de 6: mover/u }).focus()
+    await panel.getByRole('button', { name: /^Continuar, 5 de 7: mover/u }).focus()
     await page.keyboard.press('ArrowUp')
-    await expect(panel.getByText('Continuar agora é 4 de 6.')).toBeAttached()
-    await expect(panel.getByRole('button', { name: /^Continuar, 4 de 6: mover/u })).toBeFocused()
+    await expect(panel.getByText('Continuar agora é 4 de 7.')).toBeAttached()
+    await expect(panel.getByRole('button', { name: /^Continuar, 4 de 7: mover/u })).toBeFocused()
 
     // "Fechar o dia" is hidden, by its switch.
     const closeDay = panel.getByRole('switch', { name: 'Fechar o dia' })
@@ -77,6 +77,7 @@ test.describe('Organizar Início', () => {
         { id: 'continue' },
         { id: 'today' },
         { id: 'close-day', hidden: true },
+        { id: 'plugins' },
       ])
 
     // ---- kept: the same after a reload -------------------------------------------------------
@@ -108,6 +109,7 @@ test.describe('Organizar Início', () => {
         { id: 'today' },
         { id: 'continue' },
         { id: 'close-day' },
+        { id: 'plugins' },
       ])
   })
 })

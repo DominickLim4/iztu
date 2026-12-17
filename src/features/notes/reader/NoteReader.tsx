@@ -230,6 +230,7 @@ function ReadOnlyText({
       apple,
       ...(runtime.embeds === null ? {} : { embeds: runtime.embeds }),
       ...(runtime.blocks === null ? {} : { blocks: runtime.blocks }),
+      ...(runtime.liveBlocks === null ? {} : { liveBlocks: runtime.liveBlocks }),
     }),
     [announce, apple, images, open, path, runtime],
   )

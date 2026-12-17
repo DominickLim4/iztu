@@ -52,6 +52,21 @@ describe('readUiTree', () => {
     refused({ type: 'text', text: 'x', html: '<b>x</b>' })
   })
 
+  it('draws a still tree in a note: no button nor field, at any depth', () => {
+    expect(readUiTree(FULL, { still: true })).toMatchObject({
+      ok: false,
+      reason: 'Um bloco numa nota não tem botões nem campos.',
+    })
+    const deep = {
+      type: 'list',
+      items: [{ type: 'row', children: [{ type: 'button', label: 'Ir', action: 'go' }] }],
+    }
+    expect(readUiTree(deep)).toMatchObject({ ok: true })
+    expect(readUiTree(deep, { still: true })).toMatchObject({ ok: false })
+    const still = { type: 'stack', children: [{ type: 'text', text: '12 palavras' }] }
+    expect(readUiTree(still, { still: true })).toEqual({ ok: true, tree: still })
+  })
+
   it('has no password field', () => {
     refused({ type: 'field', name: 'senha', label: 'Senha', kind: 'password' })
   })

@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { JsonValue, Note, NoteEntry, NoteQuery } from './api'
 import { PLUGIN_METHODS, type FrameOut, type PluginMethod, type WorkerMessage } from './channel'
 import { PLUGIN_LIMITS, fitsBytes } from './limits'
-import type { PluginPermissions } from './manifest'
+import { BLOCK_LANGUAGE, type PluginPermissions } from './manifest'
 import { readUiTree, type WireUiNode } from './ui-tree'
 
 // The page's checks of what comes from a plugin. The envelope is strict: a message that is not
@@ -29,6 +29,8 @@ const workerMessageSchema = z.union([
   }),
   z.strictObject({ t: z.literal('result'), id, ok: z.literal(true) }),
   z.strictObject({ t: z.literal('result'), id, ok: z.literal(false), error: reason }),
+  z.strictObject({ t: z.literal('rendered'), id, ok: z.literal(true), tree: z.unknown() }),
+  z.strictObject({ t: z.literal('rendered'), id, ok: z.literal(false), error: reason }),
 ])
 
 /** A worker message from its JSON text, or null when it is malformed. */
@@ -95,6 +97,8 @@ export interface PluginParams {
   'log.append': { kind: string; data?: JsonValue }
   'settings.get': Record<string, never>
   'settings.set': { value: JsonValue }
+  'home.show': { tree: WireUiNode }
+  'blocks.register': { language: string }
 }
 
 /** What each method answers. */
@@ -109,6 +113,8 @@ export interface PluginResults {
   'log.append': null
   'settings.get': JsonValue
   'settings.set': null
+  'home.show': null
+  'blocks.register': null
 }
 
 const PARAMS: Record<PluginMethod, z.ZodType> = {
@@ -134,6 +140,8 @@ const PARAMS: Record<PluginMethod, z.ZodType> = {
   'log.append': z.strictObject({ kind: z.string().regex(NAME), data: jsonWithin(2048).optional() }),
   'settings.get': z.strictObject({}),
   'settings.set': z.strictObject({ value: jsonWithin(64 * 1024) }),
+  'home.show': z.strictObject({ tree: z.unknown() }),
+  'blocks.register': z.strictObject({ language: z.string().regex(BLOCK_LANGUAGE) }),
 }
 
 export type ParamsCheck<M extends PluginMethod> =
@@ -142,7 +150,7 @@ export type ParamsCheck<M extends PluginMethod> =
 export function parseParams<M extends PluginMethod>(method: M, params: unknown): ParamsCheck<M> {
   const parsed = PARAMS[method].safeParse(params)
   if (!parsed.success) return { ok: false, message: `Argumentos inválidos para ${method}.` }
-  if (method === 'ui.show') {
+  if (method === 'ui.show' || method === 'home.show') {
     const tree = readUiTree((parsed.data as { tree: unknown }).tree)
     return tree.ok
       ? { ok: true, value: { tree: tree.tree } as PluginParams[M] }
@@ -171,5 +179,9 @@ export function isGranted(method: PluginMethod, permissions: PluginPermissions):
     case 'settings.get':
     case 'settings.set':
       return permissions.settings === true
+    case 'home.show':
+      return permissions.home === true
+    case 'blocks.register':
+      return (permissions.blocks?.length ?? 0) > 0
   }
 }

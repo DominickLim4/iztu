@@ -69,10 +69,12 @@ async function mount(settings?: unknown): Promise<Session> {
 }
 
 /** Início's rows, top to bottom, each as the classes of its blocks. */
+// A bare block that draws nothing leaves its row empty, and an empty row is not shown: the block
+// of Plugins, with no plugin running, is one.
 const blockRows = () =>
-  [...document.querySelectorAll('.home-blocks .home-row')].map((row) =>
-    [...row.children].map((block) => block.className),
-  )
+  [...document.querySelectorAll('.home-blocks .home-row')]
+    .filter((row) => row.children.length > 0)
+    .map((row) => [...row.children].map((block) => block.className))
 
 async function storedBlocks(session: Session): Promise<unknown> {
   const fs = session.vaultFs()
@@ -176,7 +178,7 @@ describe('"Fechar o dia" on Início', () => {
       )
       .toBeVisible()
     await expect
-      .element(panel.getByRole('button', { name: /^Fechar o dia, 4 de 6: mover/u }))
+      .element(panel.getByRole('button', { name: /^Fechar o dia, 4 de 7: mover/u }))
       .toBeVisible()
     await toggle.click()
     await expect.element(toggle).toBeChecked()
@@ -187,6 +189,7 @@ describe('"Fechar o dia" on Início', () => {
         { id: 'first-steps' },
         { id: 'retention' },
         { id: 'close-day' },
+        { id: 'plugins' },
         { id: 'today' },
         { id: 'continue' },
       ])

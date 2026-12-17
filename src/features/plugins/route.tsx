@@ -2,6 +2,7 @@ import { Puzzle } from 'lucide-react'
 import type { ScreenProps } from '@/kernel'
 import { go } from '@/kernel'
 import { Button, EmptyState, Spinner } from '@/ui'
+import { PluginEditor } from './editor'
 import { PLUGINS_SECTION } from './ids'
 import type { PluginsLocation } from './module'
 import { PanelTree } from './PanelTree'
@@ -10,7 +11,8 @@ import { pluginStrings as text } from './strings'
 import { usePanelTree, useRuntime, useRuntimeSnapshot } from './use-runtime'
 import './plugins.css'
 
-// A plugin's panel ('#/plugins/<id>'), opened from the palette in a pane like any area's screen.
+// A plugin's panel ('#/plugins/<id>'), opened from the palette in a pane like any area's screen,
+// and its code in the app's editor ('#/plugins/<id>/codigo', ./editor).
 // Everything the plugin draws sits inside a frame that names it (plan decision 8): a plugin never
 // draws a screen that could pass for one of the app's, and its panel never fills the window.
 
@@ -33,7 +35,14 @@ export function PluginPanelRoute({ location, headingRef }: ScreenProps<PluginsLo
       </div>
     )
   }
-  return <Panel runtime={load.runtime} id={location.id} headingRef={headingRef} />
+  return (
+    <Panel
+      runtime={load.runtime}
+      id={location.id}
+      code={location.code === true}
+      headingRef={headingRef}
+    />
+  )
 }
 
 function ToSettings() {
@@ -52,16 +61,25 @@ function ToSettings() {
 function Panel({
   runtime,
   id,
+  code,
   headingRef,
 }: {
   runtime: PluginRuntime
   id: string | null
+  code: boolean
   headingRef: ScreenProps<PluginsLocation>['headingRef']
 }) {
   const snapshot = useRuntimeSnapshot(runtime)
   const tree = usePanelTree(runtime, id)
   const plugin = snapshot.plugins.find((found) => found.id === id) ?? null
   const manifest = plugin?.pkg.ok === true ? plugin.pkg.manifest : null
+
+  // The code of any plugin of the vault, even one whose package breaks a rule (to fix it).
+  if (code && plugin !== null) {
+    return (
+      <PluginEditor key={plugin.id} runtime={runtime} plugin={plugin} headingRef={headingRef} />
+    )
+  }
 
   if (plugin === null || manifest === null) {
     return (
@@ -106,7 +124,7 @@ function Panel({
               tree={tree}
               notesRead={manifest.permissions.notesRead ?? []}
               onAction={(action, values) => {
-                runtime.action(plugin.id, action, values)
+                runtime.action(plugin.id, action, values, 'panel')
               }}
             />
           )}

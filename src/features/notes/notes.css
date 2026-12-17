@@ -755,6 +755,20 @@
   gap: 4px;
 }
 
+/* Why a block something draws (a plugin) shows as code now: one quiet line at the bar's start. */
+.note-code-note {
+  order: -1;
+  align-self: center;
+  min-width: 0;
+  margin-right: auto;
+  padding-left: 8px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .note-code-run,
 .note-code-clear {
   display: inline-flex;

@@ -28,6 +28,13 @@ export const PLUGIN_LIMITS = {
   maxTreeNodes: 2000,
   maxTreeBytes: 256 * 1024,
   maxTreeDepth: 32,
+  /**
+   * A fenced block the plugin draws in a note: past this time without its answer, the block shows
+   * its code. Short: the note is open and waiting.
+   */
+  renderDeadlineMs: 3000,
+  /** Blocks of one plugin being drawn at once; past it, a block shows its code. */
+  maxRendersInFlight: 64,
 } as const
 
 /** Calls allowed at once up to `capacity`, refilled at `perSecond`. */

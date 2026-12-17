@@ -24,6 +24,11 @@ export const pluginsLabels = {
       'Confere, neste aparelho, se um plugin fica sem internet, sem os dados do app e sem acesso à página. Se algo escapar, os plugins ficam desligados aqui.',
   },
   manage: 'Gerenciar plugins',
+  codeTitle: (name: string) => `Código de ${name}`,
+  home: {
+    label: 'Plugins',
+    description: 'O que os plugins ligados neste aparelho mostram no Início.',
+  },
   loading: 'Abrindo o painel do plugin…',
   loadFailed: 'O painel do plugin não pôde ser aberto.',
 } as const

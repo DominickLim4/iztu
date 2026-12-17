@@ -198,6 +198,7 @@ function OpenWriter({
       ...(runtime.embeds === null ? {} : { embeds: runtime.embeds }),
       ...(runtime.createDrawing === null ? {} : { createDrawing: runtime.createDrawing }),
       ...(runtime.blocks === null ? {} : { blocks: runtime.blocks }),
+      ...(runtime.liveBlocks === null ? {} : { liveBlocks: runtime.liveBlocks }),
     }),
     [announce, apple, attachments, buffer, open, runtime, store],
   )
