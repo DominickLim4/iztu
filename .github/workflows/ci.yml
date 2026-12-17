@@ -24,10 +24,25 @@ jobs:
       # Builds again with a plugin that watches the chunks (a few seconds), then fails when the first
       # load, the index worker or the shell cache grew past scripts/perf/budget.json.
       - run: npm run perf:budget
-      - run: npx playwright install --with-deps chromium firefox webkit
-      # Chromium and WebKit one after the other took 25 to 29 minutes by 2026-12-13.
-      - run: npm run test:browser
-        timeout-minutes: 45
+
+  # The tests that run in a real browser, one job per browser: the three one after the other took
+  # 32 minutes by 2026-12-16, and a slower runner pushed them past 45.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npx vitest run --project browser --browser=${{ matrix.browser }}
 
   # The end-to-end suite, one job per browser: together they took over an hour in one job.
   e2e:
@@ -126,7 +141,7 @@ jobs:
         working-directory: src-tauri
 
   deploy:
-    needs: [check, e2e]
+    needs: [check, browser, e2e]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
