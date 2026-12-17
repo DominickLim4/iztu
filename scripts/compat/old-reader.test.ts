@@ -1,10 +1,10 @@
 // The released version's half of the round trip between versions (layer B, run by round-trip.ts):
 // it is copied, with round-trip-counts.ts, into a worktree of the tag (v0.30.0) and runs on that
 // code. The vault is the copy the current code used (new-writer.test.ts), and manifest.json beside
-// it says what the current code found. The old code must open the vault, skip only the `ext` line
-// of the log (as a line of an unknown shape), answer every query with the same counts, change no
-// byte by opening, indexing and asking for Saúde dos dados, and keep the `ext` line's bytes when it
-// appends an event to that same file.
+// it says what the current code found. The old code must open the vault, skip only the `ext` lines
+// of the log, a module's and a plugin's (as lines of an unknown shape), answer every query with the
+// same counts, change no byte by opening, indexing and asking for Saúde dos dados, and keep the
+// `ext` lines' bytes when it appends an event to that same file.
 //
 // Only what the tag's code exports is used, and the index is asked by the methods it had then
 // (named as text: the current code no longer has them, and this file is also type-checked and
@@ -104,21 +104,25 @@ describe.runIf(manifest !== null)('the released version, on a vault the current 
     return fs
   }
 
+  /** The ext lines, as the released version reports them: skipped, of an unknown shape. */
+  const skippedExts = () =>
+    m.exts.map((ext) => ({ path: ext.path, line: ext.line, reason: 'shape' }))
+
   it('opens', async () => {
     const result = await openVault(open())
     expect(result.status).toBe('ok')
     if (result.status === 'ok') expect(result.vault.info.vaultId).toBe(m.vaultId)
   })
 
-  it('skips only the ext line of the log, as a line of an unknown shape', async () => {
+  it('skips only the ext lines of the log, as lines of an unknown shape', async () => {
     const log = await readEvents(open())
-    expect(log.skipped).toEqual([{ path: m.ext.path, line: m.ext.line, reason: 'shape' }])
+    expect(log.skipped).toEqual(skippedExts())
     const byType: Record<string, number> = {}
     for (const event of log.events) byType[event.type] = (byType[event.type] ?? 0) + 1
     const { ext, ...read } = m.log.byType
-    expect(ext).toBe(1)
+    expect(ext).toBe(m.exts.length)
     expect({ events: log.events.length, byType }).toEqual({
-      events: m.log.events - 1,
+      events: m.log.events - m.exts.length,
       byType: read,
     })
   })
@@ -155,27 +159,29 @@ describe.runIf(manifest !== null)('the released version, on a vault the current 
     expect(await hashes(root)).toEqual(before)
   })
 
-  it('keeps the bytes of the ext line when it appends an event to the same file', async () => {
+  it('keeps the bytes of the ext lines when it appends an event to the same file', async () => {
     const vault = open()
-    const old = await vault.readBytes(m.ext.path)
+    const path = m.exts[0]?.path ?? ''
+    expect(m.exts.every((ext) => ext.path === path)).toBe(true)
+    const old = await vault.readBytes(path)
     const at = new Date(Date.parse(m.now) - 60_000)
     const event = newStudiedEvent({ note: 'round-trip-old' }, m.device, at)
     const appended = await appendEvent(vault, m.device, event)
     expect(appended.status).toBe('appended')
-    expect(appended.path).toBe(m.ext.path)
+    expect(appended.path).toBe(path)
 
-    const now = await vault.readBytes(m.ext.path)
+    const now = await vault.readBytes(path)
     // Every byte that was there stays, in place: the new line only follows them.
     expect(
       Buffer.from(now.bytes.subarray(0, old.bytes.length)).equals(Buffer.from(old.bytes)),
     ).toBe(true)
     const lines = new TextDecoder().decode(now.bytes).split('\n')
-    expect(lines[m.ext.line - 1]).toBe(m.ext.text)
+    for (const ext of m.exts) expect(lines[ext.line - 1]).toBe(ext.text)
     expect((JSON.parse(lines.at(-2) ?? 'null') as { id?: string } | null)?.id).toBe(event.id)
 
     const log = await readEvents(vault)
-    expect(log.skipped).toEqual([{ path: m.ext.path, line: m.ext.line, reason: 'shape' }])
-    expect(log.events.length).toBe(m.log.events)
+    expect(log.skipped).toEqual(skippedExts())
+    expect(log.events.length).toBe(m.log.events - m.exts.length + 1)
     expect(log.events.some((entry) => entry.id === event.id)).toBe(true)
   })
 })

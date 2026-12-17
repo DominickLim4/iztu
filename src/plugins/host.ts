@@ -41,6 +41,17 @@ export interface BrokerContext {
   manifest: PluginManifest
   /** Aborted when the call's deadline passes or the plugin stops. */
   signal: AbortSignal
+  /**
+   * The run of the plugin's commands the call came in: a number shared by every call made while
+   * one or more of its commands were running (from the first to start until the last to end), a
+   * new one for the next run; null for a call made while none ran (at start, on an event).
+   */
+  run: number | null
+  /**
+   * Waits for `work`, a question to the person about this call, with the deadlines stopped: this
+   * call's and those of the commands running. They start again, whole, once the person answered.
+   */
+  asking: <T>(work: Promise<T>) => Promise<T>
 }
 
 /**
@@ -64,6 +75,11 @@ export class PluginCallError extends Error {
     super(message)
     this.name = 'PluginCallError'
   }
+}
+
+/** A deadline of a call or a command: clear it once answered. */
+interface Deadline {
+  clear: () => void
 }
 
 export type StopReason =
@@ -146,8 +162,58 @@ export function launchPlugin(options: StartPluginOptions, tuning: HostTuning = {
   let nextInvoke = 1
   const invokes = new Map<
     number,
-    { resolve: () => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }
+    { resolve: () => void; reject: (error: Error) => void; deadline: Deadline }
   >()
+  /** Runs of commands so far, and the one going on (see BrokerContext.run). */
+  let runs = 0
+  let run: number | null = null
+
+  /** The deadlines of the calls and commands in flight, and how many questions are open. */
+  const deadlines = new Set<{ arm: () => void; disarm: () => void }>()
+  let questions = 0
+
+  /** Calls `onExpire` after the deadline, counting only the time no question to the person is open. */
+  function deadline(onExpire: () => void): Deadline {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const entry = {
+      arm: () => {
+        clearTimeout(timer)
+        timer = setTimeout(() => {
+          deadlines.delete(entry)
+          onExpire()
+        }, deadlineMs)
+      },
+      disarm: () => {
+        clearTimeout(timer)
+        timer = undefined
+      },
+    }
+    deadlines.add(entry)
+    if (questions === 0) entry.arm()
+    return {
+      clear: () => {
+        entry.disarm()
+        deadlines.delete(entry)
+      },
+    }
+  }
+
+  async function asking<T>(work: Promise<T>): Promise<T> {
+    questions += 1
+    if (questions === 1) for (const entry of deadlines) entry.disarm()
+    try {
+      return await work
+    } finally {
+      questions -= 1
+      if (questions === 0) for (const entry of deadlines) entry.arm()
+    }
+  }
+
+  function endInvoke(invokeId: number): void {
+    invokes.get(invokeId)?.deadline.clear()
+    invokes.delete(invokeId)
+    if (invokes.size === 0) run = null
+  }
 
   const setStatus = (next: PluginStatus) => {
     status = next
@@ -165,10 +231,13 @@ export function launchPlugin(options: StartPluginOptions, tuning: HostTuning = {
     for (const controller of calls.values()) controller.abort()
     calls.clear()
     for (const waiting of invokes.values()) {
-      clearTimeout(waiting.timer)
+      waiting.deadline.clear()
       waiting.reject(new Error(STOP_MESSAGES.stopped))
     }
     invokes.clear()
+    run = null
+    for (const entry of deadlines) entry.disarm()
+    deadlines.clear()
     const message =
       detail === undefined ? STOP_MESSAGES[reason] : `${STOP_MESSAGES[reason]} ${detail}`
     setStatus({ state: 'stopped', reason, message })
@@ -193,6 +262,7 @@ export function launchPlugin(options: StartPluginOptions, tuning: HostTuning = {
 
   async function onCall(message: WorkerMessage & { t: 'call' }): Promise<void> {
     const { id: callId, method } = message
+    const callRun = run
     if (calls.has(callId)) {
       stopWith('malformed')
       return
@@ -252,19 +322,25 @@ export function launchPlugin(options: StartPluginOptions, tuning: HostTuning = {
     const settle = (answer: () => void) => {
       if (call.settled) return
       call.settled = true
-      clearTimeout(timer)
+      timer.clear()
       calls.delete(callId)
       if (status.state !== 'stopped') answer()
     }
-    const timer = setTimeout(() => {
+    const timer = deadline(() => {
       controller.abort()
       if (registered !== null) commands.delete(registered)
       settle(() => {
         refuse(callId, 'timeout', `O app não respondeu em ${String(deadlineMs / 1000)} s.`)
       })
-    }, deadlineMs)
+    })
     try {
-      const value = await handler(params, { pluginId: id, manifest, signal: controller.signal })
+      const value = await handler(params, {
+        pluginId: id,
+        manifest,
+        signal: controller.signal,
+        run: callRun,
+        asking,
+      })
       settle(() => {
         reply(callId, value)
       })
@@ -286,8 +362,7 @@ export function launchPlugin(options: StartPluginOptions, tuning: HostTuning = {
       if (message.id >= nextInvoke) stopWith('malformed')
       return
     }
-    invokes.delete(message.id)
-    clearTimeout(waiting.timer)
+    endInvoke(message.id)
     if (message.ok) waiting.resolve()
     else waiting.reject(new Error(message.error))
   }
@@ -363,11 +438,18 @@ export function launchPlugin(options: StartPluginOptions, tuning: HostTuning = {
       }
       return new Promise<void>((resolve, reject) => {
         const invokeId = nextInvoke++
-        const timer = setTimeout(() => {
-          invokes.delete(invokeId)
-          reject(new Error(`O comando não terminou em ${String(deadlineMs / 1000)} s.`))
-        }, deadlineMs)
-        invokes.set(invokeId, { resolve, reject, timer })
+        if (invokes.size === 0) {
+          runs += 1
+          run = runs
+        }
+        invokes.set(invokeId, {
+          resolve,
+          reject,
+          deadline: deadline(() => {
+            endInvoke(invokeId)
+            reject(new Error(`O comando não terminou em ${String(deadlineMs / 1000)} s.`))
+          }),
+        })
         toWorker({ t: 'invoke', id: invokeId, command: name })
       })
     },

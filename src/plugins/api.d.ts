@@ -21,13 +21,17 @@
 //   commands: true        commands in the palette, named "<plugin name>: <title>"
 //   panel: true           a panel of the plugin, drawn by the app from `iztu.ui.show`
 //   notesRead: string[]   folders of the vault whose notes it may read; "" is the whole vault
-//   notesWrite: string[]  folders where it may create and change notes
+//   notesWrite: string[]  folders where it may create and change notes ("" is the whole vault);
+//                         reading needs notesRead as well
 //   log: true             events of its own in the vault's log
 //   settings: true        a settings file of its own
-//   home: true            a block on the home screen
-//   blocks: string[]      languages of fenced blocks it draws in notes
-// The vault's .studydom folder is never reachable. Limits: 100 calls at once then 20 per second,
-// 10 s per call, 1 MiB per message; the worker must not block for more than a few seconds.
+//   home: true            a block on the home screen (not yet available)
+//   blocks: string[]      languages of fenced blocks it draws in notes (not yet available)
+// The vault's .studydom folder is never reachable, nor content of a class mounted in the vault.
+// Limits: 100 calls at once then 20 per second, 10 s per call, 1 MiB per message; the worker must
+// not block for more than a few seconds. Writing: 20 different notes per run of its commands (or
+// per hour outside them) before the app asks the person; if they say no, the other writes of that
+// run are refused with 'not-allowed'.
 
 /** A value that survives JSON. */
 export type JsonValue =
@@ -176,8 +180,13 @@ export interface Iztu {
     /** Search through the app's index. Needs `notesRead`. */
     query(query: NoteQuery): Promise<NoteEntry[]>
     /**
-     * Creates a note (without `revision`) or changes one (with the revision read). The previous
-     * version goes to the vault's trash. Needs `notesWrite` covering the path.
+     * Creates a note (without `revision`) or changes one (with the revision `read` gave). Only
+     * `.md` files inside `notesWrite`. Without `revision` it only creates: an existing note is a
+     * 'conflict'. With a revision the note no longer has (it changed since the read) nothing is
+     * written and it rejects with 'conflict': read again and redo the change. The previous version
+     * goes to the vault's trash. The `id` in the note's frontmatter is the app's: a write that adds,
+     * changes or removes it (or creates a note with one) is 'not-allowed'. Past 20 notes in a run
+     * the person is asked first. Resolves with the note's new revision.
      */
     write(
       path: string,
@@ -186,13 +195,24 @@ export interface Iztu {
     ): Promise<{ revision: string }>
   }
   log: {
-    /** An event of the plugin's own, `plugin.<id>.<kind>`; data up to 2 KB. Needs `log`. */
+    /**
+     * Appends an event of the plugin's own, of kind `plugin.<id>.<kind>`, to this device's log in
+     * the vault (append-only: never changed nor removed by the plugin). `kind`: 1 to 40 of a-z,
+     * 0-9 and '-', starting with a letter; `data`: JSON up to 2 KB. Needs `log`.
+     */
     append(kind: string, data?: JsonValue): Promise<void>
   }
   settings: {
-    /** The plugin's own settings, or null. Needs `settings`. */
+    /**
+     * The plugin's own settings, kept in the vault (`.studydom/plugins/<id>/data.json`, which no
+     * other plugin reaches), or null when there are none. Needs `settings`.
+     */
     get(): Promise<JsonValue>
-    /** Up to 64 KB. Needs `settings`. */
+    /**
+     * Keeps `value` (JSON up to 64 KB). If the settings changed elsewhere (another device) since
+     * this plugin last read or wrote them here, nothing is written and it rejects with
+     * 'conflict': `get` them again. Needs `settings`.
+     */
     set(value: JsonValue): Promise<void>
   }
   /** Listens to an event; returns a function that stops listening. */

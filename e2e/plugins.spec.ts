@@ -9,6 +9,7 @@ import {
   expect,
   readDeviceValue,
   test,
+  vaultFiles,
   writeVaultFile,
   type AppFixture,
 } from './app/fixtures'
@@ -25,6 +26,8 @@ import { settled } from './app/settled'
 const greeting = /^Bo(m dia|a tarde|a noite)\./
 const EXAMPLE = join(import.meta.dirname, '..', 'examples', 'plugins', 'contador-de-palavras')
 const NAME = 'Contador de palavras'
+const SUMMARY = join(import.meta.dirname, '..', 'examples', 'plugins', 'resumo-do-dia')
+const SUMMARY_NAME = 'Resumo do dia'
 
 const notes: Record<string, string> = {
   'Estudos/Grafos.md': 'Vértices ligados por arestas.\n',
@@ -214,7 +217,8 @@ test.describe('plugins', () => {
     )
     await openPlugins(page)
     await turnOn(page, 'Espião', async (dialog) => {
-      await expect(dialog).toContainText('Ler as notas das pastas “Estudos”')
+      await expect(dialog).toContainText('Ler as notas desta pasta:')
+      await expect(dialog.getByRole('list', { name: 'Pastas que ele lê' })).toHaveText('Estudos')
     })
     await go(page, '#/plugins/espiao')
     const panel = page.getByRole('region', { name: 'Painel do plugin Espião' })
@@ -255,6 +259,210 @@ test.describe('plugins', () => {
     await page.goto(app.server.url)
     await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
     await expect.poll(() => paletteHas(page, `${NAME}: Contar a nota aberta`)).toBe(true)
+  })
+})
+
+/** The text of a file of the vault, as vaultFiles gives it (its time first); null when absent. */
+function textOf(files: Record<string, string>, path: string): string | null {
+  // WebKit on macOS hands stored names back decomposed (NFD); vault paths are NFC.
+  const entry = Object.entries(files).find(([name]) => name.normalize('NFC') === path)?.[1]
+  return entry === undefined ? null : entry.slice(entry.indexOf(' ') + 1)
+}
+
+/** Writes a plugin's two files into the vault, as if synced from another device. */
+async function putPlugin(page: Page, id: string, manifest: object, code: string): Promise<void> {
+  await writeVaultFile(page, `.studydom/plugins/${id}/plugin.json`, JSON.stringify(manifest))
+  await writeVaultFile(page, `.studydom/plugins/${id}/main.js`, code)
+}
+
+test.describe('plugins that write', () => {
+  test('the summary example writes its note, keeps the previous one in the trash and its event in the log', async ({
+    app,
+  }, info) => {
+    test.setTimeout(120_000)
+    const page = await start(app)
+    await openPlugins(page)
+    await page.getByLabel('Pasta do plugin').setInputFiles(SUMMARY)
+    await expect(item(page, SUMMARY_NAME)).toContainText('Desligado')
+    await turnOn(page, SUMMARY_NAME, async (dialog) => {
+      await expect(dialog).toContainText('Ler todas as suas notas')
+      await expect(dialog).toContainText('Criar e alterar notas desta pasta:')
+      await expect(
+        dialog.getByRole('list', { name: 'Pastas em que ele grava' }).getByRole('listitem'),
+      ).toHaveText(['Resumo do dia'])
+      await expect(dialog).toContainText('A versão anterior de cada nota alterada fica na Lixeira')
+      await expect(dialog).toContainText('Registrar eventos próprios no histórico do cofre')
+      await expect(dialog).toContainText('Guardar a configuração dele no cofre')
+      await expect(dialog).not.toContainText('ainda não disponível')
+      expect(await violations(page)).toEqual([])
+      await page.screenshot({ path: info.outputPath('consentimento-escrita.png') })
+    })
+
+    await go(page, '#/notes/Estudos/Grafos.md')
+    await expect(page.getByRole('textbox', { name: 'Texto da nota Grafos' })).toBeVisible()
+    await go(page, '#/notes/Estudos/Heaps.md')
+    await expect(page.getByRole('textbox', { name: 'Texto da nota Heaps' })).toBeVisible()
+    // It keeps the notes opened in its own settings, in the vault.
+    await expect
+      .poll(async () => textOf(await vaultFiles(page), '.studydom/plugins/resumo-do-dia/data.json'))
+      .toContain('Estudos/Heaps.md')
+
+    await runFromPalette(page, `${SUMMARY_NAME}: Escrever o resumo de hoje`)
+    await expect(status(page)).toContainText(`${SUMMARY_NAME}: resumo de hoje gravado em`)
+    let files = await vaultFiles(page)
+    const path = Object.keys(files).find((each) =>
+      /^Resumo do dia\/\d{4}-\d\d-\d\d\.md$/u.test(each),
+    )
+    expect(path).toBeDefined()
+    const first = textOf(files, path ?? '') ?? ''
+    expect(first).toContain('- [[Estudos/Grafos]]')
+    expect(first).toContain('- [[Estudos/Heaps]]')
+    expect(first).not.toMatch(/^---/u)
+    const log = Object.entries(files).filter(([file]) => file.startsWith('.studydom/log/'))
+    expect(log.map(([, text]) => text).join('\n')).toContain(
+      '"kind":"plugin.resumo-do-dia.resumo-escrito"',
+    )
+
+    // You write below its list; the next summary keeps it, and the previous one goes to the trash.
+    await writeVaultFile(page, path ?? '', `${first}Revisar heaps amanhã.\n`)
+    await go(page, '#/notes/Diário/Hoje.md')
+    await expect(page.getByRole('textbox', { name: 'Texto da nota Hoje' })).toBeVisible()
+    await runFromPalette(page, `${SUMMARY_NAME}: Escrever o resumo de hoje`)
+    await expect
+      .poll(async () => textOf(await vaultFiles(page), path ?? ''))
+      .toContain('- [[Diário/Hoje]]')
+    files = await vaultFiles(page)
+    expect(textOf(files, path ?? '')).toContain('Revisar heaps amanhã.')
+    const kept = Object.entries(files).filter(
+      ([file]) => file.startsWith('.studydom/trash/') && file.endsWith(`/files/${path ?? ''}`),
+    )
+    expect(kept.map(([file]) => textOf(files, file))).toEqual([`${first}Revisar heaps amanhã.\n`])
+
+    // Writing its settings and notes did not touch its consent: it is still on.
+    await openPlugins(page)
+    await expect(item(page, SUMMARY_NAME)).toContainText('Ligado')
+  })
+
+  test('refuses writes outside its folders, in .studydom, of other files, over an old revision or on the id', async ({
+    app,
+  }) => {
+    test.setTimeout(120_000)
+    const page = await start(app)
+    await putPlugin(
+      page,
+      'escritor',
+      {
+        id: 'escritor',
+        name: 'Escritor',
+        version: '1.0.0',
+        apiVersion: 1,
+        permissions: { panel: true, notesRead: ['Estudos'], notesWrite: ['Estudos'] },
+      },
+      `const lines = []
+      const attempt = (label, call) => call.then(() => lines.push(label + ': ok'), (error) => lines.push(label + ': ' + error.code))
+      ;(async () => {
+        await attempt('fora', iztu.notes.write('Diário/Hoje.md', 'x'))
+        await attempt('app', iztu.notes.write('.studydom/vault.json', 'x'))
+        await attempt('txt', iztu.notes.write('Estudos/Grafos.txt', 'x'))
+        await attempt('sem revisão', iztu.notes.write('Estudos/Grafos.md', 'x'))
+        const note = await iztu.notes.read('Estudos/Grafos.md')
+        await attempt('revisão velha', iztu.notes.write('Estudos/Grafos.md', 'x', { revision: '0'.repeat(32) }))
+        await attempt('id', iztu.notes.write('Estudos/Grafos.md', '---\\nid: 01JE5Z1AXRQ2N4V6B8D0F2H4K6\\n---\\nx\\n', { revision: note.revision }))
+        await attempt('nova', iztu.notes.write('Estudos/Nova.md', 'Nova nota.\\n'))
+        await attempt('mudança', iztu.notes.write('Estudos/Grafos.md', 'Arestas e vértices.\\n', { revision: note.revision }))
+        await attempt('de novo', iztu.notes.write('Estudos/Grafos.md', 'Outra vez.\\n', { revision: note.revision }))
+        await iztu.ui.show({ type: 'list', items: lines.map((text) => ({ type: 'text', text })) })
+      })()`,
+    )
+    await openPlugins(page)
+    await turnOn(page, 'Escritor', async (dialog) => {
+      await expect(dialog.getByRole('list', { name: 'Pastas em que ele grava' })).toHaveText(
+        'Estudos',
+      )
+    })
+    await go(page, '#/plugins/escritor')
+    const panel = page.getByRole('region', { name: 'Painel do plugin Escritor' })
+    await expect(panel).toContainText('de novo:')
+    await expect(panel.getByRole('listitem')).toHaveText([
+      'fora: not-allowed',
+      'app: not-allowed',
+      'txt: invalid',
+      'sem revisão: conflict',
+      'revisão velha: conflict',
+      'id: not-allowed',
+      'nova: ok',
+      'mudança: ok',
+      'de novo: conflict',
+    ])
+    const files = await vaultFiles(page)
+    expect(textOf(files, 'Estudos/Grafos.md')).toBe('Arestas e vértices.\n')
+    expect(textOf(files, 'Estudos/Nova.md')).toBe('Nova nota.\n')
+    expect(textOf(files, 'Diário/Hoje.md')).toBe('Segredo do dia.\n')
+    expect(textOf(files, 'Estudos/Grafos.txt')).toBeNull()
+    const kept = Object.keys(files).filter(
+      (file) => file.startsWith('.studydom/trash/') && file.endsWith('/files/Estudos/Grafos.md'),
+    )
+    expect(kept.map((file) => textOf(files, file))).toEqual(['Vértices ligados por arestas.\n'])
+  })
+
+  test('asks before more than 20 notes in a run: "Não" writes nothing more', async ({
+    app,
+  }, info) => {
+    test.setTimeout(120_000)
+    const page = await start(app)
+    await putPlugin(
+      page,
+      'muitas',
+      {
+        id: 'muitas',
+        name: 'Muitas notas',
+        version: '1.0.0',
+        apiVersion: 1,
+        permissions: { commands: true, notesWrite: ['Lote'] },
+      },
+      `let run = 0
+      iztu.commands.register({ name: 'gravar', title: 'Gravar 25 notas', async run() {
+        run += 1
+        for (let i = 0; i < 25; i++) {
+          try {
+            await iztu.notes.write('Lote/' + run + '-' + i + '.md', 'Nota ' + i + '.\\n')
+          } catch (error) {
+            await iztu.ui.notify('parou na ' + (i + 1) + 'ª: ' + error.code)
+            return
+          }
+        }
+        await iztu.ui.notify('25 gravadas')
+      } })`,
+    )
+    await openPlugins(page)
+    await turnOn(page, 'Muitas notas', () => Promise.resolve())
+    const lote = async () =>
+      Object.keys(await vaultFiles(page))
+        .filter((file) => file.startsWith('Lote/'))
+        .sort()
+
+    await runFromPalette(page, 'Muitas notas: Gravar 25 notas')
+    const question = page.getByRole('alertdialog', { name: 'Muitas notas quer alterar mais notas' })
+    await expect(question).toBeVisible()
+    await expect(question).toContainText('Neste comando, Muitas notas já criou ou alterou 20 notas')
+    await expect(question).toContainText('Lote/1-20.md')
+    // Nothing more is written unless the person allows it: "Não permitir" has the keyboard first.
+    await expect(question.getByRole('button', { name: 'Não permitir' })).toBeFocused()
+    expect(await violations(page)).toEqual([])
+    await page.screenshot({ path: info.outputPath('teto-de-escrita.png') })
+    await page.keyboard.press('Escape')
+    await expect(question).toBeHidden()
+    await expect(status(page)).toContainText('Muitas notas: parou na 21ª: not-allowed')
+    expect(await lote()).toHaveLength(20)
+    expect((await lote()).some((file) => file.startsWith('Lote/1-20'))).toBe(false)
+
+    // Another run asks again; allowing it lets the run finish.
+    await runFromPalette(page, 'Muitas notas: Gravar 25 notas')
+    await expect(question).toBeVisible()
+    await question.getByRole('button', { name: 'Permitir mais 20' }).click()
+    await expect(question).toBeHidden()
+    await expect(status(page)).toContainText('Muitas notas: 25 gravadas')
+    expect(await lote()).toHaveLength(45)
   })
 })
 

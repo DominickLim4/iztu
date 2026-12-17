@@ -27,7 +27,13 @@ function manifest(notesRead: string[]): PluginManifest {
 }
 
 function context(notesRead: string[], signal = new AbortController().signal): BrokerContext {
-  return { pluginId: 'contador', manifest: manifest(notesRead), signal }
+  return {
+    pluginId: 'contador',
+    manifest: manifest(notesRead),
+    signal,
+    run: null,
+    asking: (work) => work,
+  }
 }
 
 const FILES: Record<string, string> = {

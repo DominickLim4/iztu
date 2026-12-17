@@ -31,6 +31,11 @@ export type PluginPackage =
 
 const MANIFEST_FILE = 'plugin.json'
 const CODE_FILE = 'main.js'
+/** A plugin's settings, written by the app for it (./write): never part of its package. */
+export const SETTINGS_FILE = 'data.json'
+
+/** Where the settings of the plugin `id` are kept. */
+export const settingsPath = (id: string): string => joinPath(PLUGINS_DIR, id, SETTINGS_FILE)
 
 /** A .zip larger than this is not read at all: the two files and room for a few others. */
 export const ZIP_LIMIT_BYTES =

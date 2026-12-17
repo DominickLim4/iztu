@@ -442,6 +442,28 @@ describe('event log: ext events of modules', () => {
     )
   })
 
+  it('reads a plugin’s kind, plugin.<id>.<name>, and skips any other kind of three parts', () => {
+    const lines = [
+      ext({ kind: 'plugin.resumo-do-dia.dia-fechado' }), // 1 read
+      ext({ kind: `plugin.${'p'.repeat(40)}.${'n'.repeat(40)}` }), // 2 longest: read
+      ext({ kind: 'plugin.p.nome' }), // 3 a plugin id has 2 characters at least
+      ext({ kind: `plugin.${'p'.repeat(41)}.nome` }), // 4 id too long
+      ext({ kind: 'plugins.resumo.nome' }), // 5 only plugin. takes three parts
+      ext({ kind: 'plugin.resumo.nome.mais' }), // 6 four parts
+      ext({ kind: 'plugin.Resumo.nome' }), // 7 upper case
+      ext({ kind: 'plugin.resumo.' }), // 8 no name
+      ext({ kind: 'plugin.2resumo.nome' }), // 9 id starting with a digit
+    ]
+    const bytes = encoder.encode(lines.map((value) => `${JSON.stringify(value)}\n`).join(''))
+
+    const read = parseLog(bytes, FILE)
+
+    expect(read.events.map((event) => event.id)).toEqual(
+      [lines[0], lines[1]].map((value) => value?.['id']),
+    )
+    expect(read.skipped.map(({ line }) => line)).toEqual([3, 4, 5, 6, 7, 8, 9])
+  })
+
   it('skips, as shape, ext data nested too deep, without throwing', () => {
     const deep = `${'['.repeat(20_000)}${']'.repeat(20_000)}`
     const text = JSON.stringify(ext({ data: 0 })).replace('"data":0', `"data":${deep}`)

@@ -10,7 +10,14 @@ import { pluginStrings as text } from './strings'
 // focus first: nothing runs unless the person chooses "Ligar".
 
 /** The permissions this version of the app answers; the others are declared but refused. */
-const AVAILABLE: readonly (keyof PluginPermissions)[] = ['commands', 'panel', 'notesRead']
+const AVAILABLE: readonly (keyof PluginPermissions)[] = [
+  'commands',
+  'panel',
+  'notesRead',
+  'notesWrite',
+  'log',
+  'settings',
+]
 
 function permissionText(change: PermissionChange): string {
   const words = text.permissions
@@ -24,6 +31,27 @@ function permissionText(change: PermissionChange): string {
     default:
       return words[change.key]
   }
+}
+
+/**
+ * The folders a read or write permission names, each on a line of its own (the folders it writes
+ * listed apart from those it reads); none when it covers the whole vault, which its line says.
+ */
+function Folders({ change }: { change: PermissionChange }) {
+  if (change.key !== 'notesRead' && change.key !== 'notesWrite') return null
+  if (change.items.includes('')) return null
+  return (
+    <ul
+      className="plg-consent-folders"
+      aria-label={
+        change.key === 'notesRead' ? text.permissions.readFolders : text.permissions.writeFolders
+      }
+    >
+      {change.items.map((folder) => (
+        <li key={folder}>{folder}</li>
+      ))}
+    </ul>
+  )
 }
 
 const PERMISSION_NAMES: Record<keyof PluginPermissions, string> = {
@@ -91,6 +119,10 @@ export function ConsentDialog({
                 )}
                 {change.added ? (
                   <span className="plg-consent-new">{text.consent.newMark}</span>
+                ) : null}
+                <Folders change={change} />
+                {change.key === 'notesWrite' ? (
+                  <p className="plg-consent-detail">{text.permissions.writeDetail}</p>
                 ) : null}
               </li>
             ))}

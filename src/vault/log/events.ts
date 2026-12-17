@@ -240,8 +240,12 @@ export const markChangeEventSchema = z
 /** The most bytes an `ext` event's `data` takes as JSON (UTF-8). */
 export const EXT_DATA_MAX_BYTES = 8 * 1024
 
-/** '<module>.<name>': each part a module id as the navigation writes it (a-z first, at most 40). */
-const EXT_KIND = /^[a-z][a-z0-9-]{0,39}\.[a-z][a-z0-9-]{0,39}$/u
+/**
+ * '<module>.<name>': each part a module id as the navigation writes it (a-z first, at most 40). A
+ * plugin's events are 'plugin.<plugin id>.<name>', the id as a plugin's (2 to 40). Versions before
+ * the plugins (v0.33.0 and older) read a plugin's line as one of an unknown shape: skipped, kept.
+ */
+const EXT_KIND = /^(?:[a-z][a-z0-9-]{0,39}|plugin\.[a-z][a-z0-9-]{1,39})\.[a-z][a-z0-9-]{0,39}$/u
 
 const utf8 = new TextEncoder()
 

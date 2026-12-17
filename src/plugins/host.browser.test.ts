@@ -227,6 +227,48 @@ describe('what the app refuses and answers', () => {
     expect(await until(() => record.notes[0])).toBe('timeout')
   })
 
+  it('stops the deadlines while the person answers a question about a call', async () => {
+    const seen: (number | null)[] = []
+    const record = recorder({
+      'notes.write': async ({ path }, { run, asking }) => {
+        seen.push(run)
+        // The person takes three deadlines to answer: neither the call nor the command fails.
+        if (path === 'pergunta.md')
+          await asking(new Promise((resolve) => setTimeout(resolve, 1500)))
+        return { revision: 'r' }
+      },
+    })
+    const plugin = start(
+      `
+      iztu.notes.write('fora.md', '')
+      iztu.commands.register({
+        name: 'escrever',
+        title: 'Escrever',
+        async run() {
+          await iztu.notes.write('a.md', '')
+          await iztu.notes.write('pergunta.md', '')
+          await iztu.ui.notify('escreveu')
+        },
+      })
+      `,
+      { commands: true, notesWrite: [''] },
+      record.broker,
+      { callDeadlineMs: 500 },
+    )
+    await until(() => record.registered[0])
+    await plugin.runCommand('escrever')
+    expect(record.notes).toEqual(['escreveu'])
+    await plugin.runCommand('escrever')
+    // Outside a command: no run. Each command run has its own number, the same for its calls.
+    const [outside, first, second, third, fourth] = seen
+    expect(outside).toBeNull()
+    expect(first).toEqual(expect.any(Number))
+    expect(second).toBe(first)
+    expect(third).toEqual(expect.any(Number))
+    expect(third).not.toBe(first)
+    expect(fourth).toBe(third)
+  })
+
   it('holds calls to the token bucket: 100 at once, then "busy"', async () => {
     let count = 0
     const record = recorder({

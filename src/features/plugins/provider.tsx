@@ -67,9 +67,12 @@ function createAccess(
           announce: (message, tone) => {
             host().announce(message, tone)
           },
+          mountAt: (path) => code.mountAtIn(session, path),
+          flushPending: (path) => session.flushPending(path),
+          device: () => host().device(),
         })
         if (disposed) runtime.dispose()
-        return { runtime, Watcher: code.NoteWatcher }
+        return { runtime, Watcher: code.PluginsWatcher }
       },
       (error: unknown) => {
         // Offline before its code was ever fetched: the next ask tries again.

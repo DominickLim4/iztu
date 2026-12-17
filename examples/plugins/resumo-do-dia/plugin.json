@@ -1,0 +1,14 @@
+{
+  "id": "resumo-do-dia",
+  "name": "Resumo do dia",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "description": "Anota as notas que você abriu hoje e escreve um resumo do dia na pasta Resumo do dia.",
+  "permissions": {
+    "commands": true,
+    "notesRead": [""],
+    "notesWrite": ["Resumo do dia"],
+    "log": true,
+    "settings": true
+  }
+}

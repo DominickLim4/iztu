@@ -25,9 +25,12 @@ export interface Manifest {
   timeZone: string
   vaultId: string
   device: string
-  /** The `ext` line, written raw between events of `device` in this log file. */
-  ext: { path: string; line: number; text: string }
-  /** What the current code reads in the log, the `ext` line among them. */
+  /**
+   * The `ext` lines, between events of `device` in one log file: a module's, written raw, and a
+   * plugin's (plugin.<id>.<name>) right after it, written by the log's writer.
+   */
+  exts: { path: string; line: number; text: string }[]
+  /** What the current code reads in the log, the `ext` lines among them. */
   log: { events: number; byType: Record<string, number> }
   navigation: unknown
   home: unknown

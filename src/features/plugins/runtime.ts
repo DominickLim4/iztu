@@ -1,8 +1,11 @@
 import {
   runIsolationProbe,
   startPlugin,
+  type Broker,
+  type BrokerContext,
   type CommandRegistration,
   type PluginEvent,
+  type PluginMethod,
   type PluginHandle,
   type PluginStatus,
   type ProbeResult,
@@ -11,9 +14,11 @@ import {
 } from '@/plugins'
 import { getModules, go, registerModuleCommands, type Command } from '@/kernel'
 import type { LocalStore, VaultFS, VaultPath } from '@/platform/types'
+import type { Session } from '@/session'
 import type { VaultIndex } from '@/vault'
 import { onPluginsOffThisPage, pluginNames, pluginsOffThisPage } from './boot'
 import { createReadBroker } from './broker'
+import type { WriteBrokerDeps } from './write'
 import {
   consentState,
   grantConsent,
@@ -27,6 +32,7 @@ import {
   installPackage,
   listPackages,
   removePackage,
+  SETTINGS_FILE,
   type InstallResult,
   type PickedPackage,
   type PluginPackage,
@@ -34,7 +40,41 @@ import {
 import { readProbeRecord, runSelfTest, type ProbeRecord } from './self-test'
 import { pluginStrings as text } from './strings'
 
-export { NoteWatcher } from './note-watcher'
+export { PluginsWatcher } from './watcher'
+
+/**
+ * The mount that shows `path` in the open vault of `session` (content of a class), or null: what
+ * the runtime's `mountAt` asks. Loaded here, with the runtime, never in the first load.
+ */
+export async function mountAtIn(
+  session: Pick<Session, 'mounts' | 'vaultFs'>,
+  path: VaultPath,
+): Promise<object | null> {
+  const code = await import('./write')
+  return code.mountAtIn(session, path)
+}
+
+/** The methods that write (./write), whose code loads with the first of them a plugin calls. */
+const WRITE_METHODS = ['notes.write', 'log.append', 'settings.get', 'settings.set'] as const
+
+/** A Broker for `methods` whose handlers come from `load`, called once, at the first call. */
+function lazyBroker(load: () => Promise<Broker>, methods: readonly PluginMethod[]): Broker {
+  let loading: Promise<Broker> | null = null
+  const broker: Record<string, (params: unknown, context: BrokerContext) => Promise<unknown>> = {}
+  for (const method of methods) {
+    broker[method] = async (params, context) => {
+      loading ??= load().catch((error: unknown) => {
+        loading = null
+        throw error
+      })
+      const handler = (await loading)[method] as
+        ((params: unknown, context: BrokerContext) => unknown) | undefined
+      if (handler === undefined) throw new Error(`no handler for ${method}`)
+      return handler(params, context)
+    }
+  }
+  return broker
+}
 
 // The plugins of the open vault on this page: what the vault holds, what the person turned on here,
 // and the ones running. One per open vault, made when the app is idle with a plugin on (the
@@ -89,6 +129,15 @@ export interface RuntimeDeps {
   index: () => VaultIndex | null
   local: LocalStore
   announce: (message: string, tone: 'positive' | 'negative') => void
+  /**
+   * The mount that shows `path` (content of a class, read-only), which no plugin writes; null for
+   * the vault's own paths. Without it nothing is taken as mounted.
+   */
+  mountAt?: (path: VaultPath) => Promise<object | null>
+  /** Saves what an editor holds unsaved for `path`, before a plugin writes it. */
+  flushPending?: (path: VaultPath) => Promise<boolean>
+  /** This device's id in the event log, for a plugin's events. */
+  device?: () => Promise<string>
   /** Tests only: another host, self-test or palette. */
   start?: (options: StartPluginOptions) => PluginHandle
   probe?: () => Promise<ProbeResult>
@@ -103,6 +152,23 @@ interface Running {
   commands: Map<string, () => void>
   panelCommand: (() => void) | null
   stopStatus: () => void
+}
+
+/** What the person is asked when a plugin wants to change more notes than its cap (write-budget). */
+export interface WriteQuestionView {
+  /** Changes with each question. */
+  key: number
+  pluginId: string
+  /** The plugin's name. */
+  plugin: string
+  /** Notes the run already created or changed. */
+  written: number
+  /** The note it wants next. */
+  next: VaultPath
+  /** In a run of its commands; false: on its own, in the last hour. */
+  command: boolean
+  /** How many more notes "Sim" allows. */
+  more: number
 }
 
 export interface PluginRuntime {
@@ -125,6 +191,11 @@ export interface PluginRuntime {
   runProbe: () => Promise<ProbeRecord>
   noteOpened: (path: VaultPath | null) => void
   action: (id: string, action: string, values: Record<string, string | number | boolean>) => void
+  /** The question to the person now (the first of those waiting); null when none. */
+  question: () => WriteQuestionView | null
+  subscribeQuestions: (listener: () => void) => () => void
+  /** The person's answer to the question shown now. */
+  answer: (yes: boolean) => void
   dispose: () => void
 }
 
@@ -177,6 +248,10 @@ export function createPluginRuntime(deps: RuntimeDeps): PluginRuntime {
   const stopped = new Map<string, string>()
   const panels = new Map<string, WireUiNode>()
   let currentNote: VaultPath | null = null
+  /** Questions to the person, first come first shown. */
+  let questions: { view: WriteQuestionView; resolve: (yes: boolean) => void }[] = []
+  let questionKey = 0
+  const questionListeners = new Set<() => void>()
 
   const listeners = new Set<() => void>()
   const panelListeners = new Set<() => void>()
@@ -229,6 +304,21 @@ export function createPluginRuntime(deps: RuntimeDeps): PluginRuntime {
     for (const listener of [...panelListeners]) listener()
   }
 
+  function publishQuestions(): void {
+    for (const listener of [...questionListeners]) listener()
+  }
+
+  /** Takes away the questions of `id` (stopped), or all of them, answered with "Não". */
+  function dropQuestions(id?: string): void {
+    const dropped = questions.filter(
+      (question) => id === undefined || question.view.pluginId === id,
+    )
+    if (dropped.length === 0) return
+    questions = questions.filter((question) => !dropped.includes(question))
+    for (const question of dropped) question.resolve(false)
+    publishQuestions()
+  }
+
   function stopRunning(id: string): void {
     const entry = running.get(id)
     if (entry === undefined) return
@@ -238,6 +328,7 @@ export function createPluginRuntime(deps: RuntimeDeps): PluginRuntime {
     for (const unregister of entry.commands.values()) unregister()
     entry.panelCommand?.()
     if (panels.delete(id)) publishPanels()
+    dropQuestions(id)
   }
 
   function launch(pkg: Extract<PluginPackage, { ok: true }>): void {
@@ -270,20 +361,53 @@ export function createPluginRuntime(deps: RuntimeDeps): PluginRuntime {
         ]),
       )
     }
-    const broker = createReadBroker({
+    const writeDeps: WriteBrokerDeps = {
       fs,
-      index: deps.index,
-      onCommand,
-      onShow: (tree) => {
-        if (running.get(id) !== entry) return
-        panels.set(id, tree)
-        publishPanels()
-      },
-      onNotify: (message) => {
-        if (running.get(id) !== entry) return
-        deps.announce(text.notice(manifest.name, message), 'positive')
-      },
-    })
+      mountAt: deps.mountAt ?? (() => Promise.resolve(null)),
+      flushPending: deps.flushPending ?? (() => Promise.resolve(true)),
+      device: deps.device ?? (() => Promise.reject(new Error('no device id'))),
+      ask: (question, signal) =>
+        new Promise<boolean>((resolve) => {
+          if (running.get(id) !== entry || signal.aborted) {
+            resolve(false)
+            return
+          }
+          questionKey += 1
+          const asked = { view: { ...question, key: questionKey, pluginId: id }, resolve }
+          questions = [...questions, asked]
+          signal.addEventListener(
+            'abort',
+            () => {
+              if (!questions.includes(asked)) return
+              questions = questions.filter((each) => each !== asked)
+              resolve(false)
+              publishQuestions()
+            },
+            { once: true },
+          )
+          publishQuestions()
+        }),
+    }
+    const broker: Broker = {
+      ...createReadBroker({
+        fs,
+        index: deps.index,
+        onCommand,
+        onShow: (tree) => {
+          if (running.get(id) !== entry) return
+          panels.set(id, tree)
+          publishPanels()
+        },
+        onNotify: (message) => {
+          if (running.get(id) !== entry) return
+          deps.announce(text.notice(manifest.name, message), 'positive')
+        },
+      }),
+      ...lazyBroker(
+        () => import('./write').then((code) => code.createWriteBroker(writeDeps)),
+        WRITE_METHODS,
+      ),
+    }
     entry.handle = start({ id, manifest, code: pkg.code, broker })
     running.set(id, entry)
     if (manifest.permissions.panel === true) {
@@ -310,6 +434,7 @@ export function createPluginRuntime(deps: RuntimeDeps): PluginRuntime {
         entry.panelCommand?.()
         entry.panelCommand = null
         if (panels.delete(id)) publishPanels()
+        dropQuestions(id)
         deps.announce(text.stoppedNotice(manifest.name), 'negative')
       }
       publish()
@@ -419,12 +544,13 @@ export function createPluginRuntime(deps: RuntimeDeps): PluginRuntime {
   const watched = deps.fs()
   if (watched !== null) {
     stopWatch = watched.watch((paths) => {
+      // A plugin's own data.json is not part of its package: writing it reads nothing again.
       const touches = paths.some(
         (path) =>
           path === '' ||
           path === '.studydom' ||
           path === PLUGINS_DIR ||
-          path.startsWith(`${PLUGINS_DIR}/`),
+          (path.startsWith(`${PLUGINS_DIR}/`) && !path.endsWith(`/${SETTINGS_FILE}`)),
       )
       if (!touches) return
       clearTimeout(watchTimer)
@@ -518,14 +644,30 @@ export function createPluginRuntime(deps: RuntimeDeps): PluginRuntime {
     action(id, action, values) {
       running.get(id)?.handle.emit({ type: 'action', action, values })
     },
+    question: () => questions[0]?.view ?? null,
+    subscribeQuestions(listener) {
+      questionListeners.add(listener)
+      return () => {
+        questionListeners.delete(listener)
+      }
+    },
+    answer(yes) {
+      const [first, ...rest] = questions
+      if (first === undefined) return
+      questions = rest
+      first.resolve(yes)
+      publishQuestions()
+    },
     dispose() {
       disposed = true
       clearTimeout(watchTimer)
       stopWatch?.()
       stopPageOff()
       for (const id of [...running.keys()]) stopRunning(id)
+      dropQuestions()
       listeners.clear()
       panelListeners.clear()
+      questionListeners.clear()
     },
   }
 }

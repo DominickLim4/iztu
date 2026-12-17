@@ -277,6 +277,8 @@ describe('what a running plugin reaches', () => {
         pluginId: 'contador',
         manifest: JSON.parse(MANIFEST) as never,
         signal: new AbortController().signal,
+        run: null,
+        asking: (work) => work,
       },
     )
 
@@ -299,6 +301,8 @@ describe('what a running plugin reaches', () => {
       pluginId: 'contador',
       manifest: JSON.parse(MANIFEST) as never,
       signal: new AbortController().signal,
+      run: null,
+      asking: <T>(work: Promise<T>) => work,
     }
     await handle?.broker['ui.show']?.({ tree: { type: 'text', text: 'oi' } }, context)
     expect(runtime.panel('contador')).toEqual({ type: 'text', text: 'oi' })
@@ -383,5 +387,99 @@ describe('installing and checking', () => {
     expect(record).toMatchObject({ version: VERSION, passed: false })
     expect(runtime.getSnapshot().probe).toEqual(record)
     expect(await local.get(PROBE_KEY)).toEqual(record)
+  })
+})
+
+const WRITER = JSON.stringify({
+  id: 'resumo',
+  name: 'Resumo do dia',
+  version: '1.0.0',
+  apiVersion: 1,
+  permissions: { commands: true, notesWrite: ['Diário'], settings: true },
+})
+
+function writerContext(run: number | null = 1) {
+  return {
+    pluginId: 'resumo',
+    manifest: JSON.parse(WRITER) as never,
+    signal: new AbortController().signal,
+    run,
+    asking: <T>(work: Promise<T>) => work,
+  }
+}
+
+describe('a plugin that writes', () => {
+  const files = {
+    '.studydom/plugins/resumo/plugin.json': WRITER,
+    '.studydom/plugins/resumo/main.js': 'v1',
+  }
+
+  it('keeps its settings in data.json without asking for consent again nor restarting', async () => {
+    const { runtime, started, fs } = await setup({ files })
+    await runtime.enable('resumo')
+    await settle()
+    const consent = runtime.getSnapshot().plugins[0]?.consent
+
+    await started[0]?.broker['settings.set']?.({ value: { ultima: 'ontem' } }, writerContext())
+    expect(await fs.stat('.studydom/plugins/resumo/data.json')).not.toBeNull()
+    await runtime.refresh()
+    await settle()
+
+    expect(stateOf(runtime)).toBe('running')
+    expect(started).toHaveLength(1)
+    expect(runtime.getSnapshot().plugins[0]?.consent).toEqual(consent)
+  })
+
+  it('asks the person, with the plugin’s name, past 20 notes in a run', async () => {
+    const { runtime, started, fs } = await setup({ files })
+    await runtime.enable('resumo')
+    await settle()
+    const broker = started[0]?.broker
+    for (let i = 0; i < 20; i++) {
+      await broker?.['notes.write']?.(
+        { path: `Diário/${String(i)}.md`, text: 'x' },
+        writerContext(),
+      )
+    }
+    expect(runtime.question()).toBeNull()
+
+    const waiting = broker?.['notes.write']?.(
+      { path: 'Diário/mais.md', text: 'x' },
+      writerContext(),
+    )
+    await settle()
+    expect(runtime.question()).toMatchObject({
+      plugin: 'Resumo do dia',
+      written: 20,
+      next: 'Diário/mais.md',
+    })
+    runtime.answer(false)
+    await expect(waiting).rejects.toMatchObject({ code: 'not-allowed' })
+    expect(runtime.question()).toBeNull()
+    expect(await fs.stat('Diário/mais.md')).toBeNull()
+  })
+
+  it('takes its question away when it stops, answering it with "Não"', async () => {
+    const { runtime, started, fs } = await setup({ files })
+    await runtime.enable('resumo')
+    await settle()
+    const broker = started[0]?.broker
+    for (let i = 0; i < 20; i++) {
+      await broker?.['notes.write']?.(
+        { path: `Diário/${String(i)}.md`, text: 'x' },
+        writerContext(),
+      )
+    }
+    const waiting = broker?.['notes.write']?.(
+      { path: 'Diário/mais.md', text: 'x' },
+      writerContext(),
+    )
+    await settle()
+    expect(runtime.question()).not.toBeNull()
+
+    await runtime.disable('resumo')
+    await expect(waiting).rejects.toMatchObject({ code: 'not-allowed' })
+    expect(runtime.question()).toBeNull()
+    expect(await fs.stat('Diário/mais.md')).toBeNull()
   })
 })

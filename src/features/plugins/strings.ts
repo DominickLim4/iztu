@@ -6,8 +6,6 @@ const list = (items: readonly string[]): string => {
   return `${items.slice(0, -1).join(', ')} e ${items.at(-1) ?? ''}`
 }
 
-const folders = (items: readonly string[]): string => list(items.map((item) => `“${item}”`))
-
 export const pluginStrings = {
   states: {
     invalid: 'Com problema',
@@ -94,11 +92,21 @@ export const pluginStrings = {
     commands: 'Acrescentar comandos à paleta, com o nome dele',
     panel: 'Mostrar um painel próprio, com o nome dele em cima',
     notesRead: (items: readonly string[]) =>
-      items.includes('') ? 'Ler todas as suas notas' : `Ler as notas das pastas ${folders(items)}`,
+      items.includes('')
+        ? 'Ler todas as suas notas'
+        : items.length === 1
+          ? 'Ler as notas desta pasta:'
+          : 'Ler as notas destas pastas:',
     notesWrite: (items: readonly string[]) =>
       items.includes('')
         ? 'Criar e alterar notas em qualquer pasta'
-        : `Criar e alterar notas nas pastas ${folders(items)}`,
+        : items.length === 1
+          ? 'Criar e alterar notas desta pasta:'
+          : 'Criar e alterar notas destas pastas:',
+    readFolders: 'Pastas que ele lê',
+    writeFolders: 'Pastas em que ele grava',
+    writeDetail:
+      'A versão anterior de cada nota alterada fica na Lixeira. Acima de 20 notas de uma vez, o app pergunta a você antes.',
     log: 'Registrar eventos próprios no histórico do cofre',
     settings: 'Guardar a configuração dele no cofre',
     home: 'Mostrar um bloco no Início',
@@ -127,6 +135,19 @@ export const pluginStrings = {
     run: 'Conferir agora',
     running: 'Conferindo o isolamento…',
     failedList: 'O que escapou',
+  },
+  write: {
+    title: (name: string) => `${name} quer alterar mais notas`,
+    lead: (name: string, written: number, command: boolean) =>
+      command
+        ? `Neste comando, ${name} já criou ou alterou ${String(written)} notas e quer seguir.`
+        : `Na última hora, ${name} já criou ou alterou ${String(written)} notas por conta própria e quer seguir.`,
+    nextLabel: 'Próxima nota',
+    allow: (more: number) =>
+      `Permitir deixa o plugin criar ou alterar até mais ${String(more)} notas desta vez. A versão anterior de cada uma fica na Lixeira.`,
+    refuse: 'Não permitir: o plugin não grava mais nenhuma nota desta vez.',
+    confirm: (more: number) => `Permitir mais ${String(more)}`,
+    cancel: 'Não permitir',
   },
   notice: (name: string, message: string) => `${name}: ${message}`,
   openPanel: (name: string) => `${name}: Abrir painel`,

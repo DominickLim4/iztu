@@ -24,7 +24,10 @@ function plainPath(raw: string, what: string): VaultPath {
     throw new PluginCallError('invalid', `${what} não é um caminho válido do cofre: "${raw}".`)
   }
   if (pathKey(names[0] ?? '') === APP_FOLDER) {
-    throw new PluginCallError('not-allowed', `A pasta ${APP_FOLDER} é do app e nunca é lida.`)
+    throw new PluginCallError(
+      'not-allowed',
+      `A pasta ${APP_FOLDER} é do app: nenhum plugin a lê nem grava.`,
+    )
   }
   return path
 }
@@ -64,4 +67,22 @@ export function isReadable(path: VaultPath, folder: VaultPath, notesRead: readon
     withinFolders(path, notesRead) &&
     (folder === '' || path.startsWith(`${folder}/`))
   )
+}
+
+/**
+ * A note the plugin may create or change, by its notesWrite folders; throws PluginCallError
+ * otherwise. Reading a folder never lets a plugin write it.
+ */
+export function writableNote(raw: string, notesWrite: readonly string[]): VaultPath {
+  const path = plainPath(raw, 'O caminho')
+  if (!/\.md$/iu.test(path)) {
+    throw new PluginCallError('invalid', `Só notas (.md) são gravadas: "${raw}".`)
+  }
+  if (!withinFolders(path, notesWrite)) {
+    throw new PluginCallError(
+      'not-allowed',
+      `"${raw}" fica fora das pastas em que o plugin pode gravar.`,
+    )
+  }
+  return path
 }

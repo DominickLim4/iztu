@@ -27,6 +27,7 @@ import {
   logFilePath,
   newActivityEvent,
   newAttemptEvent,
+  newExtEvent,
   newLessonDoneEvent,
   newMarkChangeEvent,
   newMarkEvent,
@@ -287,7 +288,8 @@ describe.runIf(OUT !== undefined)(`the current code, on a vault written by ${TAG
       { id: 'close-day', hidden: true },
     ])
 
-    // One event of each kind the core writes, of a device of its own, with an `ext` line among them.
+    // One event of each kind the core writes, of a device of its own, with two `ext` lines among
+    // them: a module's and a plugin's.
     const lessonPath = text(markedLesson['path'])
     const lessonText = (await vault.readText(lessonPath)).text
     const passage = lessonText.split('\n').find((line) => /^[A-ZÀ-Ú].{20,}/u.test(line))
@@ -371,12 +373,25 @@ describe.runIf(OUT !== undefined)(`the current code, on a vault written by ${TAG
       ifUnchanged: (await vault.readText(extPath)).stat,
     })
     const extLine = logBefore.split('\n').length
+    // A plugin's event (plugin.<id>.<name>), written the way the app writes it, right after.
+    const pluginExt = newExtEvent(
+      { kind: 'plugin.resumo-do-dia.resumo-escrito', data: { dia: '2026-12-16', notas: 3 } },
+      DEVICE,
+      at(12, 26),
+    )
+    expect(logFilePath(DEVICE, pluginExt.at)).toBe(extPath)
+    expect((await appendEvent(vault, DEVICE, pluginExt, new Set([pluginExt.kind]))).status).toBe(
+      'appended',
+    )
+    const pluginText = JSON.stringify(pluginExt)
+    const pluginLine = extLine + 1
     for (const event of after) {
       expect((await appendEvent(vault, DEVICE, event)).status).toBe('appended')
     }
     expect((await vault.readText(extPath)).text.split('\n')[extLine - 1]).toBe(extText)
+    expect((await vault.readText(extPath)).text.split('\n')[pluginLine - 1]).toBe(pluginText)
 
-    // The current code reads it all: every line of the log, the `ext` one as an event.
+    // The current code reads it all: every line of the log, the `ext` ones as events.
     const log = await readEvents(vault)
     expect(log.skipped).toEqual([])
     const byType: Record<string, number> = {}
@@ -384,7 +399,7 @@ describe.runIf(OUT !== undefined)(`the current code, on a vault written by ${TAG
     const kinds = [...before, ...after].map((event) => event.type)
     expect(new Set(kinds)).toEqual(new Set(Object.keys(expected.log.byType)))
     const grown: Record<string, number> = { ...expected.log.byType, ext: 0 }
-    for (const kind of [...kinds, 'ext']) grown[kind] = (grown[kind] ?? 0) + 1
+    for (const kind of [...kinds, 'ext', 'ext']) grown[kind] = (grown[kind] ?? 0) + 1
     expect(byType).toEqual(grown)
 
     index = createIndex(vault, expected.vaultId, createMemoryIndexCache(), fast)
@@ -453,7 +468,10 @@ describe.runIf(OUT !== undefined)(`the current code, on a vault written by ${TAG
       timeZone: expected.timeZone,
       vaultId: expected.vaultId,
       device: DEVICE,
-      ext: { path: extPath, line: extLine, text: extText },
+      exts: [
+        { path: extPath, line: extLine, text: extText },
+        { path: extPath, line: pluginLine, text: pluginText },
+      ],
       log: { events: log.events.length, byType },
       navigation,
       home,

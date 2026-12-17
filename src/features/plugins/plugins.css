@@ -180,6 +180,67 @@
   white-space: nowrap;
 }
 
+/* The folders a read or write permission names, one per line, as paths of the vault. */
+.plg-consent-folders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plg-consent-folders li {
+  padding: 2px 8px;
+  border-radius: var(--radius-row);
+  background: var(--surface);
+  font-family: var(--font-code);
+  font-size: 0.875em;
+}
+
+.plg-consent-detail {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font: var(--type-small);
+  text-wrap: pretty;
+}
+
+/* A plugin that wants to change more notes than its cap: the note it wants next, as a path. */
+.plg-write {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.plg-write-next {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-row);
+  background: var(--surface);
+}
+
+.plg-write-next dt {
+  color: var(--muted);
+  font: var(--type-small);
+}
+
+.plg-write-next dd {
+  margin: 0;
+  font-family: var(--font-code);
+  overflow-wrap: anywhere;
+}
+
+.plg-write-fine {
+  margin: 0;
+  color: var(--muted);
+  font: var(--type-small);
+  text-wrap: pretty;
+}
+
 .plg-consent-never,
 .plg-consent-fine,
 .plg-consent-dropped,
