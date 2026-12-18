@@ -56,11 +56,28 @@ function graphVault(): Files {
   return files
 }
 
-/** Starts counting the time between the page's frames. */
+/**
+ * Runs in the page before its scripts: times each animation-frame callback (the canvas draws in
+ * one), so a frame's work is measured apart from the time between frames.
+ */
+function timeFrameWork(): void {
+  const work = { ms: [] as number[] }
+  ;(window as unknown as { __work: typeof work }).__work = work
+  const native = window.requestAnimationFrame.bind(window)
+  window.requestAnimationFrame = (callback) =>
+    native((time) => {
+      const started = performance.now()
+      callback(time)
+      work.ms.push(performance.now() - started)
+    })
+}
+
+/** Starts counting the time between the page's frames, and the work done in each. */
 async function watchFrames(page: Page): Promise<void> {
   await page.evaluate(() => {
     const state = { frames: [] as number[], last: performance.now(), on: true }
     ;(window as unknown as { __frames: typeof state }).__frames = state
+    ;(window as unknown as { __work: { ms: number[] } }).__work.ms = []
     const tick = (now: number) => {
       if (!state.on) return
       state.frames.push(now - state.last)
@@ -71,18 +88,29 @@ async function watchFrames(page: Page): Promise<void> {
   })
 }
 
+const tenths = (ms: number) => Math.round(ms * 10) / 10
+
 async function framesSoFar(page: Page) {
-  const frames = await page.evaluate(() => {
+  const { frames, work } = await page.evaluate(() => {
     const state = (window as unknown as { __frames: { frames: number[]; on: boolean } }).__frames
     state.on = false
-    return state.frames
+    return {
+      frames: state.frames,
+      work: (window as unknown as { __work: { ms: number[] } }).__work.ms,
+    }
   })
   const sorted = [...frames].sort((a, b) => a - b)
+  const busy = work.filter((ms) => ms > 0.05).sort((a, b) => a - b)
   return {
     count: frames.length,
-    maxMs: Math.round(Math.max(0, ...frames) * 10) / 10,
-    p95Ms: Math.round((sorted[Math.floor(sorted.length * 0.95)] ?? 0) * 10) / 10,
+    maxMs: tenths(Math.max(0, ...frames)),
+    p95Ms: tenths(sorted[Math.floor(sorted.length * 0.95)] ?? 0),
+    over20: frames.filter((ms) => ms > 20).length,
     over50: frames.filter((ms) => ms > 50).length,
+    /** The frame callbacks that did something (drew): how many, the longest, the 95th percentile. */
+    drawn: busy.length,
+    workMaxMs: tenths(busy.at(-1) ?? 0),
+    workP95Ms: tenths(busy[Math.floor(busy.length * 0.95)] ?? 0),
   }
 }
 
@@ -95,9 +123,67 @@ async function openGraph(page: Page): Promise<number> {
   return Math.round((await page.evaluate(() => performance.now())) - started)
 }
 
+/** A point of the canvas over no note (the pointer there is not a hand), near `from`. */
+async function emptyPoint(
+  page: Page,
+  box: { x: number; y: number; width: number; height: number },
+  from: { x: number; y: number },
+): Promise<{ x: number; y: number }> {
+  const canvas = page.getByRole('application', { name: 'Grafo das notas' })
+  for (let ring = 0; ring < 12; ring++) {
+    for (let turn = 0; turn < 8; turn++) {
+      const angle = (turn / 8) * Math.PI * 2
+      const point = {
+        x: Math.min(
+          box.x + box.width - 40,
+          Math.max(box.x + 40, from.x + ring * 9 * Math.cos(angle)),
+        ),
+        y: Math.min(
+          box.y + box.height - 40,
+          Math.max(box.y + 40, from.y + ring * 9 * Math.sin(angle)),
+        ),
+      }
+      await page.mouse.move(point.x, point.y)
+      const cursor = await canvas.evaluate((element) => (element as HTMLElement).style.cursor)
+      if (cursor !== 'pointer') return point
+    }
+  }
+  return from
+}
+
+/** Grabs the background at `at` and drags it with speed, letting go while still moving. */
+async function swing(page: Page, at: { x: number; y: number }, dx: number, dy: number) {
+  await page.mouse.move(at.x, at.y)
+  await page.mouse.down()
+  for (let step = 1; step <= 20; step++) {
+    await page.mouse.move(at.x + (dx * step) / 20, at.y + (dy * step) / 20)
+    await page.waitForTimeout(12)
+  }
+  await page.mouse.up()
+  // The glide and the sway play out.
+  await page.waitForTimeout(1600)
+}
+
+/** Rests the pointer on each point of a grid long enough for the light to come up and go. */
+async function hoverSlowly(
+  page: Page,
+  box: { x: number; y: number; width: number; height: number },
+) {
+  for (let row = 0; row < 3; row++) {
+    for (let column = 0; column < 6; column++) {
+      await page.mouse.move(
+        box.x + ((column + 0.5) * box.width) / 6,
+        box.y + ((row + 0.5) * box.height) / 3,
+      )
+      await page.waitForTimeout(240)
+    }
+  }
+}
+
 test('grafo: 3,000 notes and 10,000 links', async ({ app, browserName }) => {
   test.setTimeout(10 * 60_000)
   const { page } = app
+  await page.addInitScript(timeFrameWork)
   await installProbes(page)
   await createVault(app)
   await writeFiles(page, graphVault())
@@ -152,6 +238,14 @@ test('grafo: 3,000 notes and 10,000 links', async ({ app, browserName }) => {
       }
     }
   })
+  const swayNear = await phase(async () => {
+    const at = await emptyPoint(page, box, middle)
+    await swing(page, at, 220, 90)
+    await swing(page, { x: at.x + 220, y: at.y + 90 }, -260, -60)
+  })
+  const hoverNearSlow = await phase(async () => {
+    await hoverSlowly(page, box)
+  })
   const zoomOut = await phase(async () => {
     await page.mouse.move(middle.x, middle.y)
     for (let step = 0; step < 12; step++) {
@@ -169,7 +263,25 @@ test('grafo: 3,000 notes and 10,000 links', async ({ app, browserName }) => {
       }
     }
   })
-  const interaction = { zoomIn, pan, hoverNear, zoomOut, hoverFar }
+  const hoverFarSlow = await phase(async () => {
+    await hoverSlowly(page, box)
+  })
+  const swayFar = await phase(async () => {
+    const at = await emptyPoint(page, box, { x: box.x + 120, y: box.y + 120 })
+    await swing(page, at, 260, 120)
+    await swing(page, { x: at.x + 260, y: at.y + 120 }, -300, -80)
+  })
+  const interaction = {
+    zoomIn,
+    pan,
+    hoverNear,
+    swayNear,
+    hoverNearSlow,
+    zoomOut,
+    hoverFar,
+    hoverFarSlow,
+    swayFar,
+  }
   const moveFrames = {
     over50: Object.values(interaction).reduce((sum, one) => sum + one.frames.over50, 0),
   }

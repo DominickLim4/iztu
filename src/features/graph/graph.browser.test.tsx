@@ -8,6 +8,7 @@ import { TAB } from '@/ui/testing/keys'
 import type { GraphPicture } from '@/vault/contrib/graph-queries'
 import { GraphCanvas, type GraphCanvasHandle } from './GraphCanvas'
 import { GraphList } from './GraphList'
+import type { GraphView } from './view'
 import { buildModel, searchMatches } from './model'
 
 // The drawing of the graph and its list, over a small picture the test hands in: the canvas draws
@@ -180,6 +181,157 @@ describe('the drawing of the graph', () => {
     expect(view.zoom()).toBeLessThan(fitted)
     await userEvent.keyboard('0')
     expect(view.zoom()).toBeCloseTo(fitted)
+  })
+})
+
+describe('the drawing in motion', () => {
+  afterEach(() => {
+    delete document.documentElement.dataset['motion']
+  })
+
+  async function still(view: GraphView) {
+    await expect.poll(() => view.moving(), { timeout: 5000 }).toBe(false)
+  }
+
+  function viewOf(handle: ReturnType<typeof canvasHarness>): GraphView {
+    const view = handle.current?.view()
+    if (view === null || view === undefined) throw new Error('no view')
+    return view
+  }
+
+  function at(view: GraphView, node: number, where: 'screen' | 'place' = 'screen') {
+    const point = where === 'screen' ? view.screenOf(node) : view.placeOf(node)
+    if (point === null) throw new Error(`no node ${String(node)}`)
+    return point
+  }
+
+  /** The canvas's alpha at a point (CSS px): 0 where nothing is drawn. */
+  function alphaAt(x: number, y: number): number {
+    const element = canvasElement()
+    const ratio = element.width / element.clientWidth
+    const pixel = element
+      .getContext('2d')
+      ?.getImageData(Math.round(x * ratio), Math.round(y * ratio), 1, 1)
+    return pixel?.data[3] ?? 0
+  }
+
+  /** How many frames the page asks for in `ms`. */
+  async function framesAskedIn(ms: number): Promise<number> {
+    const native = window.requestAnimationFrame.bind(window)
+    const own = Object.getOwnPropertyDescriptor(window, 'requestAnimationFrame')
+    let asked = 0
+    window.requestAnimationFrame = (callback) => {
+      asked++
+      return native(callback)
+    }
+    await new Promise((done) => setTimeout(done, ms))
+    if (own === undefined) Reflect.deleteProperty(window, 'requestAnimationFrame')
+    else Object.defineProperty(window, 'requestAnimationFrame', own)
+    return asked
+  }
+
+  /** Drags the background from its top left corner by (dx, dy). */
+  async function dragBackground(dx: number, dy: number) {
+    const canvas = page.getByRole('application')
+    await userEvent.dragAndDrop(canvas, canvas, {
+      sourcePosition: { x: 24, y: 24 },
+      targetPosition: { x: 24 + dx, y: 24 + dy },
+    })
+  }
+
+  it('sways the notes behind a drag of the background, brings each back to its place and stops drawing', async () => {
+    const view = viewOf(canvasHarness({ opened: [], said: [] }))
+    await still(view)
+    const rest = { x: at(view, 1).x - at(view, 0).x, y: at(view, 1).y - at(view, 0).y }
+    await dragBackground(140, 70)
+    // The leaf (Busca, one link) is drawn away from its place, while the drawing moves on.
+    await expect
+      .poll(() =>
+        Math.hypot(at(view, 1).x - at(view, 1, 'place').x, at(view, 1).y - at(view, 1, 'place').y),
+      )
+      .toBeGreaterThan(4)
+    await expect.element(page.getByRole('application')).toHaveAttribute('data-moving')
+    await still(view)
+    // At rest every note is at its place again, and nothing asks for a frame.
+    expect(at(view, 1)).toEqual(at(view, 1, 'place'))
+    expect(at(view, 1).x - at(view, 0).x).toBeCloseTo(rest.x, 3)
+    expect(at(view, 1).y - at(view, 0).y).toBeCloseTo(rest.y, 3)
+    await expect.element(page.getByRole('application')).not.toHaveAttribute('data-moving')
+    expect(await framesAskedIn(300)).toBe(0)
+  })
+
+  it('finds the note where it is drawn while it sways, not where its place is', async () => {
+    const view = viewOf(canvasHarness({ opened: [], said: [] }))
+    await still(view)
+    await dragBackground(160, 80)
+    await expect
+      .poll(() =>
+        Math.hypot(at(view, 1).x - at(view, 1, 'place').x, at(view, 1).y - at(view, 1, 'place').y),
+      )
+      .toBeGreaterThan(14)
+    const drawn = at(view, 1)
+    const place = at(view, 1, 'place')
+    expect(view.nodeAt(drawn.x, drawn.y)).toBe(1)
+    expect(view.nodeAt(place.x, place.y)).not.toBe(1)
+  })
+
+  it('eases a zoom to where the keys send it', async () => {
+    const view = viewOf(canvasHarness({ opened: [], said: [] }))
+    await still(view)
+    const span = () => at(view, 1).x - at(view, 2).x
+    const before = span()
+    page.getByRole('application').element().focus()
+    await userEvent.keyboard('+')
+    expect(view.zoom()).toBeGreaterThan(0)
+    await still(view)
+    expect(span()).toBeCloseTo(before * 1.25, 3)
+  })
+
+  it('grows the note under the pointer with a halo of the accent, and lets it go', async () => {
+    const view = viewOf(canvasHarness({ opened: [], said: [] }))
+    await still(view)
+    const hub = at(view, 0)
+    // Up and to the right of Árvore, just past its edge: no link goes that way.
+    const radius = (model.radius[0] ?? 0) * view.zoom()
+    const beside = {
+      x: hub.x + (radius + 4) * Math.SQRT1_2,
+      y: hub.y - (radius + 4) * Math.SQRT1_2,
+    }
+    expect(alphaAt(beside.x, beside.y)).toBe(0)
+    await userEvent.hover(page.getByRole('application'), {
+      position: { x: Math.round(hub.x), y: Math.round(hub.y) },
+    })
+    await expect.poll(() => alphaAt(beside.x, beside.y)).toBeGreaterThan(0)
+    await still(view)
+    expect(alphaAt(beside.x, beside.y)).toBeGreaterThan(0)
+    await userEvent.hover(page.getByRole('application'), { position: { x: 24, y: 24 } })
+    await still(view)
+    expect(alphaAt(beside.x, beside.y)).toBe(0)
+  })
+
+  it('changes at once under reduced motion: no sway, no glide, no easing', async () => {
+    document.documentElement.dataset['motion'] = 'reduce'
+    const view = viewOf(canvasHarness({ opened: [], said: [] }))
+    await still(view)
+    // The light: there at the next frame, without growing past the note or easing.
+    const hub = at(view, 0)
+    await userEvent.hover(page.getByRole('application'), {
+      position: { x: Math.round(hub.x), y: Math.round(hub.y) },
+    })
+    await expect.poll(() => view.moving()).toBe(false)
+    expect(await framesAskedIn(200)).toBe(0)
+    await userEvent.hover(page.getByRole('application'), { position: { x: 24, y: 24 } })
+    // A drag of the background moves the drawing, and nothing trails or glides on.
+    await dragBackground(60, 30)
+    expect(view.moving()).toBe(false)
+    expect(at(view, 1)).toEqual(at(view, 1, 'place'))
+    // The keys zoom at once.
+    const span = () => at(view, 1).x - at(view, 2).x
+    const before = span()
+    page.getByRole('application').element().focus()
+    await userEvent.keyboard('+')
+    expect(span()).toBeCloseTo(before * 1.25, 3)
+    expect(view.moving()).toBe(false)
   })
 })
 
