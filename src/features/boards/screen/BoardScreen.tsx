@@ -11,19 +11,25 @@ import {
   type ReactNode,
   type Ref,
 } from 'react'
-import type { VaultPath } from '@/platform/types'
-import { Button, Notice, Spinner } from '@/ui'
+import type { LocalStore, VaultPath } from '@/platform/types'
+import { Button, Notice, SegmentedControl, Spinner } from '@/ui'
 import { clockTime } from '@/vault'
 import { parseBoard, type Board, type BoardProblem } from '@/vault/board-format'
 import type { BoardBuffer, BufferView } from '@/features/boards/buffer/board-buffer'
 import { boardName } from '@/features/boards/places'
 import type { BoardsRuntime, OpenResult } from '@/features/boards/runtime'
 import { boardsStrings } from '@/features/boards/strings'
+import { useBoardView, viewStrings, type BoardView } from './board-view'
 
 const text = boardsStrings
 
+/** How long "Mostrar no quadro" waits for the canvas (it may still be loading) to show the object. */
+const SHOW_WAIT_MS = 10_000
+
 // React Flow is most of the weight of a board: it loads when a board is first shown.
 const loadCanvas = () => import('./BoardCanvas')
+// The list, the board's other view, loads the first time it is chosen.
+const loadList = () => import('./ListView').then((module) => ({ default: module.ListView }))
 
 /**
  * The event a test dispatches on the board's screen to make a change as the person would (its
@@ -51,6 +57,8 @@ export interface BoardScreenProps {
   onFollow: (path: VaultPath) => void
   /** The board is open in another pane: show it there. False when no pane shows it any more. */
   onShowElsewhere: (path: VaultPath) => boolean
+  /** This device's store: the choice between the canvas and the list is kept there. */
+  local: LocalStore
 }
 
 type Opening = { kind: 'loading' } | OpenResult
@@ -87,7 +95,7 @@ export function BoardScreen(props: BoardScreenProps) {
     setAttempt((value) => value + 1)
   }
 
-  const head = (status: ReactNode = null) => (
+  const head = (status: ReactNode = null, tools: ReactNode = null) => (
     <header className="board-head">
       {renameField ?? (
         <h1
@@ -105,6 +113,7 @@ export function BoardScreen(props: BoardScreenProps) {
         </h1>
       )}
       {status}
+      {tools === null ? null : <span className="board-tools">{tools}</span>}
       {fileMenu === undefined || fileMenu === null ? null : (
         <span className="board-menu">{fileMenu}</span>
       )}
@@ -235,9 +244,9 @@ function SaveStatus({ view }: { view: BufferView }) {
   )
 }
 
-/** The canvas did not load (offline, a new version): said where it would be, with a retry. */
+/** A view (canvas or list) that did not load (offline, a new version): said there, with a retry. */
 class CanvasBoundary extends Component<
-  { children: ReactNode; onRetry: () => void },
+  { children: ReactNode; onRetry: () => void; message?: string },
   { failed: boolean }
 > {
   override state = { failed: false }
@@ -250,7 +259,7 @@ class CanvasBoundary extends Component<
     if (!this.state.failed) return this.props.children
     return (
       <div className="board-message" role="alert">
-        <p>{text.board.canvasFailed}</p>
+        <p>{this.props.message ?? text.board.canvasFailed}</p>
         <Button
           size="sm"
           onClick={() => {
@@ -270,9 +279,10 @@ function OpenBoard({
   path,
   announce,
   onFollow,
+  local,
 }: BoardScreenProps & {
   buffer: BoardBuffer
-  head: (status?: ReactNode) => ReactNode
+  head: (status?: ReactNode, tools?: ReactNode) => ReactNode
 }) {
   const view = useSyncExternalStore(buffer.subscribe, buffer.getView)
   const board = useSyncExternalStore(buffer.subscribe, buffer.getBoard)
@@ -281,7 +291,14 @@ function OpenBoard({
   // A new lazy component on a retry: one that failed to load keeps its failure.
   const [canvas, setCanvas] = useState(() => ({ Canvas: lazy(loadCanvas), key: 0 }))
   const { Canvas } = canvas
+  const [list, setList] = useState(() => ({ List: lazy(loadList), key: 0 }))
+  const { List } = list
   const screen = useRef<HTMLDivElement>(null)
+  const [shownAs, showAs] = useBoardView(local)
+  /** The object "Mostrar no quadro" asked for, until the canvas has it in focus. */
+  const [wanted, setWanted] = useState<string | null>(null)
+  /** The object shown from the list holds the focus: its ring shows, however the list was used. */
+  const [showing, setShowing] = useState(false)
 
   const change = useCallback(
     (next: Board) => {
@@ -314,6 +331,56 @@ function OpenBoard({
       element.removeEventListener(TEST_CHANGE_EVENT, onTestChange)
     }
   }, [buffer])
+
+  const choose = useCallback(
+    (next: BoardView) => {
+      setShowing(false)
+      showAs(next)
+    },
+    [showAs],
+  )
+  const show = useCallback(
+    (id: string) => {
+      setWanted(id)
+      choose('canvas')
+    },
+    [choose],
+  )
+
+  // "Mostrar no quadro": once the canvas draws the object, it takes the focus. Asked again each
+  // frame: the canvas may still be loading, and React Flow keeps an object hidden until measured.
+  useEffect(() => {
+    if (wanted === null || shownAs !== 'canvas') return
+    const started = performance.now()
+    let frame = requestAnimationFrame(function seek() {
+      const node = screen.current?.querySelector<HTMLElement>(
+        `.react-flow__node[data-id="${CSS.escape(wanted)}"]`,
+      )
+      // Without preventScroll the browser scrolls React Flow's own box to the object, and the
+      // canvas would draw beside where it is.
+      node?.focus({ preventScroll: true })
+      if (node !== null && node !== undefined && document.activeElement === node) {
+        setWanted(null)
+        setShowing(true)
+        node.addEventListener(
+          'blur',
+          () => {
+            setShowing(false)
+          },
+          { once: true },
+        )
+        return
+      }
+      if (performance.now() - started > SHOW_WAIT_MS) {
+        setWanted(null)
+        return
+      }
+      frame = requestAnimationFrame(seek)
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+    }
+  }, [wanted, shownAs])
 
   const keepCopy = () => {
     setBusy(true)
@@ -375,10 +442,23 @@ function OpenBoard({
       </div>
     ) : null
 
+  const viewChoice = (
+    <SegmentedControl<BoardView>
+      label={viewStrings.view}
+      value={shownAs ?? 'canvas'}
+      options={[
+        { value: 'canvas', label: viewStrings.asCanvas },
+        { value: 'list', label: viewStrings.asList },
+      ]}
+      onValueChange={choose}
+    />
+  )
+
   return (
     <div
       ref={screen}
       className="board"
+      data-showing={showing ? '' : undefined}
       onKeyDown={(event) => {
         // Escape on the canvas gives the keyboard back to the pane: its title. (Something above
         // the screen marks every Escape as handled, so that mark is not asked; what the canvas
@@ -388,10 +468,34 @@ function OpenBoard({
         screen.current?.querySelector<HTMLElement>('.board-title')?.focus()
       }}
     >
-      {head(<SaveStatus view={view} />)}
+      {head(<SaveStatus view={view} />, viewChoice)}
       {banner}
       {status.kind === 'unreadable' && !view.unsaved ? (
         <Unopened reason={status.problem} />
+      ) : shownAs === null ? (
+        <p className="board-wait" role="status">
+          <Spinner size={14} label={null} />
+          {text.board.loadingCanvas}
+        </p>
+      ) : shownAs === 'list' ? (
+        <CanvasBoundary
+          key={list.key}
+          message={viewStrings.failed}
+          onRetry={() => {
+            setList((current) => ({ List: lazy(loadList), key: current.key + 1 }))
+          }}
+        >
+          <Suspense
+            fallback={
+              <p className="board-wait" role="status">
+                <Spinner size={14} label={null} />
+                {viewStrings.loading}
+              </p>
+            }
+          >
+            <List board={board} name={boardName(path)} onShow={show} />
+          </Suspense>
+        </CanvasBoundary>
       ) : (
         <CanvasBoundary
           key={canvas.key}

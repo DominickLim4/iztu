@@ -138,6 +138,36 @@ const files: Record<string, string> = {
     '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="400" viewBox="0 0 1600 400"><rect width="1600" height="400" fill="#e9a77f"/><circle cx="1100" cy="180" r="80" fill="#fff3dc"/></svg>',
   'flashcards/Programação/Python/Básico/deck.md':
     '---\ntype: deck\nid: d-basico\ntitle: "Python básico"\ncolor: blue\n---\n```card\nid: c-py-1\nfront: Como criar uma **lista** vazia?\nback: "`[]`"\n```\n',
+  // A board: a frame with a sticky note in each of the six colours, joined by a labelled arrow,
+  // and a text, a note and a link outside it.
+  'boards/Cores.canvas': `${JSON.stringify({
+    nodes: [
+      { id: 'frame', type: 'group', x: -40, y: -60, width: 1080, height: 260, label: 'Cores' },
+      ...['Vermelho', 'Laranja', 'Amarelo', 'Verde', 'Turquesa', 'Roxo'].map((name, index) => ({
+        id: `sticky-${String(index + 1)}`,
+        type: 'text',
+        text: `${name}\n\nUm post-it.`,
+        x: index * 170,
+        y: 0,
+        width: 150,
+        height: 140,
+        color: String(index + 1),
+        iztu: { kind: 'sticky' },
+      })),
+      { id: 'text', type: 'text', text: 'Um texto solto', x: 0, y: 260, width: 220, height: 60 },
+      { id: 'note', type: 'file', file: 'notes/Grafos.md', x: 260, y: 260, width: 240, height: 80 },
+      {
+        id: 'link',
+        type: 'link',
+        url: 'https://example.com',
+        x: 540,
+        y: 260,
+        width: 240,
+        height: 80,
+      },
+    ],
+    edges: [{ id: 'next', fromNode: 'sticky-1', toNode: 'sticky-2', label: 'depois' }],
+  })}\n`,
 }
 
 /**
@@ -355,6 +385,26 @@ const screens: {
       const list = page.getByRole('region', { name: 'Notas e ligações' })
       await list.locator('summary').first().click()
       await expect(list.locator('details[open]')).toHaveCount(1)
+    },
+  },
+  {
+    name: 'Quadro com post-its nas seis cores',
+    open: async (page) => {
+      await go(page, '#/quadros/boards/Cores.canvas')
+      await expect(page.getByRole('heading', { level: 1, name: 'Cores' })).toBeVisible()
+      // The list may be this device's choice, from the screen below in the theme before.
+      await page.getByRole('radio', { name: 'Quadro', exact: true }).click()
+      const canvas = page.getByRole('region', { name: 'Quadro Cores', exact: true })
+      await expect(canvas.locator('.react-flow__node')).toHaveCount(10)
+      await expect(canvas.locator('.react-flow__node').last()).toBeVisible()
+    },
+  },
+  {
+    name: 'Quadro em lista',
+    open: async (page) => {
+      await page.getByRole('radio', { name: 'Lista', exact: true }).click()
+      const list = page.getByRole('region', { name: 'Objetos do quadro Cores' })
+      await expect(list.getByRole('heading', { level: 2, name: 'Cores' })).toBeVisible()
     },
   },
   {

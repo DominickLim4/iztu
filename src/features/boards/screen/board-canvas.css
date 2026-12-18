@@ -25,6 +25,31 @@
   --xy-background-pattern-color: color-mix(in oklab, var(--muted) 45%, transparent);
 }
 
+/* ---- sticky note colours -------------------------------------------------------------------- */
+
+/*
+ * JSON Canvas' six preset colours as the theme's named hues (1 red, 2 orange, 3 yellow, 4 green,
+ * 5 teal, 6 purple), and a sticky note's paper: its hue (yellow when it has none) mixed into the
+ * sheet, in srgb so that sticky-colors.test.ts computes exactly what is drawn. The text on a
+ * sticky is the theme's text colour; the test keeps it at 4.5:1 or more on all six, in every
+ * theme, custom ones included. Change the values here; the names are what the canvas uses.
+ */
+.bc {
+  --bc-color-1: var(--red);
+  --bc-color-2: var(--orange);
+  --bc-color-3: var(--yellow);
+  --bc-color-4: var(--green);
+  --bc-color-5: var(--teal);
+  --bc-color-6: var(--purple);
+  --bc-sticky-hue: var(--bc-color-3);
+  --bc-sticky-mix: 30%;
+}
+
+/* A dark theme's hues are light: a little less of them keeps the light text clear on the paper. */
+:root[data-scheme='dark'] .bc {
+  --bc-sticky-mix: 28%;
+}
+
 /* ---- objects -------------------------------------------------------------------------------- */
 
 .bc-object {
@@ -55,11 +80,15 @@
   background: color-mix(in oklab, var(--bc-hue) 9%, var(--sheet));
 }
 
-/* A sticky note: the hue mixed into the sheet (yellow when it has none), nearly square corners. */
+/* A sticky note: its paper (the block above), nearly square corners. */
 .bc-object[data-kind='sticky'] {
   padding: 16px;
   border-radius: 4px;
-  background: color-mix(in oklab, var(--bc-hue, var(--yellow)) 30%, var(--sheet));
+  background: color-mix(
+    in srgb,
+    var(--bc-hue, var(--bc-sticky-hue)) var(--bc-sticky-mix),
+    var(--sheet)
+  );
   font-size: calc(var(--fs-body) + 1px);
   line-height: 1.4;
 }

@@ -208,6 +208,7 @@ function OneBoard({
         pane.go({ name: 'file', path: next }, { replace: true })
       }}
       onShowElsewhere={onShowElsewhere}
+      local={host.local}
     />
   )
 }
