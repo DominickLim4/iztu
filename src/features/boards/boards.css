@@ -1,0 +1,338 @@
+/*
+ * Quadros. The list is a work screen in the column of the other lists: the title and how many, the
+ * one main action, a search once there are a few, then one ruled line per board with where it is
+ * and when it changed. Nothing takes colour but the main action; the kind is a quiet outline icon.
+ */
+
+.bl {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: calc(860px + 48px);
+  margin: 0 auto;
+  padding: 40px 24px 48px;
+}
+
+.bl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  padding: 0 12px;
+  user-select: none;
+}
+
+.bl-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+
+.bl-heading h1 {
+  font: var(--type-title);
+  letter-spacing: -0.01em;
+}
+
+.bl-heading h1:focus {
+  outline: none;
+}
+
+.bl-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bl-tools {
+  padding: 0 12px;
+}
+
+.bl-search {
+  position: relative;
+  max-width: 420px;
+}
+
+.bl-search-icon {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  width: 15px;
+  height: 15px;
+  margin-top: -7.5px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.bl-search .ui-input {
+  padding-left: 34px;
+}
+
+.bl-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.bl-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 0 12px;
+  color: var(--muted);
+}
+
+.bl-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bl-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 14px;
+  min-height: var(--row-height, 63px);
+  padding: 10px 12px;
+  border-radius: var(--radius-row);
+  transition: background-color var(--duration-press) var(--ease-out);
+}
+
+.bl-row + .bl-row {
+  border-top: 1px solid var(--rule);
+}
+
+.bl-row:hover {
+  background: var(--hover-sheet);
+}
+
+.bl-kind {
+  display: inline-flex;
+  color: var(--muted);
+}
+
+.bl-kind svg {
+  width: 18px;
+  height: 18px;
+}
+
+.bl-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bl-title {
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-radius: 4px;
+}
+
+.bl-title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.bl-title:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}
+
+.bl-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  color: var(--muted);
+  font: var(--type-small);
+}
+
+.bl-folder {
+  overflow-wrap: anywhere;
+}
+
+/* A narrow pane or a phone: "Abrir ao lado" goes under the title. */
+@media (max-width: 640px) {
+  .bl {
+    padding: 24px 12px 40px;
+  }
+
+  .bl-row {
+    grid-template-columns: 20px minmax(0, 1fr);
+  }
+
+  .bl-row > .ui-button {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+/*
+ * A board fills its pane: a 44px header (the board's name, its save state, the pane's controls),
+ * the banners that need the person, and the canvas below, which takes the rest and never makes
+ * the pane scroll.
+ */
+.board {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.board-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 8px 0 20px;
+  border-bottom: 1px solid var(--rule);
+  user-select: none;
+}
+
+.board-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.board-title:focus {
+  outline: none;
+}
+
+.board-title:focus-visible {
+  border-radius: 4px;
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+
+.board-chrome {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+}
+
+/* The board's own "⋯" goes at the end of the header, just before the pane's controls. */
+.board-menu {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+}
+
+.board-menu + .board-chrome {
+  margin-left: 0;
+}
+
+/* Renaming: the name field takes the title's place; its hint may add a line under it. */
+.board-head:has(.board-title-field) {
+  height: auto;
+  min-height: 44px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.board-title-field {
+  flex: 0 1 320px;
+}
+
+.board-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.board-status svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.board-status[data-tone='busy'] svg {
+  animation: board-spin 900ms linear infinite;
+}
+
+.board-status[data-tone='attention'] {
+  color: var(--text);
+}
+
+.board-status[data-tone='attention'] svg {
+  color: var(--negative);
+}
+
+.board-status-warning {
+  display: inline-flex;
+  color: var(--warning);
+}
+
+@keyframes board-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-status[data-tone='busy'] svg {
+    animation: none;
+  }
+}
+
+.board-banner {
+  flex: none;
+  padding: 10px 20px 0;
+  user-select: text;
+}
+
+.board-banner .ui-notice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.board-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.board-failure {
+  color: var(--negative);
+}
+
+.board-wait {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: var(--pad);
+  color: var(--muted);
+}
+
+.board-message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 36em;
+  padding: var(--pad);
+  user-select: text;
+}

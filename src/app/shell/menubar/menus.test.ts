@@ -132,6 +132,7 @@ describe('menu bar: folded groups', () => {
       'Flashcards',
       'Leituras',
       'Grafo',
+      'Quadros',
       '—',
       'Mostrar Biblioteca na barra',
     ])
@@ -206,6 +207,7 @@ describe('menu bar: the top items', () => {
       'Flashcards',
       'Leituras',
       'Grafo',
+      'Quadros',
       'Problemas',
       'Questões',
       'Entrevistas',
@@ -257,6 +259,7 @@ describe('menu bar: the top items', () => {
       'tracks',
       'readings',
       'graph',
+      'boards',
       'settings',
     ])
     expect(menus.filter((entry) => entry.groupStart === true).map((entry) => entry.id)).toEqual([

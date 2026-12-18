@@ -114,6 +114,7 @@ describe('Opening', () => {
       ['decks', true, false],
       ['readings', true, false],
       ['graph', true, false],
+      ['boards', true, false],
       ['problems', false, false],
       ['questions', true, false],
       ['interview', false, false],

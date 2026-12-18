@@ -116,6 +116,8 @@ const COMMAND_IDS_AFTER_OPENING = [
   'graph.note',
   'nav.interview',
   'interview.review',
+  'nav.boards',
+  'boards.new',
   'plugins.manage',
   'vault.health',
   'home.arrange',

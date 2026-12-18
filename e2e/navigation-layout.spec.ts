@@ -19,6 +19,7 @@ const DEFAULT_BAR = [
   'Flashcards',
   'Leituras',
   'Grafo',
+  'Quadros',
   'Problemas',
   'Questões',
   'Entrevistas',
@@ -76,9 +77,10 @@ test.describe('the areas of the app, with the menu bar', () => {
     await page.getByRole('menubar').getByRole('menuitem', { name: 'Configurações' }).click()
     const section = page.getByRole('group', { name: 'Áreas do app' })
 
-    // Cursos goes down past Roadmaps, Flashcards, Leituras, Grafo and the divider of Prática.
-    await section.getByRole('button', { name: /^Cursos, 5 de 15: mover/u }).focus()
-    for (let step = 0; step < 5; step++) await page.keyboard.press('ArrowDown')
+    // Cursos goes down past Roadmaps, Flashcards, Leituras, Grafo, Quadros and the divider of
+    // Prática.
+    await section.getByRole('button', { name: /^Cursos, 5 de 16: mover/u }).focus()
+    for (let step = 0; step < 6; step++) await page.keyboard.press('ArrowDown')
     await expect(section.getByText('Cursos agora está em Prática, 1 de 4.')).toBeAttached()
 
     // Flashcards leaves the bar by its switch.
@@ -95,6 +97,7 @@ test.describe('the areas of the app, with the menu bar', () => {
       'Roadmaps',
       'Leituras',
       'Grafo',
+      'Quadros',
       'Cursos',
       'Problemas',
       'Questões',
@@ -103,8 +106,10 @@ test.describe('the areas of the app, with the menu bar', () => {
       'Configurações',
     ]
     await expect.poll(() => barItems(page)).toEqual(changed)
+    // Seven changes, each its own write: where the engine keeps file times in whole seconds
+    // (WebKit), each write waits for the next second, and the last lands about 7 s later.
     await expect
-      .poll(() => storedItems(page))
+      .poll(() => storedItems(page), { timeout: 15_000 })
       .toEqual([
         { group: 'today' },
         { area: 'home' },
@@ -116,6 +121,7 @@ test.describe('the areas of the app, with the menu bar', () => {
         { area: 'decks', hidden: true },
         { area: 'readings' },
         { area: 'graph' },
+        { area: 'boards' },
         { group: 'practice' },
         { area: 'courses' },
         { area: 'problems' },
@@ -172,7 +178,10 @@ test.describe('the areas of the app, with the sidebar', () => {
       .poll(() => sidebarGroups(page))
       .toEqual([
         ['Hoje', ['Início', 'Tarefas', 'Revisão']],
-        ['Biblioteca', ['Notas', 'Cursos', 'Roadmaps', 'Flashcards', 'Leituras', 'Grafo']],
+        [
+          'Biblioteca',
+          ['Notas', 'Cursos', 'Roadmaps', 'Flashcards', 'Leituras', 'Grafo', 'Quadros'],
+        ],
         ['Prática', ['Problemas', 'Questões', 'Entrevistas']],
       ])
     await expect.poll(() => storedItems(page)).toContainEqual({ area: 'blog', hidden: true })

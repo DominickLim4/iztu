@@ -1,0 +1,212 @@
+/*
+ * A board's canvas: the surface tone with a quiet grid of dots, the objects on it in the theme's
+ * own tones and hues, and the camera's buttons in a pill at the bottom right (as the graph's). The
+ * objects keep the colour their file gives them: JSON Canvas' six presets are the theme's named
+ * hues; a sticky note is the hue mixed into the sheet, so its text keeps the sheet's contrast.
+ */
+
+.bc {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: var(--surface);
+}
+
+.bc .react-flow {
+  /* The theme's scheme, not the system's: React Flow's own colours follow it (light-dark()). */
+  color-scheme: inherit;
+  --xy-background-color: transparent;
+  --xy-node-border-radius: 12px;
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+.bc-dots {
+  --xy-background-pattern-color: color-mix(in oklab, var(--muted) 45%, transparent);
+}
+
+/* ---- objects -------------------------------------------------------------------------------- */
+
+.bc-object {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: var(--text);
+  font: var(--type-body);
+  user-select: text;
+}
+
+/* A card (a text without a kind, a file, a link): the sheet, a hairline, the card's radius. */
+.bc-object[data-kind='card'],
+.bc-object[data-type='file'],
+.bc-object[data-type='link'] {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--sheet);
+}
+
+.bc-object[data-colored][data-kind='card'],
+.bc-object[data-colored][data-type='file'],
+.bc-object[data-colored][data-type='link'] {
+  border-color: var(--bc-hue);
+  background: color-mix(in oklab, var(--bc-hue) 9%, var(--sheet));
+}
+
+/* A sticky note: the hue mixed into the sheet (yellow when it has none), nearly square corners. */
+.bc-object[data-kind='sticky'] {
+  padding: 16px;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--bc-hue, var(--yellow)) 30%, var(--sheet));
+  font-size: calc(var(--fs-body) + 1px);
+  line-height: 1.4;
+}
+
+/* Shapes, code and ink are drawn as their kind from T-Q1-3 and Q2 on: until then, as cards. */
+.bc-object[data-kind='shape'],
+.bc-object[data-kind='code'],
+.bc-object[data-kind='ink'] {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--sheet);
+}
+
+.bc-text {
+  height: 100%;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bc-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bc-card-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.bc-card-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.bc-card-sub {
+  color: var(--muted);
+  font: var(--type-small);
+}
+
+.bc-url {
+  color: var(--muted);
+  font-family: var(--font-code);
+  font-size: var(--fs-small);
+  font-weight: 400;
+}
+
+/* A frame: a faint tint of its hue and a hairline in it, its name above its top left corner. */
+.bc-object[data-type='group'] {
+  overflow: visible;
+  border: 1px solid color-mix(in oklab, var(--bc-hue, var(--muted)) 45%, transparent);
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--bc-hue, var(--muted)) 6%, transparent);
+}
+
+.bc-group-label {
+  position: absolute;
+  bottom: 100%;
+  left: 4px;
+  max-width: 100%;
+  overflow: hidden;
+  padding-bottom: 6px;
+  color: var(--muted);
+  font: var(--type-small);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The points arrows leave from: needed by React Flow, never shown (nothing connects yet). */
+.bc .bc-handle {
+  width: 1px;
+  min-width: 0;
+  height: 1px;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bc .react-flow__node {
+  border-radius: 12px;
+}
+
+.bc .react-flow__node:focus {
+  outline: none;
+}
+
+.bc .react-flow__node:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* ---- arrows --------------------------------------------------------------------------------- */
+
+.bc .react-flow__edge-text {
+  fill: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-small);
+}
+
+.bc .react-flow__edge-textbg {
+  fill: var(--surface);
+}
+
+/* ---- camera, attribution, empty --------------------------------------------------------------- */
+
+.bc-camera.react-flow__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 14px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--raised);
+}
+
+.bc .react-flow__attribution {
+  margin: 0 0 6px 10px;
+  padding: 0;
+  background: transparent;
+  font-size: 11px;
+}
+
+.bc .react-flow__attribution a {
+  color: var(--muted);
+}
+
+.bc-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--muted);
+  pointer-events: none;
+  user-select: none;
+}

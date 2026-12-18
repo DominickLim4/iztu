@@ -32,6 +32,7 @@ describe('the items of "Novo"', () => {
         ['tasks.capture', 'Tarefa'],
         ['readings.new', 'Leitura'],
         ['drawings.new', 'Desenho'],
+        ['boards.new', 'Quadro'],
       ],
       [
         ['problems.new', 'Problema'],
@@ -72,6 +73,7 @@ describe('the items of "Novo"', () => {
       'tasks.capture',
       'readings.new',
       'drawings.new',
+      'boards.new',
     ])
   })
 

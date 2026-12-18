@@ -1,5 +1,6 @@
 import { attentionModule } from '@/features/attention/module'
 import { blogModule } from '@/features/blog'
+import { boardsModule } from '@/features/boards/module'
 import { coursesModule } from '@/features/courses/module'
 import { dayCloseModule } from '@/features/day-close'
 import { decksModule } from '@/features/decks/module'
@@ -68,6 +69,8 @@ export const APP_MODULES: readonly AnyModule[] = [
   graphModule,
   // Entrevistas (M6): its commands come after Cursos', at the end of the modules' block.
   interviewModule,
+  // Quadros: its commands come after Entrevistas', at the end of the modules' block.
+  boardsModule,
   // Plugins: its provider starts the plugins that are on once the app is idle; its commands (the
   // plugins', registered as they start) come after the other modules'.
   pluginsModule,

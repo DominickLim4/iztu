@@ -275,7 +275,7 @@ describe('the guides of the areas', () => {
       tourOf('home', hidden).steps.find((step) => step.target === target)?.text ?? ''
     expect(say(new Set(), 'nav')).toContain('Problemas, Questões, Entrevistas e Blog')
     const fewer = say(new Set(['decks', 'blog']), 'nav')
-    expect(fewer).toContain('Leituras, Grafo, Problemas, Questões e Entrevistas')
+    expect(fewer).toContain('Leituras, Grafo, Quadros, Problemas, Questões e Entrevistas')
     expect(fewer).not.toContain('Flashcards')
     expect(fewer).not.toContain('Blog')
     expect(say(new Set(), 'new')).toContain('um pacote de flashcards')
@@ -316,12 +316,12 @@ describe('the guides of the areas', () => {
     const say = (hidden: ReadonlySet<string>) =>
       tourOf('home', hidden).steps.find((step) => step.target === 'new')?.text
     expect(say(new Set())).toBe(
-      'O botão Novo cria uma nota, uma tarefa, um desenho, um curso, um pacote de flashcards e mais, de qualquer tela.',
+      'O botão Novo cria uma nota, uma tarefa, um desenho, um quadro, um curso, um pacote de flashcards e mais, de qualquer tela.',
     )
     expect(say(new Set(['tasks']))).toBe(
-      'O botão Novo cria uma nota, um desenho, um curso, um pacote de flashcards e mais, de qualquer tela.',
+      'O botão Novo cria uma nota, um desenho, um quadro, um curso, um pacote de flashcards e mais, de qualquer tela.',
     )
-    expect(say(new Set(['notes', 'tasks', 'courses', 'decks']))).toBe(
+    expect(say(new Set(['notes', 'tasks', 'courses', 'decks', 'boards']))).toBe(
       'O botão Novo cria o que você precisa, de qualquer tela.',
     )
   })
@@ -332,7 +332,7 @@ describe('the guides of the areas', () => {
     const say = (hidden: ReadonlySet<string>) =>
       tourOf('home', hidden).steps.find((step) => step.target === 'new')?.text
     expect(say(new Set())).toBe(
-      'O botão Novo cria uma nota, uma tarefa, um desenho, um curso, um pacote de flashcards, uma sonda e mais, de qualquer tela.',
+      'O botão Novo cria uma nota, uma tarefa, um desenho, um quadro, um curso, um pacote de flashcards, uma sonda e mais, de qualquer tela.',
     )
     expect(say(new Set(['sonda']))).not.toContain('sonda')
   })

@@ -1,6 +1,6 @@
 {
   "initial-js": {
-    "max": 399872
+    "max": 401613
   },
   "initial-css": {
     "max": 35840
@@ -173,6 +173,20 @@
     "src/features/plugins/FencedBlock.tsx",
     "src/features/plugins/HomeFrames.tsx",
     "src/features/plugins/home-block.tsx",
-    "src/kernel/code-fences.ts"
+    "src/kernel/code-fences.ts",
+    "src/features/boards/index.ts",
+    "src/features/boards/route.tsx",
+    "src/features/boards/runtime.ts",
+    "src/features/boards/strings.ts",
+    "src/features/boards/buffer/",
+    "src/features/boards/list/",
+    "src/features/boards/screen/",
+    "src/vault/board-format.ts",
+    "src/vault/board-merge.ts",
+    "src/vault/boards.ts",
+    "node_modules/@xyflow/",
+    "node_modules/zustand/",
+    "node_modules/d3-zoom/",
+    "node_modules/classcat/"
   ]
 }
