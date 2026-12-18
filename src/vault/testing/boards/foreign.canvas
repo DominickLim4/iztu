@@ -1,0 +1,10 @@
+{
+  "edges": [
+    {"toNode": "n2", "label": "depois", "id": "e1", "fromNode": "n1", "styleAttributes": {"path": "dotted"}, "toEnd": "arrow"}
+  ],
+  "nodes": [
+    {"x": 0, "y": 0, "width": 250, "height": 60, "type": "text", "text": "Primeiro", "id": "n1", "color": "#FFAA00", "styleAttributes": {"shape": "pill"}},
+    {"type": "text", "id": "n2", "text": "Segundo", "x": 300.4, "y": -0.2, "width": 250, "height": 60, "zIndex": 3}
+  ],
+  "metadata": {"version": "1.0-1.0", "frontmatter": {}}
+}

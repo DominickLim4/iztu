@@ -856,6 +856,35 @@ export {
   type SaveDrawingResult,
 } from './drawings'
 export {
+  BOARDS_DIR,
+  BOARD_EXTENSION,
+  BOARD_LIMITS,
+  boardKey,
+  formatBoard,
+  isBoardPath,
+  parseBoard,
+  type Board,
+  type BoardColor,
+  type BoardEdge,
+  type BoardEnd,
+  type BoardNode,
+  type BoardProblem,
+  type BoardSide,
+  type FreeArrow,
+  type NodeExtra,
+} from './board-format'
+export { mergeBoards } from './board-merge'
+export {
+  createBoard,
+  keepBothBoards,
+  readCurrentBoard,
+  saveBoard,
+  type BoardFile,
+  type BoardOnDisk,
+  type BoardTemplate,
+  type SaveBoardResult,
+} from './boards'
+export {
   TRASH_DIR,
   emptyTrash,
   listTrash,

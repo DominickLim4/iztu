@@ -1,2 +1,4 @@
 # Example vaults of released versions: their bytes (and the sizes in expected.json) are the test
 src/vault/testing/compat/** -text
+# Synthetic boards: the tests read them back byte for byte (tabs, LF, no final newline in some)
+src/vault/testing/boards/*.canvas -text

@@ -1,0 +1,18 @@
+{
+	"nodes":[
+		{"id":"01JFQ8Z3K2M4N6P8R0S2T4V6W8","type":"text","text":"Ideia: revisar heaps","x":0,"y":0,"width":200,"height":200,"color":"3","iztu":{"kind":"sticky","size":"m"}},
+		{"id":"01JFQ8Z3K2M4N6P8R0S2T4V6W9","type":"text","text":"Decidir","x":300,"y":0,"width":160,"height":100,"iztu":{"kind":"shape","shape":"diamond","locked":true}},
+		{"id":"01JFQ8Z3K2M4N6P8R0S2T4V6WA","type":"text","text":"```python\nprint(1)\n```","x":0,"y":260,"width":320,"height":120,"iztu":{"kind":"code","language":"python","theme":"noite"}},
+		{"id":"01JFQ8Z3K2M4N6P8R0S2T4V6WB","type":"text","text":"(desenho à mão)","x":500,"y":260,"width":80,"height":40,"iztu":{"kind":"ink","ink":{"tool":"pen","width":4,"points":[0,0,0.5,10.5,20.2,0.7,80,40,1]}}}
+	],
+	"edges":[
+		{"id":"01JFQ8Z3K2M4N6P8R0S2T4V6WC","fromNode":"01JFQ8Z3K2M4N6P8R0S2T4V6W8","fromSide":"right","toNode":"01JFQ8Z3K2M4N6P8R0S2T4V6W9","toSide":"left","iztu":{"route":"elbow","dash":true}}
+	],
+	"iztu":{
+		"arrows":[
+			{"id":"01JFQ8Z3K2M4N6P8R0S2T4V6WD","from":{"node":"01JFQ8Z3K2M4N6P8R0S2T4V6W9","side":"bottom"},"to":{"x":380,"y":200},"toEnd":"arrow","label":"talvez","route":"curve"},
+			{"id":"01JFQ8Z3K2M4N6P8R0S2T4V6WE","from":{"x":-100,"y":-100},"to":{"x":-20,"y":-40},"fromEnd":"none","toEnd":"arrow","color":"#ff0000","dash":true,"weight":2}
+		],
+		"camera":{"note":"campo de uma versão futura"}
+	}
+}

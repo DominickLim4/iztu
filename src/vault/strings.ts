@@ -1,6 +1,8 @@
 /** Words the vault writes into file names and new files: the user sees them in the vault. */
 export const strings = {
   untitledNote: 'Sem título',
+  /** The name of a new board when none is given ('Quadro', 'Quadro 2'…). */
+  untitledBoard: 'Quadro',
   conflict: 'conflito',
   attachment: 'anexo',
   solution: 'solucao',
