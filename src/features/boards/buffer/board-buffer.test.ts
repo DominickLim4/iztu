@@ -259,6 +259,22 @@ describe('a change made elsewhere (another device, through the Drive)', () => {
     expect(heard).toEqual([{ kind: 'merged', doubled: 1 }])
   })
 
+  it('the same object moved on both sides stays one, where I put it, with nothing doubled', async () => {
+    const io = instrumented()
+    const { path, written } = await boardOn(io.base)
+    const buffer = await open(io.fs, path)
+    const heard = notices(buffer)
+
+    buffer.change(withNode(written, sticky('a', 'Pilha', 80, 60)))
+    await io.base.write(path, formatBoard(withNode(written, sticky('a', 'Pilha', -120, 10))))
+    await buffer.checkDisk()
+    expect(await buffer.flush()).toBe(true)
+
+    const mine = board(sticky('a', 'Pilha', 80, 60), sticky('b', 'Fila', 300))
+    expect(boardKey(await onDisk(io.base, path))).toBe(boardKey(mine))
+    expect(heard).toEqual([{ kind: 'merged', doubled: 0 }])
+  })
+
   it('a file that is gone stops saving; keeping a copy writes mine beside it', async () => {
     const io = instrumented()
     const { path, written } = await boardOn(io.base)

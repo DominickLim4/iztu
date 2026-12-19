@@ -120,9 +120,9 @@ describe('the attention mode’s button', () => {
     await expect.element(button()).toHaveAttribute('aria-pressed', 'false')
     expect(topBarEnd()).toEqual([
       'app-notices',
-      'app-module app-module-slim app-desktop-only',
       'app-module app-module-focus',
       'app-module app-module-attention',
+      'ui-icon-button app-slim-toggle app-desktop-only',
       'ui-icon-button app-settings-link app-desktop-only',
       'app-phone-only',
       'app-phone-only',

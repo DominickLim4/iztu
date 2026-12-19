@@ -125,16 +125,63 @@ describe('joining two versions of a board (three-way, object by object)', () => 
     ])
   })
 
-  it('counts moving on both sides as the same field changed on both', () => {
-    const mine = change(BASE, 'b', { x: 310 })
-    const theirs = change(BASE, 'b', { x: 290 })
+  // Owner's rule (2026-12-19): a note dragged on two devices must not turn into two notes.
+  it('keeps my position, with no copy, when both sides moved the same object', () => {
+    const mine = change(BASE, 'b', { x: 310, y: 20 })
+    const theirs = change(BASE, 'b', { x: 290, y: -20 })
     const { board: joined, doubled } = mergeBoards(BASE, mine, theirs)
-    expect(joined.nodes.map((item) => [item.id, item.x])).toEqual([
-      ['a', 0],
-      ['b', 310],
-      [doubled[0], 330],
-      ['c', 600],
+    expect(joined.nodes.map((item) => [item.id, item.x, item.y])).toEqual([
+      ['a', 0, 0],
+      ['b', 310, 20],
+      ['c', 600, 0],
     ])
+    expect(doubled).toEqual([])
+  })
+
+  it('keeps my size, with no copy, when both sides resized the same object', () => {
+    const mine = change(BASE, 'b', { width: 260, height: 140 })
+    const theirs = change(BASE, 'b', { width: 180 })
+    const { board: joined, doubled } = mergeBoards(BASE, mine, theirs)
+    expect(joined.nodes).toHaveLength(3)
+    expect(byId(joined, 'b')).toMatchObject({ width: 260, height: 140, text: 'B' })
+    expect(doubled).toEqual([])
+  })
+
+  it('keeps my position and size and takes their text when only the geometry clashed', () => {
+    const mine = change(BASE, 'b', { x: 310, width: 260 })
+    const theirs = change(BASE, 'b', { x: 290, width: 180, text: 'B de lá' })
+    const { board: joined, doubled } = mergeBoards(BASE, mine, theirs)
+    expect(joined.nodes).toHaveLength(3)
+    expect(byId(joined, 'b')).toMatchObject({ x: 310, width: 260, text: 'B de lá' })
+    expect(doubled).toEqual([])
+  })
+
+  it('still copies theirs, with their position, when the text clashed as well as the position', () => {
+    const mine = change(BASE, 'b', { x: 310, text: 'B meu' })
+    const theirs = change(BASE, 'b', { x: 290, text: 'B deles' })
+    const { board: joined, doubled } = mergeBoards(BASE, mine, theirs)
+    expect(texts(joined)).toEqual(['A', 'B meu', 'B deles', 'C'])
+    expect(byId(joined, 'b')).toMatchObject({ x: 310, text: 'B meu' })
+    expect(doubled).toHaveLength(1)
+    expect(byId(joined, doubled[0] ?? '')).toMatchObject({ x: 330, y: 40, text: 'B deles' })
+  })
+
+  it('still copies theirs when only a field the Iztu writes clashed beside the position', () => {
+    const base = board([note('a', 'A', 0, 0, { iztu: { kind: 'sticky', size: 's', rest: {} } })])
+    const mine = change(base, 'a', { x: 10, iztu: { kind: 'sticky', size: 'l', rest: {} } })
+    const theirs = change(base, 'a', { x: 20, iztu: { kind: 'sticky', size: 'm', rest: {} } })
+    const { board: joined, doubled } = mergeBoards(base, mine, theirs)
+    expect(joined.nodes).toHaveLength(2)
+    expect(doubled).toHaveLength(1)
+  })
+
+  it('keeps one object, at my position, when both sides added it alike in different places', () => {
+    const mine = { ...BASE, nodes: [...BASE.nodes, note('n', 'Novo', 0, 300)] }
+    const theirs = { ...BASE, nodes: [...BASE.nodes, note('n', 'Novo', 500, 300)] }
+    const { board: joined, doubled } = mergeBoards(BASE, mine, theirs)
+    expect(texts(joined)).toEqual(['A', 'B', 'C', 'Novo'])
+    expect(byId(joined, 'n')).toMatchObject({ x: 0, y: 300 })
+    expect(doubled).toEqual([])
   })
 
   it('keeps what one side changed and the other deleted, from either side', () => {
@@ -307,6 +354,37 @@ describe('joining two versions of a board (three-way, object by object)', () => 
       },
       { ...theirs.arrows[0], id: doubled[0], from: { x: 50, y: 50 } },
     ])
+  })
+
+  it('keeps my points, with no copy, when both sides moved the same loose arrow', () => {
+    const arrow: FreeArrow = { id: 'f', from: { x: 10, y: 10 }, to: { x: 200, y: 10 } }
+    const base = { ...BASE, arrows: [arrow] }
+    const mine = { ...base, arrows: [{ ...arrow, from: { x: 30, y: 30 }, to: { x: 260, y: 40 } }] }
+    const theirs = { ...base, arrows: [{ ...arrow, from: { x: -5, y: 0 }, to: { x: 180, y: 0 } }] }
+    const { board: joined, doubled } = mergeBoards(base, mine, theirs)
+    expect(joined.arrows).toEqual(mine.arrows)
+    expect(doubled).toEqual([])
+  })
+
+  it('takes their label on a loose arrow whose points both sides moved', () => {
+    const arrow: FreeArrow = { id: 'f', from: { x: 10, y: 10 }, to: { x: 200, y: 10 } }
+    const base = { ...BASE, arrows: [arrow] }
+    const mine = { ...base, arrows: [{ ...arrow, to: { x: 260, y: 40 } }] }
+    const theirs = { ...base, arrows: [{ ...arrow, to: { x: 180, y: 0 }, label: 'de lá' }] }
+    const { board: joined, doubled } = mergeBoards(base, mine, theirs)
+    expect(joined.arrows).toEqual([{ ...arrow, to: { x: 260, y: 40 }, label: 'de lá' }])
+    expect(doubled).toEqual([])
+  })
+
+  it('still copies a loose arrow when one side tied an end to an object and the other moved it', () => {
+    const arrow: FreeArrow = { id: 'f', from: { x: 10, y: 10 }, to: { x: 200, y: 10 } }
+    const base = { ...BASE, arrows: [arrow] }
+    const mine = { ...base, arrows: [{ ...arrow, to: { node: 'b', side: 'left' as const } }] }
+    const theirs = { ...base, arrows: [{ ...arrow, to: { x: 180, y: 0 } }] }
+    const { board: joined, doubled } = mergeBoards(base, mine, theirs)
+    expect(joined.arrows).toHaveLength(2)
+    expect(joined.arrows[0]).toEqual(mine.arrows[0])
+    expect(doubled).toEqual([joined.arrows[1]?.id])
   })
 
   it('joins unknown fields key by key, on objects and at the top of the file', () => {

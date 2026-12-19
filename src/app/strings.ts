@@ -59,9 +59,8 @@ export const strings = {
     openMenu: 'Abrir menu',
     search: 'Buscar comando ou nota',
     searchHint: 'Buscar comando ou nota…',
-    /** Enxuto: the navigation by its icons alone (a toggle beside Foco). */
+    /** Enxuto: the navigation by its icons alone (an icon toggle just before the gear). */
     slim: 'Enxuto',
-    slimTip: 'Só os ícones na navegação',
   },
 
   newMenu: {

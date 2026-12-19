@@ -25,8 +25,8 @@ import { parseBoardDraft, type BoardDraft, type BoardDrafts } from './drafts'
 // - every write is conditional on the file being as it was read (ifUnchanged). When the file
 //   changed elsewhere and holds a board, my unsaved changes are joined with it object by object
 //   (mergeBoards: base = the file as it was, mine, theirs); the result is shown, saved on top of
-//   their version and announced. Nothing of either side is lost: the same object changed on both
-//   sides stays twice (`doubled`);
+//   their version and announced. Nothing either side wrote is lost: the same object edited on
+//   both sides stays twice (`doubled`); moved or resized on both, it stays once, where I put it;
 // - the file gone, or holding something this app cannot read: nothing is written over it. With
 //   nothing unsaved, the board is read-only (unreadable) or says it is gone; with changes unsaved,
 //   they stay shown and copied to the device until the person keeps a copy or discards them;

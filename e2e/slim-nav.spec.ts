@@ -2,10 +2,10 @@ import type { Page } from '@playwright/test'
 import { DEVICE_DEFAULTS, expect, readDeviceValue, test, writeVaultFile } from './app/fixtures'
 import { pressShortcut } from './app/keys'
 
-// Enxuto in the built app: the button beside Foco shows the navigation by its icons alone (the
-// sidebar a narrow column, the menu bar without names nor rules) and the device keeps it after a
-// reload; the palette turns it off. The sidebar's areas open their subpages beside them, by the
-// pointer and by the keyboard. Configurações is the gear in the top bar's corner, beside Ajuda.
+// Enxuto in the built app: the icon just before the gear shows the navigation by its icons alone
+// (the sidebar a narrow column, the menu bar without names nor rules) and the device keeps it after
+// a reload; the palette turns it off. The sidebar's areas open their subpages beside them, by the
+// pointer and by the keyboard. Configurações is the gear in the top bar's corner, after Ajuda.
 
 const greeting = /^Bo(m dia|a tarde|a noite)\./
 
@@ -30,6 +30,11 @@ test.describe('Enxuto, with the sidebar', () => {
     const nav = page.getByRole('navigation', { name: 'Principal' })
     await expect(nav.getByRole('link', { name: 'Problemas' })).toBeVisible()
     expect(await width(page)).toBeGreaterThan(200)
+    // An icon with no name on screen, just before the gear.
+    await expect(slim(page)).toHaveText('')
+    const gear = page.getByRole('banner').getByRole('link', { name: 'Configurações' })
+    await expect(page.locator('.app-slim-toggle + .app-settings-link')).toHaveCount(1)
+    await expect(gear).toBeVisible()
 
     await slim(page).click()
     await expect(slim(page)).toHaveAttribute('aria-pressed', 'true')

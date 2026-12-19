@@ -111,8 +111,8 @@ async function addAndPlay() {
 
 const TOP_BAR_END_OFF = [
   'app-notices',
-  'app-module app-module-slim app-desktop-only',
   'app-module app-module-focus',
+  'ui-icon-button app-slim-toggle app-desktop-only',
   'ui-icon-button app-settings-link app-desktop-only',
   'app-phone-only',
   'app-phone-only',
@@ -186,9 +186,9 @@ describe('the shell around the music player, as before it became a module', () =
       .poll(() => childrenOf('.app-topbar-end'))
       .toEqual([
         'app-notices',
-        'app-module app-module-slim app-desktop-only',
         'app-module app-module-focus',
         'music-module app-module app-module-music',
+        'ui-icon-button app-slim-toggle app-desktop-only',
         'ui-icon-button app-settings-link app-desktop-only',
         'app-phone-only',
         'app-phone-only',

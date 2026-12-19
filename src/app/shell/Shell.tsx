@@ -480,21 +480,18 @@ export function Shell({ sidebar, prefs, apple }: ShellProps) {
             <DesktopShellHost />
             <AnnouncementLine />
           </div>
-          <div className="app-module app-module-slim app-desktop-only" data-on={slim || undefined}>
-            <Tooltip content={strings.shell.slimTip}>
-              <button
-                type="button"
-                className="app-slim-trigger"
-                aria-pressed={slim}
-                onClick={toggleSlim}
-              >
-                <Minimize2 aria-hidden="true" />
-                <span className="app-slim-label">{strings.shell.slim}</span>
-              </button>
-            </Tooltip>
-          </div>
           <ShellPieces place="topbar" />
           <GuideButton />
+          {/* Enxuto: an icon like the gear's, just before it (the owner's choice, 2026-12-19). Its
+              name is its tip, as the gear's is; on, it keeps the lit fill of a pressed toggle. */}
+          <IconButton
+            className="app-slim-toggle app-desktop-only"
+            label={strings.shell.slim}
+            icon={<Minimize2 aria-hidden="true" />}
+            ground="frame"
+            aria-pressed={slim}
+            onClick={toggleSlim}
+          />
           <Tooltip
             content={
               <>

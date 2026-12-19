@@ -11,7 +11,7 @@ import { GUIDES_KEY } from '@/app/guides/guides'
 import { APP_MODULES, startModules } from '@/app/modules'
 import { applyThemeToDocument } from '@/app/theme/ThemeContext'
 import { DEFAULT_THEME_SETTING, createThemeController } from '@/app/theme/theme'
-import { TAB } from '@/ui/testing/keys'
+import { SHIFT_TAB, TAB } from '@/ui/testing/keys'
 import { createNavModeState } from './nav-mode'
 import { NAV_SLIM_KEY, createSidebarPrefs, loadNavSlim } from './sidebar-prefs'
 import { createSidebarState } from './sidebar-state'
@@ -146,6 +146,48 @@ describe('Enxuto', () => {
     await expect.element(slimToggle()).toHaveAttribute('aria-pressed', 'false')
     await expect.poll(() => nameShown('problems')).toBe(true)
     await expect.poll(() => local.get(NAV_SLIM_KEY)).toBe(false)
+  })
+
+  it('is an icon with no name on screen, just before the gear and drawn like it', async () => {
+    await mount()
+    const toggle = slimToggle()
+    await expect.element(toggle).toBeVisible()
+    const button = toggle.element()
+    const gear = page.getByRole('banner').getByRole('link', { name: 'Configurações' }).element()
+    expect(button.nextElementSibling).toBe(gear)
+    expect(button.textContent).toBe('')
+    expect(button.getAttribute('class')).toBe('ui-icon-button app-slim-toggle app-desktop-only')
+    const box = button.getBoundingClientRect()
+    const gearBox = gear.getBoundingClientRect()
+    expect([box.width, box.height]).toEqual([gearBox.width, gearBox.height])
+    expect(box.top).toBe(gearBox.top)
+
+    // Its name shows as the tip when the keyboard reaches it, as the gear's does.
+    gear.focus()
+    await userEvent.keyboard(SHIFT_TAB)
+    await expect.poll(() => document.activeElement).toBe(button)
+    await expect.element(page.getByRole('tooltip', { name: 'Enxuto' })).toBeVisible()
+
+    // On: the tile stays filled away from the pointer, not only a change of colour.
+    const fill = () => getComputedStyle(button).backgroundColor
+    await userEvent.hover(page.getByRole('main'))
+    await expect.poll(fill).toBe(getComputedStyle(gear).backgroundColor)
+    const off = fill()
+    await userEvent.keyboard('{Enter}')
+    await expect.element(toggle).toHaveAttribute('aria-pressed', 'true')
+    await expect.poll(fill).not.toBe(off)
+  })
+
+  it('takes 44 px when large targets are asked for, as the gear does', async () => {
+    document.documentElement.dataset['targets'] = 'large'
+    try {
+      await mount()
+      await expect.element(slimToggle()).toBeVisible()
+      const box = slimToggle().element().getBoundingClientRect()
+      expect([box.width, box.height]).toEqual([44, 44])
+    } finally {
+      delete document.documentElement.dataset['targets']
+    }
   })
 
   it('is a command of the palette, named by what it does now', async () => {

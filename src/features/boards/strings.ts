@@ -201,8 +201,8 @@ export const boardsStrings = {
     doubled === 0
       ? 'Juntado com uma mudança de outro aparelho.'
       : doubled === 1
-        ? 'Juntado com uma mudança de outro aparelho. 1 objeto mudou nos dois e ficou duplicado.'
-        : `Juntado com uma mudança de outro aparelho. ${String(doubled)} objetos mudaram nos dois e ficaram duplicados.`,
+        ? 'Juntado com uma mudança de outro aparelho. 1 objeto foi editado nos dois e ficou duplicado.'
+        : `Juntado com uma mudança de outro aparelho. ${String(doubled)} objetos foram editados nos dois e ficaram duplicados.`,
   missing: {
     title: 'O arquivo deste quadro sumiu',
     body: 'Foi apagado ou movido em outro lugar. Suas alterações continuam aqui.',

@@ -14,9 +14,12 @@ import {
 // Joining a board changed in two places (another device through the Drive, another tab) with the
 // version both started from. Each object has an id, so the join goes object by object and field by
 // field: what only one side changed comes in without asking; the same change on both sides comes
-// in once; a field both sides changed differently keeps mine, and a copy of theirs goes beside it
-// with a new id, so nothing either side did is lost. Pure: the same three versions always give the
-// same board, the ids of the copies included.
+// in once; a field both sides changed differently keeps mine. Where that clash is only about
+// where the object is (a note dragged or resized on both devices, a loose arrow moved on both),
+// mine stays and nothing else comes in: a note moved twice is still one note. Where any field of
+// what the object says or looks like clashed (text, colour, type, file, link, label, ends…), a
+// copy of theirs goes beside it with a new id, so nothing either side wrote is lost. Pure: the
+// same three versions always give the same board, the ids of the copies included.
 
 /** How far a copy of their version sits from mine, right and down. */
 const COPY_OFFSET = 40
@@ -92,6 +95,11 @@ function addExtra(
 interface Kind<T extends { id: string }> {
   fields(item: T): Fields
   build(id: string, fields: Fields): T
+  /**
+   * Whether the field `key`, with these two values, only says where the object is: a clash there
+   * keeps mine without a copy.
+   */
+  placement(key: string, mine: unknown, theirs: unknown): boolean
   /** Their version of `item` as a copy beside mine, under `id`. */
   copy(item: T, id: string): T
 }
@@ -123,6 +131,9 @@ const NODES: Kind<BoardNode> = {
     node['rest'] = recordOf(fields, 'rest:')
     // Built from the fields of two valid nodes of the same type (the type goes with its content).
     return node as unknown as BoardNode
+  },
+  placement(key) {
+    return key === 'position' || key === 'size'
   },
   copy(node, id) {
     return { ...node, id, x: node.x + COPY_OFFSET, y: node.y + COPY_OFFSET }
@@ -157,6 +168,10 @@ const EDGES: Kind<BoardEdge> = {
     edge['rest'] = recordOf(fields, 'rest:')
     return edge as unknown as BoardEdge
   },
+  // An arrow between objects has no place of its own: its ends say which objects it joins.
+  placement() {
+    return false
+  },
   copy(edge, id) {
     return { ...edge, id }
   },
@@ -166,6 +181,10 @@ type End = FreeArrow['from']
 
 function endOf(end: End): End {
   return 'node' in end ? end : { x: whole(end.x), y: whole(end.y) }
+}
+
+function isPoint(end: unknown): boolean {
+  return typeof end === 'object' && end !== null && !('node' in end)
 }
 
 function shifted(end: End): End {
@@ -190,6 +209,11 @@ const ARROWS: Kind<FreeArrow> = {
     if (Object.keys(rest).length > 0) arrow['rest'] = rest
     return arrow as unknown as FreeArrow
   },
+  // An end is only a place when it is a point on both sides; tied to an object on either side,
+  // it says what the arrow joins.
+  placement(key, mine, theirs) {
+    return (key === 'from' || key === 'to') && isPoint(mine) && isPoint(theirs)
+  },
   copy(arrow, id) {
     return { ...arrow, id, from: shifted(arrow.from), to: shifted(arrow.to) }
   },
@@ -201,7 +225,8 @@ function same<T extends { id: string }>(kind: Kind<T>, a: T, b: T): boolean {
 
 /**
  * Joins one object present on both sides, field by field. `base` is undefined when both sides
- * added it: then every field they disagree on counts as changed on both.
+ * added it: then every field they disagree on counts as changed on both. `conflict` is true only
+ * when a field other than the object's place clashed: that is when a copy of theirs is needed.
  */
 function joinObject<T extends { id: string }>(
   kind: Kind<T>,
@@ -227,7 +252,7 @@ function joinObject<T extends { id: string }>(
     } else if (fromBase !== undefined && theirKey === stable(fromBase.get(key))) {
       joined.set(key, mineValue)
     } else {
-      conflict = true
+      if (!kind.placement(key, mineValue, theirValue)) conflict = true
       joined.set(key, mineValue)
     }
   }
@@ -351,9 +376,11 @@ function joinRest(
 
 /**
  * Joins `mine` and `theirs`, both changed from `base`. `doubled` lists the ids of the copies of
- * their version put beside mine where both changed the same field of the same object (the screen
- * marks them; the count goes in the message). Arrows to an object that is gone go with it; a loose
- * arrow keeps that end where the object last was.
+ * their version put beside mine where both changed the same field of the same object, and that
+ * field was not only its place (the screen marks them; the count goes in the message). Where only
+ * the place clashed (position and size of an object, points of a loose arrow), mine stays and
+ * nothing is doubled. Arrows to an object that is gone go with it; a loose arrow keeps that end
+ * where the object last was.
  */
 export function mergeBoards(
   base: Board,

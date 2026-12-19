@@ -892,13 +892,7 @@
  * name as accessible name and tooltip.
  */
 .app-module-attention,
-.app-module-slim {
-  padding: 0;
-  overflow: hidden;
-}
-
-.app-attention-trigger,
-.app-slim-trigger {
+.app-attention-trigger {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -912,44 +906,32 @@
   transition: background-color var(--duration-press) var(--ease-out);
 }
 
-/* With the label folded away, the icon alone is still a large target where those are asked for. */
-:root[data-targets='large'] .app-slim-trigger {
-  min-width: var(--touch-target);
-  justify-content: center;
-}
-
-.app-attention-trigger svg,
-.app-slim-trigger svg {
+.app-attention-trigger svg {
   width: 16px;
   height: 16px;
 }
 
-.app-attention-trigger:hover,
-.app-slim-trigger:hover {
+.app-attention-trigger:hover {
   background: var(--hover-sheet);
   color: var(--text);
 }
 
-.app-attention-trigger:focus-visible,
-.app-slim-trigger:focus-visible {
+.app-attention-trigger:focus-visible {
   outline: var(--focus-width) solid var(--focus);
   outline-offset: -2px;
 }
 
-.app-attention-trigger[aria-pressed='true'],
-.app-slim-trigger[aria-pressed='true'] {
+.app-attention-trigger[aria-pressed='true'] {
   background: var(--active);
   color: var(--text);
 }
 
-.app-attention-trigger[aria-pressed='true'] svg,
-.app-slim-trigger[aria-pressed='true'] svg {
+.app-attention-trigger[aria-pressed='true'] svg {
   color: var(--accent);
 }
 
 @media (max-width: 1280px) {
-  .app-attention-label,
-  .app-slim-label {
+  .app-attention-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1110,19 +1092,29 @@ nav.app-menubar {
  * Configurações: a gear fixed in the top bar's corner, beside the help "?", in both navigations
  * (it left the sidebar's foot and the menu bar's end). Lit like a navigation item while its screen
  * is on. On a phone it stays at the foot of the menu.
+ *
+ * Enxuto: the same icon button just before the gear, with no name on screen (the owner's choice,
+ * 2026-12-19). On, it keeps the lit fill and its icon takes the accent, as Foco and Atenção do
+ * when pressed: the tile stays filled away from the pointer, so the state is not the colour alone.
+ * Not on a phone, whose menu is a full sheet.
  */
-.app-settings-link[aria-current='page'] {
+.app-settings-link[aria-current='page'],
+.app-slim-toggle[aria-pressed='true'] {
   background: var(--active);
   color: var(--text);
 }
 
-:root[data-targets='large'] .app-settings-link {
+.app-slim-toggle[aria-pressed='true'] svg {
+  color: var(--accent);
+}
+
+:root[data-targets='large'] :is(.app-settings-link, .app-slim-toggle) {
   width: var(--touch-target);
   height: var(--touch-target);
 }
 
 /*
- * Enxuto (the toggle beside Foco): the navigation by its icons alone, in both modes. The sidebar is
+ * Enxuto (the toggle beside the gear): the navigation by its icons alone, in both modes. The sidebar is
  * a column of icons as wide as one (no group titles, no rules); the sheet takes the rest. In Notas
  * the tree stands beside the column, as it stands alone in the menu bar's Notas. Each icon keeps its
  * area's name as its accessible name; the name shows in a tip and on top of its menu (NavFlyout). A
