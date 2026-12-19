@@ -7,6 +7,7 @@ import { interviewContribution } from './interview'
 import { problemsContribution } from './problems'
 import { questionsContribution } from './questions'
 import { readingsContribution } from './readings'
+import { referencesContribution } from './references'
 import { tasksContribution } from './tasks'
 import { tracksContribution } from './tracks'
 
@@ -26,6 +27,7 @@ export const DOMAIN_CONTRIBUTIONS: readonly DomainContribution[] = [
   decksContribution,
   readingsContribution,
   blogContribution,
+  referencesContribution,
   graphContribution,
   // Reads only its own `ext` events: no notes, no findings, nothing in the catalog.
   interviewContribution,

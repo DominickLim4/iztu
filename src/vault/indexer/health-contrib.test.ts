@@ -4,6 +4,7 @@ import type { VaultFS, VaultPath } from '@/platform/types'
 import { ContributionError, type AreaFinding, type DomainContribution } from '@/vault/contrib'
 import { DOMAIN_CONTRIBUTIONS } from '@/vault/contrib/list'
 import { HEALTH_KINDS } from '@/vault/health'
+import { guideText } from '@/vault/sources-format'
 import { createIndex, whenIdle, type IndexOptions } from './core'
 import { createMemoryIndexCache } from './memory-cache'
 import type { VaultIndexHandle } from './types'
@@ -131,6 +132,40 @@ describe('vault health: the kinds of the modules', () => {
       'ensaios/Solto.md',
       'notes/Rascunho.md',
       'notes/Solta.md',
+    ])
+  })
+
+  it('never lists a guide of Fontes as a loose note, with the app’s modules', async () => {
+    const guide = (title: string, id: string) =>
+      guideText(
+        {
+          title,
+          sections: [
+            {
+              title: 'Docs',
+              links: [{ name: 'Site', url: 'https://example.com/', about: 'A doc.', markers: [] }],
+            },
+          ],
+        },
+        { id },
+      )
+    const fs = await vault({
+      'fontes/Python.md': guide('Python', 'a'),
+      'fontes/Redes.md': guide('Redes', 'b'),
+      'notes/Solta.md': 'Sem links.\n',
+      // Not a guide's place (Fontes lists only the files right inside fontes/): a plain note.
+      'fontes/sub/Outra.md': 'Sem links.\n',
+    })
+    const report = await (await start(fs, DOMAIN_CONTRIBUTIONS)).health()
+    expect(report.groups).toEqual([
+      {
+        kind: 'orphan',
+        count: 2,
+        findings: [
+          { kind: 'orphan', path: 'fontes/sub/Outra.md', title: 'Outra' },
+          { kind: 'orphan', path: 'notes/Solta.md', title: 'Solta' },
+        ],
+      },
     ])
   })
 

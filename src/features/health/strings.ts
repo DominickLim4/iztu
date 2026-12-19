@@ -31,7 +31,7 @@ export const kindWords: Record<CoreHealthKind, KindWords> = {
     one: 'nota solta',
     many: 'notas soltas',
     about:
-      'Notas sem nenhum link de entrada nem de saída. Diário, blog, roadmaps, cursos e aulas, problemas, flashcards, leituras e temas de questões ficam de fora: cada um tem o seu lugar.',
+      'Notas sem nenhum link de entrada nem de saída. Diário, blog, roadmaps, categorias de Fontes, cursos e aulas, problemas, flashcards, leituras e temas de questões ficam de fora.',
   },
   'broken-card': {
     title: 'Cartões com defeito',

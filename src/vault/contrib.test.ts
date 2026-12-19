@@ -150,6 +150,8 @@ describe('the registry of domain contributions', () => {
       'decks',
       'readings',
       'blog',
+      // Fontes: only which notes are its guides (never loose notes in Saúde dos dados).
+      'references',
       'graph',
       'interview',
     ])

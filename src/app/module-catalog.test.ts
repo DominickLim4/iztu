@@ -5,6 +5,7 @@ import { createIndex, createMemoryIndexCache, whenIdle, type DomainContribution 
 import { DOMAIN_CONTRIBUTIONS } from '@/vault/contrib/list'
 // The app with Cursos' area as it was (its code stays until it is removed for good).
 import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
+import { APP_MODULES as RUNNING_MODULES } from './modules'
 
 // Each kind of thing a module's domain part lists in the catalog (src/vault/contrib) is shown by
 // that module's definition (ModuleDefinition.catalog), which declares no kind its domain part never
@@ -47,8 +48,13 @@ async function kindsOf(contribution: DomainContribution): Promise<string[]> {
 
 describe('the kinds of the catalog', () => {
   it('are shown by the module whose domain part lists them, which declares only those', async () => {
+    // With the modules the app runs with that the list with Cursos leaves out (Fontes).
+    const modules = [
+      ...APP_MODULES,
+      ...RUNNING_MODULES.filter((module) => !APP_MODULES.some((each) => each.id === module.id)),
+    ]
     const declared = new Map(
-      APP_MODULES.map((module) => [module.id, Object.keys(module.catalog ?? {}).sort()]),
+      modules.map((module) => [module.id, Object.keys(module.catalog ?? {}).sort()]),
     )
     const listed = await Promise.all(
       DOMAIN_CONTRIBUTIONS.map(async (each) => [each.id, await kindsOf(each)] as const),

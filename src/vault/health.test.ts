@@ -260,6 +260,13 @@ describe('vault health: what each note is', () => {
     expect(role('tracks/Python.md', plain)).toBe('track')
   })
 
+  it('knows a guide of Fontes by its place, right inside fontes/', () => {
+    expect(role('fontes/Python.md', plain)).toBe('sources')
+    expect(role('Fontes/Redes.MD', plain)).toBe('sources')
+    expect(role('fontes/sub/Outra.md', plain)).toBe('note')
+    expect(role('notes/fontes/Python.md', plain)).toBe('note')
+  })
+
   it("knows a course's file, a problem's statement and a pack by their place", () => {
     expect(role('courses/py/course.md', plain)).toBe('course')
     expect(role('problems/two-sum/problem.md', plain)).toBe('problem')
