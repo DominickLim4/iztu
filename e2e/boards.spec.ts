@@ -1,11 +1,13 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test, vaultFiles, writeVaultFile, type AppFixture } from './app/fixtures'
+import { pressShortcut } from './app/keys'
 
 // Quadros in the built app, on real browser storage: making a board from its area and from
 // "Novo", finding it in the notes tree, opening one beside a note, drawing a board another program
-// wrote (Obsidian's JSON Canvas), and keeping a change the page reloaded right after. The canvas
-// only draws for now: the board is changed through the screen's test event, as the person will
-// change it on the canvas.
+// wrote (Obsidian's JSON Canvas), keeping a change the page reloaded right after, and working on
+// the canvas itself, with the mouse and with the keyboard alone: making sticky notes, writing in
+// them, joining two with an arrow, moving one and undoing the move, with the file checked after a
+// reload.
 
 const greeting = /^Bo(m dia|a tarde|a noite)\./
 
@@ -101,6 +103,61 @@ async function changeBoard(scope: Page | Locator, text: string): Promise<void> {
   await scope.locator('.board').evaluate((element, detail) => {
     element.dispatchEvent(new CustomEvent('board-test-change', { detail }))
   }, text)
+}
+
+interface SavedNode {
+  id: string
+  type: string
+  text?: string
+  x: number
+  y: number
+  width: number
+  height: number
+  color?: string
+  iztu?: { kind?: string; size?: string }
+}
+
+interface SavedBoard {
+  nodes: SavedNode[]
+  edges: { fromNode: string; toNode: string }[]
+}
+
+/** A board file as saved now (null while it is missing or not a board). */
+async function savedBoard(page: Page, path: string): Promise<SavedBoard | null> {
+  try {
+    return JSON.parse(await fileText(page, path)) as SavedBoard
+  } catch {
+    return null
+  }
+}
+
+/** Where a saved object is, by its text ('' when there is no such object). */
+async function placeOf(page: Page, path: string, text: string): Promise<string> {
+  const found = (await savedBoard(page, path))?.nodes.find((node) => node.text === text)
+  return found === undefined ? '' : `${String(found.x)},${String(found.y)}`
+}
+
+/** The canvas the keyboard works on, inside the board's region. */
+function surfaceOf(canvas: Locator, name: string): Locator {
+  return canvas.getByRole('application', { name: `Quadro ${name}`, exact: true })
+}
+
+/** What the canvas said last to a screen reader. */
+function said(canvas: Locator): Locator {
+  return canvas.locator('[aria-live="polite"]')
+}
+
+/** The two sticky notes the canvas tests make, joined by one arrow, all in whole numbers. */
+function expectTwoJoined(saved: SavedBoard | null, from: string, to: string): void {
+  expect(saved?.nodes).toHaveLength(2)
+  for (const node of saved?.nodes ?? []) {
+    expect(node).toMatchObject({ type: 'text', color: '3', iztu: { kind: 'sticky', size: 'm' } })
+    for (const value of [node.x, node.y, node.width, node.height]) {
+      expect(Number.isInteger(value)).toBe(true)
+    }
+  }
+  const id = (text: string) => saved?.nodes.find((node) => node.text === text)?.id
+  expect(saved?.edges).toEqual([expect.objectContaining({ fromNode: id(from), toNode: id(to) })])
 }
 
 /** The sidebar's tree in its default view: the person's own notes. */
@@ -243,5 +300,136 @@ test.describe('boards', () => {
     await expect
       .poll(() => objectTexts(page, 'boards/Ideias.canvas'), { timeout: 15_000 })
       .toEqual(['Ideia de antes de recarregar'])
+  })
+
+  test('with the mouse: makes two sticky notes, joins them, moves one and undoes it', async ({
+    app,
+  }) => {
+    const { page } = app
+    const path = 'boards/Ideias.canvas'
+    await app.open()
+    await createVault(page, { [path]: EMPTY })
+    await go(page, boardHash(path))
+    const canvas = await canvasOf(page, 'Ideias')
+    const pane = canvas.locator('.react-flow__pane')
+    const field = canvas.locator('textarea.bc-editor')
+
+    // A double-click on the empty board makes a sticky note, ready to write in.
+    await pane.dblclick({ position: { x: 220, y: 220 } })
+    await expect(field).toBeFocused()
+    await page.keyboard.type('Pilha')
+    await page.keyboard.press('Escape')
+    await expect(field).toHaveCount(0)
+    await pane.dblclick({ position: { x: 620, y: 220 } })
+    await expect(field).toBeFocused()
+    await page.keyboard.type('Fila')
+    await pane.click({ position: { x: 420, y: 460 } })
+    await expect(field).toHaveCount(0)
+    const pilha = canvas.getByRole('group', { name: 'Pilha', exact: true })
+    const fila = canvas.getByRole('group', { name: 'Fila', exact: true })
+    await expect(pilha).toBeVisible()
+    await expect(fila).toBeVisible()
+
+    // An arrow is drawn from a point on the side of one to the other.
+    await pilha.hover()
+    const point = await pilha.locator('.react-flow__handle-right').boundingBox()
+    const target = await fila.boundingBox()
+    if (point === null || target === null) throw new Error('not drawn')
+    await page.mouse.move(point.x + point.width / 2, point.y + point.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 12 })
+    await page.mouse.up()
+    await expect(canvas.locator('.react-flow__edge')).toHaveCount(1)
+    await expect.poll(async () => (await savedBoard(page, path))?.edges.length).toBe(1)
+
+    // Moved by dragging, then the move is undone.
+    const before = await placeOf(page, path, 'Fila')
+    expect(before).not.toBe('')
+    await fila.hover()
+    await page.mouse.down()
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2 + 160, {
+      steps: 12,
+    })
+    await page.mouse.up()
+    await expect.poll(() => placeOf(page, path, 'Fila')).not.toBe(before)
+    await pressShortcut(page, 'Mod+Z')
+    await expect(said(canvas)).toHaveText('Desfeito.')
+    await expect.poll(() => placeOf(page, path, 'Fila')).toBe(before)
+
+    await page.reload()
+    const again = await canvasOf(page, 'Ideias')
+    await expect(again.getByRole('group', { name: 'Pilha', exact: true })).toBeVisible()
+    await expect(again.getByRole('group', { name: 'Fila', exact: true })).toBeVisible()
+    await expect(again.locator('.react-flow__edge')).toHaveCount(1)
+    const saved = await savedBoard(page, path)
+    expectTwoJoined(saved, 'Pilha', 'Fila')
+    expect(await placeOf(page, path, 'Fila')).toBe(before)
+  })
+
+  test('with the keyboard alone: the same, from Tab to the file', async ({ app, browserName }) => {
+    const { page } = app
+    const path = 'boards/Ideias.canvas'
+    await app.open()
+    await createVault(page, { [path]: EMPTY })
+    await go(page, boardHash(path))
+    const canvas = await canvasOf(page, 'Ideias')
+    const surface = surfaceOf(canvas, 'Ideias')
+    const field = canvas.locator('textarea.bc-editor')
+
+    // Tab reaches the canvas (Safari moves to buttons only with Option+Tab).
+    const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+    for (let press = 0; press < 30; press++) {
+      if (await surface.evaluate((element) => element === document.activeElement)) break
+      await page.keyboard.press(tab)
+    }
+    await expect(surface).toBeFocused()
+
+    // N makes a sticky note in the middle of the view; Escape ends the writing and keeps it chosen.
+    await page.keyboard.press('n')
+    await expect(field).toBeFocused()
+    await page.keyboard.type('Pilha')
+    await page.keyboard.press('Escape')
+    await expect(field).toHaveCount(0)
+    const pilha = canvas.getByRole('group', { name: 'Pilha', exact: true })
+    await expect(pilha).toBeFocused()
+    await page.keyboard.press('n')
+    await expect(field).toBeFocused()
+    await page.keyboard.type('Fila')
+    await page.keyboard.press('Escape')
+    const fila = canvas.getByRole('group', { name: 'Fila', exact: true })
+    await expect(fila).toBeFocused()
+
+    // L starts an arrow from the chosen one, Shift+Tab goes to the other and Enter joins them.
+    await page.keyboard.press('l')
+    await expect(said(canvas)).toHaveText(/^Ligar “Fila”/)
+    await page.keyboard.press('Shift+Tab')
+    await expect(pilha).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(said(canvas)).toHaveText('Seta criada de “Fila” para “Pilha”.')
+    await expect(canvas.locator('.react-flow__edge')).toHaveCount(1)
+    await expect.poll(async () => (await savedBoard(page, path))?.edges.length).toBe(1)
+
+    // From the arrow back to Fila; Shift and the arrow keys move it 40 at a time; undo puts it back.
+    await page.keyboard.press('Shift+Tab')
+    await expect(fila).toBeFocused()
+    await expect.poll(() => placeOf(page, path, 'Fila')).not.toBe('')
+    const before = await placeOf(page, path, 'Fila')
+    const [x, y] = before.split(',').map(Number)
+    for (let press = 0; press < 4; press++) await page.keyboard.press('Shift+ArrowRight')
+    await page.keyboard.press('ArrowDown')
+    await expect
+      .poll(() => placeOf(page, path, 'Fila'))
+      .toBe(`${String((x ?? 0) + 160)},${String((y ?? 0) + 8)}`)
+    await pressShortcut(page, 'Mod+Z')
+    await expect(said(canvas)).toHaveText('Desfeito.')
+    await expect.poll(() => placeOf(page, path, 'Fila')).toBe(before)
+    await expect(fila).toBeFocused()
+
+    await page.reload()
+    const again = await canvasOf(page, 'Ideias')
+    await expect(again.getByRole('group', { name: 'Fila', exact: true })).toBeVisible()
+    await expect(again.locator('.react-flow__edge')).toHaveCount(1)
+    expectTwoJoined(await savedBoard(page, path), 'Fila', 'Pilha')
+    expect(await placeOf(page, path, 'Fila')).toBe(before)
   })
 })

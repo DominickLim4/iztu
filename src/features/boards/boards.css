@@ -193,11 +193,14 @@
 .board-head {
   display: flex;
   flex: none;
+  /* In a narrow pane, or with larger text, the controls go to a second line: squeezed onto one,
+     they took the board's name down to an ellipsis (at 390 wide, to nothing). */
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 4px 12px;
   /* Grows with larger targets (Leitura e visão): the view's choice is a control. */
   min-height: 44px;
-  padding: 0 8px 0 20px;
+  padding: 4px 8px 4px 20px;
   border-bottom: 1px solid var(--rule);
   user-select: none;
 }

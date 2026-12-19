@@ -23,18 +23,15 @@ import { useBoardView, viewStrings, type BoardView } from './board-view'
 
 const text = boardsStrings
 
-/** How long "Mostrar no quadro" waits for the canvas (it may still be loading) to show the object. */
-const SHOW_WAIT_MS = 10_000
-
 // React Flow is most of the weight of a board: it loads when a board is first shown.
 const loadCanvas = () => import('./BoardCanvas')
 // The list, the board's other view, loads the first time it is chosen.
 const loadList = () => import('./ListView').then((module) => ({ default: module.ListView }))
 
 /**
- * The event a test dispatches on the board's screen to make a change as the person would (its
- * `detail`: the board's new text, as a `.canvas` file): the end-to-end tests prove saving and the
- * device copy with it while the canvas only draws. Editing on the canvas comes with T-Q1-3.
+ * The event a test dispatches on the board's screen to change the board as another part of the app
+ * would (its `detail`: the board's new text, as a `.canvas` file): the end-to-end tests set a board
+ * up with it and prove saving and the device copy without going through the canvas.
  */
 export const TEST_CHANGE_EVENT = 'board-test-change'
 
@@ -295,8 +292,9 @@ function OpenBoard({
   const { List } = list
   const screen = useRef<HTMLDivElement>(null)
   const [shownAs, showAs] = useBoardView(local)
-  /** The object "Mostrar no quadro" asked for, until the canvas has it in focus. */
-  const [wanted, setWanted] = useState<string | null>(null)
+  /** The object "Mostrar no quadro" asked for, until the canvas has shown it (a new `seq` each time). */
+  const [wanted, setWanted] = useState<{ id: string; seq: number } | null>(null)
+  const asked = useRef(0)
   /** The object shown from the list holds the focus: its ring shows, however the list was used. */
   const [showing, setShowing] = useState(false)
 
@@ -341,46 +339,30 @@ function OpenBoard({
   )
   const show = useCallback(
     (id: string) => {
-      setWanted(id)
+      asked.current += 1
+      setWanted({ id, seq: asked.current })
       choose('canvas')
     },
     [choose],
   )
 
-  // "Mostrar no quadro": once the canvas draws the object, it takes the focus. Asked again each
-  // frame: the canvas may still be loading, and React Flow keeps an object hidden until measured.
-  useEffect(() => {
-    if (wanted === null || shownAs !== 'canvas') return
-    const started = performance.now()
-    let frame = requestAnimationFrame(function seek() {
-      const node = screen.current?.querySelector<HTMLElement>(
-        `.react-flow__node[data-id="${CSS.escape(wanted)}"]`,
-      )
-      // Without preventScroll the browser scrolls React Flow's own box to the object, and the
-      // canvas would draw beside where it is.
-      node?.focus({ preventScroll: true })
-      if (node !== null && node !== undefined && document.activeElement === node) {
-        setWanted(null)
-        setShowing(true)
-        node.addEventListener(
-          'blur',
-          () => {
-            setShowing(false)
-          },
-          { once: true },
-        )
-        return
-      }
-      if (performance.now() - started > SHOW_WAIT_MS) {
-        setWanted(null)
-        return
-      }
-      frame = requestAnimationFrame(seek)
-    })
-    return () => {
-      cancelAnimationFrame(frame)
-    }
-  }, [wanted, shownAs])
+  // "Mostrar no quadro": the canvas brings the object into view and gives it the focus (it waits
+  // for itself to load and to be measured); then the object wears the ring while it keeps it.
+  const shown = useCallback((id: string) => {
+    setWanted(null)
+    const node = screen.current?.querySelector<HTMLElement>(
+      `.react-flow__node[data-id="${CSS.escape(id)}"]`,
+    )
+    if (node === null || node === undefined || document.activeElement !== node) return
+    setShowing(true)
+    node.addEventListener(
+      'blur',
+      () => {
+        setShowing(false)
+      },
+      { once: true },
+    )
+  }, [])
 
   const keepCopy = () => {
     setBusy(true)
@@ -514,8 +496,11 @@ function OpenBoard({
             <Canvas
               board={board}
               change={change}
+              latest={buffer.getBoard}
               readOnly={buffer.readOnly()}
               label={text.board.canvas(boardName(path))}
+              focusObject={wanted ?? undefined}
+              onObjectShown={shown}
             />
           </Suspense>
         </CanvasBoundary>

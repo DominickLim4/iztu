@@ -51,6 +51,7 @@ export const boardsStrings = {
     loadingCanvas: 'Carregando a tela do quadro…',
     canvasFailed: 'Não foi possível carregar a tela do quadro.',
     empty: 'Quadro vazio',
+    emptyHint: 'Clique duas vezes no fundo, ou aperte N, para criar um post-it.',
     objectRole: 'objeto',
     arrowRole: 'seta',
     objectEmpty: 'Texto vazio',
@@ -65,6 +66,121 @@ export const boardsStrings = {
     controls: 'Câmera do quadro',
     minimap: 'Minimapa',
     handle: 'Ponto de ligação',
+    /** What a screen reader calls each kind of object. */
+    kinds: {
+      sticky: 'post-it',
+      text: 'texto',
+      shape: 'forma',
+      card: 'cartão',
+      code: 'código',
+      ink: 'desenho',
+      file: 'arquivo',
+      link: 'link',
+      group: 'moldura',
+    },
+    looseArrow: (from: string | null, to: string | null) =>
+      from !== null && to !== null
+        ? `Seta de “${from}” para “${to}”`
+        : from !== null
+          ? `Seta de “${from}” para um ponto`
+          : to !== null
+            ? `Seta de um ponto para “${to}”`
+            : 'Seta solta',
+    surface: 'quadro',
+    hint: 'Tab percorre os objetos e Enter edita o texto. Setas movem o que está selecionado. N cria um post-it, T um texto, S uma forma; L liga o objeto selecionado a outro com uma seta. Esc sai.',
+    textPlaceholder: 'Texto',
+    textLabel: (role: string) => `Texto do ${role}`,
+    arrowLabel: 'Rótulo da seta',
+    tools: {
+      label: 'Ferramentas do quadro',
+      select: 'Selecionar',
+      hand: 'Mover a tela',
+      sticky: 'Post-it',
+      text: 'Texto',
+      shape: 'Forma',
+      arrow: 'Seta',
+      undo: 'Desfazer',
+      redo: 'Refazer',
+    },
+    properties: {
+      label: 'Propriedades da seleção',
+      color: 'Cor',
+      none: 'Sem cor',
+      colors: {
+        '1': 'Vermelho',
+        '2': 'Laranja',
+        '3': 'Amarelo',
+        '4': 'Verde',
+        '5': 'Verde-água',
+        '6': 'Roxo',
+      },
+      size: 'Tamanho',
+      sizes: { s: 'Pequeno', m: 'Médio', l: 'Grande' },
+      shape: 'Formato',
+      shapes: {
+        rect: 'Retângulo',
+        round: 'Retângulo arredondado',
+        ellipse: 'Elipse',
+        diamond: 'Losango',
+        parallelogram: 'Paralelogramo',
+      },
+      route: 'Traçado',
+      routes: { straight: 'Reta', curve: 'Curva', elbow: 'Cotovelo' },
+      ends: 'Pontas',
+      endsOptions: { none: 'Sem ponta', end: 'Ponta no fim', both: 'Pontas nas duas' },
+      dash: 'Tracejada',
+      lock: 'Travar',
+      unlock: 'Destravar',
+      duplicate: 'Duplicar',
+      front: 'Trazer para a frente',
+      back: 'Enviar para trás',
+      remove: 'Apagar',
+      open: 'Abrir',
+      openNamed: (name: string) => `Abrir ${name}`,
+      links: 'Links do texto',
+    },
+    said: {
+      selected: (role: string, name: string, joined: string[]) =>
+        `${role.charAt(0).toUpperCase()}${role.slice(1)} “${name}”. ${
+          joined.length === 0
+            ? 'Sem setas.'
+            : `Ligado a ${joined
+                .slice(0, 5)
+                .map((each) => `“${each}”`)
+                .join(', ')}${joined.length > 5 ? ` e mais ${String(joined.length - 5)}` : ''}.`
+        }`,
+      many: (count: number) => `${String(count)} itens selecionados.`,
+      arrow: (name: string) => `${name}.`,
+      created: (role: string) =>
+        `${role.charAt(0).toUpperCase()}${role.slice(1)} criado. Digite o texto; Esc termina.`,
+      removed: (count: number) =>
+        count === 1 ? '1 item apagado.' : `${String(count)} itens apagados.`,
+      duplicated: (count: number) =>
+        count === 1 ? '1 objeto duplicado.' : `${String(count)} objetos duplicados.`,
+      pasted: (count: number) =>
+        count === 1 ? '1 objeto colado.' : `${String(count)} objetos colados.`,
+      undone: 'Desfeito.',
+      redone: 'Refeito.',
+      nothingToUndo: 'Nada para desfazer.',
+      nothingToRedo: 'Nada para refazer.',
+      locked: 'Travado.',
+      unlocked: 'Destravado.',
+      lockedObject: 'Este objeto está travado: destrave para mudá-lo.',
+      front: 'Na frente.',
+      back: 'Atrás.',
+      linkFrom: (name: string) =>
+        `Ligar “${name}”: vá até o destino com Tab e confirme com Enter. Esc cancela.`,
+      linkPick: 'Clique no objeto de onde a seta sai.',
+      linkTo: 'Clique no destino da seta, ou num ponto vazio.',
+      linked: (from: string, to: string) => `Seta criada de “${from}” para “${to}”.`,
+      linkCancelled: 'Seta cancelada.',
+      tool: (name: string) => `Ferramenta: ${name}.`,
+      edited: 'Texto guardado.',
+    },
+    full: 'Este quadro chegou ao limite de 10.000 objetos e setas: apague algo antes de criar mais.',
+    fileOutside: 'Este arquivo não abre: o caminho sai do cofre ou entra numa pasta oculta.',
+    linkRefused: 'Este link não abre: só endereços da web (http ou https) abrem.',
+    noteMissing: (name: string) => `Nenhuma nota “${name}” no cofre.`,
   },
   status: {
     saved: 'Salvo',

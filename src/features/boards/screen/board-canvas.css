@@ -80,6 +80,14 @@
   background: color-mix(in oklab, var(--bc-hue) 9%, var(--sheet));
 }
 
+/*
+ * A colour of its own (a hex colour another program wrote) carries no promise for the text on it:
+ * at most 18% of it in a sticky note's paper.
+ */
+.bc-object[data-own-color] {
+  --bc-sticky-mix: 18%;
+}
+
 /* A sticky note: its paper (the block above), nearly square corners. */
 .bc-object[data-kind='sticky'] {
   padding: 16px;

@@ -361,6 +361,19 @@ describe('what only the Iztu writes', () => {
     expect(formatBoard(read(IZTU))).toBe(IZTU)
   })
 
+  it('reads free text: a text node of kind text, which Obsidian shows as a card', () => {
+    const text = `{
+\t"nodes":[
+\t\t{"id":"t1","type":"text","text":"# Ideias","x":0,"y":0,"width":280,"height":64,"iztu":{"kind":"text"}}
+\t],
+\t"edges":[]
+}
+`
+    const board = read(text)
+    expect(board.nodes[0]?.iztu).toEqual({ kind: 'text', rest: {} })
+    expect(formatBoard(board)).toBe(text)
+  })
+
   it('reads the kind of each object, the arrows and the loose arrows', () => {
     const board = read(IZTU)
     expect(board.nodes.map((item) => item.iztu)).toEqual([

@@ -8,7 +8,14 @@ import {
 } from 'react'
 import { placeHref, useModuleHost, usePane, type ScreenProps } from '@/kernel'
 import type { VaultPath } from '@/platform/types'
-import { useIndexData, useListSearch, useOpenVault, useToday } from '@/session'
+import {
+  deviceValue,
+  useIndexData,
+  useListSearch,
+  useOpenVault,
+  useSession,
+  useToday,
+} from '@/session'
 import { Button, Spinner } from '@/ui'
 import type { VaultIndex } from '@/vault'
 import { createBoardIn, ensureBoards, loadedBoards, subscribeBoards } from './bridge'
@@ -16,6 +23,8 @@ import { BoardsList, type BoardsData } from './list/BoardsList'
 import { boardItems } from './list/board-list'
 import { BOARD_FILE_EXTENSION, boardName, isBoardPath, type BoardsLocation } from './places'
 import { BoardScreen } from './screen/BoardScreen'
+import { cameraKey, parseCameras } from './screen/camera'
+import { BoardServicesContext, type BoardServices } from './screen/services'
 import { boardsStrings as text } from './strings'
 import './boards.css'
 
@@ -107,8 +116,33 @@ function OneBoard({
   const runtime = useSyncExternalStore(subscribeBoards, loadedBoards, loadedBoards)
   const host = useModuleHost()
   const pane = usePane()
+  const vault = useOpenVault()
+  const session = useSession()
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const vaultId = vault.info.vaultId
+  // What the canvas asks of the app: the status line, the app's shortcuts, the notes' reader, the
+  // camera kept on this device, and the files and notes a board points to (opened beside it).
+  const services = useMemo<BoardServices>(
+    () => ({
+      path,
+      announce: (message, tone) => {
+        host.announce(message, tone)
+      },
+      shortcut: (event) => host.shortcut(event),
+      apple: host.apple,
+      markdown: host.markdown,
+      cameras: deviceValue(host.local, cameraKey(vaultId), parseCameras),
+      openFile: (file) => {
+        pane.go(host.linkPlace(file), { beside: true })
+      },
+      resolveLink: (target) => {
+        const index = session.index()
+        return index === null ? Promise.resolve(null) : index.resolveLink(target, path)
+      },
+    }),
+    [host, pane, path, session, vaultId],
+  )
   /** The board being renamed in its title; another path (after the rename) is not. */
   const [renaming, setRenaming] = useState<VaultPath | null>(null)
 
@@ -170,45 +204,47 @@ function OneBoard({
   const { Menu, Rename } = host.files
   const title = boardName(path)
   return (
-    <BoardScreen
-      runtime={runtime}
-      path={path}
-      headingRef={headingRef}
-      {...(paneChrome === null || paneChrome === undefined ? {} : { chrome: paneChrome })}
-      fileMenu={
-        renaming === path ? null : (
-          <Menu
-            path={path}
-            title={title}
-            onRename={() => {
-              setRenaming(path)
-            }}
-          />
-        )
-      }
-      renameField={
-        renaming === path ? (
-          <Rename
-            path={path}
-            title={title}
-            extension={BOARD_FILE_EXTENSION}
-            label={text.renameLabel}
-            className="board-title-field"
-            onDone={() => {
-              setRenaming(null)
-            }}
-          />
-        ) : null
-      }
-      onRename={() => {
-        setRenaming(path)
-      }}
-      announce={announce}
-      onFollow={(next) => {
-        pane.go({ name: 'file', path: next }, { replace: true })
-      }}
-      onShowElsewhere={onShowElsewhere}
-      local={host.local}
-    />
+    <BoardServicesContext value={services}>
+      <BoardScreen
+        runtime={runtime}
+        path={path}
+        headingRef={headingRef}
+        {...(paneChrome === null || paneChrome === undefined ? {} : { chrome: paneChrome })}
+        fileMenu={
+          renaming === path ? null : (
+            <Menu
+              path={path}
+              title={title}
+              onRename={() => {
+                setRenaming(path)
+              }}
+            />
+          )
+        }
+        renameField={
+          renaming === path ? (
+            <Rename
+              path={path}
+              title={title}
+              extension={BOARD_FILE_EXTENSION}
+              label={text.renameLabel}
+              className="board-title-field"
+              onDone={() => {
+                setRenaming(null)
+              }}
+            />
+          ) : null
+        }
+        onRename={() => {
+          setRenaming(path)
+        }}
+        announce={announce}
+        onFollow={(next) => {
+          pane.go({ name: 'file', path: next }, { replace: true })
+        }}
+        onShowElsewhere={onShowElsewhere}
+        local={host.local}
+      />
+    </BoardServicesContext>
   )
 }

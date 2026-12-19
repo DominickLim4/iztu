@@ -84,6 +84,32 @@ const files: Record<string, string> = {
     '```',
     '',
   ].join('\n'),
+  'boards/Ideias.canvas': `${JSON.stringify({
+    nodes: [
+      {
+        id: 'a0b1c2d3e4f50617',
+        type: 'text',
+        text: 'Pilha de chamadas',
+        x: 0,
+        y: 0,
+        width: 220,
+        height: 220,
+        color: '3',
+        iztu: { kind: 'sticky', size: 'm' },
+      },
+      {
+        id: 'b1c2d3e4f5061728',
+        type: 'text',
+        text: 'Fila',
+        x: 320,
+        y: 40,
+        width: 200,
+        height: 120,
+        iztu: { kind: 'shape', shape: 'rect' },
+      },
+    ],
+    edges: [{ id: 'c2d3e4f506172839', fromNode: 'a0b1c2d3e4f50617', toNode: 'b1c2d3e4f5061728' }],
+  })}\n`,
   'blog/Um ano de algoritmos.md':
     '---\ntype: post\ntitle: Um ano de algoritmos\ndate: 2026-11-20\ndraft: false\nlabels: ["grafos"]\n---\nO que aprendi estudando grafos durante um ano inteiro, um pouco por dia.\n',
 }
@@ -183,8 +209,8 @@ async function recordFirstFrame(app: AppFixture): Promise<void> {
  *   grid scrolls sideways by design: a two-dimensional grid, WCAG 1.4.10's exception);
  * - text drawn over other text.
  * Floating layers (dialogs, menus, tooltips) and positioned elements are left out of the overlap
- * check, and so are surfaces that draw their own text (the code editor, the drawing canvas) and
- * the decorative samples of Configurações.
+ * check, and so are surfaces that draw their own text (the code editor, the drawing canvas, the
+ * objects on a board, which shrink their text to fit) and the decorative samples of Configurações.
  */
 function layoutProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -196,7 +222,7 @@ function layoutProblems(page: Page): Promise<string[]> {
     const words = (element: Element) => element.textContent.replace(/\s+/g, ' ').trim().slice(0, 40)
     const exempt = (element: Element) =>
       element.closest(
-        '.excalidraw, .cm-editor, pre, .ui-visually-hidden, [aria-hidden="true"], svg, [hidden], .theme-sample, .nav-sketch, .pf-grid-scroll',
+        '.excalidraw, .react-flow__viewport, .cm-editor, pre, .ui-visually-hidden, [aria-hidden="true"], svg, [hidden], .theme-sample, .nav-sketch, .pf-grid-scroll',
       ) !== null
     const shown = (element: Element) => {
       const style = getComputedStyle(element)
@@ -484,6 +510,20 @@ test.describe('Leitura e visão', () => {
         name: 'Blog',
         hash: '#/blog',
         ready: () => expect(page.getByText('Um ano de algoritmos').first()).toBeVisible(),
+      },
+      {
+        name: 'um quadro, com um objeto escolhido',
+        hash: '#/quadros/boards/Ideias.canvas',
+        ready: async () => {
+          await expect(page.getByRole('toolbar', { name: 'Ferramentas do quadro' })).toBeVisible()
+          // Chosen with Tab from the canvas, which brings it into view at any width.
+          await page.getByRole('application', { name: 'Quadro Ideias', exact: true }).focus()
+          await page.keyboard.press('Tab')
+          await expect(
+            page.getByRole('group', { name: 'Pilha de chamadas', exact: true }),
+          ).toBeFocused()
+          await expect(page.getByRole('group', { name: 'Propriedades da seleção' })).toBeVisible()
+        },
       },
       {
         name: 'Perfil',

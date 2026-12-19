@@ -25,9 +25,12 @@ export type BoardColor = '1' | '2' | '3' | '4' | '5' | '6' | `#${string}`
 export type BoardSide = 'top' | 'right' | 'bottom' | 'left'
 export type BoardEnd = 'none' | 'arrow'
 
-/** What the Iztu adds to an object; Obsidian ignores it. `rest`: unknown fields, kept. */
+/**
+ * What the Iztu adds to an object; Obsidian ignores it. `rest`: unknown fields, kept. A text node
+ * without a kind is a card (as Obsidian draws it); `kind: 'text'` is free text, with no card.
+ */
 export interface NodeExtra {
-  kind?: 'sticky' | 'shape' | 'code' | 'ink'
+  kind?: 'sticky' | 'text' | 'shape' | 'code' | 'ink'
   shape?: 'rect' | 'round' | 'ellipse' | 'diamond' | 'parallelogram'
   size?: 's' | 'm' | 'l'
   locked?: boolean
@@ -216,7 +219,7 @@ function buildChecks() {
     dash: z.boolean(),
   }
   const extra: Record<string, z.ZodType> = {
-    kind: z.enum(['sticky', 'shape', 'code', 'ink']),
+    kind: z.enum(['sticky', 'text', 'shape', 'code', 'ink']),
     shape: z.enum(['rect', 'round', 'ellipse', 'diamond', 'parallelogram']),
     size: z.enum(['s', 'm', 'l']),
     locked: z.boolean(),
