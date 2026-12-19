@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { DEVICE_DEFAULTS, expect, test, vaultFiles } from './app/fixtures'
 
 // The areas' layout in the built app: in Configurações › Aparência › "Áreas do app", an area moved
@@ -194,6 +194,132 @@ test.describe('the areas of the app, with the sidebar', () => {
     const section = page.getByRole('group', { name: 'Áreas do app' })
     await expect(section).toBeFocused()
     await expect(section.getByRole('switch', { name: 'Mostrar Blog' })).not.toBeChecked()
+  })
+})
+
+/** Holds the mouse on `from`, moves it in steps to `to` (a point on the page), and lets go. */
+async function dragTo(
+  page: Page,
+  from: Locator,
+  to: { x: number; y: number },
+  { release = true }: { release?: boolean } = {},
+): Promise<void> {
+  const box = await from.boundingBox()
+  if (box === null) throw new Error('nothing to drag')
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(to.x, to.y, { steps: 12 })
+  if (release) await page.mouse.up()
+}
+
+async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox()
+  if (box === null) throw new Error('not on screen')
+  return box
+}
+
+test.describe('dragging an area to another place', () => {
+  test('in the sidebar: within its group, into another, Desfazer; a click still goes', async ({
+    app,
+  }) => {
+    test.setTimeout(90_000)
+    const { page } = app
+    await app.open()
+    await page.getByRole('button', { name: 'Começar' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
+    const nav = page.locator('.app-sidebar').getByRole('navigation')
+    const link = (name: string) => nav.getByRole('link', { name, exact: true })
+
+    // Cursos goes below Roadmaps: the line shows where while the mouse is held.
+    const roadmaps = await boxOf(link('Roadmaps'))
+    await dragTo(
+      page,
+      link('Cursos'),
+      { x: roadmaps.x + 40, y: roadmaps.y + roadmaps.height - 2 },
+      { release: false },
+    )
+    await expect(page.locator('.app-nav-drag-line')).toBeVisible()
+    await expect(page.locator('.app-nav-drag-ghost')).toBeVisible()
+    await page.mouse.up()
+    await expect(page.locator('.app-nav-drag-line')).toHaveCount(0)
+    await expect(page.locator('.app-nav-drag-ghost')).toHaveCount(0)
+    const library = ['Notas', 'Roadmaps', 'Cursos', 'Flashcards', 'Leituras', 'Grafo', 'Quadros']
+    await expect.poll(() => sidebarGroups(page)).toContainEqual(['Biblioteca', library])
+    await expect(page.getByText('Cursos agora está em Biblioteca, 3 de 7.')).toBeVisible()
+    // Letting go over the area is no click on it: the screen stays.
+    await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
+    await expect(link('Cursos')).not.toHaveAttribute('aria-current', 'page')
+    await expect
+      .poll(() => storedItems(page))
+      .toEqual(expect.arrayContaining([{ area: 'tracks' }, { area: 'courses' }, { area: 'decks' }]))
+    const stored = (await storedItems(page)) as { area?: string }[]
+    const order = stored.map((entry) => entry.area)
+    expect(order.indexOf('courses')).toBe(order.indexOf('tracks') + 1)
+
+    // Problemas goes up into Biblioteca, first; Desfazer takes it back.
+    const notes = await boxOf(link('Notas'))
+    await dragTo(page, link('Problemas'), { x: notes.x + 40, y: notes.y + 2 })
+    await expect
+      .poll(() => sidebarGroups(page))
+      .toContainEqual(['Biblioteca', ['Problemas', ...library]])
+    await expect(page.getByText('Problemas agora está em Biblioteca, 1 de 8.')).toBeVisible()
+    await page.getByRole('button', { name: 'Desfazer' }).click()
+    await expect
+      .poll(() => sidebarGroups(page))
+      .toContainEqual(['Prática', ['Problemas', 'Questões', 'Entrevistas']])
+
+    // Esc while held puts it back; the release after it goes nowhere.
+    const before = await sidebarGroups(page)
+    const blog = await boxOf(link('Blog'))
+    await dragTo(page, link('Leituras'), { x: blog.x + 40, y: blog.y + 2 }, { release: false })
+    await expect(page.locator('.app-nav-drag-line')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.app-nav-drag-line')).toHaveCount(0)
+    await page.mouse.move(blog.x + 40, blog.y + 8, { steps: 3 })
+    await page.mouse.up()
+    expect(await sidebarGroups(page)).toEqual(before)
+    await expect(link('Leituras')).not.toHaveAttribute('aria-current', 'page')
+
+    // A press that moves a pixel or two is still a click.
+    const tasks = await boxOf(link('Tarefas'))
+    await page.mouse.move(tasks.x + 30, tasks.y + tasks.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(tasks.x + 32, tasks.y + tasks.height / 2 + 2)
+    await page.mouse.up()
+    await expect(link('Tarefas')).toHaveAttribute('aria-current', 'page')
+    expect(await sidebarGroups(page)).toEqual(before)
+  })
+
+  test.describe('in the menu bar', () => {
+    test.use({ device: { ...DEVICE_DEFAULTS, 'nav-mode': 'menubar' } })
+
+    test('takes Blog into Biblioteca, before Notas', async ({ app }) => {
+      test.setTimeout(60_000)
+      const { page } = app
+      await app.open()
+      await page.getByRole('button', { name: 'Começar' }).click()
+      await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
+      await expect.poll(() => barItems(page)).toEqual(DEFAULT_BAR)
+      const bar = page.getByRole('menubar')
+      const notes = await boxOf(bar.getByRole('menuitem', { name: 'Notas' }))
+      await dragTo(
+        page,
+        bar.getByRole('menuitem', { name: 'Blog' }),
+        { x: notes.x + 3, y: notes.y + notes.height / 2 },
+        { release: false },
+      )
+      await expect(page.locator('.app-nav-drag-line')).toBeVisible()
+      await page.mouse.up()
+      const moved = DEFAULT_BAR.filter((name) => name !== 'Blog')
+      moved.splice(3, 0, 'Blog')
+      await expect.poll(() => barItems(page)).toEqual(moved)
+      await expect(page.getByText('Blog agora está em Biblioteca, 1 de 8.')).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
+      await expect.poll(() => storedItems(page)).toContainEqual({ area: 'blog' })
+      const stored = (await storedItems(page)) as { area?: string; group?: string }[]
+      const library = stored.findIndex((entry) => entry.group === 'library')
+      expect(stored[library + 1]).toEqual({ area: 'blog' })
+    })
   })
 })
 

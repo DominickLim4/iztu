@@ -86,6 +86,9 @@ function NoSidebarEdge() {
   return null
 }
 
+/** Dragging an area of the bars to reorder them loads apart; until then a press is a click. */
+const LazyNavDrag = lazy(() => import('./NavDrag').then((module) => ({ default: module.NavDrag })))
+
 const PHONE_QUERY = '(max-width: 640px)'
 const NO_COUNTS = {}
 
@@ -464,6 +467,10 @@ export function Shell({ sidebar, prefs, apple }: ShellProps) {
         <ShellPieces place="strip" />
         <Workspace apple={apple} />
       </main>
+
+      <Suspense fallback={null}>
+        <LazyNavDrag />
+      </Suspense>
 
       <CommandPalette
         open={paletteOpen}

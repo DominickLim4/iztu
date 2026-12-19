@@ -1,0 +1,75 @@
+/*
+ * An area dragged in the navigation (NavDrag.tsx). The area stays in its place, faded; a copy of
+ * it, lifted (it floats, so it has the floating shadow), follows the pointer along the bar; a line
+ * in the accent marks where it lands, and a group shown by its title alone is outlined instead.
+ * Nothing in the bars changes size while an area is held.
+ */
+:root[data-nav-drag],
+:root[data-nav-drag] * {
+  cursor: grabbing !important;
+}
+
+[data-nav-dragging] {
+  opacity: 0.35;
+}
+
+/* While an area is held, what the pointer passes over is no place to go to. */
+:root[data-nav-drag] .app-nav-item:not([aria-current='page']):hover,
+:root[data-nav-drag] .ui-menubar-trigger:not([aria-current='page']):hover {
+  background: none;
+}
+
+/* Its hairline is drawn as a shadow, so the copy is exactly the size of the area. */
+.app-nav-drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  border-radius: var(--radius-control);
+  background: var(--raised);
+  box-shadow:
+    0 0 0 1px var(--border),
+    var(--shadow-float);
+  pointer-events: none;
+}
+
+.app-nav-drag-ghost > * {
+  flex: none;
+  width: 100%;
+  max-width: none;
+  background: none;
+  color: var(--text);
+}
+
+/* The line is drawn over the copy, which is held right where it lands. */
+.app-nav-drag-line {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 61;
+  border-radius: 1px;
+  background: var(--accent);
+  pointer-events: none;
+  transition: transform 100ms var(--ease-out);
+}
+
+.app-nav-drag-line[data-into='true'] {
+  border-radius: var(--radius-control);
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.app-nav-drag-line[data-still='true'] {
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  .app-nav-drag-line {
+    background: Highlight;
+  }
+
+  .app-nav-drag-line[data-into='true'] {
+    background: none;
+    outline: 2px solid Highlight;
+  }
+}

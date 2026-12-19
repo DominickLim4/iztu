@@ -433,6 +433,14 @@
 }
 
 /*
+ * Enter makes a paragraph: it starts on the next line with a short breath, as in a block editor,
+ * not a blank line below. Headings, lists, quotes and code keep the 12px above (and their own).
+ */
+.note-prose > p + p {
+  margin-top: 0.3em;
+}
+
+/*
  * Leitura e visão › Espaçamento: the text keeps its reading leading (above the 1.5 every element
  * gets under Máximo) and blocks part by 1.25, or 2, times the text size.
  */
@@ -455,17 +463,19 @@
 }
 
 /*
+ * Lines break where the text reaches the edge, nothing smarter. Balance and pretty weigh the whole
+ * block again at every letter, so a line already written jumps while the paragraph grows at its
+ * end (WebKit, the Mac app's engine, did it a dozen times in one paragraph). The reader shares
+ * this, so nothing reflows when a lesson switches between reading and writing.
+ */
+.note-prose :is(p, h1, h2, h3, h4, h5, h6) {
+  text-wrap: wrap;
+}
+
+/*
  * Reading headings: the three levels a note offers (Título 1, 2, 3) in the face of its titles,
  * deeper ones in the text face; each a step below its parent and never below the text.
  */
-.note-prose h1,
-.note-prose h2,
-.note-prose h3,
-.note-prose h4,
-.note-prose h5,
-.note-prose h6 {
-  text-wrap: balance;
-}
 
 .note-prose h1 {
   margin-top: 36px;
@@ -490,10 +500,6 @@
   margin-top: 20px;
   font-size: var(--text-size);
   font-weight: 600;
-}
-
-.note-prose p {
-  text-wrap: pretty;
 }
 
 .note-prose > :first-child {

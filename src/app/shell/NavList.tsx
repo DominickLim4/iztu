@@ -213,6 +213,7 @@ function NavItem({
       className="app-nav-item"
       data-area={name}
       data-motion-key={name}
+      draggable={false}
       aria-current={areaOf(current) === name ? 'page' : undefined}
       onClick={onNavigate}
       onKeyDown={areaActions === undefined ? undefined : openContextMenuFromKeyboard}
@@ -274,6 +275,7 @@ export function NavList({
           <div
             key={group.id}
             className="app-nav-group"
+            data-group={group.id}
             data-folded={onFold !== undefined && folded.has(group.id) ? '' : undefined}
           >
             <GroupTitle

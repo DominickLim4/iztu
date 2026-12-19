@@ -625,9 +625,19 @@ export function MenuBar({
       if (current.current !== '') scheduleClose()
     },
     onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
-      // Pressing does not open the menu (Radix would): a click goes to the place.
+      // Pressing does not open the menu (Radix would): a click goes to the place. A press on a
+      // place is for it (or for dragging it): a menu the hover opened, or was about to, closes.
       pointer.current = event.pointerType
       event.preventDefault()
+      clearOpen()
+      const item = event.currentTarget
+      if (
+        openedBy.current === 'hover' &&
+        !item.hasAttribute('data-menu-only') &&
+        !item.hasAttribute('data-more')
+      ) {
+        show('')
+      }
     },
   }
 
