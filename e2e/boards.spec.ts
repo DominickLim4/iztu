@@ -196,14 +196,16 @@ test.describe('boards', () => {
     await expect(page).toHaveURL(/#\/quadros\/boards\/Quadro%202\.canvas$/)
     await canvasOf(page, 'Quadro 2')
 
-    // The list has both, the latest first, with where they are.
+    // The list has both, with where they are. Not their order: the latest goes first, but WebKit
+    // keeps a file's time in whole seconds, so two boards made within one second tie and are
+    // ordered by name (board-list.ts).
     await go(page, '#/quadros')
     await expect(page.getByText('2 quadros', { exact: true })).toBeVisible()
     const rows = page.locator('.bl-row')
     await expect(rows).toHaveCount(2)
-    await expect(rows.first().getByRole('link')).toHaveText('Quadro 2')
-    await expect(rows.first()).toContainText('Quadros')
-    await rows.nth(1).getByRole('link', { name: 'Quadro', exact: true }).click()
+    const second = rows.filter({ has: page.getByRole('link', { name: 'Quadro 2', exact: true }) })
+    await expect(second).toContainText('Quadros')
+    await rows.getByRole('link', { name: 'Quadro', exact: true }).click()
     await expect(page).toHaveURL(/#\/quadros\/boards\/Quadro\.canvas$/)
     await canvasOf(page, 'Quadro')
     expect(outside).toEqual([])
