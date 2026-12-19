@@ -7,12 +7,14 @@ name: Compat
 # vault's domain code, these scripts and the dependencies. Also by hand before a release.
 on:
   push:
+    branches: [main]
     paths:
       - 'src/vault/**'
       - 'scripts/compat/**'
       - 'package-lock.json'
       - '.github/workflows/compat.yml'
   pull_request:
+    branches: [main]
     paths:
       - 'src/vault/**'
       - 'scripts/compat/**'

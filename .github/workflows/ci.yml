@@ -1,8 +1,13 @@
 name: CI
 
+# Runs on main, and on any other branch only when started by hand (Actions › CI › Run workflow,
+# or gh workflow run ci.yml --ref <branch>): work on the test branch is tried locally first.
 on:
   push:
+    branches: [main]
   pull_request:
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
