@@ -451,7 +451,7 @@ const full: Shot[] = [
     device: () => ({ 'nav-slim': true }),
     mouse: null,
     description:
-      'O modo Enxuto com a barra lateral: só os ícones das áreas, a engrenagem de Configurações no canto superior direito e as páginas de Roadmaps abertas ao lado do ícone, com o mouse parado sobre ele.',
+      'O modo Enxuto com a barra lateral: só os ícones das áreas, o ícone Enxuto aceso logo antes da engrenagem de Configurações no canto superior direito e as páginas de Roadmaps abertas ao lado do ícone, com o mouse parado sobre ele.',
     run: async (page) => {
       const nav = page.getByRole('navigation', { name: 'Principal' })
       await nav.getByRole('link', { name: 'Roadmaps', exact: true }).hover()
