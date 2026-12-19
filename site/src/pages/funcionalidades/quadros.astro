@@ -1,0 +1,133 @@
+---
+/**
+ * Quadros. Complete page. Facts: docs/site/fatos.md › Quadros; what the first phase delivered:
+ * docs/plans/2026-12-18-quadros.md (Q1) and DESIGN.md › Quadros. Labels from the app's
+ * src/features/boards/strings.ts, screen/board-view.ts and screen/list-strings.ts; the keys from
+ * screen/keys.ts; the file from src/vault/board-format.ts; the merge from src/vault/board-merge.ts.
+ * Images, code, GIFs, hand drawing and frames that hold objects are a later phase: the page says
+ * they are not there, never that they are coming. The excerpt is the demo vault's board
+ * (tools/shots/demo-vault/boards/Buscas em grafos.canvas), two objects and one arrow, ids left out.
+ */
+import FeatureLayout from '@/layouts/FeatureLayout.astro'
+import FeatureHero from '@/components/feature/FeatureHero.astro'
+import ClaimRow from '@/components/feature/ClaimRow.astro'
+import FileExcerpt from '@/components/feature/FileExcerpt.astro'
+import FactList from '@/components/feature/FactList.astro'
+import GoodToKnow from '@/components/feature/GoodToKnow.astro'
+import { href } from '@/config'
+
+const canvas = `{
+	"nodes":[
+		{"id":"…","type":"text","text":"O grafo tem pesos?","x":90,"y":-230,"width":220,"height":130,"iztu":{"kind":"shape","shape":"diamond"}},
+		{"id":"…","type":"text","text":"Dijkstra: heap de mínimo. Só com pesos não negativos.","x":360,"y":-20,"width":220,"height":220,"color":"4","iztu":{"kind":"sticky","size":"m"}}
+	],
+	"edges":[
+		{"id":"…","fromNode":"…","fromSide":"right","toNode":"…","toSide":"top","label":"sim","iztu":{"route":"curve"}}
+	]
+}`
+
+const more = [
+  {
+    name: 'Desfazer',
+    text: '“Desfazer” e “Refazer” voltam e avançam um gesto de cada vez, até 200 passos, pela barra ou pelo teclado.',
+  },
+  {
+    name: 'Câmera',
+    text: 'Arraste o fundo ou use a ferramenta “Mover a tela”; aproxime de 10% a 400%. “Ajustar à tela” mostra o quadro inteiro.',
+  },
+  {
+    name: 'Dois aparelhos',
+    text: 'Se o mesmo quadro mudou em outro aparelho, as mudanças se juntam objeto a objeto. Quando o mesmo objeto mudou nos dois, os dois ficam, e o app avisa.',
+  },
+  {
+    name: 'Salva sozinho',
+    text: 'O quadro é gravado um segundo depois da última mudança. Recarregar logo em seguida não perde o que você fez.',
+  },
+  {
+    name: 'Ao lado de uma nota',
+    text: 'Um quadro abre na área Quadros ou num painel ao lado de uma nota. Na árvore de notas, “Novo quadro aqui” cria um na pasta escolhida.',
+  },
+  {
+    name: 'De longe',
+    text: 'Com o quadro bem afastado, o texto some e os post-its viram blocos de cor, para você ver a forma do todo.',
+  },
+]
+
+const limits = [
+  'Os quadros ainda não têm imagens, GIFs, blocos de código nem desenho à mão: só post-its, textos, formas e setas.',
+  'Não há edição ao mesmo tempo com outra pessoa. A junção vale para o mesmo arquivo mudado em dois aparelhos seus.',
+  'O texto dos quadros não entra na busca da paleta, nas menções das notas nem no Grafo.',
+  'Uma cor própria vinda do Obsidian, em hexadecimal, não tem o contraste conferido como as seis cores do app.',
+  'A vista em lista foi feita para leitores de tela, mas o app nunca foi testado à mão com um.',
+]
+---
+
+<FeatureLayout
+  slug="quadros"
+  description="Quadros para juntar ideias: post-its, textos, formas e setas numa tela livre, com desfazer, teclado e vista em lista. Cada quadro é um arquivo .canvas, o formato do Obsidian."
+>
+  <FeatureHero
+    title="Ideias soltas, ligadas por setas"
+    lead="Num quadro, você junta ideias em post-its, textos e formas e liga umas às outras com setas, numa tela sem fim. Cada quadro é um arquivo seu."
+    shot="quadro--light.png"
+    dark="quadro--dark.png"
+  />
+
+  <ClaimRow
+    id="objetos"
+    title="Post-its, formas e setas"
+    shot="quadro-propriedades--light.png"
+    side="right"
+    region={[0.11, 0.16, 0.78, 0.5]}
+    alt="Um post-it escolhido no quadro, com a barra de propriedades acima: seis cores, três tamanhos, travar, duplicar, trazer para a frente, enviar para trás e apagar."
+  >
+    <p>
+      Post-its em seis cores do tema e três tamanhos, texto livre e formas: retângulo, arredondado,
+      elipse, losango e paralelogramo. Clique duas vezes para escrever no lugar.
+    </p>
+    <p>
+      Arraste de uma borda até outro objeto para ligar com uma seta reta, curva ou em cotovelo, com
+      pontas, tracejado e rótulo. A barra do alto muda o que está escolhido.
+    </p>
+  </ClaimRow>
+
+  <ClaimRow
+    id="lista"
+    title="Tudo pelo teclado"
+    shot="quadro-lista--light.png"
+    side="left"
+    region={[0.22, 0.16, 0.56, 0.51]}
+    alt="A vista em lista do quadro: cada objeto com o tipo, a cor e o texto, e as setas que saem dele e chegam nele."
+  >
+    <p>
+      Tab percorre os objetos em ordem de leitura, as setas movem o escolhido e Enter edita o texto.
+      Uma letra escolhe a ferramenta: N cria um post-it, T um texto, S uma forma, e L liga a outro
+      objeto.
+    </p>
+    <p>
+      “Lista” mostra o quadro como texto: cada objeto com o tipo e as ligações, e “Mostrar no
+      quadro” para voltar a ele.
+    </p>
+  </ClaimRow>
+
+  <FileExcerpt
+    id="arquivo"
+    title="Um arquivo que o Obsidian abre"
+    path="boards/Buscas em grafos.canvas (dois objetos e uma seta; os ids e o resto do arquivo foram omitidos)"
+    code={canvas}
+  >
+    <p>
+      Cada quadro é um arquivo <code translate="no">.canvas</code> no formato aberto JSON Canvas, o
+      mesmo do Obsidian. O que só o Iztu desenha, como o tipo do post-it e o formato da forma, fica
+      num campo à parte, e o Obsidian mostra o objeto como um cartão de texto.
+    </p>
+    <p>
+      Um quadro feito no Obsidian abre no Iztu, e o que o Iztu não conhece continua no arquivo.{' '}
+      <a href={href('funcionalidades/seus-dados/')}>Como os seus dados ficam guardados</a>
+    </p>
+  </FileExcerpt>
+
+  <FactList id="mais" title="Do jeito que você pensa" items={more} />
+
+  <GoodToKnow items={limits} />
+</FeatureLayout>

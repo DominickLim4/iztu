@@ -1,0 +1,20 @@
+{
+	"nodes":[
+		{"id":"{{id:board-titulo}}","type":"text","text":"**Qual busca usar num grafo?**","x":-80,"y":-300,"width":560,"height":60,"iztu":{"kind":"text"}},
+		{"id":"{{id:board-pesos}}","type":"text","text":"O grafo tem pesos?","x":90,"y":-230,"width":220,"height":130,"iztu":{"kind":"shape","shape":"diamond"}},
+		{"id":"{{id:board-bfs}}","type":"text","text":"BFS: uma fila, camada por camada. Dá o menor caminho quando não há pesos.","x":-260,"y":-20,"width":220,"height":220,"color":"3","iztu":{"kind":"sticky","size":"m"}},
+		{"id":"{{id:board-dijkstra}}","type":"text","text":"Dijkstra: heap de mínimo. Só com pesos não negativos.","x":360,"y":-20,"width":220,"height":220,"color":"4","iztu":{"kind":"sticky","size":"m"}},
+		{"id":"{{id:board-bellman}}","type":"text","text":"Peso negativo? Bellman-Ford, O(V·E).","x":680,"y":10,"width":160,"height":160,"color":"1","iztu":{"kind":"sticky","size":"s"}},
+		{"id":"{{id:board-dfs}}","type":"text","text":"DFS: pilha ou recursão. Acha ciclos e componentes.","x":-580,"y":-20,"width":220,"height":220,"color":"6","iztu":{"kind":"sticky","size":"m"}},
+		{"id":"{{id:board-topo}}","type":"text","text":"Ordenação topológica (só em DAG)","x":-570,"y":290,"width":200,"height":110,"iztu":{"kind":"shape","shape":"ellipse"}},
+		{"id":"{{id:board-treino}}","type":"text","text":"Treinar: Número de ilhas, Curso com pré-requisitos, Rede de atraso","x":-130,"y":290,"width":220,"height":220,"color":"2","iztu":{"kind":"sticky","size":"m"}},
+		{"id":"{{id:board-revisar}}","type":"text","text":"Virar cartão o que errei e revisar na sexta","x":360,"y":300,"width":280,"height":80,"color":"5","iztu":{"kind":"text"}}
+	],
+	"edges":[
+		{"id":"{{id:board-e-nao}}","fromNode":"{{id:board-pesos}}","fromSide":"left","toNode":"{{id:board-bfs}}","toSide":"top","label":"não","iztu":{"route":"curve"}},
+		{"id":"{{id:board-e-sim}}","fromNode":"{{id:board-pesos}}","fromSide":"right","toNode":"{{id:board-dijkstra}}","toSide":"top","label":"sim","iztu":{"route":"curve"}},
+		{"id":"{{id:board-e-neg}}","fromNode":"{{id:board-dijkstra}}","fromSide":"right","toNode":"{{id:board-bellman}}","toSide":"left","iztu":{"dash":true}},
+		{"id":"{{id:board-e-topo}}","fromNode":"{{id:board-dfs}}","fromSide":"bottom","toNode":"{{id:board-topo}}","toSide":"top"},
+		{"id":"{{id:board-e-treino}}","fromNode":"{{id:board-bfs}}","fromSide":"bottom","toNode":"{{id:board-treino}}","toSide":"top","iztu":{"route":"elbow"}}
+	]
+}

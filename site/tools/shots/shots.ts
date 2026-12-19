@@ -100,7 +100,10 @@ const enc = (path: string) => path.split('/').map(encodeURIComponent).join('/')
 
 export const NOTE = `/notes/${enc('notes/Bancos de dados/Índices no PostgreSQL.md')}`
 export const PROBLEM = '/problems/busca-binaria'
-export const LESSON = '/courses/estruturas-de-dados-essenciais/03-tabelas-hash'
+/** A lesson of a course: since Cursos left the app (v0.36.0), a note like any other. */
+export const LESSON = `/notes/${enc('courses/estruturas-de-dados-essenciais/03-tabelas-hash.md')}`
+export const BOARD = `/quadros/${enc('boards/Buscas em grafos.canvas')}`
+export const GUIDE = `/fontes/${enc('Treino de algoritmos')}`
 export const ROADMAP = `/tracks/${enc('Backend com Python.md')}`
 export const DECK = `/flashcards/p/${enc('Bancos de dados/SQL do dia a dia')}`
 export const POST = `/blog/post/${enc('Revisão espaçada para quem programa.md')}`
@@ -205,30 +208,100 @@ const full: Shot[] = [
     description: 'Lista de problemas com dificuldade, tópicos, padrões e situação de cada um.',
   },
   {
-    file: 'curso-ler--light.png',
-    screen: 'Cursos › aula no modo Ler',
+    file: 'fontes--light.png',
+    screen: 'Fontes',
+    theme: 'light',
+    hash: '/fontes',
+    wait: 2500,
+    description:
+      'Fontes com o acervo pronto: a busca, os filtros Gratuito, Pago, Português, Prática, Curso, Vídeo, Livro e Interativo, e um cartão por categoria, com a frase do que é e quantos links tem.',
+  },
+  {
+    file: 'fontes-categoria--light.png',
+    screen: 'Fontes › categoria',
+    theme: 'light',
+    hash: GUIDE,
+    wait: 2500,
+    description:
+      'A categoria “Treino de algoritmos” em Fontes: “Por onde começar” e os links por seção, cada um com o site, a frase de para que serve e os marcadores.',
+  },
+  {
+    file: 'fontes-filtros--light.png',
+    screen: 'Fontes › busca e filtros',
+    theme: 'light',
+    hash: '/fontes',
+    wait: 2500,
+    mouse: null,
+    description:
+      'Fontes com os filtros Gratuito e Português ligados: os links que passam, agrupados por categoria, cada um com o site e os marcadores.',
+    run: async (page) => {
+      const filters = page.getByRole('group', { name: 'Mostrar só' })
+      for (const name of ['Gratuito', 'Português']) {
+        await filters.getByRole('button', { name }).click()
+        await page.waitForTimeout(300)
+      }
+      await page.locator('.src-results').waitFor()
+      await page.waitForTimeout(600)
+    },
+  },
+  {
+    file: 'quadro--light.png',
+    screen: 'Quadros › quadro',
+    theme: 'light',
+    hash: BOARD,
+    wait: 3000,
+    description:
+      'O quadro “Buscas em grafos”: post-its coloridos, um losango e uma elipse, um texto livre e setas com rótulo ligando os objetos, com a barra de ferramentas à esquerda.',
+    run: async (page) => {
+      await page.locator('.react-flow__node').first().waitFor({ timeout: 30_000 })
+      await page.getByRole('button', { name: 'Ajustar à tela' }).click()
+      await page.waitForTimeout(900)
+    },
+  },
+  {
+    file: 'quadro-propriedades--light.png',
+    screen: 'Quadros › objeto escolhido',
+    theme: 'light',
+    hash: BOARD,
+    wait: 3000,
+    mouse: null,
+    description:
+      'Um post-it escolhido no quadro, com a barra de propriedades no alto: as seis cores, o tamanho P, M ou G, Travar, Duplicar, Trazer para a frente, Enviar para trás e Apagar.',
+    run: async (page) => {
+      await page.locator('.react-flow__node').first().waitFor({ timeout: 30_000 })
+      await page.getByRole('button', { name: 'Ajustar à tela' }).click()
+      await page.waitForTimeout(900)
+      await page.locator('.react-flow__node').filter({ hasText: 'Dijkstra' }).first().click()
+      await page.locator('.bc-props').waitFor()
+      await page.waitForTimeout(600)
+    },
+  },
+  {
+    file: 'quadro-lista--light.png',
+    screen: 'Quadros › vista em lista',
+    theme: 'light',
+    hash: BOARD,
+    wait: 3000,
+    device: () => ({ 'boards-view': 'list' }),
+    description:
+      'O mesmo quadro na vista em lista: cada objeto com o tipo, o texto e as setas que saem e chegam nele, para ler com o teclado ou um leitor de tela.',
+  },
+  {
+    file: 'aula-nota--light.png',
+    screen: 'Notas › aula de um curso',
     theme: 'light',
     hash: LESSON,
     wait: 2500,
     description:
-      'Aula “Tabelas hash” no modo Ler, com a barra de tópicos do curso, módulos e aulas concluídas.',
-  },
-  {
-    file: 'curso-escrever--light.png',
-    screen: 'Cursos › modo Escrever',
-    theme: 'light',
-    hash: `${LESSON}?escrever`,
-    wait: 2500,
-    description:
-      'Aula “Tabelas hash” no modo Escrever: barra de formatação fixa e a estrutura do curso editável na lateral.',
-  },
-  {
-    file: 'cursos-lista--light.png',
-    screen: 'Cursos › lista',
-    theme: 'light',
-    hash: '/courses',
-    description:
-      'Lista de cursos: “Continuar de onde parei” com o curso mexido por último e o passo seguinte, a busca, os filtros “Todos”, “Em andamento”, “Não começados” e “Concluídos”, a ordem “Mexidos por último” e os cartões por categoria com o progresso de cada curso.',
+      'A aula “Tabelas hash” de um curso aberta como nota, na árvore de notas, com uma pergunta de múltipla escolha no texto.',
+    run: async (page) => {
+      const quiz = page.locator('.crs-act').first()
+      await quiz.waitFor({ timeout: 30_000 })
+      await quiz.evaluate((el) => {
+        el.scrollIntoView({ block: 'end' })
+      })
+      await page.waitForTimeout(500)
+    },
   },
   {
     file: 'roadmaps-lista--light.png',
@@ -368,6 +441,23 @@ const full: Shot[] = [
       await page.waitForTimeout(700)
     },
     mouse: null,
+  },
+  {
+    file: 'enxuto--light.png',
+    screen: 'Barra lateral no modo Enxuto',
+    theme: 'light',
+    hash: NOTE,
+    nav: 'sidebar',
+    device: () => ({ 'nav-slim': true }),
+    mouse: null,
+    description:
+      'O modo Enxuto com a barra lateral: só os ícones das áreas, a engrenagem de Configurações no canto superior direito e as páginas de Roadmaps abertas ao lado do ícone, com o mouse parado sobre ele.',
+    run: async (page) => {
+      const nav = page.getByRole('navigation', { name: 'Principal' })
+      await nav.getByRole('link', { name: 'Roadmaps', exact: true }).hover()
+      await page.getByRole('menu', { name: 'Roadmaps' }).waitFor()
+      await page.waitForTimeout(700)
+    },
   },
   {
     file: 'atencao--light.png',
@@ -520,22 +610,6 @@ const crops: Shot[] = [
       await page.getByRole('button', { name: 'Estudar', exact: true }).click()
       await page.waitForTimeout(1200)
       return page.locator('.dk-study-stage').first()
-    },
-  },
-  {
-    file: 'recorte-quiz--light.png',
-    screen: 'Cursos › pergunta da aula',
-    theme: 'light',
-    hash: LESSON,
-    wait: 2500,
-    description: 'Pergunta de múltipla escolha dentro de uma aula, respondida certo, com a explicação.',
-    run: async (page) => {
-      const quiz = page.locator('.crs-act').filter({ has: page.locator('.crs-quiz-options') }).first()
-      await quiz.scrollIntoViewIfNeeded()
-      await quiz.locator('.crs-quiz-option').nth(0).click()
-      await quiz.getByRole('button', { name: 'Verificar' }).click()
-      await page.waitForTimeout(700)
-      return quiz
     },
   },
   {
@@ -710,20 +784,6 @@ const more: Shot[] = [
     wait: 2500,
     description: 'Na revisão, um problema que venceu para refazer, com o atalho para abrir e o de deixar para depois.',
   },
-  {
-    file: 'recorte-curso-escrever--light.png',
-    screen: 'Cursos › editor da aula (modo Escrever)',
-    theme: 'light',
-    hash: `${LESSON}?escrever`,
-    wait: 2500,
-    description: 'Aula sendo editada no modo Escrever, com a barra de formatação fixa no alto.',
-    run: async (page) => {
-      await page.locator('.crs-writing .tiptap p').first().click()
-      await page.waitForTimeout(600)
-      const main = await unionOf(page, ['.crs-reader-main'])
-      return framed(page, { ...main, height: Math.min(main.height, 600) })
-    },
-  },
 ]
 
 const tiles: Shot[] = [
@@ -751,35 +811,6 @@ const tiles: Shot[] = [
     run: async (page) => {
       await runTests(page)
       return framed(page, await unionOf(page, ['.prob-ws']), {}, 0)
-    },
-  },
-  {
-    file: 'destaque-aula-quiz--light.png',
-    screen: 'Cursos › texto da aula com pergunta',
-    theme: 'light',
-    hash: LESSON,
-    viewport: tall,
-    wait: 2500,
-    description: 'Texto de uma aula com uma pergunta de múltipla escolha respondida certo.',
-    run: async (page) => {
-      const quiz = page.locator('.crs-act').filter({ has: page.locator('.crs-quiz-options') }).first()
-      await quiz.evaluate((el) => {
-        el.scrollIntoView({ block: 'end' })
-      })
-      await quiz.locator('.crs-quiz-option').nth(0).click()
-      await quiz.getByRole('button', { name: 'Verificar' }).click()
-      await page.waitForTimeout(700)
-      await quiz.evaluate((el) => {
-        el.scrollIntoView({ block: 'end' })
-      })
-      await page.waitForTimeout(300)
-      const box = await unionOf(page, ['.crs-reading'])
-      const quizBox = await quiz.boundingBox()
-      const heading = await page.getByRole('heading', { name: 'Quando usar' }).boundingBox()
-      if (quizBox === null || heading === null) throw new Error('no quiz or heading')
-      const top = heading.y - 28
-      const bottom = quizBox.y + quizBox.height + 28
-      return framed(page, { x: box.x, y: top, width: box.width, height: bottom - top })
     },
   },
   {
@@ -1000,181 +1031,6 @@ async function restoreLog(page: Page, vaultId: string, files: Record<string, str
   )
 }
 
-/**
- * Selects `needle` in the lesson's text as a pointer would, across bold and other inline marks
- * (the text is read node by node and the range spans the nodes it needs).
- */
-async function selectInLesson(page: Page, needle: string): Promise<void> {
-  await page.evaluate((wanted) => {
-    const prose = document.querySelector('.crs-reading .note-prose')
-    if (prose === null) throw new Error('no lesson text')
-    const nodes: Text[] = []
-    const walker = document.createTreeWalker(prose, NodeFilter.SHOW_TEXT)
-    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) nodes.push(node as Text)
-    const whole = nodes.map((node) => node.data).join('')
-    const at = whole.indexOf(wanted)
-    if (at < 0) throw new Error(`"${wanted}" not in the lesson`)
-    const place = (offset: number): [Text, number] => {
-      let seen = 0
-      for (const node of nodes) {
-        if (offset <= seen + node.data.length) return [node, offset - seen]
-        seen += node.data.length
-      }
-      throw new Error('offset past the text')
-    }
-    const range = document.createRange()
-    range.setStart(...place(at))
-    range.setEnd(...place(at + wanted.length))
-    document.getSelection()?.removeAllRanges()
-    document.getSelection()?.addRange(range)
-  }, needle)
-}
-
-/** The passages of “Tabelas hash” marked by the capture, in the order they are marked. */
-const MARKS = [
-  { text: 'calcula-se um número a partir dela, o hash, e esse número indica a posição', button: 'Marcar em amarelo' },
-  { text: 'Nada de percorrer a estrutura inteira.', button: 'Marcar em azul' },
-  { text: 'Duas chaves diferentes podem cair na mesma posição: é uma colisão', button: 'Marcar em verde' },
-  { text: 'Com uma boa função de hash e espaço sobrando, as colisões são poucas', button: 'Marcar em rosa' },
-] as const
-const MARK_COMMENT = 'Por isso a tabela é refeita antes de encher: ver “Quanto custa”.'
-let markVault = ''
-let markLog: Record<string, string> = {}
-
-/**
- * The highlighter, used as a person would: four passages marked in four colours from the toolbar
- * that a selection opens, a comment written on the pink one, and its balloon opened by pointing
- * at it. Marks live in the event log only; `undo` puts the log back as it was.
- */
-const lessonMarks = (theme: string, file: string, suffix = ''): Shot => ({
-  file,
-  screen: 'Cursos › marcas na aula',
-  theme,
-  hash: LESSON,
-  viewport: { width: 1440, height: 1100 },
-  wait: 2500,
-  mouse: null,
-  description: `Aula “Tabelas hash” no modo Ler com trechos marcados em amarelo, azul, verde e rosa, e o balão do comentário aberto sobre a marca rosa${suffix}.`,
-  run: async (page, demo) => {
-    // Nothing to put back until the log is read (undo also runs when a capture fails).
-    markVault = ''
-    const reader = await demo.context.newPage()
-    await reader.goto(`${demo.server.origin}/blank`)
-    markLog = await readLog(reader, demo.vaultId)
-    await reader.close()
-    markVault = demo.vaultId
-
-    const toolbar = page.getByRole('toolbar', { name: 'Marca-texto' })
-    const marked = page.locator('.crs-reading mark.rm-mark')
-    for (const mark of MARKS) {
-      await selectInLesson(page, mark.text)
-      await toolbar.getByRole('button', { name: mark.button }).click()
-      // A passage that crosses bold is drawn as several pieces; its first words are in the first.
-      await marked.filter({ hasText: mark.text.split(' ').slice(0, 3).join(' ') }).first().waitFor()
-      await toolbar.waitFor({ state: 'hidden' })
-    }
-    await page.getByRole('button', { name: `Marcas (${String(MARKS.length)})` }).waitFor()
-
-    const pink = marked.filter({ hasText: 'boa função' }).first()
-    await pink.click()
-    const card = page.getByRole('dialog', { name: 'Marca rosa' })
-    await card.getByRole('button', { name: 'Comentar' }).click()
-    await page.getByRole('textbox', { name: 'Comentário' }).fill(MARK_COMMENT)
-    await card.getByRole('button', { name: 'Salvar' }).click()
-    await card.getByText(MARK_COMMENT).waitFor()
-    await page.keyboard.press('Escape')
-    await card.waitFor({ state: 'hidden' })
-
-    // The section in the middle of the window, so the heading, both paragraphs and the balloon fit.
-    await page.evaluate(() => {
-      const heading = [...document.querySelectorAll('.crs-reading .note-prose h2')].find(
-        (el) => el.textContent?.trim() === 'A ideia',
-      )
-      heading?.scrollIntoView({ block: 'center' })
-    })
-    await page.waitForTimeout(300)
-    // The pointer moves onto the mark where it is (a locator's hover would scroll it to an edge).
-    const spot = await pink.boundingBox()
-    if (spot === null) throw new Error('no pink mark')
-    await page.mouse.move(spot.x + spot.width / 2, spot.y + spot.height / 2)
-    await page.getByRole('tooltip').waitFor()
-    await page.waitForTimeout(500)
-    await settled(page)
-    // Whole blocks only, cut halfway between "A ideia" and what comes before it, and halfway
-    // between the last marked paragraph and what follows; the balloon always inside.
-    const edges = await page.evaluate(() => {
-      const heading = [...document.querySelectorAll('.crs-reading .note-prose h2')].find(
-        (el) => el.textContent?.trim() === 'A ideia',
-      )
-      const marked = [...document.querySelectorAll('.crs-reading .note-prose p')].filter(
-        (el) => el.querySelector('mark.rm-mark') !== null,
-      )
-      const last = marked.at(-1)
-      if (heading === undefined || last === undefined) throw new Error('no heading or marked block')
-      const before = heading.previousElementSibling?.getBoundingClientRect()
-      const after = last.nextElementSibling?.getBoundingClientRect()
-      const top = heading.getBoundingClientRect().top
-      const bottom = last.getBoundingClientRect().bottom
-      return {
-        top: before === undefined ? top - 24 : (before.bottom + top) / 2,
-        bottom: after === undefined ? bottom + 24 : (bottom + after.top) / 2,
-        left: last.getBoundingClientRect().left,
-        right: last.getBoundingClientRect().right,
-      }
-    })
-    const balloon = await page.getByRole('tooltip').boundingBox()
-    if (balloon === null) throw new Error('no balloon')
-    const top = Math.min(edges.top, balloon.y - 16)
-    const bottom = Math.max(edges.bottom, balloon.y + balloon.height + 16)
-    const left = Math.min(edges.left, balloon.x) - 48
-    const right = Math.max(edges.right, balloon.x + balloon.width) + 48
-    return framed(page, { x: left, y: top, width: right - left, height: bottom - top })
-  },
-  undo: async (page) => {
-    if (markVault === '') return
-    const origin = new URL(page.url()).origin
-    await page.goto(`${origin}/blank`)
-    await restoreLog(page, markVault, markLog)
-    markVault = ''
-  },
-})
-
-/** The note opened beside the lesson, from the tree inside the notes' pane. */
-const BESIDE_FOLDER = 'Backend'
-const BESIDE_NOTE = 'Cache com Redis'
-
-/**
- * "Notas ao lado": from the lesson, the button opens the notes beside the course (on the right by
- * default, the tree "Minhas notas" on the outer edge); a note is opened from that tree. With
- * `left`, "Trocar de lado" puts the notes on the left and the course's topics on its right edge.
- */
-const notesBeside = (theme: string, side: 'right' | 'left', file: string, suffix = ''): Shot => ({
-  file,
-  screen: side === 'right' ? 'Cursos › notas ao lado' : 'Cursos › notas ao lado, à esquerda',
-  theme,
-  hash: LESSON,
-  wait: 2500,
-  description:
-    side === 'right'
-      ? `Aula “Tabelas hash” com as notas ao lado: a nota “${BESIDE_NOTE}” aberta junto da aula e a árvore “Minhas notas” na borda direita${suffix}.`
-      : `Notas ao lado trocadas de lado: a árvore “Minhas notas” na borda esquerda, a nota “${BESIDE_NOTE}”, a aula “Tabelas hash” e os tópicos do curso na borda direita${suffix}.`,
-  run: async (page) => {
-    await page.getByRole('button', { name: 'Notas ao lado' }).click()
-    const beside = page.locator('.app-beside')
-    await beside.waitFor()
-    const tree = beside.getByRole('complementary', { name: 'Minhas notas' })
-    await tree.getByText(BESIDE_FOLDER, { exact: true }).click()
-    await tree.getByText(BESIDE_NOTE, { exact: true }).click()
-    await beside.getByRole('heading', { level: 1, name: BESIDE_NOTE }).waitFor()
-    if (side === 'left') {
-      await page.getByRole('button', { name: 'Trocar de lado' }).click()
-      await page.locator(`.app-beside[data-notes-side="left"]`).waitFor()
-    }
-    await page.waitForTimeout(600)
-    await settled(page)
-  },
-})
-
 /** The text files of the vault the built server reads (no event log, no trash, no images). */
 async function readVaultTexts(page: Page, vaultId: string): Promise<TextFiles> {
   return page.evaluate(async (id) => {
@@ -1317,65 +1173,10 @@ const mcpTrash = (theme: string, file: string, suffix = ''): Shot => ({
   },
 })
 
-const courseMarks: Shot[] = [
-  lessonMarks('light', 'curso-marcas--light.png'),
-  lessonMarks('dark', 'curso-marcas--dark.png', ', no tema escuro Grafite'),
-  notesBeside('light', 'right', 'curso-notas-ao-lado--light.png'),
-  notesBeside('dark', 'right', 'curso-notas-ao-lado--dark.png', ', no tema escuro Grafite'),
-  notesBeside('light', 'left', 'curso-notas-ao-lado-esquerda--light.png'),
-  notesBeside('dark', 'left', 'curso-notas-ao-lado-esquerda--dark.png', ', no tema escuro Grafite'),
+const mcpEdits: Shot[] = [
   mcpTrash('light', 'claude-lixeira--light.png'),
   mcpTrash('dark', 'claude-lixeira--dark.png', ', no tema escuro Grafite'),
 ]
-
-/** The category section and the course whose card menu is opened in the course list. */
-const MENU_SECTION = 'Fundamentos'
-const MENU_COURSE = 'Estruturas de dados essenciais'
-
-/**
- * The course list with the "⋯" of a card open: what is done to one course, the trash among it
- * (since v0.29.0 the trash is no longer a button on the row). Nothing is chosen. The section's
- * other card stays whole beside it, with its lesson still "a gerar".
- */
-const courseCardMenu = (theme: string, file: string, suffix = ''): Shot => ({
-  file,
-  screen: 'Cursos › lista, menu de um curso',
-  theme,
-  hash: '/courses',
-  wait: 2500,
-  mouse: null,
-  description: `A seção Fundamentos da lista de cursos, com dois cartões, e o menu “⋯” de um deles aberto: “Abrir”, “Escrever”, “Mover para categoria…” e “Mover para a lixeira”${suffix}.`,
-  run: async (page) => {
-    const section = page.locator('.crs-section').filter({ hasText: MENU_SECTION }).first()
-    await section.evaluate((el) => {
-      el.scrollIntoView({ block: 'center' })
-    })
-    await page.waitForTimeout(400)
-    const card = section.locator('li.crs-card').filter({ hasText: MENU_COURSE }).first()
-    await card.getByRole('button', { name: `Mais ações de ${MENU_COURSE}` }).click()
-    const menu = page.getByRole('menu').first()
-    await menu.waitFor()
-    await page.waitForTimeout(500)
-    await settled(page)
-    // The section's title and its cards (the grid runs wider than the two cards), and the menu.
-    const box = await section.evaluate((el) => {
-      const parts = [el.querySelector('.crs-section-toggle'), ...el.querySelectorAll('li.crs-card')]
-      const rects = parts.flatMap((part) => (part === null ? [] : [part.getBoundingClientRect()]))
-      const left = Math.min(...rects.map((r) => r.left))
-      const top = Math.min(...rects.map((r) => r.top))
-      return {
-        x: left,
-        y: top,
-        width: Math.max(...rects.map((r) => r.right)) - left,
-        height: Math.max(...rects.map((r) => r.bottom)) - top,
-      }
-    })
-    const menuBox = await menu.boundingBox()
-    if (menuBox === null) throw new Error('no menu')
-    const bottom = Math.max(box.y + box.height, menuBox.y + menuBox.height)
-    return framed(page, { ...box, height: bottom - box.y }, { x: 28, y: 24 }, 0)
-  },
-})
 
 /** The vault's shared settings file: where "Áreas do app" saves the order and the hidden areas. */
 const SETTINGS_FILE = '.studydom/settings.json'
@@ -1566,8 +1367,6 @@ const questionsResult = (theme: string, file: string, suffix = ''): Shot => ({
 })
 
 const lists: Shot[] = [
-  courseCardMenu('light', 'cursos-lista-menu--light.png'),
-  courseCardMenu('dark', 'cursos-lista-menu--dark.png', ', no tema escuro Grafite'),
   appAreas,
   questionsBank('light', 'questoes--light.png'),
   questionsBank('dark', 'questoes--dark.png', ', no tema escuro Grafite'),
@@ -1579,15 +1378,14 @@ const lists: Shot[] = [
 
 const darkMore: Shot[] = [
   ...[
-    'curso-ler--light.png',
     'estudar-agora--light.png',
     'revisao-verso--light.png',
-    'cursos-lista--light.png',
+    'fontes--light.png',
+    'quadro--light.png',
     'roadmaps-lista--light.png',
     'tarefas--light.png',
     'paleta--light.png',
     'diagrama--light.png',
-    'curso-escrever--light.png',
   ].map((file) => {
     const shot = full.find((item) => item.file === file)!
     return {
@@ -1597,7 +1395,7 @@ const darkMore: Shot[] = [
       description: `${shot.description.replace(/\.$/u, '')}, no tema escuro Grafite.`,
     }
   }),
-  ...[...crops, ...tiles, more.find((item) => item.file === 'recorte-curso-escrever--light.png')!].map((shot) => ({
+  ...[...crops, ...tiles].map((shot) => ({
     ...shot,
     file: shot.file.replace('--light', '--dark'),
     theme: 'dark',
@@ -1683,7 +1481,7 @@ export const SHOTS: Shot[] = [
   ...phone,
   ...more,
   ...tiles,
-  ...courseMarks,
+  ...mcpEdits,
   ...lists,
   ...darkMore,
   ...writing,

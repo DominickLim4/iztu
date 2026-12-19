@@ -55,7 +55,22 @@ export async function openDemo(
   }
   await page.goto(server.url)
   await page.getByRole('heading', { level: 1 }).first().waitFor({ timeout: 30_000 })
+  await addReadyGuides(page, server.url)
   return { ...session, vaultId: vault.vaultId, now, go, device }
+}
+
+/**
+ * Fontes' ready-made guides, added the way a person adds them ("Adicionar o acervo pronto" on the
+ * empty page): the app writes them into fontes/ from its own collection, so the captures show
+ * what anyone gets, and a roadmap's "Onde estudar" finds them.
+ */
+async function addReadyGuides(page: Page, url: string): Promise<void> {
+  await page.goto(`${url}#/fontes`)
+  await page.getByRole('button', { name: 'Adicionar o acervo pronto' }).click({ timeout: 30_000 })
+  await page.locator('.src-card').first().waitFor({ timeout: 30_000 })
+  await page.waitForFunction(() => document.querySelectorAll('.src-card').length >= 25, null, {
+    timeout: 30_000,
+  })
 }
 
 /** Waits until no finite animation runs for a few frames (as e2e/app/settled.ts). */

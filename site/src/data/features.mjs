@@ -57,12 +57,12 @@ export const features = [
     outline: [],
   },
   {
-    slug: 'cursos',
+    slug: 'fontes',
     tint: 'cha',
-    name: 'Cursos',
-    title: 'Cursos para ler e para escrever',
+    name: 'Fontes',
+    title: 'Fontes: onde estudar cada assunto',
     summary:
-      'Aulas com perguntas e exercícios de código, num leitor onde você marca e comenta, ou num editor de estilo blog.',
+      'Os sites que ensinam bem, por categoria, cada um com uma frase de para que serve. Vem um acervo pronto para quem estuda desenvolvimento.',
     status: 'complete',
     outline: [],
   },
@@ -82,7 +82,17 @@ export const features = [
     name: 'Roadmaps',
     title: 'Roadmaps do que estudar',
     summary:
-      'O caminho de estudo numa tela infinita, com cada bloco ligado às suas notas, aulas e problemas.',
+      'O caminho de estudo numa tela infinita, com cada bloco ligado às suas notas e problemas e às fontes do assunto.',
+    status: 'complete',
+    outline: [],
+  },
+  {
+    slug: 'quadros',
+    tint: 'rosa',
+    name: 'Quadros',
+    title: 'Quadros com post-its e setas',
+    summary:
+      'Uma tela livre para juntar ideias em post-its, textos e formas, ligadas por setas. Cada quadro é um arquivo .canvas, que o Obsidian também abre.',
     status: 'complete',
     outline: [],
   },

@@ -28,13 +28,13 @@ const stages: {
     narrow: [0.205, 0.14, 0.29, 0.45],
   },
   {
-    id: 'aula',
-    stop: 'Cursos',
-    clause: 'Continue a aula',
-    text: 'No modo Ler, a aula fica no centro, sem distrações, com os módulos do curso ao lado e “Concluir aula” no fim.',
-    shot: 'curso-ler--light.png',
-    region: [0, 0.1, 0.825, 0.825],
-    narrow: [0.385, 0.19, 0.425, 0.415],
+    id: 'fontes',
+    stop: 'Fontes',
+    clause: 'Escolha onde estudar',
+    text: 'Em Fontes, cada assunto tem os sites que ensinam bem, com uma frase de para que serve. O roadmap mostra os do assunto dele.',
+    shot: 'fontes-categoria--light.png',
+    region: [0.17, 0.12, 0.66, 0.71],
+    narrow: [0.2, 0.33, 0.4, 0.5],
   },
   {
     id: 'problema',
@@ -385,12 +385,12 @@ const themeCss =
     .day__screen.ready :global(.day__shot) { display: grid; }
     .day :global(.day__shot) { display: none; }
     .day:has(#etapa-hoje:checked) :global(.day__shot[data-stage='hoje']),
-    .day:has(#etapa-aula:checked) :global(.day__shot[data-stage='aula']),
+    .day:has(#etapa-fontes:checked) :global(.day__shot[data-stage='fontes']),
     .day:has(#etapa-problema:checked) :global(.day__shot[data-stage='problema']),
     .day:has(#etapa-cartoes:checked) :global(.day__shot[data-stage='cartoes']) { display: grid; }
 
     .day:has(#etapa-hoje:checked) :global([data-stage='hoje']),
-    .day:has(#etapa-aula:checked) :global([data-stage='aula']),
+    .day:has(#etapa-fontes:checked) :global([data-stage='fontes']),
     .day:has(#etapa-problema:checked) :global([data-stage='problema']),
     .day:has(#etapa-cartoes:checked) :global([data-stage='cartoes']) {
       opacity: 1;
@@ -414,7 +414,7 @@ const themeCss =
       }
 
       .day:has(#etapa-hoje:checked) :global([data-stage='hoje']),
-      .day:has(#etapa-aula:checked) :global([data-stage='aula']),
+      .day:has(#etapa-fontes:checked) :global([data-stage='fontes']),
       .day:has(#etapa-problema:checked) :global([data-stage='problema']),
       .day:has(#etapa-cartoes:checked) :global([data-stage='cartoes']) {
         transition-delay: 0s;

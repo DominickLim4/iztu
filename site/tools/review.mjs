@@ -29,6 +29,7 @@ const pages = [
   ...features.map((f) => [f.slug, `funcionalidades/${f.slug}/`]),
   ['precos', 'precos/'],
   ['baixar', 'baixar/'],
+  ['cursos-antigo', 'funcionalidades/cursos/'],
   ['404', 'nao-existe/'],
 ].filter(([name]) => !process.env.ONLY || process.env.ONLY.split(',').includes(name))
 const widths = [390, 768, 1440]
@@ -159,8 +160,8 @@ if (pages.some(([name]) => name === 'inicio')) {
     () => [...document.querySelectorAll('.day__stage')].filter((e) => getComputedStyle(e).visibility === 'visible').map((e) => e.dataset.stage),
   )
   log.push(`dia: etapa visível depois da seta ${stage.join(',')}`)
-  if (stage.join() !== 'aula') problems.push('dia: a seta não trocou a etapa')
-  await page.locator('.day').screenshot({ path: `${out}inicio-dia-aula.jpg`, quality: 75 })
+  if (stage.join() !== 'fontes') problems.push('dia: a seta não trocou a etapa')
+  await page.locator('.day').screenshot({ path: `${out}inicio-dia-fontes.jpg`, quality: 75 })
   await context.close()
 }
 

@@ -1,0 +1,151 @@
+---
+/**
+ * Fontes. Complete page. Facts: docs/site/fatos.md › Fontes; labels from the app's
+ * src/features/sources/strings.ts and labels.ts, the file's grammar from src/vault/sources-format.ts,
+ * the match with roadmaps from src/vault/sources-match.ts. The captures show the ready-made guides
+ * (src/features/sources/acervo.ts) as the app writes them: tools/shots adds them through "Adicionar o
+ * acervo pronto" before the first capture. The excerpt is the start of fontes/Treino de
+ * algoritmos.md as guideText writes it; the id line and the rest are left out.
+ * Fontes replaced Cursos in the app (2026-12-19); the old address /funcionalidades/cursos/ is a
+ * short page that says so (src/pages/funcionalidades/cursos.astro).
+ */
+import FeatureLayout from '@/layouts/FeatureLayout.astro'
+import FeatureHero from '@/components/feature/FeatureHero.astro'
+import ClaimRow from '@/components/feature/ClaimRow.astro'
+import FileExcerpt from '@/components/feature/FileExcerpt.astro'
+import FactList from '@/components/feature/FactList.astro'
+import GoodToKnow from '@/components/feature/GoodToKnow.astro'
+import { href } from '@/config'
+
+const guide = `---
+type: sources
+title: Treino de algoritmos
+icon: dumbbell
+tags: ["algoritmos","estruturas-de-dados","leetcode","neetcode","treino","programacao-competitiva"]
+order: 20
+---
+Onde praticar algoritmos e estruturas de dados, do primeiro problema às listas que caem em entrevista.
+
+> [!tip] Por onde começar
+> Siga o roadmap do NeetCode: ele agrupa os problemas por padrão …
+
+## Para seguir uma ordem
+- [NeetCode](https://neetcode.io/) — Roadmap de padrões e a lista NeetCode 150, … [en] [vídeo] [prática]
+- [Grind 75](https://www.techinterviewhandbook.org/grind75/) — Uma lista de 75 problemas … [en] [guia]`
+
+const more = [
+  {
+    name: 'Adicionar link',
+    text: 'Nome, endereço, uma ou duas frases de para que serve e os marcadores, na categoria e na seção que você escolher.',
+  },
+  {
+    name: 'Nova categoria',
+    text: 'Um assunto com nome, uma frase, um ícone e os assuntos que fazem a categoria aparecer nos roadmaps.',
+  },
+  {
+    name: 'Acervo pronto',
+    text: '25 categorias e 261 links, como Treino de algoritmos, Python, React, Bancos de dados e DevOps. Entra com “Adicionar o acervo pronto” e nunca grava por cima de uma categoria que já existe.',
+  },
+  {
+    name: 'Na primeira visita',
+    text: 'Quem responde “Desenvolvimento de software” na abertura do app encontra o acervo já adicionado ao abrir Fontes pela primeira vez.',
+  },
+  {
+    name: 'Arrumar',
+    text: 'No menu de cada link: editar, subir, descer, mover para outra categoria ou apagar, com “Desfazer”.',
+  },
+  {
+    name: 'De qualquer lugar',
+    text: '“Adicionar link às fontes” e “Nova categoria de fontes” estão na paleta de comandos e no botão “Novo”.',
+  },
+]
+
+const limits = [
+  'O app nunca abre nem consulta os sites sozinho: não há prévia nem o ícone do site, só a inicial do domínio. Um link abre numa aba nova quando você clica.',
+  'Os endereços do acervo foram conferidos quando foram escritos. Um site pode mudar ou sair do ar depois, e o app não avisa.',
+  'Só endereços que começam com http ou https contam como links.',
+  'O acervo foi pensado para quem estuda desenvolvimento, e boa parte dos sites é em inglês, com o marcador “Inglês”.',
+  'A área Cursos saiu do app. Os cursos que você já tinha continuam como arquivos na pasta courses/ e abrem como notas, com as perguntas e os exercícios.',
+]
+---
+
+<FeatureLayout
+  slug="fontes"
+  description="Os sites que ensinam bem cada assunto, por categoria, com uma frase de para que serve e marcadores. Um acervo pronto para quem estuda desenvolvimento e onde estudar em cada roadmap."
+>
+  <FeatureHero
+    title="Onde estudar cada assunto"
+    lead="Fontes guarda os sites que ensinam bem, organizados por assunto: cursos, vídeos, livros e lugares para praticar. Cada link diz para que serve."
+    shot="fontes--light.png"
+    dark="fontes--dark.png"
+  />
+
+  <ClaimRow
+    id="categoria"
+    title="Cada link diz para que serve"
+    shot="fontes-categoria--light.png"
+    side="right"
+    region={[0.18, 0.13, 0.64, 0.7]}
+  >
+    <p>
+      Uma categoria abre com “Por onde começar”, a ordem sugerida, e depois os links por seção. Cada
+      um traz o site, uma frase do que tem lá e marcadores como Gratuito, Pago, Português, Curso e
+      Vídeo.
+    </p>
+    <p>No lugar do ícone do site, um selo com a inicial do domínio, numa cor do tema.</p>
+  </ClaimRow>
+
+  <ClaimRow
+    id="busca"
+    title="Busque e filtre tudo"
+    shot="fontes-filtros--light.png"
+    side="left"
+    region={[0.12, 0.27, 0.76, 0.54]}
+  >
+    <p>
+      A busca procura no nome, no site, na descrição e nos marcadores de todas as categorias. Os
+      filtros se somam: aqui, só o que é gratuito e em português.
+    </p>
+    <p>O resultado vem agrupado por categoria, com quantos links passaram em cada uma.</p>
+  </ClaimRow>
+
+  <ClaimRow
+    id="roadmaps"
+    title="“Onde estudar” no roadmap"
+    shot="roadmap--light.png"
+    dark="roadmap--dark.png"
+    side="right"
+    region={[0.01, 0.11, 0.6, 0.42]}
+    alt="O roadmap Backend com Python, com a linha “Onde estudar” e as categorias Node.js e Express e Python, cada uma com quantos links tem."
+  >
+    <p>
+      No alto de cada roadmap, “Onde estudar” mostra as categorias de Fontes que falam do assunto
+      dele, pelo nome e pelos assuntos de cada categoria. Um clique abre a categoria ao lado.
+    </p>
+    <p>
+      Nada é gravado no roadmap: uma categoria nova ou renomeada aparece sozinha.{' '}
+      <a href={href('funcionalidades/roadmaps/')}>Mais sobre os roadmaps</a>
+    </p>
+  </ClaimRow>
+
+  <FileExcerpt
+    id="arquivo"
+    title="Uma categoria é uma nota"
+    path="fontes/Treino de algoritmos.md (o id, o resto do arquivo e o fim das frases longas foram omitidos)"
+    code={guide}
+  >
+    <p>
+      Cada categoria é um arquivo Markdown na pasta <code translate="no">fontes/</code>, que o
+      Obsidian também abre. Cada <code translate="no">##</code> é uma seção, e cada link é um item
+      de lista com a frase e os marcadores entre colchetes.
+    </p>
+    <p>
+      Ao mudar um link, o app troca só a linha dele. O que você escreveu à mão no arquivo continua
+      lá.
+    </p>
+  </FileExcerpt>
+
+  <FactList id="mais" title="Guardar e arrumar" items={more} />
+
+  <GoodToKnow items={limits} />
+</FeatureLayout>

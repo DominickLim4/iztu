@@ -11,7 +11,7 @@ import { chromium } from 'playwright-core'
 import { serve } from './serve.mjs'
 import { features } from '../src/data/features.mjs'
 
-const pages = ['', 'funcionalidades/', ...features.map((f) => `funcionalidades/${f.slug}/`), 'precos/', 'baixar/', 'nao-existe/']
+const pages = ['', 'funcionalidades/', ...features.map((f) => `funcionalidades/${f.slug}/`), 'precos/', 'baixar/', 'funcionalidades/cursos/', 'nao-existe/']
 
 const { server, url: root } = await serve(0)
 const browser = await chromium.launch({ channel: 'chrome', headless: true })

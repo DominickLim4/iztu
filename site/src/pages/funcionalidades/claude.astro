@@ -1,8 +1,9 @@
 ---
 /**
  * Claude. Complete page. Facts: docs/site/fatos.md › Integração com o Claude (MCP); the
- * steps and the configuration are the README's ("Usar com o Claude"); pending lessons and the
- * "Conteúdo gerado" mark: the app's src/mcp/courses.ts and src/features/courses/strings.ts.
+ * steps and the configuration are the README's ("Usar com o Claude"). Since the Cursos area left
+ * the app (2026-12-19), a course the server writes is a folder of notes: capture aula-nota shows a
+ * lesson opened in Notas, with its activity drawn in the note.
  * There is no screen of Claude: the pictures are what its result looks like in the app, and the
  * request is written out as text, as on the home page. No Anthropic logo or brand asset.
  * Editing (update_lesson, update_course, update_roadmap): architecture › Servidor MCP › Edição pelo
@@ -104,42 +105,26 @@ const limits = [
   <ClaimRow
     id="curso"
     title="Ou um curso, aula por aula"
-    shot="recorte-curso-escrever--light.png"
+    shot="aula-nota--light.png"
     side="left"
-    natural
-    region={[0, 0, 1, 0.825]}
+    region={[0, 0.26, 0.8, 0.72]}
+    alt="Uma aula de um curso aberta como nota, com a pasta do curso na árvore e uma pergunta de múltipla escolha no fim do texto."
   >
     <p>
-      Peça um curso, e o Claude cria o sumário, os módulos e as aulas, no mesmo formato dos cursos
-      que você escreve no app.
+      Peça um curso, e o Claude cria a pasta dele, com um sumário e uma nota para cada aula, com
+      perguntas, exercícios de código e cartões de revisão.
     </p>
     <p>
-      Para mudar alguma coisa, peça ao Claude ou abra a aula no app, no modo “Escrever”: o texto é
-      seu, como em qualquer outro curso.
+      No app, o curso fica em Notas: cada aula é uma nota que você lê e edita, e as perguntas e os
+      exercícios funcionam ali mesmo.
     </p>
-  </ClaimRow>
-
-  <ClaimRow
-    id="a-gerar"
-    title="O que falta fica “a gerar”"
-    shot="cursos-lista-menu--light.png"
-    side="right"
-    region={[0.035, 0.085, 0.47, 0.8]}
-    caption="Um cartão da lista de cursos, com uma aula ainda “a gerar”."
-    alt="Cartão do curso “Análise de complexidade na prática”: 1 de 4 aulas, a próxima, “Notação O grande”, e “1 aula a gerar”."
-  >
-    <p>
-      Uma aula que ainda não tem texto aparece como “a gerar”, e o Claude pode escrevê-la depois. Uma
-      aula que já tem texto ele só muda pela edição, com a versão anterior guardada.
-    </p>
-    <p>No app, um curso criado assim fica marcado como “Conteúdo gerado”, com a data.</p>
   </ClaimRow>
 
   <ClaimRow
     id="editar"
     title="Ele edita sem perder nada"
     shot="claude-lixeira--light.png"
-    side="left"
+    side="right"
     natural
     caption="A Lixeira depois de uma edição feita pelo servidor numa cópia do cofre de exemplo: a versão anterior da aula, pronta para restaurar."
   >

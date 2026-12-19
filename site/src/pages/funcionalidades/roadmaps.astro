@@ -79,11 +79,11 @@ const limits = [
 
 <FeatureLayout
   slug="roadmaps"
-  description="Roadmaps de estudo numa tela infinita: blocos principais e tópicos, cada um ligado às suas notas, aulas e problemas, com as marcas Feito, Estudando e Pular."
+  description="Roadmaps de estudo numa tela infinita: blocos principais e tópicos, cada um ligado às suas notas e problemas, com as marcas Feito, Estudando e Pular."
 >
   <FeatureHero
     title="O caminho do que estudar"
-    lead="Um roadmap é uma árvore numa tela sem fim: os blocos principais no meio, os tópicos dos lados. Cada bloco leva às notas, aulas e problemas onde o assunto se estuda."
+    lead="Um roadmap é uma árvore numa tela sem fim: os blocos principais no meio, os tópicos dos lados. Cada bloco leva às notas e aos problemas onde o assunto se estuda."
     shot="roadmap--light.png"
     dark="roadmap--dark.png"
   />
@@ -100,8 +100,9 @@ const limits = [
       roadmap conta os blocos feitos, e o selo “Próximo” aponta o primeiro que falta.
     </p>
     <p>
-      Ao abrir um bloco, você vê o texto dele, os itens do cofre em “Onde estudar” (notas, aulas,
-      problemas, módulos de curso) e os links de fora.
+      Ao abrir um bloco, você vê o texto dele, os itens do cofre em “Onde estudar” (notas e
+      problemas) e os links de fora. No alto do roadmap, “Onde estudar” também mostra as categorias
+      de <a href={href('funcionalidades/fontes/')}>Fontes</a> que falam do assunto dele.
     </p>
   </ClaimRow>
 
@@ -154,7 +155,7 @@ const limits = [
     <p>
       Abaixo, um cartão por roadmap, agrupados por categoria. Cada cartão mostra o avanço, numa barra
       e em palavras (“7 de 16 blocos, 1 estudando”), e o próximo bloco. A busca, “Mostrar” e “Ordem”
-      funcionam como na lista de cursos e ficam guardados no aparelho.
+      ficam guardados no aparelho.
     </p>
   </ClaimRow>
 
@@ -166,7 +167,7 @@ const limits = [
   >
     <p>
       Cada <code translate="no">##</code> é um bloco principal, cada item de lista é um tópico, e os itens recuados são
-      subtópicos. Um <code translate="no">[[link]]</code> liga o bloco a uma nota, aula ou problema; um link comum vira recurso.
+      subtópicos. Um <code translate="no">[[link]]</code> liga o bloco a uma nota ou a um problema; um link comum vira recurso.
     </p>
     <p>
       As marcas ficam num histórico à parte: o arquivo só muda quando você edita, ou pede ao Claude.

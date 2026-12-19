@@ -50,33 +50,73 @@
     "crop": false
   },
   {
-    "file": "curso-ler--light.png",
-    "screen": "Cursos › aula no modo Ler",
+    "file": "fontes--light.png",
+    "screen": "Fontes",
     "theme": "light",
     "width": 2880,
     "height": 1800,
     "scale": 2,
-    "description": "Aula “Tabelas hash” no modo Ler, com a barra de tópicos do curso, módulos e aulas concluídas.",
+    "description": "Fontes com o acervo pronto: a busca, os filtros Gratuito, Pago, Português, Prática, Curso, Vídeo, Livro e Interativo, e um cartão por categoria, com a frase do que é e quantos links tem.",
     "crop": false
   },
   {
-    "file": "curso-escrever--light.png",
-    "screen": "Cursos › modo Escrever",
+    "file": "fontes-categoria--light.png",
+    "screen": "Fontes › categoria",
     "theme": "light",
     "width": 2880,
     "height": 1800,
     "scale": 2,
-    "description": "Aula “Tabelas hash” no modo Escrever: barra de formatação fixa e a estrutura do curso editável na lateral.",
+    "description": "A categoria “Treino de algoritmos” em Fontes: “Por onde começar” e os links por seção, cada um com o site, a frase de para que serve e os marcadores.",
     "crop": false
   },
   {
-    "file": "cursos-lista--light.png",
-    "screen": "Cursos › lista",
+    "file": "fontes-filtros--light.png",
+    "screen": "Fontes › busca e filtros",
     "theme": "light",
     "width": 2880,
     "height": 1800,
     "scale": 2,
-    "description": "Lista de cursos: “Continuar de onde parei” com o curso mexido por último e o passo seguinte, a busca, os filtros “Todos”, “Em andamento”, “Não começados” e “Concluídos”, a ordem “Mexidos por último” e os cartões por categoria com o progresso de cada curso.",
+    "description": "Fontes com os filtros Gratuito e Português ligados: os links que passam, agrupados por categoria, cada um com o site e os marcadores.",
+    "crop": false
+  },
+  {
+    "file": "quadro--light.png",
+    "screen": "Quadros › quadro",
+    "theme": "light",
+    "width": 2880,
+    "height": 1800,
+    "scale": 2,
+    "description": "O quadro “Buscas em grafos”: post-its coloridos, um losango e uma elipse, um texto livre e setas com rótulo ligando os objetos, com a barra de ferramentas à esquerda.",
+    "crop": false
+  },
+  {
+    "file": "quadro-propriedades--light.png",
+    "screen": "Quadros › objeto escolhido",
+    "theme": "light",
+    "width": 2880,
+    "height": 1800,
+    "scale": 2,
+    "description": "Um post-it escolhido no quadro, com a barra de propriedades no alto: as seis cores, o tamanho P, M ou G, Travar, Duplicar, Trazer para a frente, Enviar para trás e Apagar.",
+    "crop": false
+  },
+  {
+    "file": "quadro-lista--light.png",
+    "screen": "Quadros › vista em lista",
+    "theme": "light",
+    "width": 2880,
+    "height": 1800,
+    "scale": 2,
+    "description": "O mesmo quadro na vista em lista: cada objeto com o tipo, o texto e as setas que saem e chegam nele, para ler com o teclado ou um leitor de tela.",
+    "crop": false
+  },
+  {
+    "file": "aula-nota--light.png",
+    "screen": "Notas › aula de um curso",
+    "theme": "light",
+    "width": 2880,
+    "height": 1800,
+    "scale": 2,
+    "description": "A aula “Tabelas hash” de um curso aberta como nota, na árvore de notas, com uma pergunta de múltipla escolha no texto.",
     "crop": false
   },
   {
@@ -217,6 +257,16 @@
     "height": 1800,
     "scale": 2,
     "description": "Barra de menus horizontal com o menu de Notas aberto: pastas e notas a um clique.",
+    "crop": false
+  },
+  {
+    "file": "enxuto--light.png",
+    "screen": "Barra lateral no modo Enxuto",
+    "theme": "light",
+    "width": 2880,
+    "height": 1800,
+    "scale": 2,
+    "description": "O modo Enxuto com a barra lateral: só os ícones das áreas, a engrenagem de Configurações no canto superior direito e as páginas de Roadmaps abertas ao lado do ícone, com o mouse parado sobre ele.",
     "crop": false
   },
   {
@@ -460,16 +510,6 @@
     "crop": true
   },
   {
-    "file": "recorte-quiz--light.png",
-    "screen": "Cursos › pergunta da aula",
-    "theme": "light",
-    "width": 1156,
-    "height": 638,
-    "scale": 2,
-    "description": "Pergunta de múltipla escolha dentro de uma aula, respondida certo, com a explicação.",
-    "crop": true
-  },
-  {
     "file": "recorte-codigo-e-testes--light.png",
     "screen": "Problemas › código e testes",
     "theme": "light",
@@ -630,16 +670,6 @@
     "crop": false
   },
   {
-    "file": "recorte-curso-escrever--light.png",
-    "screen": "Cursos › editor da aula (modo Escrever)",
-    "theme": "light",
-    "width": 2268,
-    "height": 1200,
-    "scale": 2,
-    "description": "Aula sendo editada no modo Escrever, com a barra de formatação fixa no alto.",
-    "crop": true
-  },
-  {
     "file": "destaque-nota-texto--light.png",
     "screen": "Notas › texto da nota",
     "theme": "light",
@@ -657,16 +687,6 @@
     "height": 1984,
     "scale": 2,
     "description": "Espaço de trabalho de um problema: a solução em Python e os sete casos passando.",
-    "crop": true
-  },
-  {
-    "file": "destaque-aula-quiz--light.png",
-    "screen": "Cursos › texto da aula com pergunta",
-    "theme": "light",
-    "width": 1640,
-    "height": 1152,
-    "scale": 2,
-    "description": "Texto de uma aula com uma pergunta de múltipla escolha respondida certo.",
     "crop": true
   },
   {
@@ -740,66 +760,6 @@
     "crop": true
   },
   {
-    "file": "curso-marcas--light.png",
-    "screen": "Cursos › marcas na aula",
-    "theme": "light",
-    "width": 1640,
-    "height": 668,
-    "scale": 2,
-    "description": "Aula “Tabelas hash” no modo Ler com trechos marcados em amarelo, azul, verde e rosa, e o balão do comentário aberto sobre a marca rosa.",
-    "crop": true
-  },
-  {
-    "file": "curso-marcas--dark.png",
-    "screen": "Cursos › marcas na aula",
-    "theme": "dark",
-    "width": 1640,
-    "height": 668,
-    "scale": 2,
-    "description": "Aula “Tabelas hash” no modo Ler com trechos marcados em amarelo, azul, verde e rosa, e o balão do comentário aberto sobre a marca rosa, no tema escuro Grafite.",
-    "crop": true
-  },
-  {
-    "file": "curso-notas-ao-lado--light.png",
-    "screen": "Cursos › notas ao lado",
-    "theme": "light",
-    "width": 2880,
-    "height": 1800,
-    "scale": 2,
-    "description": "Aula “Tabelas hash” com as notas ao lado: a nota “Cache com Redis” aberta junto da aula e a árvore “Minhas notas” na borda direita.",
-    "crop": false
-  },
-  {
-    "file": "curso-notas-ao-lado--dark.png",
-    "screen": "Cursos › notas ao lado",
-    "theme": "dark",
-    "width": 2880,
-    "height": 1800,
-    "scale": 2,
-    "description": "Aula “Tabelas hash” com as notas ao lado: a nota “Cache com Redis” aberta junto da aula e a árvore “Minhas notas” na borda direita, no tema escuro Grafite.",
-    "crop": false
-  },
-  {
-    "file": "curso-notas-ao-lado-esquerda--light.png",
-    "screen": "Cursos › notas ao lado, à esquerda",
-    "theme": "light",
-    "width": 2880,
-    "height": 1800,
-    "scale": 2,
-    "description": "Notas ao lado trocadas de lado: a árvore “Minhas notas” na borda esquerda, a nota “Cache com Redis”, a aula “Tabelas hash” e os tópicos do curso na borda direita.",
-    "crop": false
-  },
-  {
-    "file": "curso-notas-ao-lado-esquerda--dark.png",
-    "screen": "Cursos › notas ao lado, à esquerda",
-    "theme": "dark",
-    "width": 2880,
-    "height": 1800,
-    "scale": 2,
-    "description": "Notas ao lado trocadas de lado: a árvore “Minhas notas” na borda esquerda, a nota “Cache com Redis”, a aula “Tabelas hash” e os tópicos do curso na borda direita, no tema escuro Grafite.",
-    "crop": false
-  },
-  {
     "file": "claude-lixeira--light.png",
     "screen": "Notas › Lixeira depois de uma edição pelo servidor MCP",
     "theme": "light",
@@ -820,31 +780,11 @@
     "crop": true
   },
   {
-    "file": "cursos-lista-menu--light.png",
-    "screen": "Cursos › lista, menu de um curso",
-    "theme": "light",
-    "width": 1520,
-    "height": 624,
-    "scale": 2,
-    "description": "A seção Fundamentos da lista de cursos, com dois cartões, e o menu “⋯” de um deles aberto: “Abrir”, “Escrever”, “Mover para categoria…” e “Mover para a lixeira”.",
-    "crop": true
-  },
-  {
-    "file": "cursos-lista-menu--dark.png",
-    "screen": "Cursos › lista, menu de um curso",
-    "theme": "dark",
-    "width": 1520,
-    "height": 624,
-    "scale": 2,
-    "description": "A seção Fundamentos da lista de cursos, com dois cartões, e o menu “⋯” de um deles aberto: “Abrir”, “Escrever”, “Mover para categoria…” e “Mover para a lixeira”, no tema escuro Grafite.",
-    "crop": true
-  },
-  {
     "file": "configuracoes-areas--light.png",
     "screen": "Configurações › Aparência › Áreas do app",
     "theme": "light",
     "width": 2296,
-    "height": 2230,
+    "height": 2338,
     "scale": 2,
     "description": "Configurações › Aparência › “Áreas do app”: as áreas e os grupos em ordem, cada um com a alça de arrastar, a chave que mostra ou oculta e as setas, com Flashcards e Leituras ocultas.",
     "crop": true
@@ -910,16 +850,6 @@
     "crop": false
   },
   {
-    "file": "curso-ler--dark.png",
-    "screen": "Cursos › aula no modo Ler",
-    "theme": "dark",
-    "width": 2880,
-    "height": 1800,
-    "scale": 2,
-    "description": "Aula “Tabelas hash” no modo Ler, com a barra de tópicos do curso, módulos e aulas concluídas, no tema escuro Grafite.",
-    "crop": false
-  },
-  {
     "file": "estudar-agora--dark.png",
     "screen": "Estudar agora",
     "theme": "dark",
@@ -940,13 +870,23 @@
     "crop": false
   },
   {
-    "file": "cursos-lista--dark.png",
-    "screen": "Cursos › lista",
+    "file": "fontes--dark.png",
+    "screen": "Fontes",
     "theme": "dark",
     "width": 2880,
     "height": 1800,
     "scale": 2,
-    "description": "Lista de cursos: “Continuar de onde parei” com o curso mexido por último e o passo seguinte, a busca, os filtros “Todos”, “Em andamento”, “Não começados” e “Concluídos”, a ordem “Mexidos por último” e os cartões por categoria com o progresso de cada curso, no tema escuro Grafite.",
+    "description": "Fontes com o acervo pronto: a busca, os filtros Gratuito, Pago, Português, Prática, Curso, Vídeo, Livro e Interativo, e um cartão por categoria, com a frase do que é e quantos links tem, no tema escuro Grafite.",
+    "crop": false
+  },
+  {
+    "file": "quadro--dark.png",
+    "screen": "Quadros › quadro",
+    "theme": "dark",
+    "width": 2880,
+    "height": 1800,
+    "scale": 2,
+    "description": "O quadro “Buscas em grafos”: post-its coloridos, um losango e uma elipse, um texto livre e setas com rótulo ligando os objetos, com a barra de ferramentas à esquerda, no tema escuro Grafite.",
     "crop": false
   },
   {
@@ -990,16 +930,6 @@
     "crop": false
   },
   {
-    "file": "curso-escrever--dark.png",
-    "screen": "Cursos › modo Escrever",
-    "theme": "dark",
-    "width": 2880,
-    "height": 1800,
-    "scale": 2,
-    "description": "Aula “Tabelas hash” no modo Escrever: barra de formatação fixa e a estrutura do curso editável na lateral, no tema escuro Grafite.",
-    "crop": false
-  },
-  {
     "file": "recorte-linha-de-retencao--dark.png",
     "screen": "Início › linha de retenção",
     "theme": "dark",
@@ -1037,16 +967,6 @@
     "height": 1092,
     "scale": 2,
     "description": "Um flashcard de SQL durante o estudo, no tema escuro Grafite.",
-    "crop": true
-  },
-  {
-    "file": "recorte-quiz--dark.png",
-    "screen": "Cursos › pergunta da aula",
-    "theme": "dark",
-    "width": 1156,
-    "height": 638,
-    "scale": 2,
-    "description": "Pergunta de múltipla escolha dentro de uma aula, respondida certo, com a explicação, no tema escuro Grafite.",
     "crop": true
   },
   {
@@ -1120,16 +1040,6 @@
     "crop": true
   },
   {
-    "file": "destaque-aula-quiz--dark.png",
-    "screen": "Cursos › texto da aula com pergunta",
-    "theme": "dark",
-    "width": 1640,
-    "height": 1152,
-    "scale": 2,
-    "description": "Texto de uma aula com uma pergunta de múltipla escolha respondida certo, no tema escuro Grafite.",
-    "crop": true
-  },
-  {
     "file": "destaque-roadmap--dark.png",
     "screen": "Roadmaps › árvore",
     "theme": "dark",
@@ -1197,16 +1107,6 @@
     "height": 440,
     "scale": 2,
     "description": "Saúde dos dados: links, cartões e arquivos conferidos, tudo em ordem, no tema escuro Grafite.",
-    "crop": true
-  },
-  {
-    "file": "recorte-curso-escrever--dark.png",
-    "screen": "Cursos › editor da aula (modo Escrever)",
-    "theme": "dark",
-    "width": 2268,
-    "height": 1200,
-    "scale": 2,
-    "description": "Aula sendo editada no modo Escrever, com a barra de formatação fixa no alto, no tema escuro Grafite.",
     "crop": true
   },
   {

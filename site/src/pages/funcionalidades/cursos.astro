@@ -1,217 +1,72 @@
 ---
 /**
- * Cursos. Complete page. Facts: docs/site/fatos.md › Cursos, Integração com o Claude.
- * The highlighter and "Notas ao lado" (v0.27.0): captures curso-marcas and curso-notas-ao-lado,
- * made through the app's interface by tools/shots (the marks are undone after the capture). The
- * course bar keeps only the path, "Notas ao lado" and "⋯": the mode and the text width are in
- * that menu (the app's src/features/courses/reader/CourseReader.tsx). The list (v0.29.0):
- * "Continuar de onde parei", cards by category and the card's "⋯" with "Mover para a lixeira"
- * (src/features/courses/list/); captures cursos-lista and cursos-lista-menu.
- * The excerpt is the real course.md of the course in the screenshots
- * (tools/shots/demo-vault/courses/estruturas-de-dados-essenciais/course.md), in the format the app
- * writes; the id line (generated per vault) and the end of the summary are left out.
+ * The old address of the Cursos page. The Cursos area left the app on 2026-12-19, and Fontes took
+ * its place in Biblioteca (docs/site/fatos.md › Fontes). Links to this address exist in older
+ * releases and outside the site, so it stays: one short page that says what happened, sends to
+ * Fontes and says where the person's courses are. No script and no automatic redirect: whoever
+ * used Cursos reads why it is gone. Out of the sitemap, the navigation and the feature list
+ * (src/data/features.mjs), and noindex.
  */
-import FeatureLayout from '@/layouts/FeatureLayout.astro'
-import FeatureHero from '@/components/feature/FeatureHero.astro'
-import ClaimRow from '@/components/feature/ClaimRow.astro'
-import FileExcerpt from '@/components/feature/FileExcerpt.astro'
-import FactList from '@/components/feature/FactList.astro'
-import GoodToKnow from '@/components/feature/GoodToKnow.astro'
-import { href } from '@/config'
-
-const outline = `---
-type: course
-category: Fundamentos/Estruturas de dados
-title: "Estruturas de dados essenciais"
-level: "iniciante"
-language: pt
----
-Um curso curto sobre as estruturas que aparecem em quase todo programa: …
-
-## Sequências
-
-- [[01-vetores-e-custo-das-operacoes|Vetores e o custo das operações]]
-- [[02-pilhas-e-filas|Pilhas e filas]]
-
-## Busca e hierarquia
-
-- [[03-tabelas-hash|Tabelas hash]]
-- [[04-arvores-binarias-e-percursos|Árvores binárias e percursos]]`
-
-const more = [
-  {
-    name: 'Modo Ler',
-    text: 'Uma aula por vez, centrada e sem edição, com “Anterior”, “Próxima” e “Concluir aula”. A largura, “Confortável” ou “Ampla”, fica no menu “⋯”.',
-  },
-  {
-    name: 'Barra de tópicos',
-    text: 'Os módulos abrem e fecham, cada um com o seu progresso (“2/3”), e a aula em que você está fica destacada.',
-  },
-  {
-    name: 'Novo curso',
-    text: '“Novo curso” começa um curso para você escrever à mão, aula por aula.',
-  },
-  {
-    name: 'Gerar com uma IA',
-    text: 'O app monta um pedido para você copiar e colar no assistente que preferir. Você cola a resposta de volta, e o app confere antes de importar.',
-  },
-  {
-    name: 'Importar',
-    text: '“Importar curso…” aceita um pacote .zip ou texto colado. Nada é sobrescrito: o que for diferente vai para uma pasta “Nome 2”.',
-  },
-  {
-    name: 'Exercícios de código',
-    text: 'Um exercício traz o enunciado, o código inicial e os casos de teste, e roda dentro da aula como nos problemas.',
-  },
-]
-
-const limits = [
-  'O app não tem IA própria. “Gerar com uma IA” só monta o pedido; quem responde é o assistente que você escolher, ou o seu Claude pelo servidor local.',
-  '“Antes de ler” só aparece numa aula ainda não concluída que tem perguntas, e pode ser desligado.',
-  'As marcas só aparecem no modo “Ler”. Perguntas, exercícios e cartões não podem ser marcados.',
-  'Marcar numa tela de toque e usar as marcas com um leitor de tela ainda não foram testados à mão.',
-  'As categorias vão até quatro níveis, como Backend/Python.',
-  'No navegador, os cursos ficam guardados pelo próprio navegador, como o resto dos dados: limpar os dados do site apaga tudo. Faça cópias de segurança em Configurações › Dados.',
-]
+import Base from '@/layouts/Base.astro'
+import { APP_URL, href } from '@/config'
 ---
 
-<FeatureLayout
-  slug="cursos"
-  description="Cursos com aulas em Markdown, perguntas, exercícios de código e cartões de revisão, num leitor sem distrações ou num editor de estilo blog."
+<Base
+  title="Cursos agora é Fontes"
+  description="A área Cursos saiu do Iztu. No lugar dela está Fontes: os sites que ensinam bem cada assunto, por categoria. Os cursos que você tinha abrem como notas."
+  path="funcionalidades/cursos/"
+  current="funcionalidades"
+  noindex
 >
-  <FeatureHero
-    title="Cursos para ler e escrever"
-    lead="Cada curso é uma pasta de aulas. No modo “Ler”, uma aula por vez, centrada e sem distrações; no modo “Escrever”, um editor com a barra de formatação sempre à mão."
-    shot="curso-ler--light.png"
-    dark="curso-ler--dark.png"
-  />
+  <section class="moved wrap grid" aria-labelledby="moved-title">
+    <div class="moved__text" data-reveal>
+      <h1 id="moved-title" class="moved__title t-head">Cursos agora é Fontes</h1>
+      <p class="t-lead">
+        A área Cursos saiu do Iztu. No lugar dela, em Biblioteca, está Fontes: os sites que ensinam
+        bem cada assunto, organizados por categoria, com uma frase de para que serve.
+      </p>
+      <p>
+        Os cursos que você já tinha não foram apagados. Eles continuam como arquivos na pasta
+        <code translate="no">courses/</code> do seu cofre e abrem como notas, com as perguntas e os
+        exercícios de cada aula.
+      </p>
+      <div class="moved__action">
+        <a class="button" href={href('funcionalidades/fontes/')}>Conhecer Fontes</a>
+        <a class="text-link" href={APP_URL}>Abrir o app</a>
+      </div>
+    </div>
+  </section>
+</Base>
 
-  <ClaimRow
-    id="atividades"
-    title="Atividades dentro da aula"
-    shot="destaque-aula-quiz--light.png"
-    side="right"
-    natural
-  >
-    <p>
-      Uma aula pode ter perguntas de múltipla escolha, exercícios de código com casos de teste e
-      cartões de revisão. Você responde ali mesmo e vê a explicação.
-    </p>
-    <p>
-      Numa aula que você ainda não concluiu, “Antes de ler” faz até 3&nbsp;perguntas antes do texto.
-      Dá para desligar em Configurações › Revisão › Aulas.
-    </p>
-  </ClaimRow>
+<style>
+  .moved {
+    padding-top: clamp(3rem, 8vw, 7rem);
+    padding-bottom: var(--section);
+    min-height: min(60svh, 40rem);
+    align-content: start;
+  }
 
-  <ClaimRow
-    id="marcas"
-    title="Marque e comente a aula"
-    shot="curso-marcas--light.png"
-    side="left"
-    natural
-  >
-    <p>
-      No modo “Ler”, selecione um trecho e escolha uma de cinco cores, ou “Comentar”. O comentário
-      aparece num balão sobre a marca, e “Marcas” lista todas as da aula.
-    </p>
-    <p>
-      As marcas ficam no histórico do aparelho, nunca no arquivo da aula. Se a aula muda, elas
-      acompanham o trecho; o que não for achado vai para “Sem lugar”, sem sumir.
-    </p>
-  </ClaimRow>
+  .moved__text {
+    grid-column: 1 / span 7;
+    display: grid;
+    gap: clamp(1.25rem, 2vw, 1.75rem);
+    align-content: start;
+  }
 
-  <ClaimRow
-    id="notas-ao-lado"
-    title="Suas notas ao lado da aula"
-    shot="curso-notas-ao-lado--light.png"
-    side="right"
-  >
-    <p>
-      “Notas ao lado” abre as suas notas junto do curso. A árvore “Minhas notas” vai para a borda, e
-      a aula e a nota ficam lado a lado, no meio da tela.
-    </p>
-    <p>
-      A nota que você escolhe abre no painel das notas, sem cobrir a aula. Os tópicos do curso e a
-      árvore das notas se recolhem cada um por si, quando você quer mais espaço.
-    </p>
-    <p>
-      “Trocar de lado” põe as notas à esquerda. O lado, a largura e as colunas ficam guardados no
-      aparelho.
-    </p>
-  </ClaimRow>
+  .moved__text p {
+    max-width: 52ch;
+  }
 
-  <ClaimRow
-    id="escrever"
-    title="Escrever como num blog"
-    shot="curso-escrever--light.png"
-    side="left"
-    region={[0.006, 0.11, 0.988, 0.6]}
-  >
-    <p>
-      Escolha “Escrever” no menu “⋯”: a barra de formatação fica fixa no alto, e as imagens vão
-      para a pasta do curso. Perguntas, exercícios e cartões entram pelo menu “Atividade” e se
-      preenchem num formulário. “Voltar a ler” mostra como ficou.
-    </p>
-    <p>
-      Na lateral, “Nova aula” e “Novo módulo”. Renomeie, arraste para reordenar, use “Mover para…” ou
-      mande para a lixeira, com “Desfazer”.
-    </p>
-  </ClaimRow>
+  .moved__action {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.75rem;
+  }
 
-  <ClaimRow
-    id="lista"
-    title="Todos os cursos, por categoria"
-    shot="cursos-lista--light.png"
-    side="right"
-    region={[0.125, 0.135, 0.75, 0.63]}
-  >
-    <p>
-      No alto, “Continuar de onde parei” traz o curso que você mexeu por último e o passo seguinte:
-      a próxima aula e o módulo dela. Ao lado, até três outros “Também em andamento”.
-    </p>
-    <p>
-      Abaixo, um cartão por curso, agrupados por categoria, cada um com a sua cor, o progresso e a
-      próxima aula. Busque pelo nome ou pela categoria, mostre só os em andamento, os não começados
-      ou os concluídos, e ordene por “Mexidos por último”, pelo nome ou pelo progresso.
-    </p>
-    <p>O filtro e a ordem ficam guardados no aparelho.</p>
-  </ClaimRow>
-
-  <ClaimRow
-    id="lixeira"
-    title="Um curso inteiro para a lixeira"
-    shot="cursos-lista-menu--light.png"
-    side="left"
-    natural
-  >
-    <p>
-      No “⋯” de cada cartão, “Mover para a lixeira” leva o curso inteiro para a Lixeira do cofre,
-      depois de uma confirmação que diz o que vai junto. O “⋯” do próprio curso e a paleta de
-      comandos também têm “Mover curso para a lixeira”.
-    </p>
-    <p>
-      “Desfazer”, logo depois, ou “Restaurar”, em Notas › Lixeira, trazem o curso de volta ao mesmo
-      lugar, com o progresso, as revisões e as marcas.
-    </p>
-  </ClaimRow>
-
-  <FileExcerpt
-    id="arquivo"
-    title="O sumário é um arquivo"
-    path="courses/estruturas-de-dados-essenciais/course.md (o id e o fim do resumo foram omitidos)"
-    code={outline}
-  >
-    <p>
-      Um curso é uma pasta com um <code translate="no">course.md</code> e uma nota <code translate="no">.md</code> para cada aula. No sumário, cada <code translate="no">##</code> é um
-      módulo e cada linha é um link para uma aula.
-    </p>
-    <p>
-      O Claude, pelo servidor local, cria e edita cursos nesse mesmo formato.{' '}
-      <a href={href('funcionalidades/claude/')}>Como pedir um curso ao Claude</a>
-    </p>
-  </FileExcerpt>
-
-  <FactList id="mais" title="Criar, ler e importar" items={more} />
-
-  <GoodToKnow items={limits} />
-</FeatureLayout>
+  @media (max-width: 63.99rem) {
+    .moved__text {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

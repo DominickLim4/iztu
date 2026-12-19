@@ -2,7 +2,8 @@
 /**
  * Temas, fontes e leitura. Complete page. Facts: docs/site/fatos.md › Personalização,
  * Notas (fonte por nota, pastas), Modo Atenção e acessibilidade (Leitura e visão), Início
- * ("Organizar Início"), Personalização › Áreas do app (v0.29.0). Labels from the app: src/features/settings/strings.ts,
+ * ("Organizar Início"), Personalização › Áreas do app (v0.29.0), Enxuto and dragging the areas
+ * (2026-12-19, capture enxuto). Labels from the app: src/features/settings/strings.ts,
  * theme-creator-strings.ts, reading-strings.ts.
  */
 import FeatureLayout from '@/layouts/FeatureLayout.astro'
@@ -111,17 +112,20 @@ const limits = [
 
   <ClaimRow
     id="navegacao"
-    title="Barra de menus ou lateral"
-    shot="menu-navegacao--light.png"
+    title="Navegação do seu jeito"
+    shot="enxuto--light.png"
     side="left"
+    alt="O modo Enxuto com a barra lateral: só os ícones das áreas, as páginas de Roadmaps abertas ao lado do ícone, e “Enxuto”, Foco e a engrenagem de Configurações no alto, à direita."
   >
     <p>
       Na “Barra de menus”, o padrão, as áreas ficam numa linha no alto, e cada uma abre um menu com o
-      que tem dentro. Na “Barra lateral”, as mesmas áreas ficam em grupos à esquerda.
+      que tem dentro. Na “Barra lateral”, as mesmas áreas ficam em grupos à esquerda, e parar o
+      mouse sobre uma delas abre as páginas dela ao lado.
     </p>
     <p>
-      Em janela estreita ou com texto grande, a barra tira os ícones e passa as últimas áreas para
-      um item “Mais”. Nada fica cortado nem por cima de outro item.
+      O botão “Enxuto”, ao lado de Foco, deixa só os ícones, nos dois modos, e o nome de
+      cada área continua no menu dela.
+      Configurações fica na engrenagem do canto superior direito.
     </p>
   </ClaimRow>
 
@@ -135,8 +139,9 @@ const limits = [
     alt="“Áreas do app”: Início sempre primeiro e as outras áreas em grupos, cada uma com a alça, a chave e as setas; Flashcards e Leituras estão ocultas. No fim, “Restaurar a ordem padrão”."
   >
     <p>
-      Em “Áreas do app”, as áreas e os grupos mudam de ordem pela alça ou com ↑ e ↓. A chave de
-      cada uma tira a área da navegação, como Flashcards e Leituras aqui. Início fica sempre primeiro.
+      Arraste uma área na própria barra para mudar a ordem. Em “Áreas do app”, as áreas e os grupos
+      também mudam pela alça ou com ↑ e ↓, e a chave de cada uma tira a área da navegação, como
+      Flashcards e Leituras aqui. Início fica sempre primeiro.
     </p>
     <p>
       Ocultar não apaga nada: os arquivos ficam, e “Restaurar a ordem padrão” traz tudo de volta. O
