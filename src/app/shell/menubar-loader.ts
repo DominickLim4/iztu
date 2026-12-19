@@ -1,5 +1,6 @@
-// The menu bar's module (its menus, the data they read, the bar itself), loaded only on a device
-// that uses it: the sidebar's people never download it.
+// The menu bar's module (its menus, the data they read, the bar itself), loaded apart from the first
+// screen: at once on a device that uses the bar, and after the first screen in the sidebar mode,
+// whose areas open the same menus beside them (NavFlyout).
 
 type MenuBarModule = typeof import('./menubar/AppMenuBar')
 

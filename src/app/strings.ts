@@ -59,6 +59,9 @@ export const strings = {
     openMenu: 'Abrir menu',
     search: 'Buscar comando ou nota',
     searchHint: 'Buscar comando ou nota…',
+    /** Enxuto: the navigation by its icons alone (a toggle beside Foco). */
+    slim: 'Enxuto',
+    slimTip: 'Só os ícones na navegação',
   },
 
   newMenu: {
@@ -143,6 +146,8 @@ export const strings = {
     expandSidebar: 'Mostrar barra lateral',
     useMenuBar: 'Usar barra de menus',
     useSidebar: 'Usar barra lateral',
+    slimOn: 'Interface enxuta: ligar',
+    slimOff: 'Interface enxuta: desligar',
     exportVault: 'Fazer cópia de segurança',
     newVault: 'Novo cofre…',
     openVault: (name: string) => `Abrir o cofre “${name}”`,

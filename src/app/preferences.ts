@@ -5,7 +5,7 @@ import { DEFAULT_NOTE_FACES, loadNoteFaces, type NoteFaces } from './note-faces'
 import { loadReadingPrefs } from './reading-state'
 import { loadNavMode, type NavMode } from './shell/nav-mode'
 import { loadSidebarCollapsed } from './shell/sidebar-state'
-import { loadCollapsedGroups, loadSidebarWidth } from './shell/sidebar-prefs'
+import { loadCollapsedGroups, loadNavSlim, loadSidebarWidth } from './shell/sidebar-prefs'
 import {
   DEFAULT_THEME_SETTING,
   loadCustomThemeCache,
@@ -25,6 +25,8 @@ export interface DevicePreferences {
   collapsedGroups: ReadonlySet<string>
   /** The menu bar across the top (the default), or the sidebar. */
   navMode: NavMode
+  /** Enxuto: the navigation by its icons alone, in either mode. */
+  navSlim: boolean
   /** The faces of notes that do not pick their own, and of the greeting. */
   noteFaces: NoteFaces
   /** Leitura e visão: text size, spacing, measure, motion, contrast, targets, celebrations. */
@@ -40,6 +42,7 @@ export const DEFAULT_PREFERENCES: DevicePreferences = {
   sidebarWidth: null,
   collapsedGroups: new Set(),
   navMode: 'menubar',
+  navSlim: false,
   noteFaces: DEFAULT_NOTE_FACES,
   reading: DEFAULT_READING,
   modules: new Map(),
@@ -65,6 +68,7 @@ export async function loadDevicePreferences(
     sidebarWidth,
     collapsedGroups,
     navMode,
+    navSlim,
     noteFaces,
     reading,
     moduleReads,
@@ -75,6 +79,7 @@ export async function loadDevicePreferences(
     loadSidebarWidth(local),
     loadCollapsedGroups(local),
     loadNavMode(local),
+    loadNavSlim(local),
     loadNoteFaces(local),
     loadReadingPrefs(local),
     readModuleStarts(modules, local),
@@ -86,6 +91,7 @@ export async function loadDevicePreferences(
     sidebarWidth,
     collapsedGroups,
     navMode,
+    navSlim,
     noteFaces,
     reading,
     modules: moduleReads,

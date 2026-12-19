@@ -199,3 +199,88 @@
   background: var(--text);
   content: '';
 }
+
+/*
+ * Icons alone (Enxuto): each top item is its icon in a 36px pill, with no rule between groups. The
+ * name stays the item's accessible name and floats under it as a tip while it has the keyboard (or
+ * the pointer rests on it a while with its menu closed); an open menu starts with the name. A count
+ * becomes a dot on the icon: the number is in the name, and in the menu.
+ */
+.ui-menubar[data-icons-only] .ui-menubar-trigger {
+  justify-content: center;
+  min-width: 36px;
+  padding: 0 10px;
+}
+
+.ui-menubar[data-icons-only] .ui-menubar-trigger[data-group-start] {
+  margin-left: 0;
+}
+
+.ui-menubar[data-icons-only] .ui-menubar-trigger[data-group-start]::before {
+  display: none;
+}
+
+.ui-menubar[data-icons-only] .ui-menubar-trigger > .ui-menu-label {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  z-index: 60;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--raised);
+  color: var(--text);
+  font: var(--type-small);
+  white-space: nowrap;
+  box-shadow: var(--shadow-float);
+  opacity: 0;
+  translate: -50% 0;
+  pointer-events: none;
+  transition: opacity var(--duration-press) var(--ease-out);
+}
+
+.ui-menubar[data-icons-only]
+  .ui-menubar-trigger:focus-visible:not([data-state='open'])
+  > .ui-menu-label {
+  opacity: 1;
+}
+
+.ui-menubar[data-icons-only] .ui-menubar-trigger:hover:not([data-state='open']) > .ui-menu-label {
+  opacity: 1;
+  transition-delay: 500ms;
+}
+
+.ui-menubar[data-icons-only] .ui-menubar-trigger > .ui-menu-meta {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  width: 6px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--text);
+  color: transparent;
+  font-size: 0;
+  box-shadow: 0 0 0 2px var(--frame);
+}
+
+/* A menu beside a row (FlyoutMenu): placed from a hidden box over the row. */
+.ui-flyout-anchor {
+  position: fixed;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.ui-flyout {
+  min-width: 220px;
+  max-height: min(var(--radix-dropdown-menu-content-available-height, 70vh), 560px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The name of what a menu is about, first in it, when what opened it shows only an icon. */
+.ui-menu-group-label[data-title] {
+  padding: 6px 10px;
+  color: var(--text);
+  font: var(--type-label);
+  font-weight: 600;
+}

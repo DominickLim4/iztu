@@ -20,7 +20,7 @@ import { createSidebarState } from './shell/sidebar-state'
 import { applyThemeToDocument } from './theme/ThemeContext'
 import { DEFAULT_THEME_SETTING, createThemeController } from './theme/theme'
 
-// The foot of the sidebar (Perfil, Configurações) stays where it is while the vault is read: the
+// The foot of the sidebar (Perfil; Configurações is in the top bar) stays where it is while the vault is read: the
 // notes' tree goes from its placeholder to "Lendo seus dados…" over the listing, then to the empty
 // state or the notes. The reading status takes no room of its own, and the tree keeps the empty
 // state's room until it may say that it is empty, so none of that moves the links below it. Only
@@ -201,7 +201,7 @@ function recordFrames() {
   const tick = () => {
     if (!running) return
     const tops = footTops()
-    if (tops.length === 2) {
+    if (tops.length === 1) {
       const tree = treeShows()
       const last = frames.at(-1)
       if (last?.tree !== tree || last.tops.join() !== tops.join()) frames.push({ tree, tops })
@@ -249,7 +249,7 @@ const cases = [0, 3, 30].flatMap((notes) =>
 )
 
 const line = (frame: { tree: string; tops: readonly number[] }, tops = frame.tops) =>
-  `${frame.tree}: Perfil at ${String(tops[0])}, Configurações at ${String(tops[1])}`
+  `${frame.tree}: Perfil at ${String(tops[0])}`
 
 describe('the foot of the sidebar while the vault is read', () => {
   it.each(cases)('$name', async (test) => {

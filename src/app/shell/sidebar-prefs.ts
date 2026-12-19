@@ -3,7 +3,8 @@ import type { LocalStore } from '@/platform/types'
 // What the sidebar keeps on this device, read before the first render and saved before it is
 // shown (what the screen shows is what a reload brings back): its width, chosen by dragging its
 // edge in the sidebar mode, and the groups of the navigation folded to their titles (Hoje,
-// Biblioteca…, and "Minhas notas" as 'files'), in both modes.
+// Biblioteca…, and "Minhas notas" as 'files'), in both modes. Also Enxuto, the navigation by its
+// icons alone (in both modes), which shows at once and then saves.
 
 // ---- width -------------------------------------------------------------------------------------
 
@@ -170,16 +171,62 @@ export function createNavGroupsState(
   }
 }
 
-// ---- both, for the shell -----------------------------------------------------------------------
+// ---- Enxuto ------------------------------------------------------------------------------------
+
+/** `true`: the navigation shows each area by its icon alone, without names, titles or rules. */
+export const NAV_SLIM_KEY = 'nav-slim'
+
+export async function loadNavSlim(local: LocalStore): Promise<boolean> {
+  try {
+    return (await local.get<unknown>(NAV_SLIM_KEY)) === true
+  } catch {
+    return false
+  }
+}
+
+export interface NavSlimState {
+  getSnapshot: () => boolean
+  subscribe: (listener: () => void) => () => void
+  /**
+   * Shows at once, then saves: the device notes the change ahead (src/platform/opfs/write-ahead.ts),
+   * so a reload right after still brings it back. A failed save still shows, for this session.
+   * Never rejects.
+   */
+  setSlim: (slim: boolean) => Promise<void>
+}
+
+export function createNavSlimState(local: LocalStore, initial: boolean): NavSlimState {
+  let slim = initial
+  const listeners = new Set<() => void>()
+  return {
+    getSnapshot: () => slim,
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    async setSlim(next) {
+      if (next === slim) return
+      slim = next
+      for (const listener of [...listeners]) listener()
+      await local.set(NAV_SLIM_KEY, next).catch(() => undefined)
+    },
+  }
+}
+
+// ---- all of it, for the shell ------------------------------------------------------------------
 
 export interface SidebarPrefs {
   width: SidebarWidthState
   groups: NavGroupsState
+  slim: NavSlimState
 }
 
 export interface SidebarPrefsValues {
   width: number | null
   collapsedGroups: ReadonlySet<string>
+  slim?: boolean
 }
 
 export const DEFAULT_SIDEBAR_PREFS: SidebarPrefsValues = {
@@ -194,5 +241,6 @@ export function createSidebarPrefs(
   return {
     width: createSidebarWidthState(local, initial.width),
     groups: createNavGroupsState(local, initial.collapsedGroups),
+    slim: createNavSlimState(local, initial.slim === true),
   }
 }

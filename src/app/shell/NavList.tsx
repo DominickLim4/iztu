@@ -50,6 +50,8 @@ export interface NavListProps {
   folded?: ReadonlySet<string>
   /** Folds or unfolds a group by its title; without it, the titles are plain labels. */
   onFold?: (id: string, folded: boolean) => void
+  /** Configurações at the foot (the phone's menu); the sidebar has its gear in the top bar. */
+  withSettings?: boolean
 }
 
 const NONE: ReadonlySet<string> = new Set()
@@ -245,7 +247,7 @@ function NavItem({
 
 /**
  * The destinations in labelled groups (Hoje, Biblioteca, Prática), then what goes between (the
- * file tree), and a module's way in outside the groups and Configurações apart at the bottom.
+ * file tree), and a module's way in outside the groups (and Configurações) apart at the bottom.
  */
 export function NavList({
   current,
@@ -257,6 +259,7 @@ export function NavList({
   entry,
   folded = NONE,
   onFold,
+  withSettings = true,
 }: NavListProps) {
   // The default groups follow the modules in use.
   useModules()
@@ -308,16 +311,20 @@ export function NavList({
         ))}
       </div>
       {between}
-      <ul className="app-nav-list app-nav-utilities">
-        {entry === undefined ? null : <li>{entry}</li>}
-        <NavItem
-          name="settings"
-          current={current}
-          count={null}
-          onNavigate={onNavigate}
-          areaActions={areaActions}
-        />
-      </ul>
+      {entry === undefined && !withSettings ? null : (
+        <ul className="app-nav-list app-nav-utilities">
+          {entry === undefined ? null : <li>{entry}</li>}
+          {withSettings ? (
+            <NavItem
+              name="settings"
+              current={current}
+              count={null}
+              onNavigate={onNavigate}
+              areaActions={areaActions}
+            />
+          ) : null}
+        </ul>
+      )}
     </div>
   )
 }

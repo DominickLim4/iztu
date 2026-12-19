@@ -24,7 +24,6 @@ const DEFAULT_BAR = [
   'Questões',
   'Entrevistas',
   'Blog',
-  'Configurações',
 ]
 
 /** The menu bar's top items shown, left to right ("Mais" is shown only when some do not fit). */
@@ -74,7 +73,7 @@ test.describe('the areas of the app, with the menu bar', () => {
     await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
     await expect.poll(() => barItems(page)).toEqual(DEFAULT_BAR)
 
-    await page.getByRole('menubar').getByRole('menuitem', { name: 'Configurações' }).click()
+    await page.getByRole('link', { name: 'Configurações' }).click()
     const section = page.getByRole('group', { name: 'Áreas do app' })
 
     // Fontes goes down past Roadmaps, Flashcards, Leituras, Grafo, Quadros and the divider of
@@ -103,7 +102,6 @@ test.describe('the areas of the app, with the menu bar', () => {
       'Questões',
       'Entrevistas',
       'Blog',
-      'Configurações',
     ]
     await expect.poll(() => barItems(page)).toEqual(changed)
     // Seven changes, each its own write: where the engine keeps file times in whole seconds
@@ -155,7 +153,7 @@ test.describe('the areas of the app, with the menu bar', () => {
     await expect.poll(() => barItems(page)).toEqual(changed)
 
     // ---- "Restaurar a ordem padrão" ------------------------------------------------------------
-    await page.getByRole('menubar').getByRole('menuitem', { name: 'Configurações' }).click()
+    await page.getByRole('link', { name: 'Configurações' }).click()
     await section.getByRole('button', { name: 'Restaurar a ordem padrão' }).click()
     await expect.poll(() => barItems(page)).toEqual(DEFAULT_BAR)
     await expect(section.getByRole('switch', { name: 'Mostrar Flashcards' })).toBeChecked()
@@ -389,7 +387,7 @@ for (const textScale of [100, 150]) {
       await bar.getByRole('menuitem', { name: 'Mais áreas' }).click()
       await page.getByRole('menu').getByRole('menuitem', { name: 'Blog' }).click()
       await expect(page).toHaveURL(/#\/blog$/u)
-      await bar.getByRole('menuitem', { name: 'Configurações' }).click()
+      await page.getByRole('link', { name: 'Configurações' }).click()
       await expect(page.getByRole('heading', { level: 1, name: 'Aparência' })).toBeVisible()
     })
   })

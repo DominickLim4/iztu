@@ -107,9 +107,15 @@ describe('the shell around the focus timer, as before it became a module', () =>
     await expect.poll(() => trigger()?.getAttribute('aria-label')).toBe('Foco: iniciar uma sessão')
     const segment = trigger()?.closest('.app-topbar-end > *')
     expect(segment?.className).toBe('app-module app-module-focus')
-    // Right after the app's own notices, before any module's segment and the phone's buttons.
-    expect(segment?.previousElementSibling?.className).toBe('app-notices')
-    expect(segment?.nextElementSibling?.className).toBe('app-phone-only')
+    // Right after the app's own notices and Enxuto, before any module's segment, Configurações
+    // and the phone's buttons.
+    expect(segment?.previousElementSibling?.className).toBe(
+      'app-module app-module-slim app-desktop-only',
+    )
+    expect(segment?.previousElementSibling?.previousElementSibling?.className).toBe('app-notices')
+    expect(segment?.nextElementSibling?.className).toBe(
+      'ui-icon-button app-settings-link app-desktop-only',
+    )
   })
 
   it('offers its commands by the session’s state and starts a session on the focused note', async () => {

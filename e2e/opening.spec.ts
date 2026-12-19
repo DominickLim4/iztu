@@ -262,7 +262,7 @@ test.describe('the opening', () => {
     await expect(bar.getByRole('menuitem', { name: 'Fontes' })).toBeVisible()
     await expect(bar.getByRole('menuitem', { name: 'Problemas' })).toHaveCount(0)
 
-    await bar.getByRole('menuitem', { name: 'Configurações' }).click()
+    await page.getByRole('link', { name: 'Configurações' }).click()
     const section = page.getByRole('group', { name: 'Áreas do app' })
     await expect(section.getByRole('switch', { name: 'Mostrar Problemas' })).not.toBeChecked()
     await expect(section.getByRole('switch', { name: 'Mostrar Entrevistas' })).not.toBeChecked()

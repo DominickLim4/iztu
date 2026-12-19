@@ -891,12 +891,14 @@
  * music's name (1360px), Atenção's label (1280px), Foco's label (1100px); folded, each keeps its
  * name as accessible name and tooltip.
  */
-.app-module-attention {
+.app-module-attention,
+.app-module-slim {
   padding: 0;
   overflow: hidden;
 }
 
-.app-attention-trigger {
+.app-attention-trigger,
+.app-slim-trigger {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -910,32 +912,44 @@
   transition: background-color var(--duration-press) var(--ease-out);
 }
 
-.app-attention-trigger svg {
+/* With the label folded away, the icon alone is still a large target where those are asked for. */
+:root[data-targets='large'] .app-slim-trigger {
+  min-width: var(--touch-target);
+  justify-content: center;
+}
+
+.app-attention-trigger svg,
+.app-slim-trigger svg {
   width: 16px;
   height: 16px;
 }
 
-.app-attention-trigger:hover {
+.app-attention-trigger:hover,
+.app-slim-trigger:hover {
   background: var(--hover-sheet);
   color: var(--text);
 }
 
-.app-attention-trigger:focus-visible {
+.app-attention-trigger:focus-visible,
+.app-slim-trigger:focus-visible {
   outline: var(--focus-width) solid var(--focus);
   outline-offset: -2px;
 }
 
-.app-attention-trigger[aria-pressed='true'] {
+.app-attention-trigger[aria-pressed='true'],
+.app-slim-trigger[aria-pressed='true'] {
   background: var(--active);
   color: var(--text);
 }
 
-.app-attention-trigger[aria-pressed='true'] svg {
+.app-attention-trigger[aria-pressed='true'] svg,
+.app-slim-trigger[aria-pressed='true'] svg {
   color: var(--accent);
 }
 
 @media (max-width: 1280px) {
-  .app-attention-label {
+  .app-attention-label,
+  .app-slim-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1051,11 +1065,11 @@
  * (src/ui/MenuBar.tsx), so any number of areas, in any order, at any text size, fits.
  */
 @media (max-width: 1279px) {
-  .app-menubar .ui-menubar-trigger > svg:not(.ui-menubar-chevron) {
+  .app-menubar:not([data-icons-only]) .ui-menubar-trigger > svg:not(.ui-menubar-chevron) {
     display: none;
   }
 
-  .app-menubar .ui-menubar-trigger:not([data-menu-only]) {
+  .app-menubar:not([data-icons-only]) .ui-menubar-trigger:not([data-menu-only]) {
     padding: 0 10px;
   }
 }
@@ -1090,4 +1104,164 @@ nav.app-menubar {
 .app-shell[data-titlebar='integrated']:is([data-sidebar='collapsed'], [data-nav='menubar'])
   .app-topbar {
   padding-left: var(--window-buttons);
+}
+
+/*
+ * Configurações: a gear fixed in the top bar's corner, beside the help "?", in both navigations
+ * (it left the sidebar's foot and the menu bar's end). Lit like a navigation item while its screen
+ * is on. On a phone it stays at the foot of the menu.
+ */
+.app-settings-link[aria-current='page'] {
+  background: var(--active);
+  color: var(--text);
+}
+
+:root[data-targets='large'] .app-settings-link {
+  width: var(--touch-target);
+  height: var(--touch-target);
+}
+
+/*
+ * Enxuto (the toggle beside Foco): the navigation by its icons alone, in both modes. The sidebar is
+ * a column of icons as wide as one (no group titles, no rules); the sheet takes the rest. In Notas
+ * the tree stands beside the column, as it stands alone in the menu bar's Notas. Each icon keeps its
+ * area's name as its accessible name; the name shows in a tip and on top of its menu (NavFlyout). A
+ * count becomes a dot on the icon. Not on a phone, whose menu is a full sheet.
+ */
+@media (min-width: 641px) {
+  .app-shell[data-nav='sidebar'][data-slim] {
+    --rail-width: 56px;
+    --sidebar-width: var(--rail-width);
+  }
+
+  :root[data-targets='large'] .app-shell[data-nav='sidebar'][data-slim] {
+    --rail-width: 60px;
+  }
+
+  .app-shell[data-nav='sidebar'][data-slim][data-slim-tree] {
+    --sidebar-width: calc(var(--rail-width) + 224px);
+  }
+
+  .app-shell[data-nav='sidebar'][data-slim] .app-brand {
+    justify-content: center;
+    width: var(--rail-width);
+    padding: 0;
+  }
+
+  .app-shell[data-nav='sidebar'][data-slim] .app-brand-name {
+    display: none;
+  }
+
+  .app-shell[data-nav='sidebar'][data-slim] .app-nav {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: var(--rail-width) minmax(0, 1fr);
+    padding: 8px 0 16px;
+  }
+
+  .app-shell[data-nav='sidebar'][data-slim] .app-nav-groups {
+    display: contents;
+  }
+
+  .app-shell[data-nav='sidebar'][data-slim] .app-nav-destinations {
+    grid-row: 1;
+    grid-column: 1;
+    gap: 2px;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .app-shell[data-nav='sidebar'][data-slim] .app-nav-utilities {
+    grid-row: 2;
+    grid-column: 1;
+    padding-top: 8px;
+  }
+
+  .app-shell[data-nav='sidebar'][data-slim] .app-nav .files {
+    grid-row: 1 / -1;
+    grid-column: 2;
+    min-height: 0;
+    margin: 0;
+  }
+
+  .app-shell[data-nav='sidebar'][data-slim]:not([data-slim-tree]) .app-nav .files {
+    display: none;
+  }
+
+  .app-shell[data-nav='sidebar'][data-slim] .app-nav-group-label {
+    display: none;
+  }
+
+  .app-shell[data-nav='sidebar'][data-slim] :is(.app-nav-list, .app-nav-group) {
+    align-items: center;
+    gap: 2px;
+  }
+
+  .app-shell[data-nav='sidebar'][data-slim] .app-nav-group {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .app-shell[data-nav='sidebar'][data-slim] .app-nav-item {
+    position: relative;
+    justify-content: center;
+    width: 40px;
+    height: 36px;
+    min-height: 0;
+    padding: 0;
+  }
+
+  :root[data-targets='large'] .app-shell[data-nav='sidebar'][data-slim] .app-nav-item {
+    width: var(--touch-target);
+    height: var(--touch-target);
+  }
+
+  .app-shell[data-nav='sidebar'][data-slim] .app-nav-item svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  /* The name stays for screen readers (and in the tip); the level goes with the counts. */
+  .app-shell[data-slim] .app-nav-item .app-nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .app-shell[data-slim] .pf-chip-level {
+    display: none;
+  }
+
+  .app-shell[data-slim] .app-menubar-entry .app-nav-item {
+    justify-content: center;
+    width: 36px;
+    padding: 0;
+  }
+
+  .app-shell[data-nav='sidebar'][data-slim] .app-nav-item .app-nav-count {
+    position: absolute;
+    top: 7px;
+    right: 9px;
+    width: 6px;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--text);
+    color: transparent;
+    font-size: 0;
+    box-shadow: 0 0 0 2px var(--frame);
+  }
+
+  /* The Mac's window buttons sit over the frame's corner: wider than the column, they keep the top
+     bar's start clear of them. */
+  .app-shell[data-nav='sidebar'][data-slim][data-titlebar='integrated']:not(
+      [data-sidebar='collapsed']
+    )
+    .app-topbar {
+    padding-left: max(0px, calc(var(--window-buttons) - var(--rail-width)));
+  }
 }

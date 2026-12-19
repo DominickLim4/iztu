@@ -441,7 +441,7 @@ describe('a module’s menu in the menu bar', () => {
     expect(location.hash).toBe('#/sonda')
   })
 
-  it('is not loaded while the sidebar is used', async () => {
+  it('is loaded with the sidebar only once the pointer reaches it, for the menu beside the area', async () => {
     let tries = 0
     await mount({
       probe: createProbeModule({
@@ -451,9 +451,14 @@ describe('a module’s menu in the menu bar', () => {
         },
       }),
     })
-    await expect.element(sidebar().getByRole('link', { name: 'Sonda' })).toBeVisible()
-    await sidebar().getByRole('link', { name: 'Sonda' }).click()
-    await expect.element(page.getByRole('heading', { level: 1, name: 'Sonda' })).toBeVisible()
+    const probe = sidebar().getByRole('link', { name: 'Sonda' })
+    await expect.element(probe).toBeVisible()
     expect(tries).toBe(0)
+    await userEvent.hover(probe)
+    await expect.poll(() => tries).toBe(1)
+    const beside = page.getByRole('menu', { name: 'Sonda' })
+    await expect.element(beside.getByRole('menuitem', { name: 'Exemplo' })).toBeVisible()
+    await beside.getByRole('menuitem', { name: 'Exemplo' }).click()
+    await expect.element(page.getByText('Item exemplo, aba resumo')).toBeVisible()
   })
 })

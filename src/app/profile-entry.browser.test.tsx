@@ -129,16 +129,15 @@ async function touch(fs: VaultFS, name: string) {
 }
 
 describe('Perfil’s way in', () => {
-  it('stands in the sidebar’s foot, before Configurações, as the page shown while Perfil is', async () => {
+  it('stands alone in the sidebar’s foot (Configurações is in the top bar), as the page shown while Perfil is', async () => {
     await mount()
     await expect.poll(() => chipOf(sidebarEntry())).not.toBeNull()
     const entry = sidebarEntry()
     if (entry === null) throw new Error('no entry')
-    // Its own item of the list, right before Configurações, the last.
+    // Its own item of the list, the only one: Configurações is the gear in the top bar.
     const items = [...(entry.closest('ul')?.children ?? [])]
-    const own = entry.closest('li')
-    expect(items.indexOf(own as Element)).toBe(items.length - 2)
-    expect(items.at(-1)?.querySelector('a')?.getAttribute('href')).toBe('#/configuracoes/aparencia')
+    expect(items).toEqual([entry.closest('li')])
+    expect(document.querySelector('.app-sidebar a[href="#/configuracoes/aparencia"]')).toBeNull()
     expect(entry.getAttribute('aria-current')).toBeNull()
     // Named by the person (none yet: "Perfil") and the level, said in full.
     await expect.poll(() => entry.dataset['level']).toBe('1')

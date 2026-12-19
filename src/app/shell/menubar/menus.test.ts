@@ -117,7 +117,6 @@ describe('menu bar: folded groups', () => {
       'Questões',
       'Entrevistas',
       'Blog',
-      'Configurações',
     ])
     const library = menu(menus, 'group:library')
     expect(library.onActivate).toBeUndefined()
@@ -186,8 +185,6 @@ describe('menu bar: folded groups', () => {
       ['library', true],
       ['practice', false],
     ])
-    // Configurações is in no group.
-    expect((menu(menus, 'settings').context ?? []).map((entry) => entry.id)).toEqual(['organize'])
   })
 
   it('ignores a folded id that is no group of the layout', () => {
@@ -197,7 +194,7 @@ describe('menu bar: folded groups', () => {
 })
 
 describe('menu bar: the top items', () => {
-  it('lists the destinations in the groups’ order, then Configurações at the end', () => {
+  it('lists the destinations in the groups’ order; Configurações is not in the bar', () => {
     const { ctx, went } = context(parseHash('#/courses/x'))
     const menus = buildMenus(NO_MENU_DATA, ctx)
     expect(menus.map((entry) => entry.label)).toEqual([
@@ -215,7 +212,6 @@ describe('menu bar: the top items', () => {
       'Questões',
       'Entrevistas',
       'Blog',
-      'Configurações',
     ])
     expect(menus.filter((entry) => entry.groupStart === true).map((entry) => entry.id)).toEqual([
       'notes',
@@ -223,7 +219,8 @@ describe('menu bar: the top items', () => {
       'blog',
     ])
     expect(menu(menus, 'courses').current).toBe(true)
-    expect(menu(menus, 'settings').end).toBe(true)
+    // The gear in the top bar's corner leads there (Shell).
+    expect(menus.some((entry) => entry.id === 'settings' || entry.end === true)).toBe(false)
     // Tarefas carries today's count as the sidebar does; a zero count shows nothing.
     expect(menu(menus, 'tasks').meta).toBe('3')
     expect(menu(menus, 'tasks').name).toBe('Tarefas, 3 tarefas para hoje')
@@ -263,7 +260,6 @@ describe('menu bar: the top items', () => {
       'readings',
       'graph',
       'boards',
-      'settings',
     ])
     expect(menus.filter((entry) => entry.groupStart === true).map((entry) => entry.id)).toEqual([
       'problems',
@@ -291,9 +287,6 @@ describe('menu bar: the top items', () => {
     expect(hid).toEqual(['courses'])
     expect(organized).toBe(1)
     expect((menu(menus, 'home').context ?? []).map((entry) => entry.label)).toEqual([
-      'Organizar áreas…',
-    ])
-    expect((menu(menus, 'settings').context ?? []).map((entry) => entry.label)).toEqual([
       'Organizar áreas…',
     ])
     expect(menu(buildMenus(NO_MENU_DATA, ctx), 'courses').context).toBeUndefined()
@@ -1081,7 +1074,7 @@ describe('menu bar: Problemas, Flashcards, Roadmaps, Configurações', () => {
     ])
   })
 
-  it('Roadmaps and the sections of Configurações', async () => {
+  it('Roadmaps, each a place', async () => {
     const { ctx, went } = context({ name: 'settings', section: 'dados' })
     const menus = buildMenus(NO_MENU_DATA, {
       ...ctx,
@@ -1091,18 +1084,42 @@ describe('menu bar: Problemas, Flashcards, Roadmaps, Configurações', () => {
       ]),
     })
     item(menu(menus, 'tracks').entries(), 'T').onActivate?.()
-    const settings = menu(menus, 'settings').entries()
-    expect(items(settings).map((entry) => entry.label)).toEqual([
-      'Aparência',
-      'Acessibilidade',
-      'Revisão',
-      'Música',
-      'Dados',
-      'Plugins',
-      'Sobre',
-    ])
-    expect(item(settings, 'Dados').current).toBe(true)
     expect(went.map(routeHref)).toEqual(['#/tracks/T.md'])
+  })
+})
+
+describe('menu bar: Enxuto', () => {
+  it('names each area at the top of its menu, the only place its name shows', async () => {
+    const { ctx } = context()
+    const menus = buildMenus(NO_MENU_DATA, {
+      ...ctx,
+      titled: true,
+      moduleMenus: await installedMenus(),
+    })
+    for (const id of ['home', 'tasks', 'notes', 'tracks', 'graph']) {
+      const [first] = menu(menus, id).entries()
+      expect(first).toEqual({
+        kind: 'heading',
+        id: `${id}-title`,
+        label: menu(menus, id).label,
+        title: true,
+      })
+    }
+    // Without it, a menu starts with what it holds.
+    expect(menu(buildMenus(NO_MENU_DATA, ctx), 'home').entries()[0]?.kind).toBe('item')
+  })
+
+  it('shows every area of a folded group by itself: there are no group titles to fold to', () => {
+    const { ctx } = context()
+    const menus = buildMenus(NO_MENU_DATA, {
+      ...ctx,
+      titled: true,
+      folded: new Set(['library']),
+      fold: () => undefined,
+    })
+    expect(menus.some((entry) => entry.id.startsWith('group:'))).toBe(false)
+    expect(menus.map((entry) => entry.id)).toContain('readings')
+    expect((menu(menus, 'readings').context ?? []).map((entry) => entry.id)).not.toContain('fold')
   })
 })
 

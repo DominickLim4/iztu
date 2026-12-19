@@ -3,13 +3,16 @@ import { createMemoryPlatform } from '@/platform/memory/memory'
 import type { LocalStore } from '@/platform/types'
 import {
   NAV_GROUPS_KEY,
+  NAV_SLIM_KEY,
   SIDEBAR_WIDTH_KEY,
   SIDEBAR_WIDTH_MAX,
   SIDEBAR_WIDTH_MIN,
   collapsedGroupsOf,
   createNavGroupsState,
+  createNavSlimState,
   createSidebarWidthState,
   loadCollapsedGroups,
+  loadNavSlim,
   loadSidebarWidth,
   sidebarWidthMax,
   sidebarWidthOf,
@@ -212,5 +215,58 @@ describe('the groups folded in the navigation', () => {
     expect(notified).toBe(0)
     expect(groups.getSnapshot()).toBe(before)
     expect(await local.get(NAV_GROUPS_KEY)).toBeUndefined()
+  })
+})
+
+describe('Enxuto: the navigation by its icons alone', () => {
+  it('is on only when the device keeps `true`; anything else, or no answer, is off', async () => {
+    const { local } = createMemoryPlatform()
+    expect(await loadNavSlim(local)).toBe(false)
+    await local.set(NAV_SLIM_KEY, true)
+    expect(await loadNavSlim(local)).toBe(true)
+    for (const stored of ['true', 1, {}, null, false]) {
+      await local.set(NAV_SLIM_KEY, stored)
+      expect(await loadNavSlim(local)).toBe(false)
+    }
+    expect(await loadNavSlim(failing)).toBe(false)
+  })
+
+  it('shows the change at once and saves it (the device notes it ahead, see write-ahead.ts)', async () => {
+    const { local, release } = heldStore()
+    const slim = createNavSlimState(local, false)
+    let notified = 0
+    slim.subscribe(() => {
+      notified++
+    })
+
+    const saving = slim.setSlim(true)
+    expect(slim.getSnapshot()).toBe(true)
+    expect(notified).toBe(1)
+    release()
+    await saving
+    expect(await local.get(NAV_SLIM_KEY)).toBe(true)
+
+    await slim.setSlim(false)
+    expect(slim.getSnapshot()).toBe(false)
+    expect(await local.get(NAV_SLIM_KEY)).toBe(false)
+    expect(notified).toBe(2)
+  })
+
+  it('does nothing when already as asked', async () => {
+    const { local } = createMemoryPlatform()
+    const slim = createNavSlimState(local, true)
+    let notified = 0
+    slim.subscribe(() => {
+      notified++
+    })
+    await slim.setSlim(true)
+    expect(notified).toBe(0)
+    expect(await local.get(NAV_SLIM_KEY)).toBeUndefined()
+  })
+
+  it('keeps the change on screen when the save fails, for this session', async () => {
+    const slim = createNavSlimState(failing, false)
+    await expect(slim.setSlim(true)).resolves.toBeUndefined()
+    expect(slim.getSnapshot()).toBe(true)
   })
 })

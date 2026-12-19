@@ -1,4 +1,5 @@
-import { useCallback, useMemo, type ReactNode } from 'react'
+import { Ellipsis } from 'lucide-react'
+import { useCallback, useMemo } from 'react'
 import type { VaultPath } from '@/platform/types'
 import { useToday } from '@/session'
 import { MenuBar } from '@/ui/MenuBar'
@@ -6,22 +7,16 @@ import { useLogVersion } from '@/app/events-host'
 import { useFilesHost } from '@/app/files-host'
 import { navigate, type Route } from '@/app/router'
 import { strings } from '@/app/strings'
-import { areaIcon, type AreaActions, type NavLayout } from '@/app/shell/nav-model'
+import type { AreaActions, NavLayout } from '@/app/shell/nav-model'
 import type { NavCounts } from '@/app/shell/NavList'
 import { useMenuData } from './data'
+import { iconsOf } from './icons'
 import { buildMenus } from './menus'
 import { useModuleMenuData, useModuleMenus } from './module-menus'
 
-/** The icon of each area the bar shows, and of Configurações. */
-function iconsOf(layout: NavLayout): Readonly<Record<string, ReactNode>> {
-  const names = [...layout.groups.flatMap((group) => group.items), 'settings']
-  return Object.fromEntries(
-    names.map((name) => {
-      const Icon = areaIcon(name)
-      return [name, <Icon key={name} aria-hidden="true" />]
-    }),
-  )
-}
+// The sidebar's menus beside its areas read the same menus: they come with this module.
+export { NavFlyout } from './NavFlyout'
+export { NavDrag } from '@/app/shell/NavDrag'
 
 export interface AppMenuBarProps {
   route: Route
@@ -36,7 +31,11 @@ export interface AppMenuBarProps {
   folded?: ReadonlySet<string>
   /** Folds or unfolds a group. */
   onFold?: (group: string, folded: boolean) => void
+  /** Enxuto: each area by its icon alone, its menu starting with its name, no group folded. */
+  slim?: boolean
 }
+
+const SLIM_MORE = { ...strings.menubar.more, icon: <Ellipsis aria-hidden="true" /> }
 
 /** The menu bar across the top, on a device that chose it over the sidebar. */
 export function AppMenuBar({
@@ -47,6 +46,7 @@ export function AppMenuBar({
   showSidebar,
   folded,
   onFold,
+  slim = false,
 }: AppMenuBarProps) {
   const logVersion = useLogVersion()
   const data = useMenuData()
@@ -82,6 +82,7 @@ export function AppMenuBar({
         moduleMenuData,
         ...(folded === undefined ? {} : { folded }),
         ...(onFold === undefined ? {} : { fold: onFold }),
+        titled: slim,
         go: (next) => {
           navigate(next)
         },
@@ -103,6 +104,7 @@ export function AppMenuBar({
       onFold,
       revealFolder,
       route,
+      slim,
       today,
     ],
   )
@@ -111,7 +113,8 @@ export function AppMenuBar({
     <MenuBar
       label={strings.menubar.label}
       menus={menus}
-      more={strings.menubar.more}
+      more={slim ? SLIM_MORE : strings.menubar.more}
+      iconsOnly={slim}
       className="app-menubar"
     />
   )

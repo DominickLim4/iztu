@@ -25,6 +25,8 @@ export interface MenuBarHeading {
   kind: 'heading'
   id: string
   label: string
+  /** The name of what the menu is about, first in it (the item that opened it shows no name). */
+  title?: boolean
 }
 
 export interface MenuBarSeparator {

@@ -1,4 +1,4 @@
-import { PanelLeft, Search } from 'lucide-react'
+import { Minimize2, PanelLeft, Search, Settings } from 'lucide-react'
 import {
   lazy,
   Suspense,
@@ -12,7 +12,7 @@ import {
   type ComponentType,
   type CSSProperties,
 } from 'react'
-import { IconButton, Kbd } from '@/ui'
+import { IconButton, Kbd, Tooltip } from '@/ui'
 import { reducedMotion } from '@/ui/motion'
 import { useSession, useToday } from '@/session'
 import { CommandPalette } from '@/app/commands/CommandPalette'
@@ -29,7 +29,7 @@ import { usePaneCommands, usePaneNotes } from '@/app/panes/commands'
 import { useCompanion } from '@/app/panes/panes-host'
 import { PaneSwitcher, Workspace } from '@/app/panes/Workspace'
 import { useTabCommands } from '@/app/panes/tabs-host'
-import { navigate, useRoute } from '@/app/router'
+import { navigate, routeHref, useRoute } from '@/app/router'
 import { strings } from '@/app/strings'
 import { useThemeController } from '@/app/theme/ThemeContext'
 import { UpdateNotice } from '@/app/offline/OfflineContext'
@@ -42,13 +42,14 @@ import { useLogVersion } from '@/app/events-host'
 import { useShellQuiet } from '@/app/shell-port'
 import { useNavCounts } from './nav-counts'
 import { NavList, routeLabel } from './NavList'
-import { areaOf, hiddenCommands } from './nav-model'
+import { areaOf, areaRoute, hiddenCommands } from './nav-model'
 import { useAreaActions, useNavLayout } from './nav-layout'
 import { OutsideEntry } from './OutsideEntry'
 import { openShortcuts, ShortcutsHost } from '@/app/reading-host'
 import { useNavMode, useNavModeState } from '@/app/NavModeContext'
 import { loadMenuBar } from './menubar-loader'
 import type { AppMenuBarProps } from './menubar/AppMenuBar'
+import type { NavFlyoutProps } from './menubar/NavFlyout'
 import { MenuBarStandIn } from './MenuBarStandIn'
 import { NewMenu } from './NewMenu'
 import { BrandMark } from './BrandMark'
@@ -78,16 +79,34 @@ const LazyMenuBar = lazy<ComponentType<AppMenuBarProps>>(() =>
 const LazySidebarEdge = lazy<ComponentType<SidebarEdgeProps>>(() =>
   import('./SidebarEdge').then(
     (module) => ({ default: module.SidebarEdge }),
-    () => ({ default: NoSidebarEdge }),
+    () => ({ default: Nothing }),
+  ),
+)
+/**
+ * What the sidebar's areas open beside them (their subpages, and with Enxuto their names): the
+ * menus of the menu bar's module, loaded apart, after the first screen. If it cannot load, none.
+ */
+const LazyNavFlyout = lazy<ComponentType<NavFlyoutProps>>(() =>
+  loadMenuBar().then(
+    (module) => ({ default: module.NavFlyout }),
+    () => ({ default: Nothing }),
   ),
 )
 
-function NoSidebarEdge() {
+function Nothing() {
   return null
 }
 
-/** Dragging an area of the bars to reorder them loads apart; until then a press is a click. */
-const LazyNavDrag = lazy(() => import('./NavDrag').then((module) => ({ default: module.NavDrag })))
+/**
+ * Dragging an area of the bars to reorder them loads apart (with the menu bar's code, which comes
+ * after the first screen in both modes); until then a press is a click.
+ */
+const LazyNavDrag = lazy(() =>
+  loadMenuBar().then(
+    (module) => ({ default: module.NavDrag }),
+    () => ({ default: Nothing }),
+  ),
+)
 
 const PHONE_QUERY = '(max-width: 640px)'
 const NO_COUNTS = {}
@@ -163,6 +182,17 @@ export function Shell({ sidebar, prefs, apple }: ShellProps) {
   const sidebarId = useId()
   const shell = useRef<HTMLDivElement>(null)
   const aside = useRef<HTMLElement>(null)
+  const nav = useRef<HTMLElement>(null)
+  // Enxuto: the navigation by its icons alone, in both modes (this device's prefs). It comes back in
+  // its new shape with a short fade (shell.css).
+  const slim = useSyncExternalStore(
+    prefs.slim.subscribe,
+    prefs.slim.getSnapshot,
+    prefs.slim.getSnapshot,
+  )
+  const toggleSlim = useCallback(() => {
+    void prefs.slim.setSlim(!prefs.slim.getSnapshot())
+  }, [prefs.slim])
   const width = useSyncExternalStore(
     prefs.width.subscribe,
     prefs.width.getSnapshot,
@@ -188,9 +218,9 @@ export function Shell({ sidebar, prefs, apple }: ShellProps) {
     },
     [fold],
   )
-  // The width chosen by dragging the edge is the sidebar mode's: the menu bar's Notas keeps the
-  // default one.
-  const sized = !menubar && width !== null
+  // The width chosen by dragging the edge is the sidebar mode's: the menu bar's Notas, and Enxuto's
+  // column of icons, keep their own.
+  const sized = !menubar && !slim && width !== null
   const topBar = useRef<HTMLElement>(null)
   const brand = useRef<HTMLDivElement>(null)
   const titleBar = useDesktopTitleBar([topBar, brand])
@@ -253,6 +283,14 @@ export function Shell({ sidebar, prefs, apple }: ShellProps) {
           when: () => !matchMedia(PHONE_QUERY).matches,
         },
         {
+          id: 'nav.slim',
+          title: slim ? strings.commands.slimOff : strings.commands.slimOn,
+          group: strings.commands.groups.appearance,
+          keywords: ['minimalista', 'icones'],
+          run: toggleSlim,
+          when: () => !matchMedia(PHONE_QUERY).matches,
+        },
+        {
           id: 'vault.export',
           title: strings.commands.exportVault,
           group: strings.commands.groups.vault,
@@ -275,7 +313,18 @@ export function Shell({ sidebar, prefs, apple }: ShellProps) {
           run: openShortcuts,
         },
       ]),
-    [announce, collapsed, menubar, navModeState, session, theme, toggle, toggleHidden],
+    [
+      announce,
+      collapsed,
+      menubar,
+      navModeState,
+      session,
+      slim,
+      theme,
+      toggle,
+      toggleHidden,
+      toggleSlim,
+    ],
   )
   useGlobalShortcuts(apple)
   useNotesCommands()
@@ -303,8 +352,11 @@ export function Shell({ sidebar, prefs, apple }: ShellProps) {
   // A module's way in outside the groups (Perfil), when one has it.
   const outside = useModules().entry !== null
   const hidden = useMemo(() => hiddenCommands(layout), [layout])
-  // "Minhas notas" is the notes' own tree: it goes with Notas.
+  // "Minhas notas" is the notes' own tree: it goes with Notas. With Enxuto in the sidebar mode it
+  // stands beside the column of icons while Notas is on screen (as the menu bar's Notas has it).
   const filesShown = !layout.hidden.has('notes')
+  const slimTree = slim && !menubar && inNotes && !beside && filesShown
+  const settingsHere = areaOf(route) === 'settings'
 
   const sidebarLabel = collapsed ? strings.shell.expandSidebar : strings.shell.collapseSidebar
   const paletteShortcut = formatShortcut('Mod+K', apple)
@@ -320,6 +372,8 @@ export function Shell({ sidebar, prefs, apple }: ShellProps) {
       data-nav-sidebar={sidebarHidden ? 'hidden' : 'shown'}
       data-menubar-row={menubar && !menuBarRow ? 'hidden' : undefined}
       data-lean={quiet.counts ? '' : undefined}
+      data-slim={slim ? '' : undefined}
+      data-slim-tree={slimTree ? '' : undefined}
       {...titleBar}
     >
       <aside ref={aside} className="app-sidebar" id={sidebarId} inert={collapsed || sidebarHidden}>
@@ -327,7 +381,7 @@ export function Shell({ sidebar, prefs, apple }: ShellProps) {
           <BrandMark />
           <span className="app-brand-name">{strings.appName}</span>
         </div>
-        <nav aria-label={strings.nav.label} className="app-nav" data-tour="nav">
+        <nav ref={nav} aria-label={strings.nav.label} className="app-nav" data-tour="nav">
           <NavList
             current={route}
             groups={layout.groups}
@@ -338,17 +392,24 @@ export function Shell({ sidebar, prefs, apple }: ShellProps) {
                 <SidebarFiles
                   route={route}
                   apple={apple}
-                  {...(menubar ? {} : { folded: folded.has(FILES_GROUP), onFold: onFoldFiles })}
+                  {...(menubar || slim
+                    ? {}
+                    : { folded: folded.has(FILES_GROUP), onFold: onFoldFiles })}
                 />
               )
             }
             entry={outside ? <OutsideEntry route={route} /> : undefined}
-            folded={folded}
-            onFold={onFold}
+            withSettings={false}
+            {...(slim ? {} : { folded, onFold })}
           />
         </nav>
       </aside>
-      {menubar || collapsed ? null : (
+      {menubar ? null : (
+        <Suspense fallback={null}>
+          <LazyNavFlyout nav={nav} counts={counts} showSidebar={showSidebar} slim={slim} />
+        </Suspense>
+      )}
+      {menubar || collapsed || slim ? null : (
         <Suspense fallback={null}>
           <LazySidebarEdge
             state={prefs.width}
@@ -382,16 +443,11 @@ export function Shell({ sidebar, prefs, apple }: ShellProps) {
               files={filesShown}
             />
           </span>
-          {menubar ? (
+          {menubar || collapsed ? (
             <p className="app-module app-where app-desktop-only">
               <BrandMark />
               <span className="app-brand-name">{strings.appName}</span>
-            </p>
-          ) : collapsed ? (
-            <p className="app-module app-where app-desktop-only">
-              <BrandMark />
-              <span className="app-brand-name">{strings.appName}</span>
-              <span className="app-where-area">{routeLabel(route)}</span>
+              {menubar ? null : <span className="app-where-area">{routeLabel(route)}</span>}
             </p>
           ) : null}
           <p className="app-topbar-title app-phone-only">{routeLabel(route)}</p>
@@ -424,8 +480,39 @@ export function Shell({ sidebar, prefs, apple }: ShellProps) {
             <DesktopShellHost />
             <AnnouncementLine />
           </div>
+          <div className="app-module app-module-slim app-desktop-only" data-on={slim || undefined}>
+            <Tooltip content={strings.shell.slimTip}>
+              <button
+                type="button"
+                className="app-slim-trigger"
+                aria-pressed={slim}
+                onClick={toggleSlim}
+              >
+                <Minimize2 aria-hidden="true" />
+                <span className="app-slim-label">{strings.shell.slim}</span>
+              </button>
+            </Tooltip>
+          </div>
           <ShellPieces place="topbar" />
           <GuideButton />
+          <Tooltip
+            content={
+              <>
+                {strings.nav.settings}
+                <Kbd>{formatShortcut('Mod+,', apple)}</Kbd>
+              </>
+            }
+          >
+            <a
+              href={routeHref(areaRoute('settings'))}
+              className="ui-icon-button app-settings-link app-desktop-only"
+              data-ground="frame"
+              aria-label={strings.nav.settings}
+              aria-current={settingsHere ? 'page' : undefined}
+            >
+              <Settings aria-hidden="true" />
+            </a>
+          </Tooltip>
           <span className="app-phone-only">
             <PaneSwitcher />
           </span>
@@ -448,9 +535,10 @@ export function Shell({ sidebar, prefs, apple }: ShellProps) {
 
       {menuBarRow ? (
         <div className="app-menubar-row app-desktop-only" data-tour="nav">
-          <Suspense fallback={<MenuBarStandIn route={route} layout={layout} />}>
+          <Suspense fallback={<MenuBarStandIn route={route} layout={layout} slim={slim} />}>
             <LazyMenuBar
               route={route}
+              slim={slim}
               counts={counts}
               layout={layout}
               areaActions={areaActions}

@@ -163,7 +163,9 @@ test.describe('the menu bar', () => {
     // Tab reaches the bar; arrows move between the areas, Home and End go to the ends.
     await top(page, 'Início').focus()
     await page.keyboard.press('End')
-    await expect(top(page, 'Configurações')).toBeFocused()
+    await expect(
+      page.getByRole('menubar', { name: 'Áreas' }).getByRole('menuitem').last(),
+    ).toBeFocused()
     await page.keyboard.press('Home')
     await expect(top(page, 'Início')).toBeFocused()
     for (const name of ['Tarefas', 'Revisão', 'Notas']) {

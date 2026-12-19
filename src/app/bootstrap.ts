@@ -101,6 +101,7 @@ export async function bootstrap(
     sidebarPrefs: createSidebarPrefs(platform.local, {
       width: preferences.sidebarWidth,
       collapsedGroups: preferences.collapsedGroups,
+      slim: preferences.navSlim,
     }),
     navMode: createNavModeState(platform.local, preferences.navMode),
     reading,

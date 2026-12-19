@@ -10,26 +10,33 @@ import { areaLabel, areaOf, areaRoute, defaultNavLayout, type NavLayout } from '
 export function MenuBarStandIn({
   route,
   layout = defaultNavLayout(),
+  slim = false,
 }: {
   route: Route
   /** The areas as the person arranged them (the menu bar's own props, which it stands in for). */
   layout?: NavLayout
+  /** Enxuto: the names are left as the links' names only, for the moment the bar takes to come. */
+  slim?: boolean
 }) {
   const area = areaOf(route)
-  const names = [...layout.groups.flatMap((group) => group.items), 'settings' as const]
   return (
-    <nav className="ui-menubar app-menubar" aria-label={strings.menubar.label}>
-      {names.map((name) => (
-        <a
-          key={name}
-          href={routeHref(areaRoute(name))}
-          className="ui-menubar-trigger"
-          data-end={name === 'settings' ? '' : undefined}
-          aria-current={area === name ? 'page' : undefined}
-        >
-          <span className="ui-menu-label">{areaLabel(name)}</span>
-        </a>
-      ))}
+    <nav
+      className="ui-menubar app-menubar"
+      aria-label={strings.menubar.label}
+      data-icons-only={slim ? '' : undefined}
+    >
+      {layout.groups
+        .flatMap((group) => group.items)
+        .map((name) => (
+          <a
+            key={name}
+            href={routeHref(areaRoute(name))}
+            className="ui-menubar-trigger"
+            aria-current={area === name ? 'page' : undefined}
+          >
+            <span className="ui-menu-label">{areaLabel(name)}</span>
+          </a>
+        ))}
     </nav>
   )
 }

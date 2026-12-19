@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { settingsTabsOf } from '@/app/settings-tabs'
 import type { VaultPath } from '@/platform/types'
 import type { MenuBarContextItem, MenuBarEntry, MenuBarItem, MenuBarMenu } from '@/ui/MenuBar'
 import { heading, quiet, separator } from '@/ui/menu-bar-entries'
@@ -24,9 +23,10 @@ import type { NavCounts } from '@/app/shell/NavList'
 import { menubarStrings } from './strings'
 import { MENU_CAP, type MenuData } from './data'
 
-// The menus of the menu bar, from the data read in the background (see data.ts). Every level is a
-// place: a top item goes to its area, an item with a submenu to its own page (a folder, a pack's
-// category), and each item inside to what it names.
+// The menus of the menu bar, from the data read in the background (see data.ts), and of the
+// sidebar's areas when the pointer rests on one (NavFlyout.tsx). Every level is a place: a top item
+// goes to its area, an item with a submenu to its own page (a folder, a pack's category), and each
+// item inside to what it names. Configurações is not among them: its gear sits in the top bar.
 
 const text = menubarStrings
 
@@ -40,7 +40,7 @@ export interface MenuContext {
   openDaily: () => void
   /** Shows a folder of "Minhas notas": the notes area, with the folder open in the sidebar. */
   revealFolder: (path: VaultPath) => void
-  /** The icon of each area shown, and of Configurações. */
+  /** The icon of each area shown. */
   icons: Readonly<Record<AreaId, ReactNode>>
   /** The areas' order, groups and hidden ones; the default when absent. */
   layout?: NavLayout
@@ -54,6 +54,11 @@ export interface MenuContext {
   folded?: ReadonlySet<string>
   /** Folds or unfolds a group; without it, the bar offers neither. */
   fold?: (group: string, folded: boolean) => void
+  /**
+   * Enxuto: the areas are shown by their icons alone, so each menu starts with the area's name;
+   * with no group titles, no group is folded nor offered to fold.
+   */
+  titled?: boolean
 }
 
 type Item = MenuBarItem
@@ -177,20 +182,11 @@ function notesEntries(context: MenuContext, data: MenuData): MenuBarEntry[] {
   return entries.length === 0 ? [quiet('notes-none', text.noNotes)] : entries
 }
 
-// ---- Configurações ----------------------------------------------------------------------------
-
-function settingsEntries(context: MenuContext): MenuBarEntry[] {
-  return settingsTabsOf().map((tab) =>
-    placeItem(context, `settings-${tab.id}`, tab.label, { name: 'settings', section: tab.id }),
-  )
-}
-
 /** The menu of each area of the app; a module's comes from the module (moduleEntries). */
 const ENTRIES: Readonly<Record<AreaId, (context: MenuContext, data: MenuData) => MenuBarEntry[]>> =
   {
     home: homeEntries,
     notes: notesEntries,
-    settings: settingsEntries,
   }
 
 /**
@@ -225,10 +221,7 @@ function moduleEntries(context: MenuContext, name: AreaId, label: string): MenuB
   ]
 }
 
-/**
- * A right click on a top item: hide its area (not Início or Configurações), fold its group into
- * one item, organize them all.
- */
+/** A right click on a top item: hide its area (not Início), fold its group into one item, organize them all. */
 function contextItems(
   context: MenuContext,
   name: AreaId,
@@ -237,7 +230,7 @@ function contextItems(
   const actions = context.areaActions
   const fold = context.fold
   const items: MenuBarContextItem[] = []
-  if (actions !== undefined && name !== 'settings' && isHideable(name)) {
+  if (actions !== undefined && isHideable(name)) {
     items.push({
       id: 'hide',
       label: strings.nav.hide(areaLabel(name)),
@@ -246,7 +239,7 @@ function contextItems(
       },
     })
   }
-  if (fold !== undefined && group !== undefined) {
+  if (fold !== undefined && group !== undefined && context.titled !== true) {
     items.push({
       id: 'fold',
       label: text.foldGroup(group.label),
@@ -279,10 +272,15 @@ function areaMenu(
     onActivate: () => {
       context.go(areaRoute(name))
     },
-    entries: () =>
+    entries: () => {
       // Own entries only: a module's id may be the name of an object's property ('constructor').
-      (Object.hasOwn(ENTRIES, name) ? ENTRIES[name] : undefined)?.(context, data) ??
-      moduleEntries(context, name, label),
+      const own =
+        (Object.hasOwn(ENTRIES, name) ? ENTRIES[name] : undefined)?.(context, data) ??
+        moduleEntries(context, name, label)
+      return context.titled === true
+        ? [{ kind: 'heading', id: `${name}-title`, label, title: true }, ...own]
+        : own
+    },
     ...(count !== null && spokenName !== null
       ? { meta: count.toLocaleString('pt-BR'), name: spokenName }
       : {}),
@@ -365,12 +363,12 @@ function groupMenu(
   return menu
 }
 
-/** The bar's top items, in the layout's order of groups, Configurações at the end. */
+/** The bar's top items, in the layout's order of groups. */
 export function buildMenus(data: MenuData, context: MenuContext): MenuBarMenu[] {
   const area = areaOf(context.route)
   const menus: MenuBarMenu[] = []
   for (const group of (context.layout ?? defaultNavLayout()).groups) {
-    if (context.folded?.has(group.id) === true) {
+    if (context.titled !== true && context.folded?.has(group.id) === true) {
       menus.push({ ...groupMenu(context, data, group, area), groupStart: menus.length > 0 })
       continue
     }
@@ -384,19 +382,5 @@ export function buildMenus(data: MenuData, context: MenuContext): MenuBarMenu[] 
       menus.push(menu)
     })
   }
-  const settings: MenuBarMenu = {
-    id: 'settings',
-    label: areaLabel('settings'),
-    icon: context.icons['settings'],
-    current: area === 'settings',
-    end: true,
-    onActivate: () => {
-      context.go(areaRoute('settings'))
-    },
-    entries: () => settingsEntries(context),
-  }
-  const items = contextItems(context, 'settings')
-  if (items !== undefined) settings.context = items
-  menus.push(settings)
   return menus
 }

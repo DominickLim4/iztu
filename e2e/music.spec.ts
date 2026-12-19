@@ -74,7 +74,7 @@ async function walkThroughScreens(page: Page): Promise<void> {
     await nav.getByRole('link', { name: new RegExp(`^${name}`) }).click()
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
   }
-  await nav.getByRole('link', { name: /^Configurações/ }).click()
+  await page.getByRole('link', { name: 'Configurações' }).click()
   const tabs = page.getByRole('navigation', { name: 'Seções das configurações' })
   for (const name of ['Revisão', 'Música', 'Dados', 'Sobre', 'Aparência']) {
     await tabs.getByRole('link', { name }).click()

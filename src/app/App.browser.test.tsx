@@ -21,6 +21,7 @@ const COMMAND_IDS_AFTER_OPENING = [
   'theme.toggle',
   'sidebar.toggle',
   'nav.mode',
+  'nav.slim',
   'vault.export',
   'help.shortcuts',
   'nav.notes',

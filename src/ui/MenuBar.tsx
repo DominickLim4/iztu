@@ -91,9 +91,14 @@ export interface MenuBarProps {
   menus: readonly MenuBarMenu[]
   /**
    * The top item that holds the items that do not fit in the bar's width ("Mais"), and what is
-   * said for it ("Mais áreas").
+   * said for it ("Mais áreas"); its icon stands for it when the items show their icons alone.
    */
-  more: { label: string; name?: string }
+  more: { label: string; name?: string; icon?: ReactNode }
+  /**
+   * Each top item shows its icon alone, without groups' rules: the name stays its accessible name
+   * and shows as a tip under it while it has the keyboard (menubar.css).
+   */
+  iconsOnly?: boolean
   className?: string
   openDelayMs?: number
   closeDelayMs?: number
@@ -108,6 +113,8 @@ type OpenedBy = 'hover' | 'press' | 'keyboard'
  */
 const FITS = ['full', 'labels', 'compact'] as const
 type Fit = (typeof FITS)[number]
+/** Icons alone have nothing to drop: what does not fit goes into "Mais". */
+const ICON_FITS: readonly Fit[] = ['full']
 
 interface Fitted {
   fit: Fit
@@ -138,7 +145,7 @@ function laidOutRight(item: HTMLElement): number {
  * (synchronously: the person never sees the tries). The way found is left on the bar, as rendered
  * for it, and returned.
  */
-function fitBar(bar: HTMLElement): Fitted {
+function fitBar(bar: HTMLElement, ways: readonly Fit[]): Fitted {
   const movable = [...bar.querySelectorAll<HTMLElement>('.ui-menubar-trigger[data-movable]')]
   const more = bar.querySelector<HTMLElement>('.ui-menubar-trigger[data-more]')
   const apply = ({ fit, hidden }: Fitted) => {
@@ -157,17 +164,18 @@ function fitBar(bar: HTMLElement): Fitted {
     }
     return true
   }
-  for (const fit of FITS) {
+  for (const fit of ways) {
     apply({ fit, hidden: 0 })
     if (fits()) return { fit, hidden: 0 }
   }
+  const last = ways[ways.length - 1] ?? 'compact'
   let hidden = 1
   for (; hidden < movable.length; hidden++) {
-    apply({ fit: 'compact', hidden })
-    if (fits()) return { fit: 'compact', hidden }
+    apply({ fit: last, hidden })
+    if (fits()) return { fit: last, hidden }
   }
-  apply({ fit: 'compact', hidden })
-  return { fit: 'compact', hidden }
+  apply({ fit: last, hidden })
+  return { fit: last, hidden }
 }
 
 interface Controller {
@@ -286,7 +294,11 @@ function Entries({ get }: { get: () => readonly MenuBarEntry[] }) {
     }
     if (entry.kind === 'heading') {
       return (
-        <RadixMenubar.Label key={entry.id} className="ui-menu-group-label">
+        <RadixMenubar.Label
+          key={entry.id}
+          className="ui-menu-group-label"
+          data-title={entry.title === true ? '' : undefined}
+        >
           {entry.label}
         </RadixMenubar.Label>
       )
@@ -372,6 +384,7 @@ export function MenuBar({
   label,
   menus,
   more,
+  iconsOnly = false,
   className,
   openDelayMs = MENU_OPEN_DELAY_MS,
   closeDelayMs = MENU_CLOSE_DELAY_MS,
@@ -397,9 +410,9 @@ export function MenuBar({
   const refit = useCallback(() => {
     const bar = root.current
     if (bar === null) return
-    const next = fitBar(bar)
+    const next = fitBar(bar, iconsOnly ? ICON_FITS : FITS)
     setFitted((last) => (last.fit === next.fit && last.hidden === next.hidden ? last : next))
-  }, [])
+  }, [iconsOnly])
   const shape = menus
     .map((menu) =>
       [
@@ -704,6 +717,7 @@ export function MenuBar({
           pointer.current = 'mouse'
         }}
       >
+        {iconsOnly ? more.icon : null}
         <Label label={more.label} name={more.name} />
       </RadixMenubar.Trigger>
       {content(() =>
@@ -729,6 +743,7 @@ export function MenuBar({
         ref={root}
         className={['ui-menubar', className].filter(Boolean).join(' ')}
         data-fit={fitted.fit}
+        data-icons-only={iconsOnly ? '' : undefined}
         aria-label={label}
         value={value}
         loop
