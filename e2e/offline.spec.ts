@@ -114,6 +114,12 @@ async function openData(page: Page): Promise<void> {
   await expect(
     page.getByText('Ativo: o app abre sem rede, com o que já foi baixado.'),
   ).toBeVisible()
+  // The parts are measured after the row shows ("Consultando…"): their list, the line of what is
+  // missing and "Baixar tudo" then push the row's buttons about 300px down. WebKit keeps the pane's
+  // scroll where it was, so a menu opened before that ends up out of the window with its button.
+  await expect(
+    page.getByText(/^(Falta baixar .+\.|Tudo baixado: todas as partes funcionam sem rede\.)$/u),
+  ).toBeVisible()
 }
 
 test.describe('offline', () => {
