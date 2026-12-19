@@ -92,7 +92,9 @@ async function expectStep(dialog: Locator, title: string): Promise<void> {
 }
 
 test.describe('creation guides', () => {
-  test('a course written by hand: draft kept on close, preview, exactly those files', async ({
+  // Cursos left the app on 2026-12-19 (Fontes took its place); its guide stays in code until Cursos
+  // is removed for good.
+  test.skip('a course written by hand: draft kept on close, preview, exactly those files', async ({
     app,
   }) => {
     const outside = outsideRequests(app)

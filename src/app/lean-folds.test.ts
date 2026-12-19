@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { contribute, defineModule, getModules, leanFoldSlot, type LeanFold } from '@/kernel'
 import { provideTopics, topicsFold } from '@/features/courses/folds'
 import { leanFoldsOf } from '@/features/attention/folds'
-import { APP_MODULES, startModules } from './modules'
+import { startModules } from './modules'
+// The app with Cursos' area as it was (its code stays until it is removed for good).
+import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
 import { probeFold } from './testing/probe-fold'
 import { createProbeModule } from './testing/probe-module'
 

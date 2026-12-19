@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { pathKey, type CatalogEntry } from '@/vault'
 import { defineModule, installModules } from '@/kernel'
 import { startModules } from '@/app/modules'
+// The app with Cursos' area as it was (its code stays until it is removed for good).
+import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
 import { parseHash, routeHref, type Route } from '@/app/router'
 import {
   RECENT_LIMIT,
@@ -16,7 +18,7 @@ import {
 // The app as it starts: its modules installed (Leituras is one).
 let stop: () => void = () => undefined
 beforeEach(() => {
-  stop = startModules()
+  stop = startModules(APP_MODULES)
 })
 afterEach(() => {
   stop()

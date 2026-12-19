@@ -98,6 +98,7 @@ import { readingOrder } from './roadmap-nav'
 import { EditPanel, ViewPanel, type MarkBlock, type RefsControl } from './roadmap-panel'
 import { roadmapStrings as text } from './roadmap-strings'
 import type { TracksServices } from './screens'
+import { WhereToStudy } from './where-to-study'
 import './roadmap.css'
 
 // A roadmap's screen: the map on the canvas, the block's panel, the progress; "Editar" turns the
@@ -1105,6 +1106,7 @@ export function RoadmapScreen({
         {roadmap.description.trim() === '' ? null : (
           <p className="rm-quiet rm-description">{roadmap.description.trim().split('\n')[0]}</p>
         )}
+        {editing ? null : <WhereToStudy title={title} category={track?.category ?? null} />}
       </header>
 
       <div className="rm-notices">

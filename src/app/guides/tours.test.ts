@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { APP_MODULES, startModules } from '@/app/modules'
+// The app with Cursos' area as it was (its code stays until it is removed for good).
+import { APP_MODULES_WITH_COURSES } from '@/app/testing/modules-with-courses'
 import { parseHash, type Route } from '@/app/router'
 import { CORE_AREAS, navGroups } from '@/app/shell/nav-model'
 import { createProbeModule, probeModule } from '@/app/testing/probe-module'
@@ -279,7 +281,7 @@ describe('the guides of the areas', () => {
     expect(fewer).not.toContain('Flashcards')
     expect(fewer).not.toContain('Blog')
     expect(say(new Set(), 'new')).toContain('um pacote de flashcards')
-    expect(say(new Set(['decks', 'courses']), 'new')).not.toMatch(/flashcards|curso/u)
+    expect(say(new Set(['decks', 'references']), 'new')).not.toMatch(/flashcards|link/u)
   })
 
   it('start Tarefas’ guide on any of its views, and say in Início’s what "Novo" makes', () => {
@@ -316,12 +318,12 @@ describe('the guides of the areas', () => {
     const say = (hidden: ReadonlySet<string>) =>
       tourOf('home', hidden).steps.find((step) => step.target === 'new')?.text
     expect(say(new Set())).toBe(
-      'O botão Novo cria uma nota, uma tarefa, um desenho, um quadro, um curso, um pacote de flashcards e mais, de qualquer tela.',
+      'O botão Novo cria uma nota, uma tarefa, um link, um desenho, um quadro, um pacote de flashcards e mais, de qualquer tela.',
     )
     expect(say(new Set(['tasks']))).toBe(
-      'O botão Novo cria uma nota, um desenho, um quadro, um curso, um pacote de flashcards e mais, de qualquer tela.',
+      'O botão Novo cria uma nota, um link, um desenho, um quadro, um pacote de flashcards e mais, de qualquer tela.',
     )
-    expect(say(new Set(['notes', 'tasks', 'courses', 'decks', 'boards']))).toBe(
+    expect(say(new Set(['notes', 'tasks', 'references', 'decks', 'boards']))).toBe(
       'O botão Novo cria o que você precisa, de qualquer tela.',
     )
   })
@@ -332,7 +334,7 @@ describe('the guides of the areas', () => {
     const say = (hidden: ReadonlySet<string>) =>
       tourOf('home', hidden).steps.find((step) => step.target === 'new')?.text
     expect(say(new Set())).toBe(
-      'O botão Novo cria uma nota, uma tarefa, um desenho, um quadro, um curso, um pacote de flashcards, uma sonda e mais, de qualquer tela.',
+      'O botão Novo cria uma nota, uma tarefa, um link, um desenho, um quadro, um pacote de flashcards, uma sonda e mais, de qualquer tela.',
     )
     expect(say(new Set(['sonda']))).not.toContain('sonda')
   })
@@ -344,9 +346,10 @@ describe('the guides of the areas', () => {
   })
 
   it('belong to the area of what is shown, and start only on the area’s own screen', () => {
-    expect(tourIdFor(parseHash('#/courses/python'))).toBe('course')
-    expect(tourIdFor(parseHash('#/courses/python/01'))).toBe('course')
-    expect(tourIdFor({ name: 'note', path: 'courses/python/01.md' })).toBe('courses')
+    // Fontes' guide is its page's; a course, with no area now, is notes.
+    expect(tourIdFor(parseHash('#/fontes'))).toBe('references')
+    expect(tourIdFor(parseHash('#/fontes/Python'))).toBe('references')
+    expect(tourIdFor({ name: 'note', path: 'courses/python/01.md' })).toBe('notes')
     expect(tourIdFor({ name: 'note', path: 'notes/a.md' })).toBe('notes')
     expect(startingArea(parseHash('#/tracks'))).toBe('tracks')
     // Leituras, a module, keeps the app's guide (until it declares its own), also at a reading.
@@ -373,13 +376,12 @@ describe('the guides of the areas', () => {
     expect(startingArea(parseHash('#/blog'))).toBe('blog')
     expect(startingArea({ name: 'notes', resume: true })).toBe('notes')
     expect(startingArea({ name: 'note', path: 'notes/a.md' })).toBe('notes')
-    expect(startingArea({ name: 'note', path: 'courses/python/01.md' })).toBeNull()
+    expect(startingArea({ name: 'note', path: 'courses/python/01.md' })).toBe('notes')
     expect(startingArea(parseHash('#/review'))).toBe('review')
     expect(startingArea(parseHash('#/review?comecar'))).toBeNull()
-    expect(startingArea(parseHash('#/courses/python'))).toBe('course')
-    expect(startingArea(parseHash('#/courses'))).toBe('courses')
-    expect(tourOf('course').area).toBe('Curso')
-    expect(tourOf('courses').area).toBe('Cursos')
+    expect(startingArea(parseHash('#/fontes'))).toBe('references')
+    expect(startingArea(parseHash('#/fontes/Python'))).toBeNull()
+    expect(tourOf('references').area).toBe('Fontes')
     expect(startingArea({ name: 'trash' })).toBeNull()
   })
 })
@@ -441,8 +443,8 @@ describe('the guide of a module’s screen (`tours`)', () => {
     expect(() => startModules([...APP_MODULES, declaring('notes')])).toThrow(
       'the guide "notes" is an area of the app',
     )
-    // The course screen's guide is Cursos'.
-    expect(() => startModules([...APP_MODULES, declaring('course')])).toThrow(
+    // The course screen's guide is Cursos', while its area is in the app.
+    expect(() => startModules([...APP_MODULES_WITH_COURSES, declaring('course')])).toThrow(
       'the guide "course" is taken by "courses"',
     )
   })

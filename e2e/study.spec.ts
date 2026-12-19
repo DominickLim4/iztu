@@ -149,10 +149,17 @@ test.describe('estudar agora', () => {
     await skip.focus()
     await page.keyboard.press('Enter')
 
-    // ---- 3. the lesson, on the course screen ----------------------------------------------------
-    await expect(page.getByRole('heading', { level: 1, name: 'Vértices e arestas' })).toBeVisible()
+    // ---- 3. the lesson, as a note (Cursos is no longer an area), concluded from the palette ------
+    await expect(page).toHaveURL(/#\/notes\/courses\/grafos\/01-vertices\.md$/u)
     await expect(current(page)).toContainText('Vértices e arestas')
-    await page.getByRole('button', { name: 'Concluir aula' }).click()
+    await pressShortcut(page, 'Mod+K')
+    await page.keyboard.type('>Concluir aula')
+    await expect(
+      page
+        .getByRole('dialog', { name: 'Paleta de comandos' })
+        .getByRole('option', { name: /^Concluir aula/u }),
+    ).toBeVisible()
+    await page.keyboard.press('Enter')
     await expect(strip(page)).toContainText('Aula concluída.')
     await strip(page).getByRole('button', { name: 'Terminar' }).click()
 

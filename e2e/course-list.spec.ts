@@ -87,6 +87,11 @@ const resume = (page: Page) => page.getByRole('region', { name: 'Continuar de on
 const card = (page: Page, title: string) => page.locator('.crs-card').filter({ hasText: title })
 const tools = (page: Page) => page.getByRole('group', { name: 'Organizar os cursos' })
 
+// Cursos left the app on 2026-12-19 (Fontes took its place): its screens' code stays until it is
+// removed for good, and these flows of its screens no longer exist in the built app. Kept, not
+// run, for that removal; what stays of Cursos (a course's files as notes) is in sources.spec.ts.
+test.skip(true, 'Cursos is no longer an area of the app')
+
 test.describe('the list of courses', () => {
   test.beforeEach(async ({ app }) => {
     await app.page.setViewportSize({ width: 1440, height: 900 })

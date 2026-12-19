@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test'
 import { blankPath } from './app/static-server'
 import { expect, holdDeviceStore, readDeviceValue, test, writeVaultFile } from './app/fixtures'
-import { waitForCourseList } from './app/courses'
 
 // What this device keeps (a list's filter and order) is shown at once and kept even when the page
 // goes away before the device stored it: a reload right after the change, while another tab keeps
@@ -9,10 +8,15 @@ import { waitForCourseList } from './app/courses'
 
 const greeting = /^Bo(m dia|a tarde|a noite)\./
 
-const course = (dir: string, id: string, title: string) => ({
-  [`courses/${dir}/course.md`]: `---\ntype: course\nid: ${id}\ntitle: "${title}"\n---\n- [[01-a|A]]\n`,
-  [`courses/${dir}/01-a.md`]: `---\ntype: lesson\nid: ${id}-1\ncourse: ${id}\ntitle: "A"\n---\nTexto.\n`,
+// The list of Roadmaps (it was Cursos' until Fontes took its place: both keep the same tools).
+const roadmap = (id: string, title: string) => ({
+  [`tracks/${title}.md`]: `---\ntype: track\nid: ${id}\ntitle: "${title}"\n---\n## Básico\n\n- A\n`,
 })
+
+async function waitForList(page: Page): Promise<void> {
+  await expect(page.getByRole('heading', { level: 1, name: 'Roadmaps' })).toBeVisible()
+  await expect(page.locator('.rml-card').first()).toBeVisible()
+}
 
 async function createVault(page: Page, files: Record<string, string>): Promise<void> {
   await page.getByRole('button', { name: 'Começar' }).click()
@@ -37,13 +41,13 @@ test.describe('what the device keeps, across a reload that comes first', () => {
       Object.assign(
         {},
         ...['Grafos', 'Redes', 'SQL', 'Heaps', 'Árvores', 'Hash'].map((title, n) =>
-          course(`c${String(n)}`, `c-${String(n)}`, title),
+          roadmap(`t-${String(n)}`, title),
         ),
       ) as Record<string, string>,
     )
-    await go(page, '#/courses')
-    await waitForCourseList(page)
-    const tools = page.getByRole('group', { name: 'Organizar os cursos' })
+    await go(page, '#/tracks')
+    await waitForList(page)
+    const tools = page.getByRole('group', { name: 'Organizar os roadmaps' })
 
     // Another tab of the app keeps the device's store busy: the change waits there to be stored.
     const other = await app.context.newPage()
@@ -60,13 +64,13 @@ test.describe('what the device keeps, across a reload that comes first', () => {
     // The page goes away before the device stored it; the store is free again afterwards.
     await page.reload()
     await release()
-    await go(page, '#/courses')
-    await waitForCourseList(page)
+    await go(page, '#/tracks')
+    await waitForList(page)
     await expect(tools.getByRole('radio', { name: 'Não começados' })).toBeChecked()
     await expect(tools.getByRole('button', { name: 'Ordem: Nome' })).toBeVisible()
     // And the device has it now.
     await expect
-      .poll(() => readDeviceValue(other, 'courses-list'))
+      .poll(() => readDeviceValue(other, 'roadmaps-list'))
       .toEqual({ filter: 'new', sort: 'name' })
   })
 })

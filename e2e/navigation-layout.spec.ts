@@ -14,7 +14,7 @@ const DEFAULT_BAR = [
   'Tarefas',
   'Revisão',
   'Notas',
-  'Cursos',
+  'Fontes',
   'Roadmaps',
   'Flashcards',
   'Leituras',
@@ -77,11 +77,11 @@ test.describe('the areas of the app, with the menu bar', () => {
     await page.getByRole('menubar').getByRole('menuitem', { name: 'Configurações' }).click()
     const section = page.getByRole('group', { name: 'Áreas do app' })
 
-    // Cursos goes down past Roadmaps, Flashcards, Leituras, Grafo, Quadros and the divider of
+    // Fontes goes down past Roadmaps, Flashcards, Leituras, Grafo, Quadros and the divider of
     // Prática.
-    await section.getByRole('button', { name: /^Cursos, 5 de 16: mover/u }).focus()
+    await section.getByRole('button', { name: /^Fontes, 5 de 16: mover/u }).focus()
     for (let step = 0; step < 6; step++) await page.keyboard.press('ArrowDown')
-    await expect(section.getByText('Cursos agora está em Prática, 1 de 4.')).toBeAttached()
+    await expect(section.getByText('Fontes agora está em Prática, 1 de 4.')).toBeAttached()
 
     // Flashcards leaves the bar by its switch.
     const decks = section.getByRole('switch', { name: 'Mostrar Flashcards' })
@@ -98,7 +98,7 @@ test.describe('the areas of the app, with the menu bar', () => {
       'Leituras',
       'Grafo',
       'Quadros',
-      'Cursos',
+      'Fontes',
       'Problemas',
       'Questões',
       'Entrevistas',
@@ -123,7 +123,7 @@ test.describe('the areas of the app, with the menu bar', () => {
         { area: 'graph' },
         { area: 'boards' },
         { group: 'practice' },
-        { area: 'courses' },
+        { area: 'references' },
         { area: 'problems' },
         { area: 'questions' },
         { area: 'interview' },
@@ -180,7 +180,7 @@ test.describe('the areas of the app, with the sidebar', () => {
         ['Hoje', ['Início', 'Tarefas', 'Revisão']],
         [
           'Biblioteca',
-          ['Notas', 'Cursos', 'Roadmaps', 'Flashcards', 'Leituras', 'Grafo', 'Quadros'],
+          ['Notas', 'Fontes', 'Roadmaps', 'Flashcards', 'Leituras', 'Grafo', 'Quadros'],
         ],
         ['Prática', ['Problemas', 'Questões', 'Entrevistas']],
       ])
@@ -230,11 +230,11 @@ test.describe('dragging an area to another place', () => {
     const nav = page.locator('.app-sidebar').getByRole('navigation')
     const link = (name: string) => nav.getByRole('link', { name, exact: true })
 
-    // Cursos goes below Roadmaps: the line shows where while the mouse is held.
+    // Fontes goes below Roadmaps: the line shows where while the mouse is held.
     const roadmaps = await boxOf(link('Roadmaps'))
     await dragTo(
       page,
-      link('Cursos'),
+      link('Fontes'),
       { x: roadmaps.x + 40, y: roadmaps.y + roadmaps.height - 2 },
       { release: false },
     )
@@ -243,18 +243,20 @@ test.describe('dragging an area to another place', () => {
     await page.mouse.up()
     await expect(page.locator('.app-nav-drag-line')).toHaveCount(0)
     await expect(page.locator('.app-nav-drag-ghost')).toHaveCount(0)
-    const library = ['Notas', 'Roadmaps', 'Cursos', 'Flashcards', 'Leituras', 'Grafo', 'Quadros']
+    const library = ['Notas', 'Roadmaps', 'Fontes', 'Flashcards', 'Leituras', 'Grafo', 'Quadros']
     await expect.poll(() => sidebarGroups(page)).toContainEqual(['Biblioteca', library])
-    await expect(page.getByText('Cursos agora está em Biblioteca, 3 de 7.')).toBeVisible()
+    await expect(page.getByText('Fontes agora está em Biblioteca, 3 de 7.')).toBeVisible()
     // Letting go over the area is no click on it: the screen stays.
     await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
-    await expect(link('Cursos')).not.toHaveAttribute('aria-current', 'page')
+    await expect(link('Fontes')).not.toHaveAttribute('aria-current', 'page')
     await expect
       .poll(() => storedItems(page))
-      .toEqual(expect.arrayContaining([{ area: 'tracks' }, { area: 'courses' }, { area: 'decks' }]))
+      .toEqual(
+        expect.arrayContaining([{ area: 'tracks' }, { area: 'references' }, { area: 'decks' }]),
+      )
     const stored = (await storedItems(page)) as { area?: string }[]
     const order = stored.map((entry) => entry.area)
-    expect(order.indexOf('courses')).toBe(order.indexOf('tracks') + 1)
+    expect(order.indexOf('references')).toBe(order.indexOf('tracks') + 1)
 
     // Problemas goes up into Biblioteca, first; Desfazer takes it back.
     const notes = await boxOf(link('Notas'))

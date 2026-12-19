@@ -3,7 +3,8 @@ import { typedNotesSlot } from '@/kernel'
 import { createMemoryVaultFS } from '@/platform/memory/memory'
 import { createIndex, createMemoryIndexCache, whenIdle, type DomainContribution } from '@/vault'
 import { DOMAIN_CONTRIBUTIONS } from '@/vault/contrib/list'
-import { APP_MODULES } from './modules'
+// The app with Cursos' area as it was (its code stays until it is removed for good).
+import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
 
 // Each kind of thing a module's domain part lists in the catalog (src/vault/contrib) is shown by
 // that module's definition (ModuleDefinition.catalog), which declares no kind its domain part never

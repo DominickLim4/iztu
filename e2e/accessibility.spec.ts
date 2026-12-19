@@ -1,7 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { axeSource } from './app/axe'
-import { waitForCourseList } from './app/courses'
 import { expect, test, writeVaultFile, type AppFixture } from './app/fixtures'
 import { settled } from './app/settled'
 
@@ -242,7 +241,7 @@ async function setUp(app: AppFixture): Promise<Page> {
   await writeVaultFile(
     page,
     '.studydom/settings.json',
-    JSON.stringify({ themes: { items: [CREATED] } }),
+    JSON.stringify({ themes: { items: [CREATED] }, study: { field: 'software' } }),
   )
   await forgetProfileBaseline(page)
   await page.reload()
@@ -270,28 +269,6 @@ async function violations(page: Page): Promise<string[]> {
       `${violation.id}: ${node.target.join(' ')} ${node.any[0]?.message ?? ''}`.trim(),
     ),
   )
-}
-
-const lessonText = (page: Page) => page.getByRole('document', { name: 'Texto da aula Introdução' })
-
-/** Selects `needle` in the lesson's text, as a pointer leaves a selection. */
-async function selectInLesson(page: Page, needle: string): Promise<void> {
-  await page.evaluate((wanted) => {
-    const prose = document.querySelector('.crs-read-body .note-prose')
-    if (prose === null) throw new Error('no lesson text')
-    const walker = document.createTreeWalker(prose, NodeFilter.SHOW_TEXT)
-    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-      const at = node.textContent?.indexOf(wanted) ?? -1
-      if (at < 0) continue
-      const range = document.createRange()
-      range.setStart(node, at)
-      range.setEnd(node, at + wanted.length)
-      document.getSelection()?.removeAllRanges()
-      document.getSelection()?.addRange(range)
-      return
-    }
-    throw new Error(`"${wanted}" not in the text`)
-  }, needle)
 }
 
 /** Closes a guide with something filled in: it asks, and the draft is thrown away. */
@@ -535,111 +512,60 @@ const screens: {
     },
   },
   {
-    name: 'Cursos',
+    // Someone who studies software gets the ready-made guides on the first visit.
+    name: 'Fontes, com o acervo pronto',
     open: async (page) => {
-      await go(page, '#/courses')
-      await waitForCourseList(page)
-      await expect(page.getByText('Grafos').first()).toBeVisible()
-      // "Continuar de onde parei" and the tools over the cards are measured too.
-      await expect(page.getByRole('region', { name: 'Continuar de onde parei' })).toContainText(
-        'Redes',
-      )
-      await expect(page.getByRole('group', { name: 'Organizar os cursos' })).toBeVisible()
+      await go(page, '#/fontes')
+      await expect(page.getByRole('heading', { level: 1, name: 'Fontes' })).toBeVisible()
+      await expect(
+        page.getByRole('heading', { level: 2, name: 'Treino de algoritmos' }),
+      ).toBeVisible({ timeout: 15_000 })
+      await expect(page.getByRole('searchbox', { name: 'Buscar nas fontes' })).toBeVisible()
     },
   },
   {
-    name: 'a apresentação de um curso, com os tópicos ao lado',
+    name: 'Fontes, buscando com um filtro',
     open: async (page) => {
-      await go(page, '#/courses/grafos')
-      await expect(page.getByRole('heading', { level: 1, name: 'Grafos' })).toBeVisible()
-      // Beside the text, or (in a pane beside another) a drawer behind its button.
+      await go(page, '#/fontes')
+      await page.getByRole('searchbox', { name: 'Buscar nas fontes' }).fill('python')
+      await page.getByRole('button', { name: 'Português' }).click()
+      await expect(page.locator('.src-results .src-link').first()).toBeVisible()
+    },
+    close: async (page) => {
+      await page.getByRole('button', { name: 'Português' }).click()
+      await page.getByRole('searchbox', { name: 'Buscar nas fontes' }).fill('')
+    },
+  },
+  {
+    name: 'uma categoria de Fontes, com por onde começar',
+    open: async (page) => {
+      await go(page, '#/fontes/Python')
+      await expect(page.getByRole('heading', { level: 1, name: 'Python' })).toBeVisible()
+      await expect(page.getByRole('region', { name: 'Por onde começar' })).toBeVisible()
+    },
+  },
+  {
+    name: 'Adicionar link, com o endereço recusado',
+    open: async (page) => {
+      await go(page, '#/fontes/Python')
+      await page.getByRole('button', { name: 'Adicionar link' }).click()
+      const dialog = page.getByRole('dialog', { name: 'Adicionar link' })
+      await dialog.getByRole('textbox', { name: 'Endereço' }).fill('ftp://example.org')
+      await dialog.getByRole('button', { name: 'Adicionar' }).click()
       await expect(
-        page
-          .getByRole('navigation', { name: 'Tópicos do curso' })
-          .or(page.getByRole('button', { name: 'Tópicos', exact: true })),
+        dialog.getByText('Use um endereço que comece com https:// ou http://.'),
       ).toBeVisible()
     },
   },
   {
-    name: 'uma aula com atividades, na tela do curso',
+    // Since Cursos left the app a lesson is a note, its activities drawn as before.
+    name: 'uma aula com atividades, como nota',
     open: async (page) => {
-      // The lesson's old note address leads to its course's screen.
       await go(page, '#/notes/courses/grafos/01-introducao.md')
-      await expect(page).toHaveURL(/#\/courses\/grafos\/01-introducao$/)
-      await expect(
-        page
-          .getByRole('navigation', { name: 'Tópicos do curso' })
-          .or(page.getByRole('button', { name: 'Tópicos', exact: true })),
-      ).toBeVisible()
-      // The rendered quiz, not the block's source: the editor keeps the source in the page
-      // (clipped from sight), and it matches the same words before the quiz has loaded.
       await expect(
         page.locator('.crs-act[data-kind="quiz"]').getByText('Do que um grafo é feito?'),
       ).toBeVisible({ timeout: 15_000 })
       await expect(page.locator('[data-kind="exercise"]')).toBeVisible()
-    },
-  },
-  {
-    name: 'uma aula com um trecho selecionado e o marca-texto aberto',
-    open: async (page) => {
-      await go(page, '#/courses/grafos/01-introducao')
-      await expect(lessonText(page)).toContainText('vértices e arestas')
-      await selectInLesson(page, 'vértices e arestas')
-      await expect(page.getByRole('toolbar', { name: 'Marca-texto' })).toBeVisible()
-    },
-    close: async (page) => {
-      await page.evaluate(() => {
-        document.getSelection()?.removeAllRanges()
-      })
-      await expect(page.getByRole('toolbar', { name: 'Marca-texto' })).toHaveCount(0)
-    },
-  },
-  {
-    name: 'uma aula com uma marca comentada e o balão do comentário aberto',
-    open: async (page) => {
-      await go(page, '#/courses/grafos/01-introducao')
-      await expect(lessonText(page)).toContainText('vértices e arestas')
-      const mark = lessonText(page).locator('mark.rm-mark')
-      if ((await mark.count()) === 0) {
-        await selectInLesson(page, 'vértices e arestas')
-        await page.getByRole('button', { name: 'Comentar' }).click()
-        await page.getByRole('textbox', { name: 'Comentário' }).fill('Rever antes da prova.')
-        await page.getByRole('button', { name: 'Salvar' }).click()
-        await expect(mark.first()).toBeVisible()
-      }
-      await mark.first().hover()
-      await expect(page.getByRole('tooltip')).toHaveText('Rever antes da prova.')
-    },
-  },
-  {
-    name: 'o curso com as notas ao lado, a árvore na borda de fora',
-    open: async (page) => {
-      await go(page, '#/courses/grafos/01-introducao')
-      await page.mouse.move(0, 0)
-      // The problem's statement, left open in a pane beside, already makes this course and a
-      // note a pair: the button is pressed then.
-      const button = page.getByRole('button', { name: 'Notas ao lado' })
-      if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click()
-      await expect(button).toHaveAttribute('aria-pressed', 'true')
-      await expect(page.locator('.app-beside')).toBeVisible()
-    },
-    // Left as it is: the screens after this one were measured with that pane beside.
-    close: () => Promise.resolve(),
-  },
-  {
-    name: 'uma aula no modo Escrever, com o painel da aula e a barra de formatação',
-    open: async (page) => {
-      await go(page, '#/courses/grafos/01-introducao?escrever')
-      await expect(page.getByRole('textbox', { name: 'Título da aula' })).toHaveValue('Introdução')
-      await expect(page.getByRole('toolbar', { name: 'Formatação do texto' })).toBeVisible()
-      await expect(
-        page
-          .getByRole('navigation', { name: 'Estrutura do curso' })
-          .or(page.getByRole('button', { name: 'Tópicos', exact: true })),
-      ).toBeVisible()
-      await expect(
-        page.locator('.crs-act[data-kind="quiz"]').getByText('Do que um grafo é feito?'),
-      ).toBeVisible({ timeout: 15_000 })
     },
   },
   {
@@ -707,23 +633,6 @@ const screens: {
       await page.getByRole('button', { name: 'Concluir' }).click()
       await expect(page.getByRole('button', { name: 'Editar', exact: true })).toBeVisible()
     },
-  },
-  {
-    name: 'o guia de novo curso, nos módulos e aulas',
-    open: async (page) => {
-      await go(page, '#/courses')
-      await page.getByRole('button', { name: 'Novo curso' }).first().click()
-      const dialog = page.getByRole('dialog', { name: 'Novo curso' })
-      await dialog.getByRole('radio', { name: /Escrever eu mesmo/ }).check()
-      await dialog.getByRole('button', { name: 'Continuar' }).click()
-      await dialog.getByRole('textbox', { name: 'Nome do curso' }).fill('Grafos')
-      await dialog.getByRole('button', { name: 'Continuar' }).click()
-      await dialog.getByRole('button', { name: 'Adicionar aula' }).click()
-      // Going on with a lesson without a name: the error beside it and announced.
-      await dialog.getByRole('button', { name: 'Continuar' }).click()
-      await expect(dialog.getByRole('alert')).not.toBeEmpty()
-    },
-    close: discardGuide,
   },
   {
     name: 'o guia de novo problema, nos casos de teste',
@@ -1009,17 +918,15 @@ for (const scheme of ['light', 'dark'] as const) {
         .getByRole('radio', { name: /^Barra de menus/ })
         .click()
       const found = (await violations(page)).map((line) => `Aparência — ${line}`)
-      await go(page, '#/courses')
-      await waitForCourseList(page)
+      await go(page, '#/notes')
       const bar = page.getByRole('menubar', { name: 'Áreas' })
-      await bar.getByRole('menuitem', { name: 'Cursos' }).focus()
+      await bar.getByRole('menuitem', { name: 'Notas', exact: true }).focus()
       await page.keyboard.press('ArrowDown')
-      // While the courses are still being read the menu says so, and Right there goes on to the
-      // next menu; a person presses Right on the course they see.
-      await expect(page.getByRole('menu').getByRole('menuitem', { name: /^Grafos/ })).toBeFocused()
+      // Notas lists its folders two levels deep: courses/ (now a folder of notes) opens beside.
+      const folder = page.getByRole('menu').getByRole('menuitem', { name: /^courses/ })
+      await folder.focus()
       await page.keyboard.press('ArrowRight')
       await expect(page.getByRole('menu')).toHaveCount(2)
-      await expect(page.getByRole('menuitem', { name: 'Introdução' }).first()).toBeVisible()
       found.push(...(await violations(page)).map((line) => `barra de menus — ${line}`))
       expect(found).toEqual([])
     })

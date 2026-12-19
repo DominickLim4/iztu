@@ -13,6 +13,8 @@ import { recentKeyOf, recentKeyOfRoute, routeOf } from './commands/findables'
 import { topicOfRoute, type FocusCatalog } from './focus-subject'
 import { startingArea, tourIdFor, tourOf } from './guides/tours'
 import { startModules } from './modules'
+// The app with Cursos' area as it was (its code stays until it is removed for good).
+import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
 import { companionOf, companionShown, initialLayout, openBeside } from './panes/layout'
 import { fallbackAfterRemoval } from './panes/removal'
 import { paneTitle, screenOf } from './panes/Workspace'
@@ -50,7 +52,7 @@ import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 
 let stop: () => void = () => undefined
 beforeEach(() => {
-  stop = startModules()
+  stop = startModules(APP_MODULES)
 })
 afterEach(() => {
   stop()

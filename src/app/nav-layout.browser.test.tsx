@@ -110,20 +110,20 @@ describe('Áreas do app', () => {
   it('moves an area into another group by the keyboard, says where, and keeps it', async () => {
     const session = await mount({ hash: '#/configuracoes/aparencia' })
     const section = page.getByRole('group', { name: 'Áreas do app' })
-    const handle = section.getByRole('button', { name: /^Cursos, 5 de 16: mover/u })
+    const handle = section.getByRole('button', { name: /^Fontes, 5 de 16: mover/u })
     await expect.element(handle).toBeVisible()
     handle.element().focus()
     for (let step = 0; step < 6; step++) await userEvent.keyboard('{ArrowDown}')
     await expect
-      .element(section.getByText('Cursos agora está em Prática, 1 de 4.'))
+      .element(section.getByText('Fontes agora está em Prática, 1 de 4.'))
       .toBeInTheDocument()
     await expect
-      .element(section.getByRole('button', { name: /^Cursos, 11 de 16: mover/u }))
+      .element(section.getByRole('button', { name: /^Fontes, 11 de 16: mover/u }))
       .toHaveFocus()
     await expect.poll(sidebarGroups).toEqual([
       ['Hoje', ['Início', 'Tarefas', 'Revisão']],
       ['Biblioteca', ['Notas', 'Roadmaps', 'Flashcards', 'Leituras', 'Grafo', 'Quadros']],
-      ['Prática', ['Cursos', 'Problemas', 'Questões', 'Entrevistas']],
+      ['Prática', ['Fontes', 'Problemas', 'Questões', 'Entrevistas']],
       ['Escrita', ['Blog']],
     ])
     await expect
@@ -141,7 +141,7 @@ describe('Áreas do app', () => {
         { area: 'graph' },
         { area: 'boards' },
         { group: 'practice' },
-        { area: 'courses' },
+        { area: 'references' },
         { area: 'problems' },
         { area: 'questions' },
         { area: 'interview' },
@@ -312,10 +312,10 @@ describe('the right-click menu of the navigation', () => {
   it('hides an area from the menu bar', async () => {
     await mount({ nav: 'menubar' })
     const bar = page.getByRole('menubar', { name: 'Áreas' })
-    const courses = bar.getByRole('menuitem', { name: 'Cursos' })
+    const courses = bar.getByRole('menuitem', { name: 'Fontes' })
     await expect.element(courses).toBeVisible()
     await courses.click({ button: 'right' })
-    await page.getByRole('menuitem', { name: 'Ocultar Cursos' }).click()
+    await page.getByRole('menuitem', { name: 'Ocultar Fontes' }).click()
     await expect.element(courses).not.toBeInTheDocument()
     await expect.element(bar.getByRole('menuitem', { name: 'Roadmaps' })).toBeVisible()
   })

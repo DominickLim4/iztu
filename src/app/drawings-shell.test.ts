@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { recentKeyOfRoute } from './commands/findables'
 import { topicOfRoute, type FocusCatalog } from './focus-subject'
 import { startModules } from './modules'
+// The app with Cursos' area as it was (its code stays until it is removed for good).
+import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
 import { companionOf, initialLayout, isNotesArea, openBeside } from './panes/layout'
 import { fallbackAfterRemoval } from './panes/removal'
 import { paneTitle } from './panes/Workspace'
@@ -25,7 +27,7 @@ import { newMenuGroups, newThings } from './shell/new-items'
 
 let stop: () => void = () => undefined
 beforeEach(() => {
-  stop = startModules()
+  stop = startModules(APP_MODULES)
 })
 afterEach(() => {
   stop()

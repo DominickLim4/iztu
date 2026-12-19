@@ -11,7 +11,7 @@ import { expect, test, vaultFiles } from './app/fixtures'
 test.use({ device: {} })
 
 const greeting = /^Bo(m dia|a tarde|a noite)\./
-const AREAS = ['Notas', 'Cursos', 'Roadmaps', 'Flashcards', 'Problemas', 'Tarefas', 'Blog']
+const AREAS = ['Notas', 'Fontes', 'Roadmaps', 'Flashcards', 'Problemas', 'Tarefas', 'Blog']
 
 /** The opening, at whichever step. */
 function opening(page: Page): Locator {
@@ -155,7 +155,7 @@ test.describe('the opening', () => {
     await expect(balloonsStep(page).getByRole('heading', { level: 2 })).toBeFocused()
     await balloon(page, 'Notas').focus()
     await page.keyboard.press('ArrowRight')
-    await expect(balloon(page, 'Cursos')).toBeFocused()
+    await expect(balloon(page, 'Fontes')).toBeFocused()
     await page.keyboard.press('ArrowLeft')
     await page.keyboard.press('ArrowLeft')
     await expect(balloon(page, 'Blog')).toBeFocused()
@@ -244,7 +244,7 @@ test.describe('the opening', () => {
     await areas.getByRole('button', { name: 'Continuar' }).click()
 
     await expect(balloonsStep(page)).toBeVisible()
-    await expect(balloon(page, 'Cursos')).toBeVisible()
+    await expect(balloon(page, 'Fontes')).toBeVisible()
     await expect(balloon(page, 'Problemas')).toHaveCount(0)
     await expect(balloon(page, 'Blog')).toHaveCount(0)
     await balloonsStep(page).getByRole('button', { name: 'Explorar sozinho' }).click()
@@ -252,14 +252,14 @@ test.describe('the opening', () => {
     await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
 
     const bar = page.getByRole('menubar')
-    await expect(bar.getByRole('menuitem', { name: 'Cursos' })).toBeVisible()
+    await expect(bar.getByRole('menuitem', { name: 'Fontes' })).toBeVisible()
     await expect(bar.getByRole('menuitem', { name: 'Problemas' })).toHaveCount(0)
     await expect.poll(() => storedField(page)).toBe('medicine')
 
     await page.reload()
     await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
     await expect(opening(page)).toHaveCount(0)
-    await expect(bar.getByRole('menuitem', { name: 'Cursos' })).toBeVisible()
+    await expect(bar.getByRole('menuitem', { name: 'Fontes' })).toBeVisible()
     await expect(bar.getByRole('menuitem', { name: 'Problemas' })).toHaveCount(0)
 
     await bar.getByRole('menuitem', { name: 'Configurações' }).click()

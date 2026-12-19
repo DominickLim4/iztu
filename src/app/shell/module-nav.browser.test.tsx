@@ -115,7 +115,7 @@ describe('a module’s area in the navigation', () => {
     expect(sidebarGroup('Prática')).toEqual(['Problemas', 'Questões', 'Entrevistas', 'Sonda'])
     expect(sidebarGroup('Biblioteca')).toEqual([
       'Notas',
-      'Cursos',
+      'Fontes',
       'Roadmaps',
       'Flashcards',
       'Leituras',
@@ -222,7 +222,8 @@ describe('a module’s area in the navigation', () => {
     )
     expect(items.indexOf('Sonda')).toBe(items.indexOf('Post do blog') + 1)
     expect(items.indexOf('Leitura')).toBe(items.indexOf('Tarefa') + 1)
-    expect(items.indexOf('Desenho')).toBe(items.indexOf('Leitura') + 1)
+    expect(items.indexOf('Link')).toBe(items.indexOf('Leitura') + 1)
+    expect(items.indexOf('Desenho')).toBe(items.indexOf('Link') + 1)
   })
 
   it('shows its count beside it, said as one phrase with its name', async () => {

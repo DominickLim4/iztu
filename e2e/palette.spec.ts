@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test'
 import { expect, removeVaultFile, test, writeVaultFile } from './app/fixtures'
 
-// The palette finds everything in the built app: besides notes, problems, courses and their
-// lessons, packs of cards and roadmaps, each row with its kind, each opening on its own screen;
+// The palette finds everything in the built app: besides notes, problems, packs of cards and
+// roadmaps (Cursos is no longer an area: its courses and lessons are not kinds of the palette), each row with its kind, each opening on its own screen;
 // with nothing typed it lists what was opened last on this device, and what left the vault
 // leaves that list. The vault holds a few hundred problems, so the search runs on a real size.
 
@@ -17,18 +17,6 @@ const files: Record<string, string> = {
   'notes/Grafos.md': 'Vértices e arestas.\n',
   'problems/two-sum/problem.md':
     '---\ntype: problem\nid: 01JE5Z1AXRQ2N4V6B8D0F2H4K7\ntitle: Soma de dois\ndifficulty: easy\n---\nAche dois números.\n',
-  'courses/grafos/course.md': [
-    '---',
-    'type: course',
-    'id: c-grafos',
-    'title: "Grafos do zero"',
-    '---',
-    '## Percursos',
-    '- [[01-largura|Busca em largura]]',
-    '',
-  ].join('\n'),
-  'courses/grafos/01-largura.md':
-    '---\ntype: lesson\nid: l-01\ncourse: c-grafos\ntitle: "Busca em largura"\n---\nUma fila guarda a fronteira.\n',
   'flashcards/Programação/Python básico/deck.md':
     '---\ntype: deck\nid: 01JE5Z1AXRQ2N4V6B8D0F2H4K8\ntitle: Python básico\n---\n',
   'tracks/backend.md': '---\ntype: track\nid: t-backend\ntitle: Backend\n---\n## Base\n',
@@ -75,9 +63,7 @@ async function find(page: Page, text: string, name: RegExp, timeout?: number): P
 }
 
 test.describe('the palette finds everything', () => {
-  test('problems, lessons, packs and roadmaps by name, then what was opened last', async ({
-    app,
-  }) => {
+  test('problems, packs and roadmaps by name, then what was opened last', async ({ app }) => {
     test.setTimeout(120_000)
     const { page } = app
     await app.open()
@@ -99,11 +85,6 @@ test.describe('the palette finds everything', () => {
     ).toBeVisible()
     await expect(page).toHaveURL(/#\/problems\/two-sum$/)
 
-    took.push(await find(page, 'largura', /^Busca em largura, Aula, Grafos do zero › Percursos$/))
-    await page.keyboard.press('Enter')
-    await expect(page.getByRole('heading', { level: 1, name: 'Busca em largura' })).toBeVisible()
-    await expect(page).toHaveURL(/#\/courses\/grafos\/01-largura$/)
-
     took.push(await find(page, 'python', /^Python básico, Flashcards, Programação$/))
     await page.keyboard.press('Enter')
     await expect(page.getByRole('heading', { level: 1, name: 'Python básico' })).toBeVisible()
@@ -112,11 +93,8 @@ test.describe('the palette finds everything', () => {
     await page.keyboard.press('Enter')
     await expect(page.getByRole('heading', { level: 1, name: 'Backend' })).toBeVisible()
 
-    // A note and a course in the same list, each with its kind.
+    // A note, with its kind.
     took.push(await find(page, 'grafos', /^Grafos, Nota/))
-    await expect(
-      palette(page).getByRole('option', { name: /^Grafos do zero, Curso$/ }),
-    ).toBeVisible()
     await page.keyboard.press('Escape')
     console.log('palette: ms from typing to the chosen row, 300+ problems', took, {
       firstReadAfterReload: firstRead,
@@ -128,7 +106,6 @@ test.describe('the palette finds everything', () => {
     await expect(recent.getByRole('option')).toHaveText([
       /^Backend/,
       /^Python básico/,
-      /^Busca em largura/,
       /^Soma de dois/,
     ])
     await page.keyboard.press('Escape')
@@ -139,9 +116,8 @@ test.describe('the palette finds everything', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Backend' })).toBeVisible()
     await page.keyboard.press(`${await modKey(page)}+k`)
     // The list is checked against the catalog, so again once the index has read the vault.
-    await expect(recent.getByRole('option')).toHaveText(
-      [/^Backend/, /^Python básico/, /^Busca em largura/],
-      { timeout: INDEX_READ_MS },
-    )
+    await expect(recent.getByRole('option')).toHaveText([/^Backend/, /^Python básico/], {
+      timeout: INDEX_READ_MS,
+    })
   })
 })

@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createMemoryVaultFS } from '@/platform/memory/memory'
 import { createIndex, createMemoryIndexCache, whenIdle, type VaultIndexHandle } from '@/vault'
 import { startModules } from './modules'
+// The app with Cursos' area as it was (its code stays until it is removed for good).
+import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
 import { catalogEntry, defineModule, installModules } from '@/kernel'
 import { createAppCatalog } from './typed-notes'
 
@@ -42,7 +44,7 @@ const FILES: Record<string, string> = {
 let stop: () => void = () => undefined
 const open: VaultIndexHandle[] = []
 beforeEach(() => {
-  stop = startModules()
+  stop = startModules(APP_MODULES)
 })
 afterEach(() => {
   stop()

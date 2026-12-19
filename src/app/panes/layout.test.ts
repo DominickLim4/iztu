@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest'
 import { startModules } from '@/app/modules'
+// The app with Cursos' area as it was (its code stays until it is removed for good).
+import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
 import type { Route } from '@/app/router'
 import {
   MAX_PANES,
@@ -280,7 +282,7 @@ describe('stored layout (P3)', () => {
 
   it('keeps the address of a reading pane through a store and a read', () => {
     // Leituras is a module: the address is read by the app's modules, as the app starts.
-    const stop = startModules()
+    const stop = startModules(APP_MODULES)
     onTestFinished(stop)
     const address = '#/leituras/reading/A%20b.md'
     const layout = parseLayout({
@@ -337,7 +339,7 @@ describe('notes beside a course', () => {
   const notes: Route = { name: 'notes', resume: true }
   let stop: () => void = () => undefined
   beforeEach(() => {
-    stop = startModules()
+    stop = startModules(APP_MODULES)
   })
   afterEach(() => {
     stop()

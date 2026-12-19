@@ -1,5 +1,5 @@
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { getCommands, isAvailable, runCommand, type Command } from '@/kernel'
 import { createMemoryPlatform } from '@/platform/memory/memory'
@@ -12,6 +12,18 @@ import { routeHref } from './router'
 import { createSidebarState } from './shell/sidebar-state'
 import { applyThemeToDocument } from './theme/ThemeContext'
 import { DEFAULT_THEME_SETTING, createThemeController } from './theme/theme'
+import { startModules } from '@/app/modules'
+import { APP_MODULES_WITH_COURSES } from '@/app/testing/modules-with-courses'
+
+// The app with Cursos' area as it was (its code stays until it is removed for good), installed
+// over the app's own (the setup file's) for these tests.
+let stopCourses: () => void = () => undefined
+beforeAll(() => {
+  stopCourses = startModules(APP_MODULES_WITH_COURSES)
+})
+afterAll(() => {
+  stopCourses()
+})
 
 // Cursos as the rest of the app knows it, wherever its code lives: its commands in the palette
 // (ids, titles, groups, words, the two whose title says what they will do), where each one is

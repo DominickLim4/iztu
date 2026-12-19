@@ -81,11 +81,11 @@ test.describe('the menu bar', () => {
     const { page } = app
     await start(page, () => app.open())
     const bar = page.getByRole('menubar', { name: 'Áreas' })
-    await bar.getByRole('menuitem', { name: 'Cursos', exact: true }).click({ button: 'right' })
+    await bar.getByRole('menuitem', { name: 'Fontes', exact: true }).click({ button: 'right' })
     await page.getByRole('menuitem', { name: 'Recolher o grupo Biblioteca' }).click()
     const library = bar.getByRole('menuitem', { name: /^Biblioteca/u })
     await expect(library).toBeVisible()
-    await expect(bar.getByRole('menuitem', { name: 'Cursos', exact: true })).toHaveCount(0)
+    await expect(bar.getByRole('menuitem', { name: 'Fontes', exact: true })).toHaveCount(0)
     await expect
       .poll(() => readDeviceValue(page, 'nav-groups'))
       .toEqual({ v: 1, collapsed: ['library'] })
@@ -95,7 +95,7 @@ test.describe('the menu bar', () => {
     await expect(library).toBeVisible()
     await library.click()
     const menu = page.getByRole('menu')
-    for (const area of ['Notas', 'Cursos', 'Roadmaps', 'Flashcards', 'Leituras']) {
+    for (const area of ['Notas', 'Fontes', 'Roadmaps', 'Flashcards', 'Leituras']) {
       await expect(menu.getByRole('menuitem', { name: area, exact: true })).toBeVisible()
     }
     await menu.getByRole('menuitem', { name: 'Roadmaps', exact: true }).click()
@@ -111,7 +111,7 @@ test.describe('the menu bar', () => {
 
     await library.click()
     await page.getByRole('menuitem', { name: 'Mostrar Biblioteca na barra' }).click()
-    await expect(bar.getByRole('menuitem', { name: 'Cursos', exact: true })).toBeVisible()
+    await expect(bar.getByRole('menuitem', { name: 'Fontes', exact: true })).toBeVisible()
     await expect.poll(() => readDeviceValue(page, 'nav-groups')).toEqual({ v: 1, collapsed: [] })
   })
 })

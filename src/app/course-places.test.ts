@@ -4,7 +4,9 @@ import type { IndexedCourse, IndexedLesson, VaultIndex } from '@/vault'
 import { pathKey } from '@/vault'
 import { recentKeyOfRoute } from './commands/findables'
 import { topicOfRoute, type FocusCatalog } from './focus-subject'
-import { APP_MODULES, startModules } from './modules'
+import { startModules } from './modules'
+// The app with Cursos' area as it was (its code stays until it is removed for good).
+import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
 import { companionOf, initialLayout, openBeside, openCompanion } from './panes/layout'
 import { afterRemoval, fallbackAfterRemoval } from './panes/removal'
 import {

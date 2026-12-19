@@ -87,6 +87,11 @@ async function waitSaved(page: Page): Promise<void> {
   )
 }
 
+// Cursos left the app on 2026-12-19 (Fontes took its place): its screens' code stays until it is
+// removed for good, and these flows of its screens no longer exist in the built app. Kept, not
+// run, for that removal; what stays of Cursos (a course's files as notes) is in sources.spec.ts.
+test.skip(true, 'Cursos is no longer an area of the app')
+
 test.describe('writing a course', () => {
   test('from the guide to lessons written, formatted, illustrated, with a question', async ({
     app,

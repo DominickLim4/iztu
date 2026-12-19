@@ -2,11 +2,11 @@ import { readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import { unzipSync } from 'fflate'
 import { expect, test, vaultFiles, writeVaultFile } from './app/fixtures'
-import { waitForCourseList } from './app/courses'
 
 // A class's content shown on this device (a mount), in the built app on real browser storage: the
 // mount is stored straight into the device's IndexedDB, as the app keeps it, and after a reload it
-// shows in Cursos and Questões beside the person's own course, read-only (no Escrever, no edits),
+// shows in Questões beside the person's own content, read-only (Cursos, which showed its course,
+// is no longer an area of the app),
 // never in the notes' tree nor in a backup, and it goes away from Configurações › Dados.
 
 const greeting = /^Bo(m dia|a tarde|a noite)\./
@@ -125,10 +125,8 @@ async function go(page: Page, hash: string): Promise<void> {
   }, hash)
 }
 
-const card = (page: Page, title: string) => page.locator('.crs-card').filter({ hasText: title })
-
 test.describe('content of a class shown on this device', () => {
-  test('shows in Cursos and Questões beside the own, read-only, out of the notes and the backup, and goes away', async ({
+  test('shows in Questões beside the own, read-only, out of the notes and the backup, and goes away', async ({
     app,
   }, testInfo) => {
     // One long walk through five screens and a backup.
@@ -142,41 +140,8 @@ test.describe('content of a class shown on this device', () => {
     await page.reload()
     await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
 
-    // Cursos: both courses; the class's says it is read-only and offers only "Abrir".
-    await page
-      .getByRole('navigation', { name: 'Principal' })
-      .getByRole('link', { name: 'Cursos' })
-      .click()
-    await waitForCourseList(page)
-    await expect(card(page, 'Minha trilha')).toBeVisible()
-    await expect(card(page, 'Grafos da turma')).toContainText('Só leitura')
-    await expect(card(page, 'Minha trilha')).not.toContainText('Só leitura')
-    await card(page, 'Grafos da turma')
-      .getByRole('button', { name: 'Mais ações de Grafos da turma' })
-      .click()
-    await expect(page.getByRole('menuitem', { name: 'Abrir' })).toBeVisible()
-    await expect(page.getByRole('menuitem', { name: 'Escrever' })).toHaveCount(0)
-    await expect(page.getByRole('menuitem', { name: /lixeira/u })).toHaveCount(0)
-    await page.keyboard.press('Escape')
-
-    // The course: where it came from, its lesson read, no way to write it.
-    await go(page, '#/courses/turma-grafos')
-    await expect(page.getByRole('heading', { level: 1, name: 'Grafos da turma' })).toBeVisible()
-    await expect(
-      page.getByText(/Este curso veio de “turma-grafos” e é só para leitura/u),
-    ).toBeVisible()
-    await go(page, '#/courses/turma-grafos/01-intro')
-    await expect(page.getByText('Um grafo tem vértices e arestas.')).toBeVisible()
-    await expect(page.locator('.crs-reader-mounted')).toHaveText('Só leitura')
-    await page.getByRole('button', { name: 'Mais ações do curso' }).click()
-    await expect(page.getByRole('menuitemradio', { name: 'Escrever' })).toHaveCount(0)
-    await expect(page.getByRole('menuitem', { name: /lixeira/u })).toHaveCount(0)
-    await page.keyboard.press('Escape')
-    // Asked for by its address, the writing mode still only reads.
-    await go(page, '#/courses/turma-grafos/01-intro?escrever')
-    await expect(page.getByText('Um grafo tem vértices e arestas.')).toBeVisible()
-    await expect(page.locator('.crs-reader-mounted')).toBeVisible()
-
+    // Cursos is no longer an area of the app (Fontes took its place): the class's course is not
+    // shown anywhere, and its topic of questions still is.
     // Questões: the class's topic, practised but not changed.
     await page
       .getByRole('navigation', { name: 'Principal' })
@@ -221,11 +186,10 @@ test.describe('content of a class shown on this device', () => {
 
     await page
       .getByRole('navigation', { name: 'Principal' })
-      .getByRole('link', { name: 'Cursos' })
+      .getByRole('link', { name: 'Questões' })
       .click()
-    await waitForCourseList(page)
-    await expect(card(page, 'Minha trilha')).toBeVisible()
-    await expect(card(page, 'Grafos da turma')).toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 1, name: 'Questões' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Grafos', exact: true })).toHaveCount(0)
     // The person's own course was never touched.
     expect(Object.keys(await vaultFiles(page))).toEqual(expect.arrayContaining(files))
   })

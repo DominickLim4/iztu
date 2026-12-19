@@ -10,7 +10,9 @@ import {
 } from '@/vault'
 import { PROBLEMS_LIST } from '@/vault/contrib/problems-queries'
 import { APP_SUBJECT_KINDS, topicOfRoute, type FocusCatalog } from './focus-subject'
-import { APP_MODULES, startModules } from './modules'
+import { startModules } from './modules'
+// The app with Cursos' area as it was (its code stays until it is removed for good).
+import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
 import { parseHash } from './router'
 import { createProbeModule, probeModule, type ProbeLocation } from './testing/probe-module'
 
@@ -19,7 +21,7 @@ import { createProbeModule, probeModule, type ProbeLocation } from './testing/pr
 
 let stop: () => void = () => undefined
 beforeEach(() => {
-  stop = startModules()
+  stop = startModules(APP_MODULES)
 })
 afterEach(() => {
   stop()

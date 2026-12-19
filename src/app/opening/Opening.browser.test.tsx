@@ -109,7 +109,7 @@ describe('Opening', () => {
       ['tasks', true, false],
       ['review', true, false],
       ['notes', true, true],
-      ['courses', true, false],
+      ['references', true, false],
       ['tracks', true, false],
       ['decks', true, false],
       ['readings', true, false],
@@ -140,7 +140,7 @@ describe('Opening', () => {
       { field: 'medicine', hidden: new Set(['problems', 'interview', 'blog', 'decks']) },
     ])
     await expect.element(balloons().getByRole('heading', { level: 2 })).toHaveFocus()
-    expect(balloonAreas()).toEqual(['notes', 'courses', 'tracks', 'tasks'])
+    expect(balloonAreas()).toEqual(['notes', 'references', 'tracks', 'tasks'])
 
     await balloons()
       .getByRole('button', { name: /^Roadmaps/ })
@@ -249,7 +249,7 @@ describe('Opening', () => {
     await expect.element(balloons()).toBeVisible()
     expect(balloonAreas()).toEqual([
       'notes',
-      'courses',
+      'references',
       'tracks',
       'decks',
       'problems',
@@ -270,7 +270,11 @@ describe('Opening', () => {
       ]),
     ).toEqual([
       ['notes', 'Notas', 'Escreva e organize o que você aprende.'],
-      ['courses', 'Cursos', 'Siga aulas no seu ritmo, uma de cada vez.'],
+      [
+        'references',
+        'Fontes',
+        'Fontes guarda os sites que ensinam bem, organizados por assunto: cursos, vídeos, livros e lugares para praticar.',
+      ],
       ['tracks', 'Roadmaps', 'Desenhe o caminho do que quer aprender.'],
       ['decks', 'Flashcards', 'Memorize com cartões de pergunta e resposta.'],
       ['problems', 'Problemas', 'Pratique resolvendo exercícios de código.'],
@@ -296,7 +300,7 @@ describe('Opening', () => {
       await expect.element(balloons().getByRole('button', { name: /^Sonda/ })).toBeVisible()
       expect(balloonAreas()).toEqual([
         'notes',
-        'courses',
+        'references',
         'tracks',
         'decks',
         'problems',

@@ -1,6 +1,8 @@
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { APP_MODULES } from '@/app/modules'
+// The app with Cursos' area as it was (its code stays until it is removed for good).
+import { APP_MODULES_WITH_COURSES } from '@/app/testing/modules-with-courses'
 import { INDEX_METHODS } from '@/app/workers/index-protocol'
 import { moduleSlug, noteAccessorySlot, typedNotesSlot, type AnyModule } from '@/kernel'
 import {
@@ -96,8 +98,19 @@ const COURSE_PLACES: readonly LeakException[] = [
   why: String(why),
 }))
 
+/**
+ * Every module the app has code for: the ones it runs with, and Cursos' area as it was (its code
+ * stays until it is removed for good, and the core names it no more than the others).
+ */
+const GUARDED_MODULES: readonly AnyModule[] = [
+  ...APP_MODULES_WITH_COURSES,
+  ...APP_MODULES.filter(
+    (module) => !APP_MODULES_WITH_COURSES.some((other) => other.id === module.id),
+  ),
+]
+
 const guarded: GuardedModule[] = await Promise.all(
-  APP_MODULES.map(async (definition) => ({
+  GUARDED_MODULES.map(async (definition) => ({
     id: definition.id,
     slug: moduleSlug(definition),
     names: await kindsOf(definition),
@@ -134,6 +147,7 @@ describe('the core of the app and the modules of the registry', () => {
     expect(guarded.map((module) => module.id)).toContain('study')
     expect(guarded.map((module) => module.id)).toContain('profile')
     expect(guarded.map((module) => module.id)).toContain('attention')
+    expect(guarded.map((module) => module.id)).toContain('references')
     const leaks = findCoreLeaks(ts.sys.getCurrentDirectory(), guarded)
     expect(checkLeaks(leaks, [...CORE_OWN, ...COURSE_PLACES])).toEqual({
       unlisted: [],

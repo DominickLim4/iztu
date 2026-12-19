@@ -267,11 +267,12 @@ test.describe('roadmaps', () => {
     // The block is still marked by hand only.
     await expect(panel.getByRole('button', { name: 'Feito' })).toBeEnabled()
 
-    // The reference opens the course at its module.
+    // The reference opens the course's file as a note (Cursos is no longer an area of the app).
     await reference.click()
-    await expect(page.getByRole('heading', { level: 1, name: 'Python' })).toBeVisible()
-    await expect(page).toHaveURL(/#\/courses\/Python\?modulo=Fun%C3%A7%C3%B5es$/u)
-    await expect(page.locator('.crs-module[data-target]')).toContainText('Definir funções')
+    await expect(page).toHaveURL(/#\/notes\/courses\/Python\/course\.md$/u)
+    await expect(page.getByRole('textbox', { name: /^Texto da nota/u }).last()).toContainText(
+      'Funções',
+    )
     expect(outside).toEqual([])
   })
 

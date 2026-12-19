@@ -262,4 +262,9 @@ export const roadmapStrings = {
   leaveBody: 'As mudanças desta edição somem.',
   leave: 'Sair sem salvar',
   discard: 'Descartar as mudanças',
+  study: {
+    label: 'Onde estudar',
+    open: (title: string) => `Abrir ${title} em Fontes, ao lado`,
+    links: (n: number) => count(n, 'link', 'links'),
+  },
 }

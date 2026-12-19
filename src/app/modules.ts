@@ -1,7 +1,7 @@
 import { attentionModule } from '@/features/attention/module'
 import { blogModule } from '@/features/blog'
 import { boardsModule } from '@/features/boards/module'
-import { coursesModule } from '@/features/courses/module'
+import { courseActivitiesModule } from '@/features/courses/activities-module'
 import { dayCloseModule } from '@/features/day-close'
 import { decksModule } from '@/features/decks/module'
 import { drawingsModule } from '@/features/drawings/module'
@@ -16,6 +16,7 @@ import { profileModule } from '@/features/profile/module'
 import { questionsModule } from '@/features/questions'
 import { readingsModule } from '@/features/readings'
 import { reviewModule } from '@/features/review/module'
+import { sourcesModule } from '@/features/sources/module'
 import { studyModule } from '@/features/study/module'
 import { tasksModule } from '@/features/tasks'
 import { tracksModule } from '@/features/tracks'
@@ -63,8 +64,10 @@ export const APP_MODULES: readonly AnyModule[] = [
   problemsModule,
   // Its commands come right after Problemas', the nearest to where they were before it moved.
   tasksModule,
-  // Its commands come after Tarefas', where the module block ends.
-  coursesModule,
+  // Fontes (2026-12-19): in Biblioteca where Cursos was, its commands where Cursos' were.
+  sourcesModule,
+  // What stays of Cursos (its activities in the notes, "Importar curso ou problema"): no area.
+  courseActivitiesModule,
   // Its commands come after Cursos', at the end of the module block.
   graphModule,
   // Entrevistas (M6): its commands come after Cursos', at the end of the modules' block.

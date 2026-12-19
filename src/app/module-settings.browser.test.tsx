@@ -101,7 +101,7 @@ describe('Configurações without modules that add rows', () => {
       'Fontes das notas',
     ],
     acessibilidade: ['Apoio à atenção (TDAH)', 'Leitura e visão', 'Guias'],
-    revisao: ['Ritmo da revisão', 'Aulas'],
+    revisao: ['Ritmo da revisão'],
     musica: ['Player de música', 'Minhas músicas', 'Contas'],
     dados: [
       'Cópia de segurança',

@@ -152,9 +152,7 @@ test.describe('content policy', () => {
     expect(app.violations).toEqual([])
   })
 
-  test('a javascript: link in a lesson runs nothing when clicked, reading or writing', async ({
-    app,
-  }, testInfo) => {
+  test('a javascript: link in a lesson runs nothing when clicked', async ({ app }, testInfo) => {
     test.setTimeout(90_000)
     const page = await createVault(app)
     const course = 'courses/Links'
@@ -193,7 +191,7 @@ test.describe('content policy', () => {
     const opened: string[] = []
     app.context.on('page', (other) => opened.push(other.url()))
 
-    const tryLink = async (mode: 'Ler' | 'Escrever', scope: Locator) => {
+    const tryLink = async (mode: 'Escrever', scope: Locator) => {
       const before = app.violations.length
       const link = scope.getByText('clique aqui', { exact: true })
       await expect(link).toBeVisible()
@@ -211,11 +209,8 @@ test.describe('content policy', () => {
       expect(await ran(), mode).toBeNull()
     }
 
-    await go(page, `#/${course}/01-aula`)
-    const reading = page.getByRole('document', { name: 'Texto da aula Aula' })
-    await tryLink('Ler', reading)
-
-    await go(page, `#/${course}/01-aula?escrever`)
+    // Cursos is no longer an area of the app: the lesson opens as a note, in the notes' editor.
+    await go(page, `#/notes/${course}/01-aula.md`)
     const editor = page.getByRole('textbox', { name: /^Texto da nota/ })
     await expect(editor).toBeVisible()
     await tryLink('Escrever', editor)

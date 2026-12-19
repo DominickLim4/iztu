@@ -228,10 +228,11 @@ describe('the file tree in a browser', () => {
     await expect.element(page.getByRole('tree', { name: 'Minhas notas' })).toBeVisible()
     await expect
       .poll(() => rows().map((row) => row.dataset['path']))
-      .toEqual(['daily', 'notes/estruturas', 'notes/Índice.md'])
+      // The courses' folder is the person's now: Cursos is no longer an area of the app.
+      .toEqual(['daily', 'courses', 'notes/estruturas', 'notes/Índice.md'])
     const daily = page.getByRole('treeitem', { name: 'Diário' })
     ;(daily.element() as HTMLElement).focus()
-    await userEvent.keyboard('{ArrowDown}{ArrowRight}{ArrowRight}')
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowRight}{ArrowRight}')
     const grafos = page.getByRole('treeitem', { name: 'Grafos' })
     await expect.element(grafos).toHaveFocus()
     await expect.element(grafos).toHaveAttribute('aria-level', '2')

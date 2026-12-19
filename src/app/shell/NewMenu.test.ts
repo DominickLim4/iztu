@@ -31,6 +31,7 @@ describe('the items of "Novo"', () => {
         ['notes.daily', 'Nota de hoje'],
         ['tasks.capture', 'Tarefa'],
         ['readings.new', 'Leitura'],
+        ['references.addLink', 'Link'],
         ['drawings.new', 'Desenho'],
         ['boards.new', 'Quadro'],
       ],
@@ -38,10 +39,9 @@ describe('the items of "Novo"', () => {
         ['problems.new', 'Problema'],
         ['questions.new', 'Questão'],
         ['questions.newTopic', 'Tema de questões'],
-        ['courses.new', 'Curso'],
+        ['references.newGuide', 'Categoria de fontes'],
         ['tracks.new', 'Roadmap'],
         ['decks.new', 'Pacote de flashcards'],
-        ['courses.import', 'Importar curso ou problema…'],
       ],
       [['blog.newPost', 'Post do blog']],
     ])
@@ -72,6 +72,7 @@ describe('the items of "Novo"', () => {
       'notes.daily',
       'tasks.capture',
       'readings.new',
+      'references.addLink',
       'drawings.new',
       'boards.new',
     ])

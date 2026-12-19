@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { getModules, loadModuleMenu, type ModuleMenu } from '@/kernel'
-import { APP_MODULES, startModules } from '@/app/modules'
+import { startModules } from '@/app/modules'
+// The app with Cursos' area as it was (its code stays until it is removed for good): its menu
+// is the bar's example of a module's menu read in the background.
+import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
 import { probeModule, type ProbeLocation } from '@/app/testing/probe-module'
 import type { MenuBarEntry, MenuBarItem, MenuBarMenu } from '@/ui/MenuBar'
 import type { IndexedProblem } from '@/vault'
@@ -15,7 +18,7 @@ import { buildMenus, type MenuContext } from './menus'
 // The app as it starts: its modules installed (Leituras is one, and an area of the bar).
 let stopModules: () => void = () => undefined
 beforeEach(() => {
-  stopModules = startModules()
+  stopModules = startModules(APP_MODULES)
 })
 afterEach(() => {
   stopModules()

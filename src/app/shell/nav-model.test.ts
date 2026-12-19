@@ -44,7 +44,7 @@ describe('the sidebar groups', () => {
   it('go in the order of a study day, each destination once, Configurações apart', () => {
     expect(navGroups().map((group) => [group.label, group.items.map(areaLabel)])).toEqual([
       ['Hoje', ['Início', 'Tarefas', 'Revisão']],
-      ['Biblioteca', ['Notas', 'Cursos', 'Roadmaps', 'Flashcards', 'Leituras', 'Grafo', 'Quadros']],
+      ['Biblioteca', ['Notas', 'Fontes', 'Roadmaps', 'Flashcards', 'Leituras', 'Grafo', 'Quadros']],
       ['Prática', ['Problemas', 'Questões', 'Entrevistas']],
       ['Escrita', ['Blog']],
     ])
@@ -62,7 +62,7 @@ describe('the sidebar groups', () => {
       '#/tasks',
       '#/review',
       '#/notes',
-      '#/courses',
+      '#/fontes',
       '#/tracks',
       '#/flashcards',
       '#/leituras',
@@ -94,8 +94,10 @@ describe('the sidebar groups', () => {
     // Saúde dos dados is reached from Configurações › Dados.
     expect(areaOf({ name: 'health' })).toBe('settings')
     expect(areaOf({ name: 'trash' })).toBe('notes')
-    expect(areaOf({ name: 'note', path: 'courses/grafos/01-introducao.md' })).toBe('courses')
-    expect(areaOf(parseHash('#/courses/grafos'))).toBe('courses')
+    // Fontes keeps fontes/; a course, now that Cursos has no area, is a folder of notes.
+    expect(areaOf({ name: 'note', path: 'fontes/Python.md' })).toBe('references')
+    expect(areaOf(parseHash('#/fontes/Python'))).toBe('references')
+    expect(areaOf({ name: 'note', path: 'courses/grafos/01-introducao.md' })).toBe('notes')
     expect(areaOf({ name: 'note', path: 'problems/Ilhas/problem.md' })).toBe('problems')
     expect(areaOf(parseHash('#/problems/Ilhas'))).toBe('problems')
     expect(areaOf({ name: 'module', module: 'questions', path: [], query: '' })).toBe('questions')
@@ -170,7 +172,7 @@ describe('the navigation layout', () => {
       {
         id: 'library',
         label: 'Biblioteca',
-        items: ['notes', 'courses', 'tracks', 'decks', 'readings', 'graph', 'boards'],
+        items: ['notes', 'references', 'tracks', 'decks', 'readings', 'graph', 'boards'],
       },
       { id: 'practice', label: 'Prática', items: ['problems', 'questions', 'interview'] },
       { id: 'writing', label: 'Escrita', items: ['blog'] },
@@ -185,7 +187,7 @@ describe('the navigation layout', () => {
       { area: 'review' },
       { group: 'practice' },
       { area: 'problems' },
-      { area: 'courses' },
+      { area: 'references' },
       { group: 'library' },
       { area: 'notes' },
       { area: 'decks', hidden: true },
@@ -199,7 +201,7 @@ describe('the navigation layout', () => {
       ['Hoje', ['home', 'review']],
       // Questões, Entrevistas, Grafo and Quadros are not in this saved list: each joins the end of
       // its own group, shown, in the order they declare.
-      ['Prática', ['problems', 'courses', 'questions', 'interview']],
+      ['Prática', ['problems', 'references', 'questions', 'interview']],
       ['Biblioteca', ['notes', 'tracks', 'readings', 'graph', 'boards']],
     ])
     expect([...layout.hidden].sort()).toEqual(['blog', 'decks', 'tasks'])
@@ -210,7 +212,7 @@ describe('the navigation layout', () => {
     expect(hidden.hidden).toEqual(new Set(['decks']))
     expect(hidden.groups[1]?.items).toEqual([
       'notes',
-      'courses',
+      'references',
       'tracks',
       'readings',
       'graph',
@@ -248,9 +250,9 @@ describe('the navigation layout', () => {
   })
 
   it('names the hidden area a route belongs to, and nothing for a shown one', () => {
-    const layout = navLayoutOf(hideArea(defaultNavLayout(), 'courses'))
-    expect(hiddenAreaOf(layout, parseHash('#/courses/grafos'))).toBe('courses')
-    expect(hiddenAreaOf(layout, { name: 'note', path: 'courses/grafos/01.md' })).toBe('courses')
+    const layout = navLayoutOf(hideArea(defaultNavLayout(), 'references'))
+    expect(hiddenAreaOf(layout, parseHash('#/fontes/Python'))).toBe('references')
+    expect(hiddenAreaOf(layout, { name: 'note', path: 'fontes/Python.md' })).toBe('references')
     expect(hiddenAreaOf(layout, parseHash('#/problems'))).toBeNull()
     expect(hiddenAreaOf(layout, { name: 'settings', section: 'aparencia' })).toBeNull()
   })
@@ -278,7 +280,7 @@ describe('the areas of the modules', () => {
   it('are today’s order with the app’s modules, Leituras where it always was', () => {
     expect(navGroups().map((group) => [group.id, group.items])).toEqual([
       ['today', ['home', 'tasks', 'review']],
-      ['library', ['notes', 'courses', 'tracks', 'decks', 'readings', 'graph', 'boards']],
+      ['library', ['notes', 'references', 'tracks', 'decks', 'readings', 'graph', 'boards']],
       ['practice', ['problems', 'questions', 'interview']],
       ['writing', ['blog']],
     ])
@@ -323,7 +325,7 @@ describe('the areas of the modules', () => {
     // Every other group is as the app ships it.
     expect(navGroups().find((group) => group.id === 'library')?.items).toEqual([
       'notes',
-      'courses',
+      'references',
       'tracks',
       'decks',
       'readings',
@@ -333,13 +335,13 @@ describe('the areas of the modules', () => {
   })
 
   it('give a tie in order to the app’s area first', () => {
-    // Notas, the app's, is at 10 (Cursos, Roadmaps and Flashcards, modules, hold 20, 30 and 40).
+    // Notas, the app's, is at 10 (Fontes, Roadmaps and Flashcards, modules, hold 20, 30 and 40).
     withModules(areaModule('zeta', 'library', 10), areaModule('alfa', 'library', 45))
 
     expect(navGroups().find((group) => group.id === 'library')?.items).toEqual([
       'notes',
       'zeta',
-      'courses',
+      'references',
       'tracks',
       'decks',
       'alfa',

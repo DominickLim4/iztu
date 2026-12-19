@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import type { CatalogEntry } from '@/vault'
 import { startModules } from '@/app/modules'
+// The app with Cursos' area as it was (its code stays until it is removed for good).
+import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
 import { CommandPalette, type PaletteVault } from './CommandPalette'
 import { recentKeyOf, type Findable } from './findables'
 
@@ -13,7 +15,7 @@ let root: Root | undefined
 let stop: () => void = () => undefined
 
 beforeEach(() => {
-  stop = startModules()
+  stop = startModules(APP_MODULES)
 })
 
 afterEach(() => {

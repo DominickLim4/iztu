@@ -198,11 +198,11 @@ function reference(name: string) {
 /** Each reference of the block, by its name, and the address it opens. */
 const REFERENCES: readonly [string, string][] = [
   ['Grafos', '#/notes/notes/Grafos.md'],
-  // A lesson's note is shown on its course's screen.
-  ['Variáveis', '#/courses/Python/01-a'],
+  // A lesson's note opens as a note since Cursos left the app; a course is its course.md.
+  ['Variáveis', '#/notes/courses/Python/01-a.md'],
   ['Soma de dois', '#/problems/two-sum'],
-  ['Python', '#/courses/Python'],
-  ['Python › Funções', '#/courses/Python?modulo=Fun%C3%A7%C3%B5es'],
+  ['Python', '#/notes/courses/Python/course.md'],
+  ['Python › Funções', '#/notes/courses/Python/course.md'],
   ['Fluxo.excalidraw', '#/desenhos/notes/Fluxo.excalidraw'],
   ['foto.png', '#/arquivos/notes/foto.png'],
 ]

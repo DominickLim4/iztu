@@ -113,7 +113,7 @@ describe('the area of Flashcards', () => {
     const library = defaultNavLayout().groups.find((group) => group.id === 'library')
     expect(library?.items).toEqual([
       'notes',
-      'courses',
+      'references',
       'tracks',
       'decks',
       'readings',
@@ -134,7 +134,7 @@ describe('the area of Flashcards', () => {
     expect(hiddenAreaOf(defaultNavLayout(), parseHash('#/flashcards/p/Solto'))).toBeNull()
   })
 
-  it('offers "Pacote de flashcards" in "Novo", after Roadmap and before the import', () => {
+  it('offers "Pacote de flashcards" in "Novo", after Roadmap and last of its section', () => {
     const items = newMenuGroups().flat()
     expect(items.find((item) => item.command === 'decks.new')).toEqual({
       command: 'decks.new',
@@ -143,7 +143,7 @@ describe('the area of Flashcards', () => {
     })
     const made = newMenuGroups()[1]?.map((item) => item.command) ?? []
     expect(made.indexOf('decks.new')).toBe(made.indexOf('tracks.new') + 1)
-    expect(made.indexOf('decks.new')).toBe(made.indexOf('courses.import') - 1)
+    expect(made.at(-1)).toBe('decks.new')
     // Início's guide names what it makes, in that order, and not once the area is hidden.
     expect(newThings(new Set())).toContain('um pacote de flashcards')
     expect(newThings(new Set(['decks.new']))).not.toContain('um pacote de flashcards')
@@ -158,7 +158,7 @@ describe('the area of Flashcards', () => {
     })
     expect(balloons.map((balloon) => balloon.area)).toEqual([
       'notes',
-      'courses',
+      'references',
       'tracks',
       'decks',
       'problems',

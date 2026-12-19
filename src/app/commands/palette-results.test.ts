@@ -12,11 +12,13 @@ import {
 } from './palette-results'
 import type { Command } from '@/kernel'
 import { startModules } from '@/app/modules'
+// The app with Cursos' area as it was (its code stays until it is removed for good).
+import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
 
 // The app's modules, as it runs: a problem is remembered by Problemas' own key.
 let stopModules: () => void = () => undefined
 beforeEach(() => {
-  stopModules = startModules()
+  stopModules = startModules(APP_MODULES)
 })
 afterEach(() => {
   stopModules()

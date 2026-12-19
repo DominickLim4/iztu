@@ -1,44 +1,25 @@
 import type { Locator, Page } from '@playwright/test'
-import { expect, test, vaultFiles, writeVaultFile, type AppFixture } from './app/fixtures'
-import { waitForCourseList } from './app/courses'
+import { expect, test, writeVaultFile, type AppFixture } from './app/fixtures'
 
 // The menu bar, a choice in Aparência: the areas across the top, each a place and a menu of what
-// it holds (Cursos → Backend → Python → a course → a lesson, every level a page), reached by mouse
-// and by keyboard alone; the sidebar shown only in Notas; switching keeps panes and tabs.
+// it holds (Notas → a folder → a folder inside it, every level a page), reached by mouse and by
+// keyboard alone; the sidebar shown only in Notas; switching keeps panes and tabs. (Its deepest
+// menu was Cursos' until Fontes took that place: Cursos' own menu stays in its code, not in the app.)
 
 const greeting = /^Bo(m dia|a tarde|a noite)\./
-
-function course(folder: string, title: string, category: string | null, lessons: string[]) {
-  const id = `c-${folder}`
-  const files: Record<string, string> = {
-    [`courses/${folder}/course.md`]: `---\ntype: course\nid: ${id}\ntitle: "${title}"\n${
-      category === null ? '' : `category: ${category}\n`
-    }---\nUm curso.\n\n## Aulas\n\n${lessons
-      .map((lesson, index) => `- [[0${String(index + 1)}-aula|${lesson}]]`)
-      .join('\n')}\n`,
-  }
-  lessons.forEach((lesson, index) => {
-    files[`courses/${folder}/0${String(index + 1)}-aula.md`] =
-      `---\ntype: lesson\nid: ${id}-${String(index)}\ncourse: ${id}\ntitle: "${lesson}"\n---\nTexto de ${lesson}.\n`
-  })
-  return files
-}
 
 const files: Record<string, string> = {
   'notes/Grafos.md': 'Vértices e arestas.\n',
   'notes/Heaps.md': 'Um heap binário.\n',
   'notes/estruturas/Pilhas.md': 'Último a entrar.\n',
   'notes/estruturas/arvores/AVL.md': 'Balanceada.\n',
-  ...course('python-web', 'Python para web', 'Backend/Python', ['Rotas', 'Modelos']),
-  ...course('fastapi', 'APIs com FastAPI', 'Backend/Python', ['Primeira rota']),
-  ...course('go', 'Concorrência em Go', 'Backend/Go', ['Goroutines']),
-  ...course('sql', 'SQL do zero', 'Backend', ['SELECT']),
-  ...course('react', 'React na prática', 'Frontend', ['Componentes']),
-  ...course('css', 'Layout com CSS', 'Frontend', ['Grid']),
-  ...course('algebra', 'Álgebra linear', null, ['Vetores']),
+  'notes/estruturas/filas/Deque.md': 'Duas pontas.\n',
+  'notes/estruturas/hash/Tabela.md': 'Chaves e baldes.\n',
+  'notes/linguagens/Python.md': 'Indentação.\n',
+  'notes/redes/TCP.md': 'Três vias.\n',
 }
 
-async function vaultWithCourses(app: AppFixture): Promise<Page> {
+async function vaultWithNotes(app: AppFixture): Promise<Page> {
   const { page } = app
   await app.open()
   await page.getByRole('button', { name: 'Começar' }).click()
@@ -90,21 +71,19 @@ function entry(page: Page, start: string): Locator {
     .first()
 }
 
-/** Opens Cursos → Backend → Python by hovering, as a person with a mouse would. */
-async function hoverToPython(page: Page): Promise<void> {
-  await top(page, 'Cursos').hover()
-  await expect(entry(page, 'Backend')).toBeVisible()
-  await entry(page, 'Backend').hover()
-  await expect(entry(page, 'Python')).toBeVisible()
-  await entry(page, 'Python').hover()
-  await expect(entry(page, 'Python para web')).toBeVisible()
+/** Opens Notas → estruturas by hovering, as a person with a mouse would. */
+async function hoverToStructures(page: Page): Promise<void> {
+  await top(page, 'Notas').hover()
+  await expect(entry(page, 'estruturas')).toBeVisible()
+  await entry(page, 'estruturas').hover()
+  await expect(entry(page, 'arvores')).toBeVisible()
 }
 
 test.describe('the menu bar', () => {
   test('is chosen in Aparência, kept on reload, and the sidebar is only in Notas', async ({
     app,
   }) => {
-    const page = await vaultWithCourses(app)
+    const page = await vaultWithNotes(app)
     await expect(page.getByRole('menubar')).toHaveCount(0)
     await chooseMenuBar(page)
     await expect(
@@ -133,71 +112,50 @@ test.describe('the menu bar', () => {
     await expect(tree).toBeVisible()
   })
 
-  test('every level of Cursos → Backend → Python → course → lesson is a page', async ({ app }) => {
-    const page = await vaultWithCourses(app)
+  test('every level of Notas → a folder → a folder inside it is a page', async ({ app }) => {
+    const page = await vaultWithNotes(app)
     await chooseMenuBar(page)
+    const tree = page.getByRole('tree', { name: 'Minhas notas' })
 
-    await hoverToPython(page)
-    await entry(page, 'Python para web').hover()
-    await expect(entry(page, 'Rotas')).toBeVisible()
-    await entry(page, 'Rotas').click()
+    await hoverToStructures(page)
+    await entry(page, 'arvores').click()
     await expect(page.getByRole('menu')).toHaveCount(0)
-    await expect(page.getByRole('heading', { level: 1, name: 'Rotas' })).toBeVisible()
+    await expect(tree.getByRole('treeitem', { name: /^AVL/ })).toBeVisible()
 
-    await hoverToPython(page)
-    await entry(page, 'Python para web').click()
-    await expect(page.getByRole('heading', { level: 1, name: 'Python para web' })).toBeVisible()
+    await hoverToStructures(page)
+    await entry(page, 'estruturas').click()
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await expect(tree.getByRole('treeitem', { name: /^Pilhas/ })).toBeVisible()
 
-    await hoverToPython(page)
-    await entry(page, 'Python').click()
-    await expect(page.getByRole('heading', { level: 1, name: 'Python' })).toBeVisible()
-    // The category's page is the Cursos list: its order is the list's ("Mexidos por último" unless
-    // chosen otherwise), so the course just opened comes first. The menus keep their own order.
-    await expect(page.getByRole('list', { name: 'Python' }).getByRole('link')).toHaveText([
-      'Python para web',
-      'APIs com FastAPI',
-    ])
-    await expect(page.getByRole('navigation', { name: 'Caminho da categoria' })).toContainText(
-      'Backend',
-    )
-
-    await top(page, 'Cursos').hover()
-    await entry(page, 'Backend').click()
-    await expect(page.getByRole('heading', { level: 1, name: 'Backend' })).toBeVisible()
-    await expect(page).toHaveURL(/#\/courses\?categoria=Backend$/)
-
-    await top(page, 'Cursos').click()
-    await waitForCourseList(page)
-    await expect(page.getByRole('heading', { level: 2 })).toHaveText([
-      /^Backend/,
-      /^Frontend/,
-      /^Sem categoria/,
-    ])
+    await top(page, 'Notas').click()
+    await expect(tree).toBeVisible()
+    await expect(top(page, 'Notas')).toHaveAttribute('aria-current', 'page')
   })
 
   test('a diagonal move toward a submenu keeps it open', async ({ app }) => {
-    const page = await vaultWithCourses(app)
+    const page = await vaultWithNotes(app)
     await chooseMenuBar(page)
-    await top(page, 'Cursos').hover()
-    const backend = entry(page, 'Backend')
-    await backend.hover()
-    const sql = entry(page, 'SQL do zero')
-    await expect(sql).toBeVisible()
+    await hoverToStructures(page)
+    const structures = entry(page, 'estruturas')
+    const hash = entry(page, 'hash')
+    await expect(hash).toBeVisible()
 
-    // From Backend down-right to the submenu's last item, across Frontend and Sem categoria.
-    const from = await backend.boundingBox()
-    const to = await sql.boundingBox()
+    // From estruturas down-right to the submenu's last item, across linguagens and redes.
+    const from = await structures.boundingBox()
+    const to = await hash.boundingBox()
     if (from === null || to === null) throw new Error('no boxes')
     await page.mouse.move(from.x + from.width - 12, from.y + from.height / 2)
     await page.mouse.move(to.x + 16, to.y + to.height / 2, { steps: 8 })
-    await expect(sql).toBeVisible()
-    await expect(sql).toBeFocused()
-    await sql.click()
-    await expect(page.getByRole('heading', { level: 1, name: 'SQL do zero' })).toBeVisible()
+    await expect(hash).toBeVisible()
+    await expect(hash).toBeFocused()
+    await hash.click()
+    await expect(
+      page.getByRole('tree', { name: 'Minhas notas' }).getByRole('treeitem', { name: /^Tabela/ }),
+    ).toBeVisible()
   })
 
   test('works from the keyboard alone', async ({ app }) => {
-    const page = await vaultWithCourses(app)
+    const page = await vaultWithNotes(app)
     await chooseMenuBar(page)
     await go(page, '#/')
     await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeFocused()
@@ -208,48 +166,47 @@ test.describe('the menu bar', () => {
     await expect(top(page, 'Configurações')).toBeFocused()
     await page.keyboard.press('Home')
     await expect(top(page, 'Início')).toBeFocused()
-    for (const name of ['Tarefas', 'Revisão', 'Notas', 'Cursos']) {
+    for (const name of ['Tarefas', 'Revisão', 'Notas']) {
       await page.keyboard.press('ArrowRight')
       await expect(top(page, new RegExp(`^${name}`))).toBeFocused()
     }
 
     // Down opens the menu on its first item; Right opens a submenu; Esc closes one level.
     await page.keyboard.press('ArrowDown')
-    await expect(entry(page, 'Backend')).toBeFocused()
+    await expect(entry(page, 'estruturas')).toBeFocused()
     await page.keyboard.press('ArrowRight')
-    await expect(entry(page, 'Go')).toBeFocused()
+    await expect(entry(page, 'arvores')).toBeFocused()
     await page.keyboard.press('Escape')
-    await expect(entry(page, 'Backend')).toBeFocused()
-    await expect(entry(page, 'Go')).toBeHidden()
+    await expect(entry(page, 'estruturas')).toBeFocused()
+    await expect(entry(page, 'arvores')).toBeHidden()
     await page.keyboard.press('Escape')
     await expect(page.getByRole('menu')).toHaveCount(0)
-    await expect(top(page, 'Cursos')).toBeFocused()
+    await expect(top(page, 'Notas')).toBeFocused()
 
-    // Enter on an item with a submenu goes to its page; on a top item, to its area.
+    // Enter on an item of a submenu goes to its page; on a top item, to its area.
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('ArrowRight')
     await page.keyboard.press('ArrowDown')
-    await expect(entry(page, 'Python')).toBeFocused()
-    await page.keyboard.press('ArrowRight')
-    await expect(entry(page, 'APIs com FastAPI')).toBeFocused()
-    await page.keyboard.press('ArrowDown')
-    await expect(entry(page, 'Python para web')).toBeFocused()
+    await expect(entry(page, 'filas')).toBeFocused()
     await page.keyboard.press('Enter')
-    await expect(page.getByRole('heading', { level: 1, name: 'Python para web' })).toBeVisible()
+    const tree = page.getByRole('tree', { name: 'Minhas notas' })
+    await expect(tree.getByRole('treeitem', { name: /^Deque/ })).toBeVisible()
     await expect(page.getByRole('menu')).toHaveCount(0)
 
+    await go(page, '#/')
+    await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
     await top(page, 'Revisão').focus()
     await page.keyboard.press('ArrowRight')
     await expect(top(page, 'Notas')).toBeFocused()
     await page.keyboard.press('Enter')
-    await expect(page.getByRole('tree', { name: 'Minhas notas' })).toBeVisible()
+    await expect(tree).toBeVisible()
     await expect(top(page, 'Notas')).toHaveAttribute('aria-current', 'page')
   })
 
   test('a folder of Notas opens in the tree, and switching back keeps panes and tabs', async ({
     app,
   }) => {
-    const page = await vaultWithCourses(app)
+    const page = await vaultWithNotes(app)
     await go(page, '#/notes/notes/Grafos.md')
     await expect(page.getByRole('tab', { name: /^Grafos/ })).toBeVisible()
     await go(page, '#/notes/notes/Heaps.md')
@@ -277,28 +234,6 @@ test.describe('the menu bar', () => {
     await expect(page.getByRole('tab', { name: /^Grafos/ })).toBeVisible()
     await expect(page.getByRole('tab', { name: /^Heaps/ })).toBeVisible()
     await expect(tree.getByRole('treeitem', { name: /^AVL/ })).toBeVisible()
-  })
-
-  test('a course gets a category from its menu, writing only that line', async ({ app }) => {
-    const page = await vaultWithCourses(app)
-    await go(page, '#/courses/algebra')
-    await expect(page.getByRole('heading', { level: 1, name: 'Álgebra linear' })).toBeVisible()
-    const before = (await vaultFiles(page))['courses/algebra/course.md'] ?? ''
-    await page.getByRole('button', { name: 'Mais ações do curso' }).click()
-    await page.getByRole('menuitem', { name: 'Definir categoria…' }).click()
-    const dialog = page.getByRole('dialog', { name: 'Categoria do curso' })
-    await dialog.getByRole('textbox', { name: 'Categoria' }).fill('Matemática//Álgebra')
-    await dialog.getByRole('button', { name: 'Salvar categoria' }).click()
-    await expect(dialog.getByText(/de 1 a 4 nomes/).first()).toBeVisible()
-    await dialog.getByRole('textbox', { name: 'Categoria' }).fill('Matemática/Álgebra')
-    await dialog.getByRole('button', { name: 'Salvar categoria' }).click()
-    await expect(dialog).toBeHidden()
-    await expect(page.getByRole('link', { name: 'Matemática › Álgebra' })).toBeVisible()
-    const after = (await vaultFiles(page))['courses/algebra/course.md'] ?? ''
-    const body = (text: string) => text.slice(text.indexOf(' ') + 1)
-    expect(body(after)).toBe(
-      body(before).replace('---\nUm curso.', 'category: "Matemática/Álgebra"\n---\nUm curso.'),
-    )
   })
 })
 

@@ -1,5 +1,5 @@
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { createMemoryPlatform } from '@/platform/memory/memory'
 import { createSession } from '@/session'
@@ -11,6 +11,18 @@ import { createNavModeState } from '@/app/shell/nav-mode'
 import { createSidebarState } from '@/app/shell/sidebar-state'
 import { applyThemeToDocument } from '@/app/theme/ThemeContext'
 import { DEFAULT_THEME_SETTING, createThemeController } from '@/app/theme/theme'
+import { startModules } from '@/app/modules'
+import { APP_MODULES_WITH_COURSES } from '@/app/testing/modules-with-courses'
+
+// The app with Cursos' area as it was (its code stays until it is removed for good), installed
+// over the app's own (the setup file's) for these tests.
+let stopCourses: () => void = () => undefined
+beforeAll(() => {
+  stopCourses = startModules(APP_MODULES_WITH_COURSES)
+})
+afterAll(() => {
+  stopCourses()
+})
 
 // The menu bar over a large vault (2,000 notes, 120 courses in categories): opening a menu reads
 // nothing (its data was read in the background), so it appears as fast as with an empty vault.

@@ -23,7 +23,7 @@ describe('the areas each answer leaves on', () => {
       const hidden = presetHidden(field, all())
       return all().filter((area) => !hidden.has(area))
     }
-    const everywhere = ['review', 'tasks', 'courses', 'decks', 'questions', 'readings', 'tracks']
+    const everywhere = ['review', 'tasks', 'references', 'decks', 'questions', 'readings', 'tracks']
     for (const field of STUDY_FIELDS) {
       for (const area of [...everywhere, 'home', 'notes']) expect(shown(field)).toContain(area)
     }

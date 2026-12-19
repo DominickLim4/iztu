@@ -21,6 +21,8 @@ function localDate(date: Date): string {
 const today = localDate(new Date())
 
 const files: Record<string, string> = {
+  // Someone who studies software: Fontes gets its ready-made guides on the first visit.
+  '.studydom/settings.json': JSON.stringify({ study: { field: 'software' } }),
   'notes/Grafos.md': [
     '---',
     'id: n-grafos',
@@ -468,32 +470,28 @@ test.describe('Leitura e visão', () => {
         ready: () => expect(page.locator('.prob-ws').first()).toBeVisible(),
       },
       {
-        name: 'uma aula na tela do curso',
-        hash: '#/courses/grafos/01-introducao',
+        name: 'Fontes, com o acervo pronto',
+        hash: '#/fontes',
+        ready: () =>
+          expect(page.getByRole('heading', { level: 2, name: 'Treino de algoritmos' })).toBeVisible(
+            { timeout: 15_000 },
+          ),
+      },
+      {
+        name: 'uma categoria de Fontes',
+        hash: '#/fontes/Python',
+        ready: () => expect(page.getByRole('region', { name: 'Por onde começar' })).toBeVisible(),
+      },
+      {
+        // Cursos is no longer an area: a lesson opens as a note, its activities still drawn.
+        name: 'uma aula como nota',
+        hash: '#/notes/courses/grafos/01-introducao.md',
         ready: () =>
           expect(
             page.locator('.crs-act[data-kind="quiz"]').getByText('Do que um grafo é feito?'),
           ).toBeVisible({
             timeout: 15_000,
           }),
-      },
-      {
-        name: 'uma aula no modo Escrever',
-        hash: '#/courses/grafos/01-introducao?escrever',
-        ready: async () => {
-          await expect(page.getByRole('toolbar', { name: 'Formatação do texto' })).toBeVisible()
-          await expect(
-            page.locator('.crs-act[data-kind="quiz"]').getByText('Do que um grafo é feito?'),
-          ).toBeVisible({ timeout: 15_000 })
-        },
-      },
-      {
-        name: 'a apresentação de um curso',
-        hash: '#/courses/grafos',
-        ready: () =>
-          expect(
-            page.getByRole('heading', { level: 1, name: 'Grafos e seus percursos mais comuns' }),
-          ).toBeVisible(),
       },
       {
         name: 'Flashcards',

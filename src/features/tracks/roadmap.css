@@ -916,3 +916,64 @@ a.rm-item-title:focus-visible {
 :root[data-motion='reduce'] .rm-handle {
   transition: none;
 }
+
+/*
+ * "Onde estudar": the guides of Fontes that speak of this roadmap, as quiet links in one row under
+ * the description (they wrap on a narrow pane). Each opens the guide beside the roadmap.
+ */
+.rm-study {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 4px;
+}
+
+.rm-study-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font: var(--type-small);
+}
+
+.rm-study-label svg {
+  width: 15px;
+  height: 15px;
+}
+
+.rm-study-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+}
+
+.rm-study-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 28px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text);
+  font: var(--type-small);
+  text-decoration: none;
+  user-select: none;
+}
+
+.rm-study-link:hover {
+  border-color: var(--control);
+  background: var(--hover-sheet);
+}
+
+.rm-study-link:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+
+.rm-study-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}

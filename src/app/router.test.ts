@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { installModules, type Place } from '@/kernel'
 import { APP_MODULES, RESERVED_NAMES, startModules } from './modules'
+// The app with Cursos' area as it was (its code stays until it is removed for good).
+import { APP_MODULES_WITH_COURSES } from '@/app/testing/modules-with-courses'
 import {
   appNavigation,
   parseHash,
@@ -68,10 +70,11 @@ const courses = (path: readonly string[] = [], query = ''): Route => ({
 })
 
 describe('hash routes', () => {
-  // The app as it starts: its modules installed (Leituras is one).
+  // The app's modules installed (Leituras is one), with Cursos' area as it was: its addresses are
+  // read as they always were while its code stays (the app runs without it: see Fontes' below).
   let stop: () => void = () => undefined
   beforeEach(() => {
-    stop = startModules()
+    stop = startModules(APP_MODULES_WITH_COURSES)
   })
   afterEach(() => {
     stop()
@@ -640,7 +643,7 @@ describe('places', () => {
 
   it('shows a lesson in its course and a course at a section, on Cursos’ screen', () => {
     undo()
-    const stop = startModules()
+    const stop = startModules(APP_MODULES_WITH_COURSES)
     try {
       const lesson: Place = {
         name: 'lesson',
@@ -687,6 +690,47 @@ describe('places', () => {
     expect(
       appNavigation.href({ name: 'module', module: 'sonda', path: ['item', 'B'], query: '' }),
     ).toBe('#/sonda/item/B')
+  })
+})
+
+describe('Fontes, in the app in the place of Cursos', () => {
+  let stop: () => void = () => undefined
+  beforeEach(() => {
+    stop = startModules()
+  })
+  afterEach(() => {
+    stop()
+  })
+
+  const fontes = (path: readonly string[] = []): Route => ({
+    name: 'module',
+    module: 'references',
+    path,
+    query: '',
+  })
+
+  it('reads its page and a guide, and writes them back', () => {
+    expect(parseHash('#/fontes')).toEqual(fontes())
+    expect(parseHash('#/fontes/Python')).toEqual(fontes(['Python']))
+    expect(parseHash('#/fontes/Bancos%20de%20dados')).toEqual(fontes(['Bancos de dados']))
+    expect(routeHref(fontes(['Bancos de dados']))).toBe('#/fontes/Bancos%20de%20dados')
+    expect(routeHref(fontes())).toBe('#/fontes')
+    expect(routeOfPlace({ name: 'item', path: 'fontes/Python.md' })).toEqual(fontes(['Python']))
+  })
+
+  it('leads a course and a lesson to their files, which open as notes', () => {
+    expect(routeOfPlace({ name: 'course', course: 'courses/Grafos em Python' })).toEqual({
+      name: 'note',
+      path: 'courses/Grafos em Python/course.md',
+    })
+    expect(
+      routeOfPlace({ name: 'lesson', course: 'courses/Grafos em Python', lesson: '01 introdução' }),
+    ).toEqual({ name: 'note', path: 'courses/Grafos em Python/01 introdução.md' })
+    expect(routeOfPlace({ name: 'item', path: 'courses/py/course.md' })).toEqual({
+      name: 'note',
+      path: 'courses/py/course.md',
+    })
+    expect(areaOf(parseHash('#/courses/grafos'))).not.toBe('courses')
   })
 })
 

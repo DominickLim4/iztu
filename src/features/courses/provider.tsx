@@ -175,14 +175,14 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
       },
       // Here, without a pane, a move is the focused pane's: what a part drawn in a pane uses moves
       // that pane, or opens beside it (./context).
-      courseHref: (dir) => placeHref(coursesPlace({ screen: 'course', dir })),
-      lessonHref: (dir, target) =>
-        placeHref(coursesPlace({ screen: 'course', dir, lesson: target })),
+      // Course places of the app: Cursos' screen while its area is in the app, else the files.
+      courseHref: (dir) => placeHref({ name: 'course', course: dir }),
+      lessonHref: (dir, target) => placeHref({ name: 'lesson', course: dir, lesson: target }),
       openCourse: (dir) => {
-        go(coursesPlace({ screen: 'course', dir }))
+        go({ name: 'course', course: dir })
       },
       readLesson: (dir, target) => {
-        go(coursesPlace({ screen: 'course', dir, lesson: target }))
+        go({ name: 'lesson', course: dir, lesson: target })
       },
       editLesson: (path) => {
         go({ name: 'note', path, edit: true })
@@ -193,11 +193,7 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
           go(
             found === null
               ? { name: 'file', path }
-              : coursesPlace({
-                  screen: 'course',
-                  dir: found.course.dir,
-                  lesson: found.lesson.target,
-                }),
+              : { name: 'lesson', course: found.course.dir, lesson: found.lesson.target },
           )
         })
       },
@@ -433,14 +429,24 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
     () => ({ services, catalog, readerPrefs, pretest, generate, registerPane, resolveLink }),
     [catalog, generate, pretest, readerPrefs, registerPane, resolveLink, services],
   )
+  // A course or a lesson as a place of the app: on Cursos' screen while the area is in the app,
+  // else its file (course.md, the lesson's note), as the router leads any course place.
   const openCourse = (dir: VaultPath, place?: { lesson?: string; write?: boolean }) => {
+    if (place?.write === true) {
+      go(
+        coursesPlace({
+          screen: 'course',
+          dir,
+          ...(place.lesson === undefined ? {} : { lesson: place.lesson }),
+          write: true,
+        }),
+      )
+      return
+    }
     go(
-      coursesPlace({
-        screen: 'course',
-        dir,
-        ...(place?.lesson === undefined ? {} : { lesson: place.lesson }),
-        ...(place?.write === true ? { write: true as const } : {}),
-      }),
+      place?.lesson === undefined
+        ? { name: 'course', course: dir }
+        : { name: 'lesson', course: dir, lesson: place.lesson },
     )
   }
   return (
@@ -491,13 +497,7 @@ export function CoursesProvider({ children }: { children: ReactNode }) {
             onOpenLesson={() => {
               // The lesson asked for, on its course's screen (its file is new to the index).
               if (lessonAsked !== null) {
-                go(
-                  coursesPlace({
-                    screen: 'course',
-                    dir: lessonAsked.dir,
-                    lesson: lessonAsked.target,
-                  }),
-                )
+                go({ name: 'lesson', course: lessonAsked.dir, lesson: lessonAsked.target })
               }
             }}
           />

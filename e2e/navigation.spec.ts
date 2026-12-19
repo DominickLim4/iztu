@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { expect, test, writeVaultFile, type AppFixture } from './app/fixtures'
 
 // How a person finds their way: the sidebar's tree of their own notes (and every file, by choice),
-// the "Novo" menu that makes anything, the ways into the files of courses, problems and tracks
+// the "Novo" menu that makes anything, the ways into the files of problems and tracks
 // without the tree, and the first steps after a vault is created.
 
 const greeting = /^Bo(m dia|a tarde|a noite)\./
@@ -82,12 +82,20 @@ test.describe('the sidebar tree', () => {
     const page = await vaultWithEverything(app)
 
     // The notes view: the inside of notes/, the daily notes and the drawings by their names,
-    // a note kept outside notes/; no course, problem, track or attachment.
+    // a note kept outside notes/, and the courses' folder (Cursos is no longer an area: its files
+    // are notes now); no problem, track or attachment.
     const mine = page.getByRole('tree', { name: 'Minhas notas' })
     await expect(mine.getByRole('treeitem', { name: 'Grafos', exact: true })).toBeVisible()
     await expect
       .poll(() => names(page, 'Minhas notas'))
-      .toEqual(['daily', 'drawings', 'notes/estruturas', 'notes/Grafos.md', 'Leia-me.md'])
+      .toEqual([
+        'daily',
+        'drawings',
+        'courses',
+        'notes/estruturas',
+        'notes/Grafos.md',
+        'Leia-me.md',
+      ])
     await expect(mine.getByRole('treeitem', { name: 'Diário' })).toBeVisible()
     await expect(mine.getByRole('treeitem', { name: 'Desenhos' })).toBeVisible()
     await mine.getByRole('treeitem', { name: 'Desenhos' }).click()
@@ -112,26 +120,12 @@ test.describe('the sidebar tree', () => {
     await expect(page.getByRole('menuitemradio', { name: /^Todos os arquivos/ })).toBeChecked()
     await page.getByRole('menuitemradio', { name: /^Minhas notas/ }).click()
     await expect(mine.getByRole('treeitem', { name: 'Grafos', exact: true })).toBeVisible()
-    await expect(mine.getByRole('treeitem', { name: 'courses', exact: true })).toHaveCount(0)
+    await expect(mine.getByRole('treeitem', { name: 'problems', exact: true })).toHaveCount(0)
   })
 
-  test('reaches a course’s file, a problem’s statement and a track’s note without the tree', async ({
-    app,
-  }) => {
+  test('reaches a problem’s statement and a track’s note without the tree', async ({ app }) => {
     const page = await vaultWithEverything(app)
     const nav = page.getByRole('navigation', { name: 'Principal' })
-
-    // The course's own file, from the course, and back.
-    await nav.getByRole('link', { name: 'Cursos' }).click()
-    await page.locator('.crs-card').filter({ hasText: 'Grafos' }).locator('a.crs-card-link').click()
-    await page.getByRole('button', { name: 'Mais ações do curso' }).click()
-    await page.getByRole('menuitem', { name: 'Abrir no editor de notas' }).click()
-    await expect(page.getByRole('textbox', { name: /^Texto da nota/ })).toContainText(
-      'Um curso curto.',
-    )
-    await expect(nav.getByRole('link', { name: 'Cursos' })).toHaveAttribute('aria-current', 'page')
-    await page.getByRole('link', { name: 'Voltar ao curso' }).click()
-    await expect(page.getByRole('heading', { level: 1, name: 'Grafos' })).toBeVisible()
 
     // The problem's statement, from its workspace; the workspace's way back to the list.
     await go(page, '#/problems/Ilhas')
@@ -176,12 +170,13 @@ test.describe('the Novo menu', () => {
     await expect(page.getByRole('dialog', { name: 'Novo problema' })).toBeVisible()
     await page.keyboard.press('Escape')
 
-    await choose(page, 'Curso')
-    await expect(page.getByRole('dialog', { name: 'Novo curso' })).toBeVisible()
+    // With no category yet, a link starts with one.
+    await choose(page, 'Link')
+    await expect(page.getByRole('dialog', { name: 'Nova categoria' })).toBeVisible()
     await page.keyboard.press('Escape')
 
-    await choose(page, 'Importar curso ou problema…')
-    await expect(page.getByRole('dialog', { name: 'Importar cursos e problemas' })).toBeVisible()
+    await choose(page, 'Categoria de fontes')
+    await expect(page.getByRole('dialog', { name: 'Nova categoria' })).toBeVisible()
     await page.keyboard.press('Escape')
 
     await choose(page, 'Roadmap')

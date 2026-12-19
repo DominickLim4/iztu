@@ -109,8 +109,12 @@ const COMMAND_IDS_AFTER_OPENING = [
   'problems.new',
   'nav.tasks',
   'tasks.capture',
-  'nav.courses',
-  'courses.new',
+  // Fontes, in the place of Cursos (2026-12-19); then what stays of Cursos: "Importar curso ou
+  // problema", which Problemas' "Importar" runs.
+  'nav.references',
+  'references.addLink',
+  'references.newGuide',
+  'references.seed',
   'courses.import',
   'nav.graph',
   'graph.note',

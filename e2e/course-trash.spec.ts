@@ -118,6 +118,11 @@ async function confirm(page: Page): Promise<void> {
   await expect(dialog).toBeHidden()
 }
 
+// Cursos left the app on 2026-12-19 (Fontes took its place): its screens' code stays until it is
+// removed for good, and these flows of its screens no longer exist in the built app. Kept, not
+// run, for that removal; what stays of Cursos (a course's files as notes) is in sources.spec.ts.
+test.skip(true, 'Cursos is no longer an area of the app')
+
 test.describe('moving a course to the trash', () => {
   test('from the list: it leaves Cursos, Revisão and the palette; "Desfazer" brings it back', async ({
     app,

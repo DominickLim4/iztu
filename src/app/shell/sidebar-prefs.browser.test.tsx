@@ -211,11 +211,11 @@ describe('folded groups, in the sidebar', () => {
     await expect.element(library).toHaveAttribute('aria-expanded', 'true')
     const list = document.getElementById(library.element().getAttribute('aria-controls') ?? '')
     expect(list?.tagName).toBe('UL')
-    await expect.element(sidebarNav().getByRole('link', { name: 'Cursos' })).toBeVisible()
+    await expect.element(sidebarNav().getByRole('link', { name: 'Fontes' })).toBeVisible()
 
     await library.click()
     await expect.element(library).toHaveAttribute('aria-expanded', 'false')
-    await expect.poll(() => linkShown('courses')).toBe(false)
+    await expect.poll(() => linkShown('references')).toBe(false)
     // The other groups stay as they were.
     await expect.element(sidebarNav().getByRole('link', { name: 'Problemas' })).toBeVisible()
     expect(await local.get(NAV_GROUPS_KEY)).toEqual({ v: 1, collapsed: ['library'] })
@@ -223,27 +223,27 @@ describe('folded groups, in the sidebar', () => {
     await reload()
     const again = sidebarNav().getByRole('button', { name: 'Biblioteca' })
     await expect.element(again).toHaveAttribute('aria-expanded', 'false')
-    await expect.poll(() => linkShown('courses')).toBe(false)
+    await expect.poll(() => linkShown('references')).toBe(false)
 
     // The keyboard: a button, Enter and Space.
     again.element().focus()
     await userEvent.keyboard('{Enter}')
     await expect.element(again).toHaveAttribute('aria-expanded', 'true')
-    await expect.element(sidebarNav().getByRole('link', { name: 'Cursos' })).toBeVisible()
+    await expect.element(sidebarNav().getByRole('link', { name: 'Fontes' })).toBeVisible()
     await userEvent.keyboard(' ')
     await expect.element(again).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('marks the group that holds the area on screen, without opening it', async () => {
     await mount()
-    location.hash = '#/courses'
+    location.hash = '#/fontes'
     const library = sidebarNav().getByRole('button', { name: /^Biblioteca/u })
     await library.click()
     await expect.element(library).toHaveAttribute('aria-expanded', 'false')
     await expect
-      .element(sidebarNav().getByRole('button', { name: 'Biblioteca, você está em Cursos' }))
+      .element(sidebarNav().getByRole('button', { name: 'Biblioteca, você está em Fontes' }))
       .toHaveAttribute('data-holds-current', '')
-    await expect.poll(() => linkShown('courses')).toBe(false)
+    await expect.poll(() => linkShown('references')).toBe(false)
   })
 
   it('folds "Minhas notas" by its title, keeping its options', async () => {
@@ -281,7 +281,7 @@ describe('folded groups, in the sidebar', () => {
     await mount()
     await page.getByRole('button', { name: 'Abrir menu' }).click()
     const menu = page.getByRole('dialog')
-    await expect.element(menu.getByRole('link', { name: 'Cursos' })).toBeVisible()
+    await expect.element(menu.getByRole('link', { name: 'Fontes' })).toBeVisible()
     expect(menu.element().querySelector('.app-nav-group-toggle')).toBeNull()
   })
 })
@@ -291,14 +291,14 @@ describe('folded groups, in the menu bar', () => {
     const { local } = await mount({ nav: 'menubar' })
     await local.set(NAV_GROUPS_KEY, { v: 1, collapsed: [] })
     const bar = page.getByRole('menubar', { name: 'Áreas' })
-    await expect.element(bar.getByRole('menuitem', { name: 'Cursos' })).toBeVisible()
+    await expect.element(bar.getByRole('menuitem', { name: 'Fontes' })).toBeVisible()
 
     // A right click on an area folds its group.
-    await bar.getByRole('menuitem', { name: 'Cursos' }).click({ button: 'right' })
+    await bar.getByRole('menuitem', { name: 'Fontes' }).click({ button: 'right' })
     await page.getByRole('menuitem', { name: 'Recolher o grupo Biblioteca' }).click()
     const library = bar.getByRole('menuitem', { name: /^Biblioteca/u })
     await expect.element(library).toBeVisible()
-    await expect.element(bar.getByRole('menuitem', { name: 'Cursos' })).not.toBeInTheDocument()
+    await expect.element(bar.getByRole('menuitem', { name: 'Fontes' })).not.toBeInTheDocument()
     expect(await local.get(NAV_GROUPS_KEY)).toEqual({ v: 1, collapsed: ['library'] })
     await expect.element(library).toHaveAttribute('aria-haspopup', 'menu')
 
@@ -306,8 +306,8 @@ describe('folded groups, in the menu bar', () => {
     await library.click()
     const menu = page.getByRole('menu')
     await expect.element(menu.getByRole('menuitem', { name: 'Notas' })).toBeVisible()
-    await menu.getByRole('menuitem', { name: 'Cursos' }).click()
-    await expect.element(page.getByRole('heading', { level: 1, name: 'Cursos' })).toBeVisible()
+    await menu.getByRole('menuitem', { name: 'Fontes' }).click()
+    await expect.element(page.getByRole('heading', { level: 1, name: 'Fontes' })).toBeVisible()
     await expect.element(library).toHaveAttribute('data-holds-current', '')
 
     // From the keyboard: Enter opens it, the arrows go through it.
@@ -322,7 +322,7 @@ describe('folded groups, in the menu bar', () => {
     // Its menu ends with the way back.
     await library.click()
     await page.getByRole('menuitem', { name: 'Mostrar Biblioteca na barra' }).click()
-    await expect.element(bar.getByRole('menuitem', { name: 'Cursos' })).toBeVisible()
+    await expect.element(bar.getByRole('menuitem', { name: 'Fontes' })).toBeVisible()
     await expect.element(library).not.toBeInTheDocument()
     expect(await local.get(NAV_GROUPS_KEY)).toEqual({ v: 1, collapsed: [] })
   })
@@ -337,7 +337,7 @@ describe('folded groups, in the menu bar', () => {
     const bar = page.getByRole('menubar', { name: 'Áreas' })
     await expect.element(bar.getByRole('menuitem', { name: 'Prática' })).toBeVisible()
     await expect.element(bar.getByRole('menuitem', { name: 'Problemas' })).not.toBeInTheDocument()
-    await expect.element(bar.getByRole('menuitem', { name: 'Cursos' })).toBeVisible()
+    await expect.element(bar.getByRole('menuitem', { name: 'Fontes' })).toBeVisible()
   })
 })
 
