@@ -6,7 +6,6 @@ import type { FolderAppearance } from '@/vault/folder-appearance'
 import type { NoteMarker } from '@/vault/note-marker'
 import type { ReviewRating } from '@/vault/log/events'
 import type { CourseIssue, LessonIssue } from '@/vault/course-format'
-import type { CourseMediaProblem } from '@/vault/course-media'
 import type { StudySummary } from '@/vault/activity-summary'
 import type { ReviewMemory, ReviewQueue } from '@/vault/review-format'
 import type { ProblemProgress } from '@/vault/log/progress'
@@ -277,8 +276,6 @@ export interface IndexedLesson {
   issues: LessonIssue[]
   /** The name of its module; absent before the first module. */
   moduleName?: string
-  /** Image embeds of the lesson that will not show, or not travel with the course; absent when none. */
-  mediaProblems?: CourseMediaProblem[]
 }
 
 /**

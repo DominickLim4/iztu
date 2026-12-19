@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -11,7 +11,6 @@ import { createIndex, createMemoryIndexCache } from '@/vault'
 import { readRoadmap } from '@/vault/roadmap-format'
 import { listTrash } from '@/vault/trash'
 import { createVault } from '@/vault/vault'
-import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
 
 // The server as the person runs it: `npm run build:mcp`'s bundle, started by node over stdio and
@@ -59,16 +58,25 @@ describe('the built server over stdio', () => {
     expect(text).not.toMatch(/from "@modelcontextprotocol\//u)
   })
 
-  it('creates a roadmap and a course the app reads', async () => {
+  it('creates and edits a roadmap the app reads, and reads a course the person has', async () => {
     const vault = join(work, 'Cofre de teste')
     await mkdir(vault)
     const setup = await openNodeFolderVault(vault)
     await createVault(setup, new Date(Date.UTC(2026, 11, 1)))
+    await mkdir(join(vault, 'courses', 'Rust na prática'), { recursive: true })
+    await writeFile(
+      join(vault, 'courses', 'Rust na prática', 'course.md'),
+      '---\ntype: course\nid: c-rust\ntitle: Rust na prática\n---\n## Começo\n\n- [[01-ola|Olá]]\n',
+    )
+    await writeFile(
+      join(vault, 'courses', 'Rust na prática', '01-ola.md'),
+      '---\ntype: lesson\nid: l-1\ncourse: c-rust\ntitle: Olá\n---\nUm programa em Rust começa em `main`.\n',
+    )
 
     const { client, stderr } = await connect(vault)
     try {
       expect(client.getServerVersion()?.name).toBe('iztu')
-      expect((await client.listTools()).tools).toHaveLength(13)
+      expect((await client.listTools()).tools).toHaveLength(8)
 
       const roadmap = await client.callTool({
         name: 'create_roadmap',
@@ -91,69 +99,17 @@ describe('the built server over stdio', () => {
       })
       expect(roadmap.isError).not.toBe(true)
 
-      const course = await client.callTool({
-        name: 'create_course',
-        arguments: {
-          title: 'Rust na prática',
-          category: 'Linguagens/Rust',
-          modules: [
-            {
-              title: 'Começo',
-              lessons: [
-                { title: 'Olá', markdown: 'Um programa em Rust começa em `main`.\n' },
-                { title: 'Variáveis' },
-              ],
-            },
-          ],
-        },
-      })
-      expect(course.isError).not.toBe(true)
-
-      const written = await client.callTool({
-        name: 'write_lesson',
-        arguments: { course: 'Rust na prática', lesson: 'Variáveis', markdown: 'Use `let`.\n' },
-      })
-      expect(written.isError).not.toBe(true)
-
       const refused = await client.callTool({
         name: 'create_roadmap',
         arguments: { title: 'x', blocks: [] },
       })
       expect(refused.isError).toBe(true)
 
-      // An edit of each kind, each from the revision its read gave.
       const lesson = await textOf(client, 'get_course', {
         course: 'Rust na prática',
         lesson: 'Olá',
       })
-      const editedLesson = await client.callTool({
-        name: 'update_lesson',
-        arguments: {
-          course: 'Rust na prática',
-          lesson: 'Olá',
-          revision: revisionIn(lesson),
-          markdown: 'Todo programa em Rust começa em `fn main()`.\n',
-        },
-      })
-      expect(editedLesson.isError).not.toBe(true)
-
-      const outline = await textOf(client, 'get_course', { course: 'Rust na prática' })
-      const editedCourse = await client.callTool({
-        name: 'update_course',
-        arguments: {
-          course: 'Rust na prática',
-          revision: revisionIn(outline),
-          level: 'iniciante',
-          modules: [
-            {
-              title: 'Primeiros passos',
-              from: 'Começo',
-              lessons: [{ lesson: 'Variáveis' }, { lesson: 'Olá', title: 'Olá, mundo' }],
-            },
-          ],
-        },
-      })
-      expect(editedCourse.isError).not.toBe(true)
+      expect(lesson).toContain('Um programa em Rust começa em `main`.')
 
       const map = await textOf(client, 'get_roadmap', { roadmap: 'Rust do zero' })
       const editedRoadmap = await client.callTool({
@@ -191,24 +147,13 @@ describe('the built server over stdio', () => {
       ])
       const text = (await setup.readText('tracks/Rust do zero.md')).text
       expect(readRoadmap(text).format).toBe('roadmap')
-      const [indexed] = await index.contribution(COURSES_LIST)
-      expect(indexed?.dir).toBe('courses/Rust na prática')
-      expect(indexed?.category).toEqual(['Linguagens', 'Rust'])
-      expect(indexed?.level).toBe('iniciante')
-      expect(indexed?.modules).toEqual(['Primeiros passos'])
-      expect(indexed?.lessons.map((lesson) => [lesson.path, lesson.title])).toEqual([
-        ['courses/Rust na prática/02-variaveis.md', 'Variáveis'],
-        ['courses/Rust na prática/01-ola.md', 'Olá, mundo'],
-      ])
-      const ola = (await setup.readText('courses/Rust na prática/01-ola.md')).text
-      expect(ola).toContain('Todo programa em Rust começa em `fn main()`.')
-      // Three previous versions (lesson, course.md, roadmap) and the retitled lesson's: in the trash.
-      expect((await listTrash(setup)).map((item) => item.originalPath).sort()).toEqual([
-        'courses/Rust na prática/01-ola.md',
-        'courses/Rust na prática/01-ola.md',
-        'courses/Rust na prática/course.md',
+      // The course is read, never written: only the roadmap's previous version is in the trash.
+      expect((await listTrash(setup)).map((item) => item.originalPath)).toEqual([
         'tracks/Rust do zero.md',
       ])
+      expect((await setup.readText('courses/Rust na prática/01-ola.md')).text).toContain(
+        'começa em `main`',
+      )
     } finally {
       index.dispose()
     }

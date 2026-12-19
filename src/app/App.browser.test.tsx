@@ -108,15 +108,14 @@ const COMMAND_IDS_AFTER_OPENING = [
   'blog.export',
   'nav.problems',
   'problems.new',
+  'problems.import',
   'nav.tasks',
   'tasks.capture',
-  // Fontes, in the place of Cursos (2026-12-19); then what stays of Cursos: "Importar curso ou
-  // problema", which Problemas' "Importar" runs.
+  // Fontes, in the place of Cursos (2026-12-19).
   'nav.references',
   'references.addLink',
   'references.newGuide',
   'references.seed',
-  'courses.import',
   'nav.graph',
   'graph.note',
   'nav.interview',
@@ -127,16 +126,8 @@ const COMMAND_IDS_AFTER_OPENING = [
   'vault.health',
   'home.arrange',
   'day-close.open',
+  // What stays of Cursos since its area went (2026-12-19): "Concluir aula" on a lesson's note.
   'courses.conclude',
-  'courses.write',
-  'courses.read',
-  'courses.mark',
-  'courses.comment',
-  'courses.marks',
-  'courses.notesBeside',
-  'courses.swapBeside',
-  'courses.trash',
-  'courses.topics',
   'problems.run',
   'problems.conclude',
   // Atenção's, by its module since T43: registered whether or not the mode is shown (before, only

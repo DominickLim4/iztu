@@ -22,14 +22,14 @@ import type { AreaLayout, AreaSizes, WorkspaceActions } from './area'
 import { ProblemsContext, type LoadedProblems, type ProblemsCode } from './context'
 import { problemsLabels as text } from './labels'
 import { PROBLEMS_ID, problemPlace } from './places'
-import { provideNewProblem } from './requests'
+import { provideImportProblems, provideNewProblem } from './requests'
 import { createStatementSeen } from './statement-seen'
 
 // Problemas' provider, mounted around the shell while a vault is open. The area's code (the list,
 // the workspace, the save pipeline of a problem's files) loads on first use; CodeMirror and the
 // code runner load later still, with a workspace. What must work without it lives here: the
 // changes a closed page left in a problem's files, taken up when the vault opens; the "Novo
-// problema" guide; running and concluding from the palette, for the workspace in the focused pane;
+// problema" guide and "Importar problemas…"; running and concluding from the palette, for the workspace in the focused pane;
 // and the sizes of the workspace's areas, kept on the device. Light: the first load carries it.
 
 let loadingCode: Promise<ProblemsCode> | null = null
@@ -265,6 +265,19 @@ export function ProblemsProvider({ children }: { children: ReactNode }) {
   }, [announce, ensure])
   useEffect(() => provideNewProblem(openNew), [openNew])
 
+  const [importOpen, setImportOpen] = useState(false)
+  const openImport = useCallback(() => {
+    ensure().then(
+      () => {
+        setImportOpen(true)
+      },
+      () => {
+        announce(text.loadFailed, 'negative')
+      },
+    )
+  }, [announce, ensure])
+  useEffect(() => provideImportProblems(openImport), [openImport])
+
   const created = useCallback(
     (dir: VaultPath, title: string) => {
       go(problemPlace(dir))
@@ -303,9 +316,22 @@ export function ProblemsProvider({ children }: { children: ReactNode }) {
     [areas, ensure, loaded, openNew, registerWorkspace, statementSeen],
   )
   const Guide = loaded?.code.ProblemGuide
+  const Import = loaded?.code.ImportProblems
   return (
     <ProblemsContext value={problems}>
       {children}
+      {Import === undefined ? null : (
+        <Import
+          key={vault.info.vaultId}
+          open={importOpen}
+          onClose={() => {
+            setImportOpen(false)
+          }}
+          onOpenProblem={(dir) => {
+            go(problemPlace(dir))
+          }}
+        />
+      )}
       {Guide === undefined ? null : (
         <Guide
           key={vault.info.vaultId}

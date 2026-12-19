@@ -15,7 +15,6 @@ import {
   type VaultIndexHandle,
 } from '@/vault'
 import { DOMAIN_CONTRIBUTIONS } from '@/vault/contrib/list'
-import { COURSES_MARKS } from '@/vault/contrib/courses-queries'
 import { DECKS_PACK } from '@/vault/contrib/decks-queries'
 import { PROBLEMS_LIST, PROBLEMS_PATTERNS } from '@/vault/contrib/problems-queries'
 import { READINGS_LIST } from '@/vault/contrib/readings-queries'
@@ -725,13 +724,6 @@ describe('queries of modules across the worker', () => {
     })
     expect(await remote.contribution(PROBLEMS_LIST)).toHaveLength(1)
 
-    // Cursos' marks of a lesson: a lesson id is 1 to 128 characters, as in the log.
-    expect(await remote.contribution(COURSES_MARKS, 'L1')).toEqual(
-      await direct.contribution(COURSES_MARKS, 'L1'),
-    )
-    expect(await rejectionOf(remote.contribution(COURSES_MARKS, ''))).toMatchObject({
-      name: 'TypeError',
-    })
     // Roadmaps asks Cursos inside the worker: the same answer as in the same thread.
     expect(await remote.contribution(TRACKS_LIST)).toEqual(await direct.contribution(TRACKS_LIST))
   })

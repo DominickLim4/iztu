@@ -7,7 +7,7 @@ import { listTrash, moveToTrash, restoreFromTrash } from '@/vault/trash'
 import { createIndex, whenIdle, type IndexOptions } from './core'
 import { createMemoryIndexCache } from './memory-cache'
 import type { VaultIndexHandle } from './types'
-import { COURSES_LIST, COURSES_MARKS } from '@/vault/contrib/courses-queries'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
 
 // A course moved to the trash and restored, as the index sees it: everything built from the
@@ -102,7 +102,6 @@ async function seen(index: VaultIndexHandle) {
           'path' in finding ? `${finding.kind} ${finding.path}` : finding.kind,
         ),
       ),
-    marks: (await index.contribution(COURSES_MARKS, 'L1')).length,
   }
 }
 
@@ -129,7 +128,6 @@ describe('a course moved to the trash and restored', () => {
       ],
       trackItem: 'lesson',
       brokenLinks: [],
-      marks: 1,
     })
     const history = await log(fs)
 
@@ -145,8 +143,6 @@ describe('a course moved to the trash and restored', () => {
       // The roadmap's block and the note's link show what is missing; nothing breaks.
       trackItem: 'unresolved',
       brokenLinks: ['broken-link notes/Resumo.md', 'track-item tracks/Trilha.md'],
-      // The marks stay in the log, with the lesson's id.
-      marks: 1,
     })
     expect(await log(fs)).toEqual(history)
     expect((await listTrash(fs)).map((trashed) => trashed.originalPath)).toEqual(['courses/Grafos'])

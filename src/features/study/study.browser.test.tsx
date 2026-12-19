@@ -31,7 +31,8 @@ const steps: StudyStep[] = [
     title: 'Ilhas',
     reason: 'untried',
   },
-  { kind: 'empty', of: 'lesson', reason: 'no-course' },
+  // A step with nothing to do (the strip draws whatever steps it is given).
+  { kind: 'empty', of: 'problem', reason: 'no-problem' },
 ]
 
 function mount(node: ReactNode): void {

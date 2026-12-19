@@ -27,7 +27,7 @@ const NOTE_TEXTS = { loading: 'Trazendo a nota da sonda…', loadFailed: 'A nota
 const TASKS_NOTE = 'sonda/Tarefas.md'
 
 /** The course the probe goes to, whole or at a section of its outline. */
-const COURSE = 'courses/Python'
+const COURSE = 'sonda/Python'
 
 /** The lesson's note the probe asks for, as any note and in the notes' editor. */
 const LESSON_NOTE = 'courses/Python/01-a.md'

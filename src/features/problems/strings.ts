@@ -1,4 +1,5 @@
 import type { Difficulty, ProblemIssue, ProblemStatus, SolutionLang } from '@/vault'
+import type { PackageProblem } from '@/vault/lazy'
 import type { SaveErrorCode } from './buffer/file-buffer'
 
 /** Zero is written as zero ("0 problemas"): "nenhum" would not agree with every noun. */
@@ -404,4 +405,82 @@ export const problemsStrings = {
     },
     of: (label: string) => `de ${label}`,
   },
+
+  /** "Importar problemas…": a package of problems, pasted or as a .zip, checked before writing. */
+  importing: {
+    title: 'Importar problemas',
+    source: 'De onde vem',
+    sourceFile: 'Arquivo .zip',
+    sourceText: 'Colar texto',
+    packageText: 'Texto colado',
+    packageTextHint: 'O texto com as linhas “=== arquivo: <caminho> ===” e “=== fim ===”.',
+    draftKept: 'O texto colado fica guardado neste dispositivo até importar.',
+    chooseFile: 'Arquivo .zip',
+    fileChosen: (name: string) => `Arquivo: ${name}`,
+    fileUnreadable: 'Não foi possível ler o arquivo.',
+    import: 'Importar',
+    close: 'Fechar',
+    openProblem: 'Abrir o problema',
+    checking: 'Conferindo…',
+    nothingYet: 'Nada colado ainda.',
+    ready: 'Pronto para importar.',
+    willCreate: 'O que vai ser criado',
+    alreadyThere: 'Tudo isto já está guardado aqui, exatamente assim. Nada novo para importar.',
+    invalid: 'Isto não pode ser importado. Nada foi gravado.',
+    truncated:
+      'O texto parece cortado: falta a linha “=== fim ===” no final. Copie o pacote inteiro e cole de novo.',
+    problemAt: (path: string, line: number | undefined) =>
+      path === ''
+        ? line === undefined
+          ? 'O conteúdo'
+          : `Linha ${String(line)}`
+        : line === undefined
+          ? path
+          : `${path} (linha ${String(line)})`,
+    problemCode: {
+      format: 'Não é um problema que o app lê.',
+      truncated: 'O texto parece cortado.',
+      empty: 'Um arquivo veio vazio.',
+      duplicate: 'O mesmo caminho aparece duas vezes.',
+      size: 'Grande demais.',
+      limit: 'Passa do tamanho que o app importa de uma vez.',
+      path: 'Caminho fora de problems/<pasta>/.',
+      type: 'Um arquivo de um tipo que problemas não trazem.',
+      encoding: 'Não é texto UTF-8.',
+      content: 'O arquivo não segue o formato.',
+      course:
+        'Cursos não são mais importados. Os que já estão no cofre continuam lá e abrem como notas.',
+    } satisfies Record<PackageProblem['code'], string>,
+    detail: (text: string) => `Detalhe: ${text}`,
+    notices: 'Avisos',
+    checkFailed: 'Não foi possível conferir o que já está guardado.',
+    importFailed: 'A importação parou por um erro de armazenamento.',
+    imported: 'Importado.',
+    importedCounts: (created: number, skipped: number, beside: number) =>
+      [
+        plural(created, 'arquivo novo', 'arquivos novos'),
+        skipped === 0 ? null : plural(skipped, 'igual, pulado', 'iguais, pulados'),
+        beside === 0 ? null : `${String(beside)} ao lado`,
+      ]
+        .filter((part) => part !== null)
+        .join(' · '),
+    importedPartly: (path: string) =>
+      `A gravação falhou em ${path}: o que vem antes foi gravado, o resto não.`,
+    outcome: {
+      created: 'criado',
+      skipped: 'já estava guardado, igual',
+      beside: 'já havia algo diferente: foi para uma pasta numerada ao lado',
+    },
+    fileOutcome: { created: 'novo', skipped: 'igual, pulado', beside: 'ao lado' },
+    kind: { problem: 'Problema' },
+    files: (n: number) => plural(n, 'arquivo', 'arquivos'),
+    ids: 'Ids criados ou trocados na cópia importada',
+    idReason: { missing: 'sem id', repeated: 'repetido', taken: 'já usado em outro lugar' },
+  },
+}
+
+/** What a problem of a package says, in the person's words. */
+export function packageProblemText(problem: PackageProblem): string {
+  const text = problemsStrings.importing
+  return problem.code === 'truncated' ? text.truncated : text.problemCode[problem.code]
 }

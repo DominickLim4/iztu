@@ -1,18 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
-import {
-  placeHref,
-  runCommand,
-  useModuleHost,
-  usePane,
-  type Place,
-  type ScreenProps,
-} from '@/kernel'
+import { placeHref, useModuleHost, usePane, type Place, type ScreenProps } from '@/kernel'
 import type { VaultPath } from '@/platform/types'
 import { Button, Spinner } from '@/ui'
 import type { WorkspaceActions } from './area'
 import { problemsLabels as text } from './labels'
 import { listPlace, problemPlace, statementPath, type ProblemsLocation } from './places'
 import { useProblems, type LoadedProblems } from './context'
+import { importProblems } from './requests'
 
 // Problemas' screens as the shell loads them (on demand, from ./module): the list and a problem's
 // workspace. The area's code and the runtime of the open vault come from the provider; until they
@@ -137,9 +131,7 @@ function ListRoute({
         pane.go(problemPlace(dir), { beside })
       }}
       onNew={openNew}
-      onImport={() => {
-        runCommand('courses.import')
-      }}
+      onImport={importProblems}
       initialFilters={{
         ...(location.topic === undefined ? {} : { topic: location.topic }),
         ...(location.difficulty === undefined ? {} : { difficulty: location.difficulty }),

@@ -16,7 +16,7 @@ O app se chamava study-dom. O endereço antigo, https://dominicklim4.github.io/s
 - **Painéis lado a lado:** até quatro telas ao mesmo tempo, com arranjo automático, redimensionar e maximizar.
 - **Diagramas:** desenhos com Excalidraw guardados como arquivos do vault, com pré-visualização dentro das notas.
 - **Problemas:** enunciado próprio, editor de código, casos de teste e execução de JavaScript, TypeScript e Python no próprio navegador, isolada do resto do app; cada tentativa fica registrada.
-- **Cursos:** aulas curtas com perguntas, exercícios de código e cartões interativos; o conteúdo é gerado fora do app (você copia um pedido, cola a resposta) e importado sem nunca sobrescrever o que já existe.
+- **Atividades nas notas:** perguntas, exercícios de código e cartões escritos numa nota são respondidos ali mesmo. Os cursos que você já tinha na pasta `courses/` abrem como notas, com as atividades de cada aula e "Concluir aula" na paleta; a área Cursos saiu do app.
 - **Revisão espaçada:** cartões de pergunta e resposta escritos nas notas e problemas já resolvidos voltam na hora certa, numa sessão só com o teclado.
 - **Foco e progresso:** timer de foco que sobrevive a recarregar, a linha de retenção na tela inicial (dias estudados para trás, revisões previstas para a frente), totais da semana e trilhas de estudo com avanço.
 - **Código que roda nas notas:** blocos de JavaScript, TypeScript e Python têm "Executar".
@@ -50,14 +50,12 @@ No Mac, o Spotify toca dentro do app; os links do YouTube abrem no navegador, po
 
 ## Usar com o Claude
 
-Um servidor MCP local deixa o Claude (o app de desktop ou o Claude Code) montar e editar roadmaps e cursos direto no seu cofre: "usando o Iztu, monte um roadmap destes tópicos: …", "reescreva a aula 3 com mais exemplos", "junte os módulos 2 e 3". O que ele cria ou muda aparece no app em seguida.
+Um servidor MCP local deixa o Claude (o app de desktop ou o Claude Code) ler o seu cofre e montar e editar roadmaps direto nele: "usando o Iztu, monte um roadmap destes tópicos: …", "tire o bloco de Docker do meu roadmap". O que ele cria ou muda aparece no app em seguida.
 
-- Ele cria roadmaps, cursos e aulas, e edita os que já existem: o texto de uma aula, os dados e o sumário de um curso (renomear, reordenar, tirar aulas), os blocos de um roadmap. Título repetido na criação vira "Nome 2".
-- Antes de editar, ele lê o que vai mudar; se você mexeu no app depois disso, a edição é recusada e nada muda. A versão anterior de cada arquivo editado vai para a Lixeira do cofre (Notas › Lixeira), de onde "Restaurar" a traz de volta ao lado da atual; aula tirada de um curso também vai para a Lixeira, como no app.
-- Nunca apaga nada de vez, não renomeia pastas nem arquivos e não toca em notas fora de cursos e roadmaps.
-- A aula e as atividades que ficam guardam os mesmos ids, então o progresso e a revisão espaçada continuam; uma marca de marca-texto cujo trecho sumiu do texto fica em "Sem lugar" na aula, sem se perder.
+- Ele cria roadmaps e edita os blocos dos que já existem. Título repetido na criação vira "Nome 2". Os cursos que você já tem ele só lê (a lista e cada aula), para ligar um roadmap a eles; ele não cria nem edita cursos.
+- Antes de editar, ele lê o que vai mudar; se você mexeu no app depois disso, a edição é recusada e nada muda. A versão anterior de cada arquivo editado vai para a Lixeira do cofre (Notas › Lixeira), de onde "Restaurar" a traz de volta ao lado da atual.
+- Nunca apaga nada de vez, não renomeia pastas nem arquivos e só grava em roadmaps.
 - Roda só no seu computador, sem rede. Usa a pasta escolhida no app de computador; para outra pasta, passe `--vault <pasta>` (ou a variável `STUDY_DOM_VAULT`).
-- Cursos criados assim ficam marcados no app como conteúdo gerado.
 
 Para montar, com o repositório clonado:
 

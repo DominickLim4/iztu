@@ -26,7 +26,7 @@ export const studyLabels = {
   end: 'Encerrar sessão de estudo',
   /** The words the palette also finds each command by, by its id. */
   keywords: {
-    'nav.study': ['estudar', 'agora', 'sessao', 'guiada', 'comecar', 'revisao', 'aula'],
+    'nav.study': ['estudar', 'agora', 'sessao', 'guiada', 'comecar', 'revisao', 'problema'],
     'study.next': ['estudar', 'etapa', 'proxima', 'pular', 'sessao'],
     'study.back': ['estudar', 'etapa', 'voltar', 'sessao'],
     'study.end': ['estudar', 'encerrar', 'parar', 'sessao'],
@@ -34,9 +34,9 @@ export const studyLabels = {
   /** Its block in "Organizar Início" and the button in it. */
   block: {
     name: 'Estudar agora',
-    description: 'O botão que monta uma sessão com revisões, um problema e a próxima aula.',
+    description: 'O botão que monta uma sessão com revisões e um problema.',
     button: 'Estudar agora',
-    hint: 'Revisões, um problema e a próxima aula, uma etapa de cada vez.',
+    hint: 'Revisões e um problema, uma etapa de cada vez.',
   },
   loading: 'Carregando a sessão de estudo…',
   loadFailed: 'Não foi possível carregar a sessão de estudo.',

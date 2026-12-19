@@ -12,7 +12,6 @@ import { startModules } from './modules'
 import { createSidebarState } from './shell/sidebar-state'
 import { applyThemeToDocument } from './theme/ThemeContext'
 import { DEFAULT_THEME_SETTING, createThemeController } from './theme/theme'
-import { coursesModule } from '@/features/courses/module'
 import { createProbeModule } from './testing/probe-module'
 
 // A module's route in the real app: the probe ("sonda") installed as a module would be, its screen
@@ -211,23 +210,24 @@ describe('a module’s route', () => {
   })
 
   it('goes to a course, and to a section of its outline beside it, by place', async () => {
-    // Cursos shows the courses in courses/ (without it, a course is its course.md).
-    await mount(createProbeModule(), [coursesModule])
+    // The probe shows the places of a course in sonda/ (a course is its item).
+    await mount(createProbeModule({ coursePlaces: true }))
     location.hash = '#/sonda'
     await expect.element(heading()).toBeVisible()
 
     await userEvent.click(page.getByRole('button', { name: 'Abrir a seção do curso ao lado' }))
     await expect.poll(() => document.querySelectorAll('[data-pane-id]').length).toBe(2)
-    await expect.poll(() => location.hash).toBe('#/courses/Python?modulo=Fun%C3%A7%C3%B5es')
+    await expect.poll(() => location.hash).toBe('#/sonda/item/Python')
 
     // The probe's own pane, from there, goes to the course itself. Focusing the button gives its
     // pane the focus back (a click on a button in WebKit leaves the DOM focus on the pane itself,
     // so focusing the pane would change nothing).
-    const toCourse = page.getByRole('button', { name: 'Ir ao curso' })
+    // Both panes show the probe's screen now: its own pane is the first.
+    const toCourse = page.getByRole('button', { name: 'Ir ao curso' }).first()
     ;(toCourse.element() as HTMLElement).focus()
     await expect.poll(() => location.hash).toBe('#/sonda')
     await userEvent.click(toCourse)
-    await expect.poll(() => location.hash).toBe('#/courses/Python')
+    await expect.poll(() => location.hash).toBe('#/sonda/item/Python')
     expect(document.querySelectorAll('[data-pane-id]')).toHaveLength(2)
   })
 

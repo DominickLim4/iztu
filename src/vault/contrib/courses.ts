@@ -2,53 +2,13 @@ import { z } from 'zod'
 import type { VaultPath } from '@/platform/types'
 import { answer, type DomainContribution, type IndexView } from '@/vault/contrib'
 import { isCoursePath, resolveOutline } from '@/vault/course-format'
-import { courseImageProblem, type CourseMediaProblem } from '@/vault/course-media'
 import { byPath } from '@/vault/indexer/picture'
-import type { CatalogEntry, IndexedCourse, IndexedLesson, TreeEntry } from '@/vault/indexer/types'
-import { lessonMarkEvents } from '@/vault/marks'
+import type { CatalogEntry, IndexedCourse, IndexedLesson } from '@/vault/indexer/types'
 import { basename, dirname, pathKey } from '@/vault/paths'
-import { COURSES_LIST, COURSES_MARKS } from './courses-queries'
+import { COURSES_LIST } from './courses-queries'
 
 // Cursos' part of the index: each course from its course.md (record.course) and the outline's
-// links, each lesson of the outline from its note (record.lesson) and its progress in the log, the
-// image embeds of a lesson that will not show or not travel with its course; and the highlighter
-// marks of a lesson, which live in the log.
-
-/** A lesson id, as a lesson's frontmatter and the log's mark events carry it. */
-const lessonId = z.string().min(1).max(128)
-
-/** The files of the vault by pathKey, to find the file a media path names. */
-function filesByKey(view: IndexView): Map<string, TreeEntry> {
-  const files = new Map<string, TreeEntry>()
-  for (const entry of view.tree()) {
-    if (entry.kind === 'file') files.set(pathKey(entry.path), entry)
-  }
-  return files
-}
-
-/** The image embeds of the lesson at `path` that will not show or not travel with its course. */
-function lessonMediaProblems(
-  view: IndexView,
-  dir: VaultPath,
-  path: VaultPath | null,
-  files: () => ReadonlyMap<string, TreeEntry>,
-): CourseMediaProblem[] {
-  const links = path === null ? undefined : view.notes().get(path)?.record?.links
-  if (path === null || links === undefined) return []
-  const problems: CourseMediaProblem[] = []
-  for (const link of links) {
-    if (!link.embed) continue
-    const resolved = view.resolve(link.target, path)
-    const file = resolved === null ? undefined : files().get(pathKey(resolved))
-    const problem = courseImageProblem(
-      dir,
-      link.target,
-      file === undefined ? null : { path: file.path, size: file.size },
-    )
-    if (problem !== null) problems.push(problem)
-  }
-  return problems
-}
+// links, and each lesson of the outline from its note (record.lesson) and its progress in the log.
 
 /** One lesson of an outline, from its note (if written) and the log. */
 function lessonOf(
@@ -104,8 +64,6 @@ function lessonOf(
 function courseList(view: IndexView): IndexedCourse[] {
   const notes = view.notes()
   const courses: IndexedCourse[] = []
-  let filesOnce: Map<string, TreeEntry> | undefined
-  const files = () => (filesOnce ??= filesByKey(view))
   for (const path of [...notes.keys()].sort(byPath)) {
     const note = notes.get(path)
     if (note === undefined || !isCoursePath(path)) continue
@@ -119,8 +77,6 @@ function courseList(view: IndexView): IndexedCourse[] {
       const lesson = lessonOf(view, entry, facts?.id)
       const moduleName = facts?.modules[entry.module]
       if (moduleName !== undefined) lesson.moduleName = moduleName
-      const media = lessonMediaProblems(view, dir, entry.path, files)
-      if (media.length > 0) lesson.mediaProblems = media
       return lesson
     })
     const next = lessons.find((lesson) => !lesson.done)
@@ -187,10 +143,5 @@ export const coursesContribution: DomainContribution = {
       return entries
     }
   },
-  queries: [
-    answer(COURSES_LIST, z.tuple([]), courseList),
-    answer(COURSES_MARKS, z.tuple([lessonId]), (view, lesson) =>
-      lessonMarkEvents(view.events(), lesson),
-    ),
-  ],
+  queries: [answer(COURSES_LIST, z.tuple([]), courseList)],
 }

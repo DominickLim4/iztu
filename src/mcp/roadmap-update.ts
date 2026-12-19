@@ -22,7 +22,6 @@ import {
 import { TRACKS_DIR } from '@/vault/tracks'
 import { ToolInputError, ToolStateError } from './errors'
 import type { EditedNodeInput, UpdateRoadmapInput } from './inputs'
-import { byteLength } from './lessons'
 import { findItem, findRoadmap, linkTargetOf, titleKey, vaultItems, type VaultItem } from './lookup'
 import type { ToolOutput } from './output'
 import { checkRevision, keepPrevious, previousVersionNote } from './revision'
@@ -306,7 +305,7 @@ export async function updateRoadmap(
       path: track.path,
     }
   }
-  if (byteLength(text) > PACKAGE_LIMITS.maxTextBytes) {
+  if (new TextEncoder().encode(text).length > PACKAGE_LIMITS.maxTextBytes) {
     throw new ToolInputError(
       `O roadmap passaria de ${String(PACKAGE_LIMITS.maxTextBytes)} bytes: encurte os textos ou divida em dois roadmaps.`,
     )

@@ -3,19 +3,19 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import type { VaultPath } from '@/platform/types'
 import { useVaultIndex } from '@/session'
 import type { Activity, ActivityInput } from '@/vault'
-import { coursesStrings } from '@/features/courses/strings'
+import { activityStrings } from '@/features/courses/strings'
 import { Button } from '@/ui'
-import { ActivityDialog } from '@/features/courses/writer/ActivityDialog'
-import { formOf, type ActivityForm } from '@/features/courses/writer/activity-form'
-import { writerStrings } from '@/features/courses/writer/strings'
-import type { CoursesServices } from '@/features/courses/services'
+import { ActivityDialog } from './ActivityDialog'
+import { formOf, type ActivityForm } from './activity-form'
+import { activityFormStrings } from '@/features/courses/strings'
+import type { ActivityServices } from '@/features/courses/services'
 import { CardActivityView } from './Card'
 import { ExerciseActivityView } from './Exercise'
 import { ActivityLinks } from './InlineText'
 import { readBlock, type ReadBlock } from './logic'
 import { QuizActivityView } from './Quiz'
 
-const text = coursesStrings.activity
+const text = activityStrings
 
 export interface ActivityBlockProps {
   language: string
@@ -23,7 +23,7 @@ export interface ActivityBlockProps {
   path: VaultPath
   topLevel: boolean
   earlier: readonly { language: string; source: string }[]
-  services: CoursesServices
+  services: ActivityServices
   /** Given while the note is being written: the activity can be changed by its form. */
   replaceSource?: (source: string) => void
 }
@@ -149,7 +149,7 @@ function EditableActivity({
 }: {
   activity: Activity
   replaceSource: (source: string) => void
-  announce: CoursesServices['announce']
+  announce: ActivityServices['announce']
   children: ReactNode
 }) {
   const [form, setForm] = useState<ActivityForm | null>(null)
@@ -164,7 +164,7 @@ function EditableActivity({
             setForm(formOf(activity))
           }}
         >
-          {writerStrings.editActivity}
+          {activityFormStrings.editActivity}
         </Button>
       </div>
       {children}
@@ -177,7 +177,7 @@ function EditableActivity({
         onSubmit={(source) => {
           setForm(null)
           replaceSource(source)
-          announce(writerStrings.activitySaved, 'positive')
+          announce(activityFormStrings.activitySaved, 'positive')
         }}
       />
     </div>

@@ -10,9 +10,7 @@ import {
 } from '@/vault'
 import { PROBLEMS_LIST } from '@/vault/contrib/problems-queries'
 import { APP_SUBJECT_KINDS, topicOfRoute, type FocusCatalog } from './focus-subject'
-import { startModules } from './modules'
-// The app with Cursos' area as it was (its code stays until it is removed for good).
-import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
+import { APP_MODULES, startModules } from './modules'
 import { parseHash } from './router'
 import { createProbeModule, probeModule, type ProbeLocation } from './testing/probe-module'
 
@@ -141,14 +139,12 @@ describe('the kinds of subject of the app’s modules', () => {
       ]
       for (const kind of new Set(kinds)) givers[kind] = definition.id
     }
-    expect(givers).toEqual({
-      note: 'app',
-      problem: 'problems',
-      lesson: 'courses',
-      course: 'courses',
-      drawing: 'drawings',
-    })
-    expect(Object.keys(givers).sort()).toEqual([...FOCUS_SUBJECT_KINDS].sort())
+    expect(givers).toEqual({ note: 'app', problem: 'problems', drawing: 'drawings' })
+    // A lesson and a course were Cursos' (its area went on 2026-12-19): the log still keeps them,
+    // so the sessions of before are read, and nothing gives them now (a lesson's note is a note).
+    expect([...Object.keys(givers), 'lesson', 'course'].sort()).toEqual(
+      [...FOCUS_SUBJECT_KINDS].sort(),
+    )
   })
 })
 

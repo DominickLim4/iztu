@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { parseMarkdown, serializeMarkdown } from './codec'
 
-// A course stores a lesson's images in its own folder and gives the lesson an embed relative to it
-// (see storeCourseImage): the editor must read it as an image embed and write it back as written.
+// A course keeps a lesson's images in its own folder and the lesson embeds them relative to itself:
+// the editor must read it as an image embed and write it back as written.
 
 describe('a lesson image embed', () => {
   it.each([

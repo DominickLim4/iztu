@@ -3,8 +3,8 @@ import { Suspense, lazy, useCallback, useEffect, useId, useRef, useState } from 
 import { RUN_LIMITS, run, type CaseResult, type RunResult } from '@/runner'
 import { Button, Spinner } from '@/ui'
 import type { ExerciseActivity } from '@/vault'
-import { coursesStrings } from '@/features/courses/strings'
-import type { CoursesServices } from '@/features/courses/services'
+import { activityStrings } from '@/features/courses/strings'
+import type { ActivityServices } from '@/features/courses/services'
 import type { RecordAnswer } from './ActivityBlock'
 import { InlineText } from './InlineText'
 import {
@@ -17,7 +17,7 @@ import {
 } from './logic'
 
 const CodeEditor = lazy(() => import('./CodeEditor'))
-const text = coursesStrings.activity
+const text = activityStrings
 const SAVE_DELAY_MS = 300
 
 type RunState =
@@ -136,7 +136,7 @@ export function ExerciseActivityView({
 }: {
   exercise: ExerciseActivity
   record: RecordAnswer
-  services: CoursesServices
+  services: ActivityServices
 }) {
   const id = useId()
   const key = exerciseCodeKey(services.vaultId, exercise.id)
@@ -339,7 +339,7 @@ export function ExerciseActivityView({
             {summary.detail === undefined ? null : (
               <p className="crs-case-error">{summary.detail}</p>
             )}
-            {state.stale ? <p className="crs-quiet">{coursesStrings.activity.staleRun}</p> : null}
+            {state.stale ? <p className="crs-quiet">{activityStrings.staleRun}</p> : null}
             {state.result.outcome === 'syntax-error' ||
             state.result.outcome === 'entry-not-found' ? null : (
               <ol className="crs-cases">

@@ -185,8 +185,8 @@ export const roadmapNodeEventSchema = z.object({
 })
 
 /**
- * A mark's colour: one of MARK_COLORS (marks.ts), or a name a newer version knows, which this one
- * draws in its first colour rather than dropping the mark.
+ * A mark's colour, as the Cursos area wrote it (yellow, green, blue, pink, purple), or a name a
+ * newer version knows: read as written, never dropped.
  */
 const markColor = z.string().regex(/^[a-z][a-z-]{0,23}$/u)
 

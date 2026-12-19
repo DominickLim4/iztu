@@ -15,7 +15,7 @@ import {
   type VaultIndexHandle,
   type IndexQuery,
 } from '@/vault'
-import { COURSES_LIST, COURSES_MARKS } from '@/vault/contrib/courses-queries'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 import { DECKS_LIBRARY, DECKS_PACK } from '@/vault/contrib/decks-queries'
 import { PROBLEMS_LIST, PROBLEMS_PATTERNS } from '@/vault/contrib/problems-queries'
 import { QUESTIONS_BANK } from '@/vault/contrib/questions-queries'
@@ -126,10 +126,15 @@ const MOVED: Readonly<Record<string, IndexQuery<readonly unknown[], unknown>>> =
   questions: QUESTIONS_BANK,
   courses: COURSES_LIST,
   tracks: TRACKS_LIST,
-  marks: COURSES_MARKS as unknown as IndexQuery<readonly unknown[], unknown>,
   decks: DECKS_LIBRARY as unknown as IndexQuery<readonly unknown[], unknown>,
   deck: DECKS_PACK as unknown as IndexQuery<readonly unknown[], unknown>,
 }
+
+/**
+ * Questions v0.30.0 answered that no reader asks any more: a lesson's highlighter marks went with
+ * the Cursos area (2026-12-19). Their events stay in the log and are still read (see above).
+ */
+const RETIRED: ReadonlySet<string> = new Set(['marks'])
 
 /** A date, priority or done date of a task, as the app writes it. */
 const TASK_FIELD = /(^|\s)@(due|priority|done)\([^()]*\)(?=\s|…|$)/u
@@ -251,7 +256,8 @@ function describeVault(title: string, addition: Addition | null) {
         await whenIdle(index)
       })
 
-      it.each(expected.calls.map((call) => [label(call), call] as const))('%s', async (_, call) => {
+      const asked = expected.calls.filter((call) => !RETIRED.has(call.method))
+      it.each(asked.map((call) => [label(call), call] as const))('%s', async (_, call) => {
         if (index === null) throw new Error('the index was not made')
         const query = Object.hasOwn(MOVED, call.method) ? MOVED[call.method] : undefined
         const methods = index as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>

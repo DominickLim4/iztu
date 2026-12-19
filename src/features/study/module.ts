@@ -4,8 +4,8 @@ import { STUDY_ID, STUDY_NOW_BLOCK, STUDY_SLUG, studyLabels as text } from './la
 import { formatStudy, parseStudy, studyPlace, type StudyLocation } from './places'
 import { StudyStripPiece } from './strip-piece'
 
-// Estudar agora (a guided session over what the vault already has: the reviews due, a problem, the
-// next lesson) as the app sees it before its code is loaded: its address, the area it belongs to
+// Estudar agora (a guided session over what the vault already has: the reviews due, then a
+// problem) as the app sees it before its code is loaded: its address, the area it belongs to
 // (Início: it has no place of its own in the navigation), its command in the palette, its strip
 // over the panes while a session goes on, and its button on Início. Its screen and the strip's
 // code come on demand (./wiring). It reaches Revisão and the focus timer only by their services.

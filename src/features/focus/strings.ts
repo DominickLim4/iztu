@@ -26,7 +26,7 @@ export const focusStrings = {
   stop: 'Encerrar',
   about: (label: string) => `Sobre: ${label}`,
   noSubject: 'Sem assunto.',
-  noTopic: 'Sem assunto: o painel em foco não mostra uma nota, aula, problema, curso ou desenho.',
+  noTopic: 'Sem assunto: o painel em foco não mostra uma nota, problema ou desenho.',
   clearSubject: 'Tirar o assunto',
   completed: (n: number) => `Sessão de foco concluída: ${minutes(n)}.`,
   stopped: (n: number) => `Sessão de foco encerrada: ${minutes(n)} registrados.`,

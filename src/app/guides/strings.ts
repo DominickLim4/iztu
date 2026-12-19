@@ -61,11 +61,11 @@ export const guidesStrings = {
       },
       {
         title: 'Todas as partes do app',
-        text: 'Por aqui você chega a Tarefas, Revisão, Notas, Cursos, Roadmaps, Flashcards, Leituras, Problemas, Questões e Blog. Na primeira visita a cada uma, um guia como este mostra o caminho.',
+        text: 'Por aqui você chega a Tarefas, Revisão, Notas, Fontes, Roadmaps, Flashcards, Leituras, Problemas, Questões e Blog. Na primeira visita a cada uma, um guia como este mostra o caminho.',
       },
       {
         title: 'Criar qualquer coisa',
-        text: 'O botão Novo cria uma nota, uma tarefa, um desenho, um curso, um pacote de flashcards e mais, de qualquer tela.',
+        text: 'O botão Novo cria uma nota, uma tarefa, um desenho, um problema, um pacote de flashcards e mais, de qualquer tela.',
       },
       {
         title: 'Ajuda sempre à mão',

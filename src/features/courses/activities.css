@@ -1,0 +1,504 @@
+/*
+ * The activities written in notes (quiz, exercise, card): calm blocks inside the text column, with
+ * a thin rule on the left instead of a card, and colour only on the verdict; and the form that
+ * writes one.
+ */
+.crs-quiet {
+  color: var(--muted);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+
+.crs-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+[data-tone='positive'] > .crs-act-verdict .crs-dot,
+.crs-dot[data-tone='positive'],
+.crs-case[data-status='passed'] .crs-dot {
+  background: var(--positive);
+}
+
+[data-tone='negative'] > .crs-act-verdict .crs-dot,
+.crs-case[data-status='failed'] .crs-dot,
+.crs-case[data-status='error'] .crs-dot {
+  background: var(--negative);
+}
+
+/* ---- activities inside a note -------------------------------------------------------------- */
+.crs-act {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 8px 0;
+  padding: 4px 0 4px 18px;
+  border-left: 2px solid var(--border);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+/* Each kind of activity keeps one of the theme's hues on its edge, so they read apart at a glance. */
+.crs-act[data-kind='quiz'] {
+  border-left-color: var(--blue);
+}
+
+.crs-act[data-kind='exercise'] {
+  border-left-color: var(--purple);
+}
+
+.crs-act[data-kind='card'] {
+  border-left-color: var(--teal);
+}
+
+.crs-act[data-broken] {
+  border-left-color: var(--warning);
+}
+
+.crs-act-kind {
+  color: var(--muted);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: var(--lh-small);
+  user-select: none;
+}
+
+.crs-act-question {
+  font-weight: 500;
+  white-space: pre-wrap;
+}
+
+.crs-act code,
+.crs-card-back code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--surface);
+  font-family: var(--font-code);
+  font-size: 0.85em;
+}
+
+.crs-act-hint {
+  margin-top: -6px;
+}
+
+.crs-quiz-options {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.crs-quiz-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px 8px;
+  margin-left: -8px;
+  border-radius: var(--radius-row);
+  cursor: default;
+  transition: background-color var(--duration-press) var(--ease-out);
+}
+
+.crs-quiz-option:hover {
+  background: var(--hover-sheet);
+}
+
+.crs-quiz-option input {
+  flex: none;
+  /* 24px: the smallest pointer target (WCAG 2.5.8); the whole row also takes the click. */
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.crs-quiz-option input:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+
+.crs-quiz-option[data-mark='right'] {
+  background: var(--pill-positive-bg);
+  color: var(--pill-positive-ink);
+}
+
+.crs-quiz-option[data-mark='wrong'] {
+  background: var(--pill-negative-bg);
+  color: var(--pill-negative-ink);
+}
+
+.crs-act-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.crs-act-result {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.crs-act-verdict {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.crs-act-result[data-tone='positive'] > .crs-act-verdict {
+  color: var(--positive);
+}
+
+.crs-act-result[data-tone='negative'] > .crs-act-verdict {
+  color: var(--negative);
+}
+
+.crs-act-explanation {
+  white-space: pre-wrap;
+}
+
+.crs-act-broken-title {
+  font-weight: 500;
+}
+
+.crs-act-problems {
+  padding-left: 18px;
+  font-size: var(--fs-body);
+}
+
+.crs-act-detail {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.crs-act-source summary {
+  color: var(--muted);
+  font-size: var(--fs-small);
+  cursor: default;
+}
+
+.crs-act-source pre {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface);
+  font-family: var(--font-code);
+  font-size: 13px;
+  line-height: 1.538;
+  white-space: pre-wrap;
+}
+
+.crs-card-back {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: pre-wrap;
+}
+
+.crs-card-label {
+  font-weight: 600;
+}
+
+/* The exercise: a small editor framed like a code block of the note. */
+.crs-editor-frame {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--sheet);
+}
+
+.crs-editor {
+  max-height: 320px;
+  overflow: auto;
+}
+
+.crs-editor .cm-content {
+  min-height: 88px;
+}
+
+.crs-editor-wait {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+}
+
+.crs-run-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.crs-act .crs-cases {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-body);
+}
+
+.crs-act .crs-cases > li + li,
+.crs-act .crs-cases > li > * + * {
+  margin-top: 0;
+}
+
+.crs-case-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.crs-case-name {
+  font-weight: 500;
+}
+
+.crs-case-status {
+  color: var(--muted);
+}
+
+.crs-case-diff {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 12px;
+  margin: 4px 0 0 16px;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.crs-case-diff dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+
+.crs-case-error {
+  margin-left: 16px;
+  color: var(--negative);
+  font-family: var(--font-code);
+  font-size: var(--fs-small);
+  white-space: pre-wrap;
+}
+
+.crs-case-output {
+  margin: 4px 0 0 16px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--surface);
+  font-family: var(--font-code);
+  font-size: var(--fs-small);
+  white-space: pre-wrap;
+}
+
+:root[data-motion='reduce'] .crs-quiz-option {
+  transition: none;
+}
+
+.crs-activity-dialog {
+  width: min(680px, calc(100vw - 32px));
+}
+
+.crs-activity-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  font-size: var(--fs-body);
+}
+
+.crs-activity-textarea {
+  height: auto;
+  min-height: 0;
+  padding: 10px 14px;
+  line-height: var(--lh-body);
+  resize: vertical;
+}
+
+.crs-activity-textarea[data-code] {
+  font: 14px / 1.5 var(--font-code);
+}
+
+.crs-activity-options {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  border: 0;
+}
+
+.crs-activity-option-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  list-style: none;
+}
+
+.crs-activity-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.crs-activity-option .ui-field-error {
+  grid-column: 2 / -1;
+}
+
+/* The box that marks an option right: the whole cell is its target. */
+.crs-activity-right {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.crs-activity-right input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.crs-activity-row {
+  display: grid;
+  grid-template-columns: minmax(0, 180px) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.crs-activity-select {
+  padding-right: 8px;
+}
+
+.crs-activity-cases {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.crs-activity-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 6px;
+}
+
+.crs-activity-table th {
+  padding: 0 4px;
+  color: var(--muted);
+  font: var(--type-small);
+  font-weight: 500;
+  text-align: left;
+}
+
+.crs-activity-table td {
+  padding: 0 4px;
+  vertical-align: top;
+}
+
+.crs-activity-table td:first-child {
+  width: 24%;
+}
+
+.crs-activity-table .ui-input {
+  height: var(--control-height-sm);
+  padding: 0 10px;
+}
+
+.crs-activity-table td .ui-field-error {
+  margin-top: 4px;
+}
+
+.crs-activity-call {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.crs-activity-call code {
+  color: var(--muted);
+  font: 13px / 1 var(--font-code);
+  white-space: nowrap;
+}
+
+.crs-activity-case-remove {
+  width: 1%;
+}
+
+.crs-activity-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.crs-activity-problem {
+  flex: 1 1 100%;
+  color: var(--negative);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+
+/* An activity in a text being written: "Editar atividade" over it. */
+.crs-act-editable {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.crs-act-edit {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  .crs-activity-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .crs-activity-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .crs-activity-table,
+  .crs-activity-table tbody,
+  .crs-activity-table tr,
+  .crs-activity-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .crs-activity-table tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .crs-activity-table td {
+    padding: 4px 0;
+  }
+
+  .crs-activity-table td:first-child {
+    width: 100%;
+  }
+
+  .crs-activity-table td[data-label]::before {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--muted);
+    font: var(--type-small);
+    content: attr(data-label);
+  }
+}

@@ -31,6 +31,7 @@ const STORED = {
     },
     { step: { kind: 'empty', of: 'lesson', reason: 'no-course' }, status: 'empty' },
   ],
+  // Its third step (a course's lesson, until 2026-12-19) is read without it.
   reviewsBefore: 2,
   focusId: 'f1',
 }
@@ -42,7 +43,7 @@ describe('a session of Estudar agora kept on the device', () => {
     const { store } = await ensureStudy(local, 'v1')
 
     const state = store.getSnapshot()
-    expect(state).toEqual(STORED)
+    expect(state).toEqual({ ...STORED, steps: STORED.steps.slice(0, 2) })
     expect(state === null ? null : activeStep(state)?.step).toEqual(STORED.steps[1]?.step)
   })
 })

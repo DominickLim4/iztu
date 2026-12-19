@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest'
-import { startModules } from '@/app/modules'
-// The app with Cursos' area as it was (its code stays until it is removed for good).
-import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
+import { APP_MODULES, startModules } from '@/app/modules'
 import type { Route } from '@/app/router'
+import { createProbeModule } from '@/app/testing/probe-module'
 import {
   MAX_PANES,
   arrangement,
@@ -329,17 +328,18 @@ describe('stored layout (P3)', () => {
 })
 
 describe('notes beside a course', () => {
-  // A course's screen is Cursos': the app's modules read it.
+  // A course's screen is the screen of a module that shows the places of a course (the probe's
+  // item, with its tab the lesson): the app's modules and the probe read it.
   const course: Route = {
     name: 'module',
-    module: 'courses',
-    path: ['grafos', '01-introducao'],
-    query: '',
+    module: 'sonda',
+    path: ['item', 'Grafos'],
+    query: 'aba=detalhe',
   }
   const notes: Route = { name: 'notes', resume: true }
   let stop: () => void = () => undefined
   beforeEach(() => {
-    stop = startModules(APP_MODULES)
+    stop = startModules([...APP_MODULES, createProbeModule({ coursePlaces: true })])
   })
   afterEach(() => {
     stop()

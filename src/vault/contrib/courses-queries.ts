@@ -1,7 +1,6 @@
 import { z } from 'zod'
 import { defineQuery } from '@/vault/contrib'
 import type { IndexedCourse } from '@/vault/indexer/types'
-import type { MarkChangeEvent, MarkEvent } from '@/vault/log/events'
 
 // The keys of Cursos' queries of the index, light enough for a screen to load: no reduction (that
 // is ./courses.ts, which the index loads). Not re-exported by '@/vault': who imports this file
@@ -37,23 +36,6 @@ export const COURSES_LIST = defineQuery<[], IndexedCourse[]>(
       total: z.number(),
       next: z.looseObject({ target: z.string(), path: z.string().nullable() }).nullable(),
       issues,
-    }),
-  ),
-)
-
-/**
- * The highlighter marks of the lesson whose id is `lesson` (see marks.ts): its `mark` and
- * `mark-change` events, in log order. They live in the log, never in a lesson.
- */
-export const COURSES_MARKS = defineQuery<[lesson: string], (MarkEvent | MarkChangeEvent)[]>(
-  'courses',
-  'marks',
-  z.array(
-    z.looseObject({
-      type: z.enum(['mark', 'mark-change']),
-      id: z.string(),
-      at: z.string(),
-      lesson: z.string(),
     }),
   ),
 )

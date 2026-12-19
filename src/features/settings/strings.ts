@@ -129,7 +129,7 @@ export const settingsStrings = {
   leads: {
     aparencia: 'Como o Iztu aparece neste dispositivo.',
     acessibilidade: 'Ajustes para estudar do seu jeito. Valem neste dispositivo.',
-    revisao: 'Quantos cartões novos entram por dia, quanto lembrar e como as aulas começam.',
+    revisao: 'Quantos cartões novos entram por dia e quanto lembrar.',
     dados: 'Uma cópia de segurança do que você guardou, onde seus dados ficam e quanto ocupam.',
     sobre: 'Versão e compromissos do app.',
   },

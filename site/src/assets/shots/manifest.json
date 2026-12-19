@@ -296,7 +296,7 @@
     "width": 2880,
     "height": 1800,
     "scale": 2,
-    "description": "Estudar agora: a sessão montada em etapas, revisões, um problema e a próxima aula.",
+    "description": "Estudar agora: a sessão montada em etapas, as revisões e um problema.",
     "crop": false
   },
   {
@@ -744,9 +744,9 @@
     "screen": "Estudar agora › etapas",
     "theme": "light",
     "width": 1640,
-    "height": 1050,
+    "height": 918,
     "scale": 2,
-    "description": "Estudar agora: revisões, um problema e a próxima aula, em etapas, com o botão Começar.",
+    "description": "Estudar agora: as revisões e um problema, em etapas, com o botão Começar.",
     "crop": true
   },
   {
@@ -766,7 +766,7 @@
     "width": 1648,
     "height": 382,
     "scale": 2,
-    "description": "A Lixeira do app com a versão anterior da aula “Tabelas hash”, que o servidor local guardou antes de editar a aula, e o botão “Restaurar ao lado”.",
+    "description": "A Lixeira do app com a versão anterior do roadmap “Backend com Python”, que o servidor local guardou antes de editá-lo, e o botão “Restaurar ao lado”.",
     "crop": true
   },
   {
@@ -776,7 +776,7 @@
     "width": 1648,
     "height": 382,
     "scale": 2,
-    "description": "A Lixeira do app com a versão anterior da aula “Tabelas hash”, que o servidor local guardou antes de editar a aula, e o botão “Restaurar ao lado”, no tema escuro Grafite.",
+    "description": "A Lixeira do app com a versão anterior do roadmap “Backend com Python”, que o servidor local guardou antes de editá-lo, e o botão “Restaurar ao lado”, no tema escuro Grafite.",
     "crop": true
   },
   {
@@ -856,7 +856,7 @@
     "width": 2880,
     "height": 1800,
     "scale": 2,
-    "description": "Estudar agora: a sessão montada em etapas, revisões, um problema e a próxima aula, no tema escuro Grafite.",
+    "description": "Estudar agora: a sessão montada em etapas, as revisões e um problema, no tema escuro Grafite.",
     "crop": false
   },
   {
@@ -1094,9 +1094,9 @@
     "screen": "Estudar agora › etapas",
     "theme": "dark",
     "width": 1640,
-    "height": 1050,
+    "height": 918,
     "scale": 2,
-    "description": "Estudar agora: revisões, um problema e a próxima aula, em etapas, com o botão Começar, no tema escuro Grafite.",
+    "description": "Estudar agora: as revisões e um problema, em etapas, com o botão Começar, no tema escuro Grafite.",
     "crop": true
   },
   {

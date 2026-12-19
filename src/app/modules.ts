@@ -66,9 +66,9 @@ export const APP_MODULES: readonly AnyModule[] = [
   tasksModule,
   // Fontes (2026-12-19): in Biblioteca where Cursos was, its commands where Cursos' were.
   sourcesModule,
-  // What stays of Cursos (its activities in the notes, "Importar curso ou problema"): no area.
+  // What stays of Cursos since its area went (2026-12-19): the activities written in notes (quiz,
+  // exercise, card) and "Concluir aula" on a lesson's note. No area, no screen.
   courseActivitiesModule,
-  // Its commands come after Cursos', at the end of the module block.
   graphModule,
   // Entrevistas (M6): its commands come after Cursos', at the end of the modules' block.
   interviewModule,

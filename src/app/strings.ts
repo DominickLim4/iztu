@@ -76,7 +76,7 @@ export const strings = {
 
   palette: {
     title: 'Paleta de comandos',
-    placeholder: 'Nota, curso, problema ou comando (> só comandos)…',
+    placeholder: 'Nota, problema ou comando (> só comandos)…',
     empty: 'Nenhum comando com esse nome.',
     emptyNotes: 'Nada encontrado nos nomes, no texto ou nos comandos.',
     open: 'Abrir a paleta de comandos',

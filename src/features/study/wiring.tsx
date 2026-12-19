@@ -15,9 +15,7 @@ import {
 import { useIndexData, useOpenVault, useVaultIndex } from '@/session'
 import { Spinner } from '@/ui'
 import { pathKey, type FocusSubject, type VaultIndex } from '@/vault'
-import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 import { PROBLEMS_LIST, PROBLEMS_PATTERNS } from '@/vault/contrib/problems-queries'
-import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
 import { studyLabels } from './labels'
 import { ensureStudy, useLoaded, type Loaded } from './loaded'
 import { planStudy, type StudyStep } from './plan'
@@ -39,8 +37,8 @@ import { currentTimeZone } from '@/vault/local-time'
 
 // Estudar agora's screen and its strip over the panes, loaded on demand: the study feature plans
 // and follows the session, and each step is done in the screen that already exists for it
-// (Revisão, a problem's workspace, the course screen). No other module is imported: this reads the
-// index (the queries of Problemas, Cursos and Roadmaps), asks Revisão for today's queue by its
+// (Revisão, a problem's workspace). No other module is imported: this reads the index (the queries
+// of Problemas), asks Revisão for today's queue by its
 // service (`reviewSlot`), starts and ends the focus timer by its service (`focusTimerSlot`) and
 // moves the focused pane by places. The session lives only on this device (see ./loaded).
 
@@ -73,20 +71,13 @@ function useLogVersion(): number {
   return useSyncExternalStore(changes?.subscribe ?? NO_CHANGES, changes?.version ?? NO_VERSION)
 }
 
-/** The focus subject of a session: its problem, else its lesson (a review has none). */
+/** The focus subject of a session: its problem (a review has none). */
 function subjectOf(steps: readonly StudyStep[]): FocusSubject | undefined {
   for (const step of steps) {
     if (step.kind === 'problem') {
       return step.id === undefined
         ? { kind: 'problem', path: step.path }
         : { kind: 'problem', id: step.id, path: step.path }
-    }
-  }
-  for (const step of steps) {
-    if (step.kind === 'lesson') {
-      return step.id === undefined
-        ? { kind: 'lesson', path: step.path }
-        : { kind: 'lesson', id: step.id, path: step.path }
     }
   }
   return undefined
@@ -197,15 +188,13 @@ function useStudy(): { loaded: Loaded | null; state: StudyState | null; actions:
 
 // ---- the screen -----------------------------------------------------------------------------
 
-/** What a new session would hold, read from the index (the review queue, patterns, courses). */
+/** What a new session would hold, read from the index (the review queue, the patterns). */
 async function readPlan(index: VaultIndex): Promise<StudyStep[]> {
   const now = new Date()
   const review = reviewService()
-  const [today, patterns, courses, tracks] = await Promise.all([
+  const [today, patterns] = await Promise.all([
     review?.today(index) ?? null,
     index.contribution(PROBLEMS_PATTERNS, now.toISOString(), currentTimeZone()),
-    index.contribution(COURSES_LIST),
-    index.contribution(TRACKS_LIST),
   ])
   return planStudy({
     // Without Revisão, a session never has a reviews step.
@@ -216,8 +205,6 @@ async function readPlan(index: VaultIndex): Promise<StudyStep[]> {
     },
     dueItems: today?.due ?? [],
     patterns,
-    courses,
-    tracks,
   })
 }
 
@@ -340,10 +327,9 @@ function useStepFacts(state: StudyState) {
   const read = useMemo(
     () => async (index: VaultIndex) => {
       const now = new Date()
-      const facts = { reviewReady: true, attemptAt: null, lessonDoneAt: null } as {
+      const facts = { reviewReady: true, attemptAt: null } as {
         reviewReady: boolean
         attemptAt: string | null
-        lessonDoneAt: string | null
       }
       let reviews = 0
       const review = reviewService()
@@ -356,12 +342,6 @@ function useStepFacts(state: StudyState) {
           (item) => pathKey(item.dir) === pathKey(step.dir),
         )
         facts.attemptAt = problem?.lastAttemptAt ?? null
-      } else if (step?.kind === 'lesson') {
-        const course = (await index.contribution(COURSES_LIST)).find(
-          (item) => pathKey(item.dir) === pathKey(step.dir),
-        )
-        const lesson = course?.lessons.find((item) => item.target === step.target)
-        facts.lessonDoneAt = lesson?.done === true ? (lesson.doneAt ?? null) : null
       }
       return { facts, reviews, at: now.getTime() }
     },
@@ -414,10 +394,6 @@ function ActiveStrip({
       case 'problem':
         status = complete ? text.problemDone : text.problemHint
         completeMessage = complete ? text.problemDone : null
-        break
-      case 'lesson':
-        status = complete ? text.lessonDone : text.lessonHint
-        completeMessage = complete ? text.lessonDone : null
         break
       case 'empty':
         break

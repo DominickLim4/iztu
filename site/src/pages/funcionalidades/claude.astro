@@ -2,14 +2,15 @@
 /**
  * Claude. Complete page. Facts: docs/site/fatos.md › Integração com o Claude (MCP); the
  * steps and the configuration are the README's ("Usar com o Claude"). Since the Cursos area left
- * the app (2026-12-19), a course the server writes is a folder of notes: capture aula-nota shows a
- * lesson opened in Notas, with its activity drawn in the note.
+ * the app (2026-12-19) the server no longer creates or edits courses: it reads the ones the vault
+ * has (list_courses, get_course), which open as notes; capture aula-nota shows a lesson opened in
+ * Notas, with its activity drawn in the note.
  * There is no screen of Claude: the pictures are what its result looks like in the app, and the
  * request is written out as text, as on the home page. No Anthropic logo or brand asset.
- * Editing (update_lesson, update_course, update_roadmap): architecture › Servidor MCP › Edição pelo
- * servidor. The capture claude-lixeira is a real edit: tools/shots runs the built server on a copy
- * of the demo vault, update_lesson from the revision get_course gave, and photographs the app's
- * Lixeira with the previous version it kept.
+ * Editing (update_roadmap): architecture › Servidor MCP › Edição pelo servidor. The capture
+ * claude-lixeira is a real edit: tools/shots runs the built server on a copy of the demo vault,
+ * update_roadmap from the revision get_roadmap gave, and photographs the app's Lixeira with the
+ * previous version it kept.
  */
 import FeatureLayout from '@/layouts/FeatureLayout.astro'
 import FeatureHero from '@/components/feature/FeatureHero.astro'
@@ -31,27 +32,27 @@ const config = `{
 const rules = [
   {
     name: 'Ler o cofre',
-    text: 'Vê os roadmaps, os cursos e as categorias que você já tem, para seguir a sua organização.',
+    text: 'Vê os roadmaps, os cursos e as categorias que você já tem, para seguir a sua organização. Os cursos ele só lê.',
   },
   {
     name: 'Criar sem sobrescrever',
-    text: 'Grava arquivos novos, no formato do app. Se o título já existe, o novo vira “Nome 2”.',
+    text: 'Grava roadmaps novos, no formato do app. Se o título já existe, o novo vira “Nome 2”.',
   },
   {
     name: 'Editar o que leu',
-    text: 'Muda o texto de uma aula, o sumário e os dados de um curso e os blocos de um roadmap, sempre sobre a versão que acabou de ler. Se você mudou o arquivo no app depois, a edição é recusada.',
+    text: 'Muda os blocos, o título e a categoria de um roadmap, sempre sobre a versão que acabou de ler. Se você mudou o arquivo no app depois, a edição é recusada.',
   },
   {
     name: 'Nunca apagar de vez',
-    text: 'Antes de trocar um arquivo, guarda a versão anterior na Lixeira do cofre, de onde o app a restaura. Aula tirada de um curso também vai para a Lixeira. Não renomeia pastas nem arquivos.',
+    text: 'Antes de trocar um arquivo, guarda a versão anterior na Lixeira do cofre, de onde o app a restaura. Não renomeia pastas nem arquivos.',
   },
   {
     name: 'Progresso mantido',
-    text: 'As perguntas e os exercícios que ficam na aula guardam o mesmo id, então o progresso e a revisão espaçada continuam. Uma atividade só sai se o pedido disser qual.',
+    text: 'As marcas que você deu nos blocos de um roadmap ficam com eles depois de uma edição.',
   },
   {
-    name: 'Treze ferramentas',
-    text: 'Seis de leitura, quatro de criação e três de edição: uma para aulas, uma para cursos e uma para roadmaps.',
+    name: 'Oito ferramentas',
+    text: 'Seis de leitura, uma para criar roadmaps e uma para editá-los.',
   },
   {
     name: 'Sem rede',
@@ -67,18 +68,18 @@ const limits = [
   'O uso real com o Claude ainda não foi conferido: o servidor foi testado por conta própria, não numa conversa de verdade.',
   'A instalação é manual. Pede o repositório clonado, o Node e a configuração do Claude editada à mão; o servidor não vem com o app.',
   'Funciona com um cofre numa pasta, como o do app de computador. O cofre guardado dentro do navegador fica fora do alcance dele.',
-  'Ele não mexe nas suas notas comuns: só em roadmaps, cursos e aulas.',
+  'Ele só grava em roadmaps. Notas, cursos e aulas ele não muda.',
   'O app em si não tem IA. É o seu Claude, com a sua conta: o que ele lê do cofre entra na conversa com ele.',
 ]
 ---
 
 <FeatureLayout
   slug="claude"
-  description="Um servidor MCP local deixa o Claude do seu computador ler o seu cofre do Iztu, criar roadmaps e cursos nele e editar os que já existem, quando você pede numa conversa."
+  description="Um servidor MCP local deixa o Claude do seu computador ler o seu cofre do Iztu, criar roadmaps nele e editar os que já existem, quando você pede numa conversa."
 >
   <FeatureHero
     title="Peça ao Claude um roadmap"
-    lead="Um servidor MCP local deixa o Claude do seu computador ler o seu cofre, criar roadmaps e cursos nele e editar os que já existem, quando você pede numa conversa. O resultado abre no app."
+    lead="Um servidor MCP local deixa o Claude do seu computador ler o seu cofre, criar roadmaps nele e editar os que já existem, quando você pede numa conversa. O resultado abre no app."
     shot="roadmap--light.png"
     dark="roadmap--dark.png"
     note="O app abre no navegador, sem conta. Para o Claude, use o app de computador."
@@ -104,19 +105,19 @@ const limits = [
 
   <ClaimRow
     id="curso"
-    title="Ou um curso, aula por aula"
+    title="Ele lê os cursos que você já tem"
     shot="aula-nota--light.png"
     side="left"
     region={[0, 0.26, 0.8, 0.72]}
     alt="Uma aula de um curso aberta como nota, com a pasta do curso na árvore e uma pergunta de múltipla escolha no fim do texto."
   >
     <p>
-      Peça um curso, e o Claude cria a pasta dele, com um sumário e uma nota para cada aula, com
-      perguntas, exercícios de código e cartões de revisão.
+      Os cursos que estão na pasta <code>courses/</code> do cofre o Claude lê: a lista, o sumário e
+      cada aula. Assim ele monta um roadmap que aponta para as aulas certas.
     </p>
     <p>
-      No app, o curso fica em Notas: cada aula é uma nota que você lê e edita, e as perguntas e os
-      exercícios funcionam ali mesmo.
+      Ele não cria nem muda cursos. No app, cada aula abre como nota, e as perguntas e os exercícios
+      funcionam ali mesmo.
     </p>
   </ClaimRow>
 
@@ -126,12 +127,12 @@ const limits = [
     shot="claude-lixeira--light.png"
     side="right"
     natural
-    caption="A Lixeira depois de uma edição feita pelo servidor numa cópia do cofre de exemplo: a versão anterior da aula, pronta para restaurar."
+    caption="A Lixeira depois de uma edição feita pelo servidor numa cópia do cofre de exemplo: a versão anterior do roadmap, pronta para restaurar."
   >
     <p>
-      Peça “reescreva a aula 3 com mais exemplos” ou “junte os módulos 2 e 3”. O Claude lê a aula ou
-      o curso e edita a partir dessa leitura. Se você mudou o arquivo no app depois, a edição é
-      recusada e nada muda.
+      Peça “tire o bloco de Docker do meu roadmap” ou “junte os blocos 2 e 3”. O Claude lê o roadmap
+      e edita a partir dessa leitura. Se você mudou o arquivo no app depois, a edição é recusada e
+      nada muda.
     </p>
     <p>
       Antes de trocar um arquivo, o servidor guarda a versão anterior na Lixeira do cofre, marcada

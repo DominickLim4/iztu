@@ -2,9 +2,7 @@ import { PenTool } from 'lucide-react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { recentKeyOfRoute } from './commands/findables'
 import { topicOfRoute, type FocusCatalog } from './focus-subject'
-import { startModules } from './modules'
-// The app with Cursos' area as it was (its code stays until it is removed for good).
-import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
+import { APP_MODULES, startModules } from './modules'
 import { companionOf, initialLayout, isNotesArea, openBeside } from './panes/layout'
 import { fallbackAfterRemoval } from './panes/removal'
 import { paneTitle } from './panes/Workspace'
@@ -18,6 +16,7 @@ import {
   navLayoutOf,
 } from './shell/nav-model'
 import { newMenuGroups, newThings } from './shell/new-items'
+import { createProbeModule } from './testing/probe-module'
 
 // Desenhos as the rest of the app knows it, wherever its code lives: the addresses of a drawing and
 // what each opens, the area it belongs to, the title of its pane, its place among the notes beside
@@ -85,7 +84,9 @@ describe('a drawing among the areas', () => {
   it('belongs to Notas, or to the area that keeps its top folder', () => {
     expect(areaOf(parseHash('#/desenhos/drawings/Fila.excalidraw'))).toBe('notes')
     expect(areaOf(parseHash('#/desenhos/Solto.excalidraw'))).toBe('notes')
-    expect(areaOf(parseHash('#/desenhos/courses/py/esquema.excalidraw'))).toBe('courses')
+    expect(areaOf(parseHash('#/desenhos/problems/py/esquema.excalidraw'))).toBe('problems')
+    // courses/ is a folder of notes since Cursos' area went (2026-12-19).
+    expect(areaOf(parseHash('#/desenhos/courses/py/esquema.excalidraw'))).toBe('notes')
   })
 
   it('goes with Notas when Notas is hidden: its command, its screen and its item in "Novo"', () => {
@@ -111,9 +112,12 @@ describe('a drawing in a pane', () => {
   })
 
   it('may stand beside a course, as the notes do', () => {
+    stop()
+    // A module that shows the places of a course (the probe, for sonda/).
+    stop = startModules([...APP_MODULES, createProbeModule({ coursePlaces: true })])
     const drawing = parseHash('#/desenhos/drawings/Fila.excalidraw')
     expect(isNotesArea(drawing)).toBe(true)
-    const course = routeOfPlace({ name: 'course', course: 'courses/py' })
+    const course = routeOfPlace({ name: 'course', course: 'sonda/py' })
     expect(companionOf(openBeside(initialLayout(course), drawing))).not.toBeNull()
   })
 

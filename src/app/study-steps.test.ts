@@ -62,7 +62,7 @@ describe('the reviews’ step of Estudar agora', () => {
 
 describe('a step with nothing to do', () => {
   it('is done nowhere and shown by nothing', () => {
-    const empty: StudyStep = { kind: 'empty', of: 'lesson', reason: 'no-course' }
+    const empty: StudyStep = { kind: 'empty', of: 'problem', reason: 'no-problem' }
     expect(hrefOf(empty)).toBeNull()
     expect(shows('#/estudar', empty)).toBe(false)
     expect(showsStep(null, step)).toBe(false)

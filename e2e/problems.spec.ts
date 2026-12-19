@@ -5,8 +5,9 @@ import { expect, test, vaultFiles, writeVaultFile, type AppFixture } from './app
 
 // Problems in the built app, on real browser storage: creating a problem, its cases, solutions in
 // JavaScript and Python run in the isolated runner, an endless loop stopped by the time limit,
-// concluding an attempt (the list shows it solved), a reload that keeps code and cases, and no
-// request leaving the app's own address.
+// concluding an attempt (the list shows it solved), a reload that keeps code and cases, a package
+// imported from the list's "⋯" (a course in it refused, nothing written), and no request leaving
+// the app's own address.
 
 const greeting = /^Bo(m dia|a tarde|a noite)\./
 
@@ -319,5 +320,68 @@ test.describe('problems', () => {
     await workspace(page, 'Soma').getByRole('link', { name: 'Abrir o enunciado ao lado' }).click()
     await expect(panes).toHaveCount(2)
     await expect(page.getByRole('heading', { level: 2, name: 'Enunciado' })).toBeVisible()
+  })
+
+  test('imports a pasted problem from the list, and refuses a course without writing it', async ({
+    app,
+  }) => {
+    const outside = outsideRequests(app)
+    const { page } = app
+    await createVault(app)
+    await goToProblems(page)
+    await page.getByRole('button', { name: 'Mais ações de Problemas' }).click()
+    await page.getByRole('menuitem', { name: 'Importar problemas…' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Importar problemas' })
+    const pasted = dialog.getByRole('textbox', { name: 'Texto colado' })
+    const importButton = dialog.getByRole('button', { name: 'Importar', exact: true })
+
+    // A course in the package: refused whole, saying why.
+    await pasted.fill(
+      [
+        '=== arquivo: problems/soma/problem.md ===',
+        '---',
+        'type: problem',
+        'title: Soma',
+        '---',
+        'Some os números.',
+        '=== arquivo: courses/grafos/course.md ===',
+        '---',
+        'type: course',
+        'title: Grafos',
+        '---',
+        '=== fim ===',
+        '',
+      ].join('\n'),
+    )
+    await expect(dialog.getByText('Isto não pode ser importado. Nada foi gravado.')).toBeVisible()
+    await expect(dialog.getByText(/Cursos não são mais importados/u)).toBeVisible()
+    await expect(importButton).toBeDisabled()
+
+    // The problem alone: checked, imported, opened.
+    await pasted.fill(
+      [
+        '=== arquivo: problems/soma/problem.md ===',
+        '---',
+        'type: problem',
+        'title: Soma',
+        '---',
+        'Some os números.',
+        '=== arquivo: problems/soma/tests.json ===',
+        '{"v":1,"entry":"soma","cases":[{"id":"a","args":[[1,2]],"expected":3}]}',
+        '=== fim ===',
+        '',
+      ].join('\n'),
+    )
+    await expect(dialog.getByText(/^Pronto para importar\./u)).toBeVisible()
+    await importButton.click()
+    await expect(dialog.getByText('Importado.')).toBeVisible()
+    await dialog.getByRole('button', { name: 'Abrir o problema' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(workspace(page, 'Soma')).toBeVisible()
+
+    const files = Object.keys(await vaultFiles(page))
+    expect(files).toContain('problems/soma/problem.md')
+    expect(files.filter((path) => path.startsWith('courses/'))).toEqual([])
+    expect(outside).toEqual([])
   })
 })

@@ -199,23 +199,7 @@ export {
   type MarkEvent,
   type MarkInput,
 } from './log/events'
-export {
-  MARK_COLORS,
-  MARK_LIMITS,
-  anchorAt,
-  findAnchor,
-  isMarkColor,
-  lessonMarkEvents,
-  lessonMarks,
-  markColorOf,
-  paintMarks,
-  trimRange,
-  type LessonMark,
-  type MarkColor,
-  type PaintedRun,
-  type PlacedMark,
-  type TextRange as MarkRange,
-} from './marks'
+export { MARK_LIMITS } from './marks'
 export {
   LOG_DIR,
   MAX_APPEND_ATTEMPTS,
@@ -309,51 +293,8 @@ export {
   type CategoryNode,
   type CategoryWriteResult,
 } from './course-category'
-export {
-  COURSE_DESCRIPTION_MAX,
-  coursePresentation,
-  editOutline,
-  lessonAlias,
-  withCourseInfo,
-  type CourseEditRefusal,
-  type CourseInfoChange,
-  type OutlineEdit,
-  type OutlineEditResult,
-  type RemovedItem,
-  type RemovedLines,
-} from './course-outline-edit'
-export {
-  addCourseLesson,
-  addCourseModule,
-  linkCourseLesson,
-  moveCourseLesson,
-  moveCourseModule,
-  removeCourseLesson,
-  removeCourseModule,
-  renameCourseLesson,
-  renameCourseModule,
-  undoRemoveCourseLesson,
-  updateCourseInfo,
-  writeCourseLessonFile,
-  type AddLessonResult,
-  type CourseEditFailure,
-  type CourseEditOptions,
-  type CourseEditResult,
-  type NewCourseLesson,
-  type RemovedLesson,
-  type RemovedLessonFile,
-} from './course-edit'
-export {
-  COURSE_MEDIA_LIMITS,
-  courseImageProblem,
-  isCourseImagePath,
-  readCourseImage,
-  storeCourseImage,
-  type CourseImageReadProblem,
-  type CourseImageRefusal,
-  type CourseMediaProblem,
-  type StoredCourseImage,
-} from './course-media'
+export { COURSE_DESCRIPTION_MAX, coursePresentation, lessonAlias } from './course-presentation'
+export { isCourseImagePath } from './course-media'
 export {
   ROADMAP_CATEGORY_LIMITS,
   RoadmapCategoryError,
@@ -788,15 +729,7 @@ export {
   type SpotifyKind,
   type YoutubeKind,
 } from './music'
-export {
-  courseFolder,
-  coursePrompt,
-  lessonPrompt,
-  questionsPrompt,
-  type CoursePromptInput,
-  type LessonPromptInput,
-  type QuestionsPromptInput,
-} from './prompts'
+export { questionsPrompt, type QuestionsPromptInput } from './prompts'
 export {
   QUESTIONS_DIR,
   QUESTION_LIMITS,

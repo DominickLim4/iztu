@@ -1,9 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { pathKey, type CatalogEntry } from '@/vault'
 import { defineModule, installModules } from '@/kernel'
-import { startModules } from '@/app/modules'
-// The app with Cursos' area as it was (its code stays until it is removed for good).
-import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
+import { APP_MODULES, startModules } from '@/app/modules'
 import { parseHash, routeHref, type Route } from '@/app/router'
 import {
   RECENT_LIMIT,
@@ -63,18 +61,9 @@ describe('routeOf', () => {
       path: ['two-sum'],
       query: '',
     })
-    expect(routeOf(course)).toEqual({
-      name: 'module',
-      module: 'courses',
-      path: ['grafos'],
-      query: '',
-    })
-    expect(routeOf(lesson)).toEqual({
-      name: 'module',
-      module: 'courses',
-      path: ['grafos', '01-Intro'],
-      query: '',
-    })
+    // A course and a lesson of courses/ (Cursos has no area since 2026-12-19): their notes.
+    expect(routeOf(course)).toEqual({ name: 'note', path: 'courses/grafos/course.md' })
+    expect(routeOf(lesson)).toEqual({ name: 'note', path: 'courses/grafos/01-Intro.md' })
     expect(routeOf(deck)).toEqual({
       name: 'module',
       module: 'decks',
@@ -140,13 +129,6 @@ describe('recent keys', () => {
       query: '',
     }
     expect(recentKeyOfRoute(opened)).toBe('reading:reading/redes.md')
-  })
-
-  it('keeps one key for a place shown in another mode, module or case', () => {
-    expect(recentKeyOfRoute(parseHash('#/courses/Grafos/01-intro?escrever'))).toBe(
-      recentKeyOf(lesson),
-    )
-    expect(recentKeyOfRoute(parseHash('#/courses/grafos?modulo=Base'))).toBe(recentKeyOf(course))
   })
 
   it('has no key for screens that are not one thing', () => {

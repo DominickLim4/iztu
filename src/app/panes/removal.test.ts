@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { startModules } from '@/app/modules'
+import { APP_MODULES, startModules } from '@/app/modules'
 import { parseHash, type Route } from '@/app/router'
+import { createProbeModule } from '@/app/testing/probe-module'
 import { initialLayout, openBeside, type PaneLayout } from './layout'
 import { afterRemoval } from './removal'
 
@@ -15,27 +16,27 @@ function layoutOf(...routes: Route[]): PaneLayout {
 const routes = (layout: PaneLayout) => layout.panes.map((pane) => pane.route)
 
 describe('panes after something went to the trash', () => {
-  // The app's modules: a course's screens are Cursos'.
+  // The app's modules and a probe whose items show the places of a course in sonda/<nome>.
   let stop: () => void = () => undefined
   beforeEach(() => {
-    stop = startModules()
+    stop = startModules([...APP_MODULES, createProbeModule({ coursePlaces: true })])
   })
   afterEach(() => {
     stop()
   })
 
-  it('sends every pane on the course, a lesson of it, read or written, back to the courses', () => {
+  it("sends every pane on the course, or a lesson of it, back to its module's first screen", () => {
     const layout = layoutOf(
-      parseHash('#/courses/Grafos'),
-      parseHash('#/courses/grafos/01?escrever'),
-      parseHash('#/courses/Grafos%202'),
+      parseHash('#/sonda/item/Grafos'),
+      parseHash('#/sonda/item/grafos?aba=detalhe'),
+      parseHash('#/sonda/item/Grafos%202'),
       { name: 'notes', resume: false },
     )
 
-    expect(routes(afterRemoval(layout, 'courses/Grafos'))).toEqual([
-      parseHash('#/courses'),
-      parseHash('#/courses'),
-      parseHash('#/courses/Grafos%202'),
+    expect(routes(afterRemoval(layout, 'sonda/Grafos'))).toEqual([
+      parseHash('#/sonda'),
+      parseHash('#/sonda'),
+      parseHash('#/sonda/item/Grafos%202'),
       { name: 'notes', resume: false },
     ])
   })

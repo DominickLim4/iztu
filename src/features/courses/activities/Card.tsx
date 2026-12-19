@@ -1,10 +1,10 @@
 import { useId, useState } from 'react'
 import { Button } from '@/ui'
 import type { CardActivity } from '@/vault'
-import { coursesStrings } from '@/features/courses/strings'
+import { activityStrings } from '@/features/courses/strings'
 import { InlineText } from './InlineText'
 
-const text = coursesStrings.activity
+const text = activityStrings
 
 /** A review card in the text: its front, and the back on demand. Nothing is recorded here. */
 export function CardActivityView({ card }: { card: CardActivity }) {

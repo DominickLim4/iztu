@@ -3,10 +3,11 @@ import { expect, test, writeVaultFile, type AppFixture } from './app/fixtures'
 import { pressShortcut } from './app/keys'
 
 // Estudar agora in the built app: from Início, a session made of what the vault has (two new cards,
-// the problem of the weakest pattern, the next lesson of the course in progress); the focus timer
-// starts with it; each step opens in its own screen while the strip follows the session; a reload
-// keeps it; a step is skipped, the lesson is concluded, and the summary says what was done. An
-// empty vault gets every step passed by with its reason. No request leaves the app's address.
+// then the problem of the weakest pattern; a course in progress in courses/ adds no step since
+// Cursos left the app); the focus timer starts with it; each step opens in its own screen while the
+// strip follows the session; a reload keeps it; the problem is skipped, and the summary says what
+// was done. An empty vault gets every step passed by with its reason. No request leaves the app's
+// address.
 
 const greeting = /^Bo(m dia|a tarde|a noite)\./
 const DEVICE = 'web-aaaaaaaaaaaa'
@@ -71,7 +72,7 @@ async function writeContent(page: Page): Promise<void> {
   )
   await writeVaultFile(page, 'courses/grafos/00-boas-vindas.md', lesson('00', 'Boas-vindas'))
   await writeVaultFile(page, 'courses/grafos/01-vertices.md', lesson('01', 'Vértices e arestas'))
-  // The first lesson was concluded yesterday: the course is in progress.
+  // The first lesson was concluded yesterday: the course is in progress (no step for it now).
   const at = new Date(Date.now() - 86_400_000).toISOString()
   const event = {
     v: 1,
@@ -93,7 +94,7 @@ const strip = (page: Page): Locator => page.getByRole('region', { name: 'Sessão
 const current = (page: Page): Locator => strip(page).locator('[aria-current="step"]')
 
 test.describe('estudar agora', () => {
-  test('a session from Início: reviews, a problem skipped, a lesson concluded, the summary', async ({
+  test('a session from Início: reviews, then a problem skipped, and the summary', async ({
     app,
   }) => {
     test.setTimeout(120_000)
@@ -108,13 +109,12 @@ test.describe('estudar agora', () => {
     await page.getByRole('link', { name: 'Estudar agora' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Estudar agora' })).toBeVisible()
     await expect(page.locator('.study-lede')).toHaveText(
-      '2 revisões, o problema Ilhas e a aula Vértices e arestas, nesta ordem.',
+      '2 revisões e o problema Ilhas, nesta ordem.',
     )
     const steps = page.getByRole('list', { name: 'Etapas' }).getByRole('listitem')
-    await expect(steps).toHaveCount(3)
+    await expect(steps).toHaveCount(2)
     // No pattern was tried yet: the report cannot name the weakest one, only the problem.
     await expect(steps.nth(1)).toContainText('Ilhas: ainda não tentado.')
-    await expect(steps.nth(2)).toContainText('a próxima de Grafos')
     await expect(page.locator('.focus-trigger')).toHaveAttribute(
       'aria-label',
       'Foco: iniciar uma sessão',
@@ -145,23 +145,10 @@ test.describe('estudar agora', () => {
     await expect(strip(page)).toContainText('Conclua uma tentativa para fechar a etapa.')
     await page.reload()
     await expect(current(page)).toContainText('Ilhas')
+    // The last step: skipping it ends the session.
     const skip = strip(page).getByRole('button', { name: 'Pular etapa' })
     await skip.focus()
     await page.keyboard.press('Enter')
-
-    // ---- 3. the lesson, as a note (Cursos is no longer an area), concluded from the palette ------
-    await expect(page).toHaveURL(/#\/notes\/courses\/grafos\/01-vertices\.md$/u)
-    await expect(current(page)).toContainText('Vértices e arestas')
-    await pressShortcut(page, 'Mod+K')
-    await page.keyboard.type('>Concluir aula')
-    await expect(
-      page
-        .getByRole('dialog', { name: 'Paleta de comandos' })
-        .getByRole('option', { name: /^Concluir aula/u }),
-    ).toBeVisible()
-    await page.keyboard.press('Enter')
-    await expect(strip(page)).toContainText('Aula concluída.')
-    await strip(page).getByRole('button', { name: 'Terminar' }).click()
 
     // ---- the summary ----------------------------------------------------------------------------
     await expect(page.getByRole('heading', { level: 1, name: 'Sessão encerrada' })).toBeVisible()
@@ -169,9 +156,9 @@ test.describe('estudar agora', () => {
     const done = page.getByRole('list', { name: 'Etapas' }).getByRole('listitem')
     await expect(done.nth(0)).toContainText('Feita')
     await expect(done.nth(0)).toContainText('2 revisões feitas.')
+    await expect(done).toHaveCount(2)
     await expect(done.nth(1)).toContainText('Pulada')
-    await expect(done.nth(2)).toContainText('Feita')
-    await expect(page.locator('.study-lede')).toContainText('2 etapas feitas de 3')
+    await expect(page.locator('.study-lede')).toContainText('1 etapa feita de 2')
     // The session's focus was stopped with it.
     await expect(page.locator('.focus-trigger')).toHaveAttribute(
       'aria-label',
@@ -222,11 +209,11 @@ test.describe('estudar agora', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Estudar agora' })).toBeVisible()
     await expect(page.locator('.study-lede')).toHaveText('Hoje não há nada para montar uma sessão.')
     const steps = page.getByRole('list', { name: 'Etapas' }).getByRole('listitem')
-    await expect(steps).toHaveCount(3)
-    for (let index = 0; index < 3; index++) {
+    await expect(steps).toHaveCount(2)
+    for (let index = 0; index < 2; index++) {
       await expect(steps.nth(index)).toContainText('Sem nada para fazer')
     }
-    await expect(steps.nth(2)).toContainText('Nenhum curso em andamento')
+    await expect(steps.nth(1)).toContainText('Nenhum problema vence hoje')
     await expect(page.getByRole('button', { name: 'Começar' })).toHaveCount(0)
   })
 })

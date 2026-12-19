@@ -1,18 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { createMemoryVaultFS } from '@/platform/memory/memory'
 import type { VaultFS } from '@/platform/types'
-import {
-  newActivityEvent,
-  newLessonDoneEvent,
-  newMarkChangeEvent,
-  newMarkEvent,
-} from '@/vault/log/events'
+import { newActivityEvent, newLessonDoneEvent } from '@/vault/log/events'
 import { appendEvent } from '@/vault/log/log'
 import { countReads, fullSnapshot, readOnly } from '@/vault/testing/index-helpers'
 import { createIndex, whenIdle, type IndexOptions } from './core'
 import { createMemoryIndexCache } from './memory-cache'
 import type { IndexCache, IndexEvent, StoredIndex, VaultIndexHandle } from './types'
-import { COURSES_LIST, COURSES_MARKS } from '@/vault/contrib/courses-queries'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 
 const VAULT_ID = '01JE5Z1AXRQ2N4V6B8D0F2H4K6'
 const DEVICE = 'mac-a1'
@@ -189,66 +184,6 @@ describe('index: courses', () => {
     expect(broken).toMatchObject({ title: 'Quebrado', issues: [{ field: 'frontmatter' }] })
     expect(broken?.lessons.map((entry) => entry.path)).toEqual([null])
     expect(binary).toMatchObject({ title: 'Binário', issues: [{ field: 'file' }], lessons: [] })
-  })
-
-  it('lists the image embeds of a lesson that will not show or not travel with the course', async () => {
-    const fs = await sample()
-    await fs.write('courses/Heap/assets/ok.png', Uint8Array.of(0x89, 0x50))
-    await fs.write('courses/Heap/assets/velho.bmp', Uint8Array.of(1))
-    await fs.write(
-      'courses/Heap/01-intro.md',
-      `${lesson('L1', 'Intro')}![[./assets/ok.png]] ![[./assets/falta.png]] ![[figura.png]] ![[./assets/velho.bmp]] ![[geral]]\n`,
-    )
-    const index = await start(fs)
-    const heap = (await index.contribution(COURSES_LIST)).find(
-      (course) => course.dir === 'courses/Heap',
-    )
-    expect(
-      heap?.lessons[0]?.mediaProblems?.map((problem) => [problem.target, problem.code]),
-    ).toEqual([
-      ['./assets/falta.png', 'missing'],
-      ['figura.png', 'outside'],
-      ['./assets/velho.bmp', 'type'],
-    ])
-    expect(heap?.lessons[1]?.mediaProblems).toBeUndefined()
-  })
-
-  it("gives a lesson's highlighter marks and reports the lesson when they change", async () => {
-    const fs = await sample()
-    const index = await start(fs)
-    expect(await index.contribution(COURSES_MARKS, 'L1')).toEqual([])
-    const events: IndexEvent[] = []
-    index.subscribe((event) => events.push(event))
-    const anchor = { exact: 'Texto', prefix: '', suffix: '.', start: 0 }
-    const mark = newMarkEvent(
-      { lesson: 'L1', course: 'C1', anchor, color: 'green' },
-      DEVICE,
-      next(),
-    )
-    const other = newMarkEvent(
-      { lesson: 'L9', course: 'C2', anchor, color: 'blue' },
-      'win-b2',
-      next(),
-    )
-    await appendEvent(fs, DEVICE, mark)
-    await appendEvent(fs, 'win-b2', other)
-    const change = newMarkChangeEvent(
-      { mark: mark.id, lesson: 'L1', comment: 'ver' },
-      DEVICE,
-      next(),
-    )
-    await appendEvent(fs, DEVICE, change)
-    await whenIdle(index)
-    expect((await index.contribution(COURSES_MARKS, 'L1')).map((event) => event.id)).toEqual([
-      mark.id,
-      change.id,
-    ])
-    expect((await index.contribution(COURSES_MARKS, 'L9')).map((event) => event.id)).toEqual([
-      other.id,
-    ])
-    const changed = new Set(events.flatMap((event) => event.changed))
-    expect(changed).toContain('courses/Heap/01-intro.md')
-    expect(changed).toContain('courses/Outro/01-intro.md')
   })
 
   it('follows the log: lessons done, activity results, the next lesson', async () => {

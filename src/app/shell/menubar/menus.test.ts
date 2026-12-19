@@ -1,16 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { getModules, loadModuleMenu, type ModuleMenu } from '@/kernel'
-import { startModules } from '@/app/modules'
-// The app with Cursos' area as it was (its code stays until it is removed for good): its menu
-// is the bar's example of a module's menu read in the background.
-import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
+import { APP_MODULES, startModules } from '@/app/modules'
 import { probeModule, type ProbeLocation } from '@/app/testing/probe-module'
 import type { MenuBarEntry, MenuBarItem, MenuBarMenu } from '@/ui/MenuBar'
 import type { IndexedProblem } from '@/vault'
 import { parseHash, routeHref, type Route } from '@/app/router'
 import { MENU_CAP, NO_MENU_DATA, areasTouched, notesSummary, type MenuData } from './data'
 import { defaultNavLayout, hideArea, navLayoutOf } from '@/app/shell/nav-model'
-import { FEW_COURSES, type CourseSummary } from '@/features/courses/menu'
 import type { DeckFolderSummary } from '@/features/decks/menu'
 import { problemsSummary } from '@/features/problems/menu'
 import { buildMenus, type MenuContext } from './menus'
@@ -76,23 +72,6 @@ function item(entries: readonly MenuBarEntry[], label: string): MenuBarItem {
   return found
 }
 
-function course(dir: string, title: string, category?: string[], done = 0): CourseSummary {
-  const summary: CourseSummary = {
-    dir,
-    title,
-    done,
-    total: 2,
-    next: done < 2 ? { title: 'Aula 1', target: '01', path: `${dir}/01.md` } : null,
-    lessons: [
-      { title: 'Aula 1', target: '01', path: `${dir}/01.md`, done: done > 0 },
-      { title: 'Aula 2', target: '02', path: null, done: false },
-    ],
-    lessonCount: 2,
-  }
-  if (category !== undefined) summary.category = category
-  return summary
-}
-
 const data = (patch: Partial<MenuData>): MenuData => ({ ...NO_MENU_DATA, ...patch })
 
 describe('menu bar: folded groups', () => {
@@ -129,7 +108,7 @@ describe('menu bar: folded groups', () => {
     const entries = menu(buildMenus(NO_MENU_DATA, ctx), 'group:library').entries()
     expect(entries.map((entry) => (entry.kind === 'separator' ? '—' : entry.label))).toEqual([
       'Notas',
-      'Cursos',
+      'Fontes',
       'Roadmaps',
       'Flashcards',
       'Leituras',
@@ -138,10 +117,10 @@ describe('menu bar: folded groups', () => {
       '—',
       'Mostrar Biblioteca na barra',
     ])
-    const courses = item(entries, 'Cursos')
-    expect(courses.children).toBeTypeOf('function')
-    courses.onActivate?.()
-    expect(went.map(routeHref)).toEqual(['#/courses'])
+    const sources = item(entries, 'Fontes')
+    expect(sources.children).toBeTypeOf('function')
+    sources.onActivate?.()
+    expect(went.map(routeHref)).toEqual(['#/fontes'])
     item(entries, 'Mostrar Biblioteca na barra').onActivate?.()
     expect(asked).toEqual([['library', false]])
   })
@@ -157,24 +136,24 @@ describe('menu bar: folded groups', () => {
   })
 
   it('is lit when the area on screen is in it, and says so; without counts, no number', () => {
-    const { ctx } = folding(parseHash('#/courses/x'), ['library'])
+    const { ctx } = folding(parseHash('#/fontes'), ['library'])
     const library = menu(buildMenus(NO_MENU_DATA, ctx), 'group:library')
     expect(library.holdsCurrent).toBe(true)
     expect(library.current).toBeUndefined()
     expect(library.meta).toBeUndefined()
-    expect(library.name).toBe('Biblioteca, você está em Cursos')
+    expect(library.name).toBe('Biblioteca, você está em Fontes')
   })
 
   it('offers to fold an area’s group on its right click, and to unfold it on the group’s', () => {
     const { ctx, asked } = folding({ name: 'home' }, ['practice'])
     const menus = buildMenus(NO_MENU_DATA, ctx)
-    const courses = menu(menus, 'courses').context ?? []
-    expect(courses.map((entry) => entry.label)).toEqual([
-      'Ocultar Cursos',
+    const sources = menu(menus, 'references').context ?? []
+    expect(sources.map((entry) => entry.label)).toEqual([
+      'Ocultar Fontes',
       'Recolher o grupo Biblioteca',
       'Organizar áreas…',
     ])
-    courses.find((entry) => entry.id === 'fold')?.onSelect()
+    sources.find((entry) => entry.id === 'fold')?.onSelect()
     const practice = menu(menus, 'group:practice').context ?? []
     expect(practice.map((entry) => entry.label)).toEqual([
       'Mostrar Prática na barra',
@@ -195,14 +174,14 @@ describe('menu bar: folded groups', () => {
 
 describe('menu bar: the top items', () => {
   it('lists the destinations in the groups’ order; Configurações is not in the bar', () => {
-    const { ctx, went } = context(parseHash('#/courses/x'))
+    const { ctx, went } = context(parseHash('#/fontes'))
     const menus = buildMenus(NO_MENU_DATA, ctx)
     expect(menus.map((entry) => entry.label)).toEqual([
       'Início',
       'Tarefas',
       'Revisão',
       'Notas',
-      'Cursos',
+      'Fontes',
       'Roadmaps',
       'Flashcards',
       'Leituras',
@@ -218,16 +197,16 @@ describe('menu bar: the top items', () => {
       'problems',
       'blog',
     ])
-    expect(menu(menus, 'courses').current).toBe(true)
+    expect(menu(menus, 'references').current).toBe(true)
     // The gear in the top bar's corner leads there (Shell).
     expect(menus.some((entry) => entry.id === 'settings' || entry.end === true)).toBe(false)
     // Tarefas carries today's count as the sidebar does; a zero count shows nothing.
     expect(menu(menus, 'tasks').meta).toBe('3')
     expect(menu(menus, 'tasks').name).toBe('Tarefas, 3 tarefas para hoje')
     expect(menu(menus, 'review').meta).toBeUndefined()
-    menu(menus, 'courses').onActivate?.()
+    menu(menus, 'references').onActivate?.()
     menu(menus, 'decks').onActivate?.()
-    expect(went.map(routeHref)).toEqual(['#/courses', '#/flashcards'])
+    expect(went.map(routeHref)).toEqual(['#/fontes', '#/flashcards'])
   })
 
   it('follows the layout the person chose: its order and groups, hidden areas left out', () => {
@@ -238,7 +217,7 @@ describe('menu bar: the top items', () => {
       { area: 'review' },
       { group: 'practice' },
       { area: 'problems' },
-      { area: 'courses' },
+      { area: 'references' },
       { group: 'library' },
       { area: 'notes' },
       { area: 'decks', hidden: true },
@@ -251,7 +230,7 @@ describe('menu bar: the top items', () => {
       'home',
       'review',
       'problems',
-      'courses',
+      'references',
       // Not in the saved list: they join the end of their own group (Prática), shown.
       'questions',
       'interview',
@@ -280,16 +259,16 @@ describe('menu bar: the top items', () => {
         },
       },
     })
-    const courses = menu(menus, 'courses').context ?? []
-    expect(courses.map((entry) => entry.label)).toEqual(['Ocultar Cursos', 'Organizar áreas…'])
-    courses[0]?.onSelect()
-    courses[1]?.onSelect()
-    expect(hid).toEqual(['courses'])
+    const sources = menu(menus, 'references').context ?? []
+    expect(sources.map((entry) => entry.label)).toEqual(['Ocultar Fontes', 'Organizar áreas…'])
+    sources[0]?.onSelect()
+    sources[1]?.onSelect()
+    expect(hid).toEqual(['references'])
     expect(organized).toBe(1)
     expect((menu(menus, 'home').context ?? []).map((entry) => entry.label)).toEqual([
       'Organizar áreas…',
     ])
-    expect(menu(buildMenus(NO_MENU_DATA, ctx), 'courses').context).toBeUndefined()
+    expect(menu(buildMenus(NO_MENU_DATA, ctx), 'references').context).toBeUndefined()
   })
 
   it('leaves "Nota de hoje" out of Início while Notas is hidden', () => {
@@ -309,16 +288,7 @@ describe('menu bar: the top items', () => {
         items(menu(menus, id).entries()).map((entry) => [entry.label, entry.disabled]),
       ).toEqual([['Lendo…', true]])
     }
-    // Cursos, a module: one item to its list until its menu's code arrives, then "Lendo…" until
-    // the courses are read.
-    expect(
-      items(menu(menus, 'courses').entries()).map((entry) => [entry.label, entry.disabled]),
-    ).toEqual([['Cursos', undefined]])
-    const arrived = buildMenus(NO_MENU_DATA, { ...ctx, moduleMenus: await moduleMenus('courses') })
-    expect(
-      items(menu(arrived, 'courses').entries()).map((entry) => [entry.label, entry.disabled]),
-    ).toEqual([['Lendo…', true]])
-    // Flashcards, the same: its name, then "Lendo…" until the packs are read, then what they are.
+    // Flashcards, a module: its name, then "Lendo…" until the packs are read, then what they are.
     const shown = (menus: MenuBarMenu[]) =>
       items(menu(menus, 'decks').entries()).map((entry) => [entry.id, entry.label, entry.disabled])
     expect(shown(menus)).toEqual([['decks', 'Flashcards', undefined]])
@@ -623,7 +593,7 @@ describe('menu bar: a module’s area', () => {
         return []
       },
     }
-    for (const route of [parseHash('#/courses'), sondaAt(['item', 'B'], 'aba=detalhe')]) {
+    for (const route of [parseHash('#/fontes'), sondaAt(['item', 'B'], 'aba=detalhe')]) {
       const { ctx } = context(route)
       menu(
         buildMenus(NO_MENU_DATA, { ...ctx, moduleMenus: new Map([['sonda', watching]]) }),
@@ -686,7 +656,7 @@ describe('menu bar: Notas', () => {
       { path: 'notes/estruturas/arvores/avl', kind: 'dir' as const, size: 0, mtime: 0 },
       { path: 'notes/estruturas/Heap.md', kind: 'file' as const, size: 1, mtime: 5 },
       { path: 'notes/Grafos.md', kind: 'file' as const, size: 1, mtime: 9 },
-      { path: 'courses/c/course.md', kind: 'file' as const, size: 1, mtime: 99 },
+      { path: 'problems/p/problem.md', kind: 'file' as const, size: 1, mtime: 99 },
       { path: 'daily/2026-12-01.md', kind: 'file' as const, size: 1, mtime: 7 },
     ]
     const notes = tree
@@ -705,7 +675,7 @@ describe('menu bar: Notas', () => {
         children: [{ path: 'notes/estruturas/arvores', name: 'arvores' }],
       },
     ])
-    // A course's file is not one of "Minhas notas".
+    // A file in a folder a module keeps (Problemas' problems/) is not one of "Minhas notas".
     expect(summary.recent.map((note) => note.title)).toEqual(['Grafos', '2026-12-01', 'Heap'])
 
     const { ctx, went, revealed } = context()
@@ -725,76 +695,6 @@ describe('menu bar: Notas', () => {
     ).toEqual(['Grafos', 'Ontem, terça-feira, 1 de dezembro', 'Heap'])
     item(entries, 'Ontem, terça-feira, 1 de dezembro').onActivate?.()
     expect(went.at(-1)).toEqual({ name: 'note', path: 'daily/2026-12-01.md' })
-  })
-})
-
-describe('menu bar: Cursos', () => {
-  // Cursos' own menu (its tests are the module's): what the bar does with it, through the bar.
-  const withCourses = async (ctx: MenuContext, courses: CourseSummary[]) =>
-    menu(
-      buildMenus(NO_MENU_DATA, {
-        ...ctx,
-        moduleMenus: await moduleMenus('courses'),
-        moduleMenuData: new Map([['courses', courses]]),
-      }),
-      'courses',
-    ).entries()
-
-  it('lists a few courses directly, each with its next lesson and lessons', async () => {
-    const { ctx, went } = context()
-    const courses = [course('courses/a', 'A', ['Backend']), course('courses/b', 'B', undefined, 1)]
-    const entries = await withCourses(ctx, courses)
-    expect(items(entries).map((entry) => [entry.label, entry.meta])).toEqual([
-      ['A', '0/2'],
-      ['B', '1/2'],
-    ])
-    const lessons = item(entries, 'B').children?.() ?? []
-    item(entries, 'B').onActivate?.()
-    items(lessons)[0]?.onActivate?.()
-    expect(went).toEqual([parseHash('#/courses/b'), parseHash('#/courses/b/01')])
-  })
-
-  it('with more courses, goes category → courses → lessons, every level a place', async () => {
-    const { ctx, went } = context()
-    const courses = [
-      course('courses/py', 'Python web', ['Backend', 'Python']),
-      course('courses/api', 'FastAPI', ['backend', 'python']),
-      course('courses/go', 'Go', ['Backend', 'Go']),
-      course('courses/sql', 'SQL', ['Backend']),
-      course('courses/react', 'React', ['Frontend']),
-      course('courses/css', 'CSS', ['Frontend']),
-      course('courses/alg', 'Álgebra'),
-    ]
-    expect(courses.length).toBeGreaterThan(FEW_COURSES)
-    const entries = await withCourses(ctx, courses)
-    const backend = item(entries, 'Backend')
-    const python = item(backend.children?.() ?? [], 'Python')
-    const inPython = python.children?.() ?? []
-    const lessons = item(inPython, 'FastAPI').children?.() ?? []
-    backend.onActivate?.()
-    python.onActivate?.()
-    item(inPython, 'FastAPI').onActivate?.()
-    items(lessons)[0]?.onActivate?.()
-    item(entries, 'Sem categoria').onActivate?.()
-    expect(went.map(routeHref)).toEqual([
-      '#/courses?categoria=Backend',
-      '#/courses?categoria=Backend%2FPython',
-      '#/courses/api',
-      '#/courses/api/01',
-      '#/courses?sem-categoria',
-    ])
-  })
-
-  it('cuts a long list and ends it with "Ver todos", and marks the course on screen', async () => {
-    const { ctx, went } = context(parseHash('#/courses/c3'))
-    const courses = Array.from({ length: 30 }, (_, index) =>
-      course(`courses/c${String(index)}`, `Curso ${String(index)}`),
-    )
-    const entries = await withCourses(ctx, courses)
-    expect(items(entries)).toHaveLength(MENU_CAP + 1)
-    expect(item(entries, 'Curso 3').current).toBe(true)
-    item(entries, 'Ver todos (30)…').onActivate?.()
-    expect(went).toEqual([parseHash('#/courses')])
   })
 })
 
@@ -1128,9 +1028,8 @@ describe('menu bar: reading', () => {
     expect([...areasTouched(['notes/a.md', 'flashcards/p/deck.md'])].sort()).toEqual(['notes'])
     expect(areasTouched(['']).size).toBe(1)
     expect(areasTouched([]).size).toBe(1)
-    // The blog's, Cursos', Flashcards', Problemas' and Roadmaps' folders, Tarefas' tasks and
-    // Revisão's cards written anywhere, are their modules' menus' to read (see module-menus.ts).
-    expect([...areasTouched(['courses/x/course.md'])]).toEqual([])
+    // The blog's, Flashcards', Problemas' and Roadmaps' folders, Tarefas' tasks and Revisão's cards
+    // written anywhere, are their modules' menus' to read (see module-menus.ts).
     expect([...areasTouched(['blog/Post.md'])]).toEqual([])
     expect([...areasTouched(['problems/x/problem.md'])]).toEqual([])
     expect([...areasTouched(['tracks/T.md'])]).toEqual([])
@@ -1148,20 +1047,10 @@ describe('menu bar: reading', () => {
       tree,
       tree.map((entry) => ({ path: entry.path, title: entry.path, mtime: entry.mtime })),
     )
-    const courses = Array.from({ length: 300 }, (_, index) =>
-      course(`courses/c${String(index)}`, `Curso ${String(index)}`, [
-        `Área ${String(index % 9)}`,
-        `Tema ${String(index % 5)}`,
-      ]),
-    )
     const { ctx } = context()
-    const arrived = await moduleMenus('courses')
+    const arrived = await installedMenus()
     const started = performance.now()
-    const menus = buildMenus(data({ notes }), {
-      ...ctx,
-      moduleMenus: arrived,
-      moduleMenuData: new Map([['courses', courses]]),
-    })
+    const menus = buildMenus(data({ notes }), { ...ctx, moduleMenus: arrived })
     // Opening every menu and every submenu, as far as they go.
     const open = (entries: readonly MenuBarEntry[]): number =>
       items(entries).reduce((sum, entry) => sum + 1 + open(entry.children?.() ?? []), 0)

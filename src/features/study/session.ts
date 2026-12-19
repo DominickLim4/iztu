@@ -140,15 +140,12 @@ export interface StudyFacts {
   reviewReady: boolean
   /** The last attempt at the current step's problem (ISO), if any. */
   attemptAt: string | null
-  /** When the current step's lesson was marked done (ISO), if it was. */
-  lessonDoneAt: string | null
 }
 
 /**
  * Whether the current step's work is over, from what the log says: the reviews once their time
  * budget is spent or the queue has nothing ready; a problem once an attempt was concluded since the
- * session began (in this step, or in the reviews before it); a lesson once it was marked done
- * since then.
+ * session began (in this step, or in the reviews before it).
  */
 export function stepComplete(state: StudyState, facts: StudyFacts, now: number): boolean {
   const current = activeStep(state)
@@ -159,8 +156,6 @@ export function stepComplete(state: StudyState, facts: StudyFacts, now: number):
       return !facts.reviewReady || now - (current.startedAt ?? now) >= REVIEW_BUDGET_MS
     case 'problem':
       return since(facts.attemptAt)
-    case 'lesson':
-      return since(facts.lessonDoneAt)
     case 'empty':
       return true
   }
@@ -216,20 +211,10 @@ function isStep(value: unknown): value is StudyStep {
         optional(value['id'], isText) &&
         optional(value['pattern'], isText)
       )
-    case 'lesson':
-      return (
-        isText(value['dir']) &&
-        typeof value['course'] === 'string' &&
-        isText(value['target']) &&
-        isText(value['path']) &&
-        typeof value['title'] === 'string' &&
-        optional(value['id'], isText) &&
-        optional(value['roadmap'], (roadmap) => typeof roadmap === 'string')
-      )
     case 'empty':
       return (
-        ['review', 'problem', 'lesson'].includes(value['of'] as string) &&
-        ['nothing-due', 'no-problem', 'no-course'].includes(value['reason'] as string)
+        ['review', 'problem'].includes(value['of'] as string) &&
+        ['nothing-due', 'no-problem'].includes(value['reason'] as string)
       )
     default:
       return false
@@ -248,12 +233,36 @@ function isStepState(value: unknown): value is StepState {
 }
 
 /**
+ * A step of a course's lesson (or its empty place), as sessions held until 2026-12-19, when Cursos
+ * left the app and the step with it. Only its kind is looked at: it is dropped, whatever it held.
+ */
+function isLessonStep(value: unknown): boolean {
+  if (!isBag(value) || !isBag(value['step'])) return false
+  const step = value['step']
+  return step['kind'] === 'lesson' || (step['kind'] === 'empty' && step['of'] === 'lesson')
+}
+
+/**
+ * A session stored with a lesson step, without it: the steps before it as they were; a session
+ * that was at its lesson is over, from the moment that step began (the last one is done).
+ */
+function withoutLessons(value: Bag, steps: unknown[]): Bag {
+  const lesson = steps.find(isLessonStep) as Bag | undefined
+  const kept = steps.filter((step) => !isLessonStep(step))
+  if (lesson?.['status'] !== 'active' || value['endedAt'] !== null) return { ...value, steps: kept }
+  const at = lesson['startedAt']
+  return { ...value, steps: kept, endedAt: isTime(at) ? at : value['startedAt'] }
+}
+
+/**
  * A stored session, checked; null for anything that is not one (another version, damage). A session
  * stored before the focus id was kept (`focus: boolean`) is read as owning no focus: which one it
- * started is not known, so its end stops none.
+ * started is not known, so its end stops none. One stored with a course's lesson step is read
+ * without it (withoutLessons).
  */
-export function parseStudyState(value: unknown): StudyState | null {
-  if (!isBag(value) || value['v'] !== 1) return null
+export function parseStudyState(stored: unknown): StudyState | null {
+  if (!isBag(stored) || stored['v'] !== 1 || !Array.isArray(stored['steps'])) return null
+  const value = withoutLessons(stored, stored['steps'] as unknown[])
   const steps = value['steps']
   if (
     !isTime(value['startedAt']) ||

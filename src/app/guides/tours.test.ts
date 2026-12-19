@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { APP_MODULES, startModules } from '@/app/modules'
-// The app with Cursos' area as it was (its code stays until it is removed for good).
-import { APP_MODULES_WITH_COURSES } from '@/app/testing/modules-with-courses'
 import { parseHash, type Route } from '@/app/router'
 import { CORE_AREAS, navGroups } from '@/app/shell/nav-model'
 import { createProbeModule, probeModule } from '@/app/testing/probe-module'
@@ -442,10 +440,6 @@ describe('the guide of a module’s screen (`tours`)', () => {
       })
     expect(() => startModules([...APP_MODULES, declaring('notes')])).toThrow(
       'the guide "notes" is an area of the app',
-    )
-    // The course screen's guide is Cursos', while its area is in the app.
-    expect(() => startModules([...APP_MODULES_WITH_COURSES, declaring('course')])).toThrow(
-      'the guide "course" is taken by "courses"',
     )
   })
 })

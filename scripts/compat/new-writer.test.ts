@@ -1,7 +1,6 @@
 // The current code's half of the round trip between versions (layer B, run by round-trip.ts): a
 // copy of the example vault of v0.30.0 is used through the domain API over the Node adapter, as
-// the app and the MCP server use it (one event of each kind the core writes, a course edited, a
-// reading, a topic of questions, a custom theme and a problem created, Início and the navigation
+// the app and the MCP server use it (one event of each kind the core writes, a reading, a topic of questions, a custom theme and a problem created, Início and the navigation
 // arranged with ids of modules), with one `ext` line (an event of a module, which nothing writes
 // yet) written raw among the events. Then manifest.json beside the copy records what the old
 // reader (old-reader.test.ts, run on the tag's code) must find: the counts of every query, the
@@ -16,7 +15,6 @@ import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { openNodeFolderVault } from '@/platform/node/folder'
 import {
-  addCourseLesson,
   addCustomTheme,
   appendEvent,
   createIndex,
@@ -40,14 +38,13 @@ import {
   readHomeLayout,
   readNavigationLayout,
   startFocus,
-  updateCourseInfo,
   whenIdle,
   writeHomeBlocks,
   writeNavigation,
   type IndexQuery,
   type VaultIndexHandle,
 } from '@/vault'
-import { COURSES_LIST, COURSES_MARKS } from '@/vault/contrib/courses-queries'
+import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 import { DECKS_LIBRARY, DECKS_PACK } from '@/vault/contrib/decks-queries'
 import { PROBLEMS_LIST, PROBLEMS_PATTERNS } from '@/vault/contrib/problems-queries'
 import { QUESTIONS_BANK } from '@/vault/contrib/questions-queries'
@@ -100,7 +97,6 @@ const MOVED: Readonly<Record<string, IndexQuery<readonly unknown[], unknown>>> =
   questions: QUESTIONS_BANK,
   courses: COURSES_LIST,
   tracks: TRACKS_LIST,
-  marks: COURSES_MARKS as unknown as IndexQuery<readonly unknown[], unknown>,
   decks: DECKS_LIBRARY as unknown as IndexQuery<readonly unknown[], unknown>,
   deck: DECKS_PACK as unknown as IndexQuery<readonly unknown[], unknown>,
 }
@@ -247,20 +243,6 @@ describe.runIf(OUT !== undefined)(`the current code, on a vault written by ${TAG
       },
       at(11, 10),
     )
-    const courseDir = text(markedCourse['dir'])
-    const info = await updateCourseInfo(vault, courseDir, {
-      description: 'Editado pela versão nova, lido pela antiga.',
-    })
-    expect(info.kind).toBe('saved')
-    const lesson = await addCourseLesson(
-      vault,
-      courseDir,
-      { title: 'Módulos e pacotes', module: 0, position: 0 },
-      {},
-      at(11, 15),
-    )
-    expect(lesson.kind).toBe('saved')
-
     // Início and the navigation, with ids of modules this version has and v0.30.0 does not know.
     await writeNavigation(vault, [
       { group: 'today' },
@@ -273,7 +255,7 @@ describe.runIf(OUT !== undefined)(`the current code, on a vault written by ${TAG
       { area: 'questions' },
       { group: 'library' },
       { area: 'notes' },
-      { area: 'courses' },
+      { area: 'references' },
       { area: 'tracks' },
       { area: 'decks' },
       { area: 'readings' },
@@ -413,7 +395,6 @@ describe.runIf(OUT !== undefined)(`the current code, on a vault written by ${TAG
       ['problems', []],
       ['patterns', [expected.now, expected.timeZone]],
       ['courses', []],
-      ['marks', [marked]],
       ['reviewQueue', [expected.now, expected.timeZone]],
       ['tracks', []],
       ['activity', [expected.now, expected.timeZone]],
@@ -446,10 +427,10 @@ describe.runIf(OUT !== undefined)(`the current code, on a vault written by ${TAG
     expect(countsOf('readings')['readings']).toBe((baseline('readings')['readings'] ?? 0) + 1)
     expect(countsOf('problems')['problems']).toBe((baseline('problems')['problems'] ?? 0) + 1)
     expect(countsOf('questions')['topics']).toBe((baseline('questions')['topics'] ?? 0) + 1)
-    expect(countsOf('courses')['lessons']).toBe((baseline('courses')['lessons'] ?? 0) + 1)
+    // Courses are no longer written (the Cursos area went on 2026-12-19): the same lessons, one
+    // more done. The `mark` and `mark-change` events this test wrote are counted in the log above.
+    expect(countsOf('courses')['lessons']).toBe(baseline('courses')['lessons'] ?? 0)
     expect(countsOf('courses')['done']).toBe((baseline('courses')['done'] ?? 0) + 1)
-    // A lesson's marks are its `mark` and `mark-change` events: this test wrote one of each.
-    expect(countsOf('marks')['marks']).toBe((baseline('marks', [marked])['marks'] ?? 0) + 2)
     expect(countsOf('tracks')['status:done']).toBe((baseline('tracks')['status:done'] ?? 0) + 1)
     expect(problem.dir.startsWith('problems/')).toBe(true)
 

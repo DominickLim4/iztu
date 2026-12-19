@@ -12,6 +12,7 @@ export const problemsLabels = {
   openWorkspace: 'Abrir a área de trabalho',
   goProblems: 'Ir para Problemas',
   newProblem: 'Novo problema',
+  importProblems: 'Importar problemas…',
   runTests: 'Executar testes',
   concludeAttempt: 'Concluir tentativa',
   /** The item of "Novo". */

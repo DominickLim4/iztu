@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
@@ -15,21 +15,16 @@ import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 import { TRACKS_LIST } from '@/vault/contrib/tracks-queries'
 
 const TOOLS = [
-  'add_lesson',
-  'create_course',
   'create_roadmap',
   'format_guide',
   'get_course',
   'get_roadmap',
   'list_courses',
   'list_roadmaps',
-  'update_course',
-  'update_lesson',
   'update_roadmap',
   'vault_overview',
-  'write_lesson',
 ]
-const EDITS = ['update_course', 'update_lesson', 'update_roadmap']
+const EDITS = ['update_roadmap']
 
 const ROADMAP = {
   title: 'Redes',
@@ -39,14 +34,28 @@ const ROADMAP = {
   ],
 }
 
-const COURSE = {
-  title: 'Redes na prática',
-  modules: [
-    {
-      title: 'Base',
-      lessons: [{ title: 'Pacotes', markdown: 'Um pacote leva dados.\n' }, { title: 'Portas' }],
-    },
-  ],
+// A course the person already has (the server reads courses, it no longer writes them).
+const COURSE_DIR = 'courses/Redes na prática'
+const COURSE_FILES: Record<string, string> = {
+  'course.md': [
+    '---',
+    'type: course',
+    'id: c-redes',
+    'title: Redes na prática',
+    '---',
+    '## Base',
+    '',
+    '- [[01-pacotes|Pacotes]]',
+    '- [[02-portas|Portas]]',
+    '',
+  ].join('\n'),
+  '01-pacotes.md':
+    '---\ntype: lesson\nid: l-1\ncourse: c-redes\ntitle: Pacotes\n---\nUm pacote leva dados.\n',
+}
+
+async function writeCourse(write: (path: string, text: string) => Promise<unknown>) {
+  for (const [name, text] of Object.entries(COURSE_FILES))
+    await write(`${COURSE_DIR}/${name}`, text)
 }
 
 async function connect(source: VaultSource) {
@@ -73,7 +82,7 @@ afterEach(async () => {
 })
 
 describe('Iztu MCP server', () => {
-  it('offers exactly the thirteen tools, read-only ones and edits marked', async () => {
+  it('offers exactly the eight tools, read-only ones and edits marked', async () => {
     const client = await connect(sourceOf(await memoryVault()))
     expect(client.getServerVersion()?.name).toBe(SERVER_NAME)
     const { tools } = await client.listTools()
@@ -96,8 +105,9 @@ describe('Iztu MCP server', () => {
     expect(create?.inputSchema).toMatchObject({ type: 'object', additionalProperties: false })
   })
 
-  it('creates and reads back a roadmap and a course over the protocol', async () => {
+  it('creates and reads back a roadmap, and reads a course, over the protocol', async () => {
     const fs = await memoryVault()
+    await writeCourse((path, text) => fs.write(path, text))
     const client = await connect(sourceOf(fs))
 
     const roadmap = await call(client, 'create_roadmap', ROADMAP)
@@ -107,12 +117,32 @@ describe('Iztu MCP server', () => {
       '## Transporte',
     )
 
-    const course = await call(client, 'create_course', COURSE)
-    expect(course.error).toBe(false)
-    expect(course.text).toContain('courses/Redes na prática')
     expect((await call(client, 'list_courses')).text).toContain('1 pendente')
+    const lesson = await call(client, 'get_course', {
+      course: 'Redes na prática',
+      lesson: 'Pacotes',
+    })
+    expect(lesson).toMatchObject({ error: false })
+    expect(lesson.text).toContain('Um pacote leva dados.')
     expect((await call(client, 'vault_overview')).text).toContain('Roadmaps: 1')
-    expect((await call(client, 'format_guide', { topic: 'course' })).text).toContain('```quiz')
+    expect((await call(client, 'format_guide')).text).toContain('roadmap')
+  })
+
+  it('no longer creates nor edits a course: the old tools are unknown and nothing is written', async () => {
+    const fs = await memoryVault()
+    const client = await connect(sourceOf(fs))
+    for (const name of [
+      'create_course',
+      'add_lesson',
+      'write_lesson',
+      'update_lesson',
+      'update_course',
+    ]) {
+      await expect(
+        client.callTool({ name, arguments: { title: 'Redes', course: 'Redes', lesson: 'x' } }),
+      ).rejects.toThrow(`Tool ${name} not found`)
+    }
+    expect(await vaultFiles(fs)).toEqual({})
   })
 
   it('answers a bad call with a tool error the model can act on, and writes nothing', async () => {
@@ -157,17 +187,11 @@ describe('Iztu MCP server', () => {
     ])
     expect([a.error, b.error]).toEqual([false, false])
     expect((await readdir(join(root, 'tracks'))).sort()).toEqual(['Redes 2.md', 'Redes.md'])
-    const created = await call(client, 'create_course', COURSE)
-    expect(created.error).toBe(false)
-    const added = await call(client, 'add_lesson', {
-      course: 'courses/Redes na prática',
-      title: 'Sockets',
-      markdown: 'Um socket liga dois programas.\n',
-    })
-    expect(added.error).toBe(false)
+    await mkdir(join(root, COURSE_DIR), { recursive: true })
+    await writeCourse((path, text) => writeFile(join(root, path), text))
     expect(
-      (await call(client, 'get_course', { course: 'Redes na prática', lesson: 'Sockets' })).text,
-    ).toContain('Um socket')
+      (await call(client, 'get_course', { course: 'Redes na prática', lesson: 'Pacotes' })).text,
+    ).toContain('Um pacote')
 
     const index = createIndex(setup, 'check', createMemoryIndexCache())
     try {
@@ -176,39 +200,16 @@ describe('Iztu MCP server', () => {
         'Redes',
       ])
       const [course] = await index.contribution(COURSES_LIST)
-      expect(course?.lessons.map((lesson) => lesson.path !== null)).toEqual([true, false, true])
+      expect(course?.lessons.map((lesson) => lesson.path !== null)).toEqual([true, false])
     } finally {
       index.dispose()
     }
   })
 
-  it('edits a lesson, a course and a roadmap over the protocol, each from its revision', async () => {
+  it('edits a roadmap over the protocol from its revision, and refuses a stale one', async () => {
     const fs = await memoryVault()
     const client = await connect(sourceOf(fs))
     await call(client, 'create_roadmap', ROADMAP)
-    await call(client, 'create_course', COURSE)
-
-    const lesson = await call(client, 'get_course', {
-      course: 'Redes na prática',
-      lesson: 'Pacotes',
-    })
-    const edited = await call(client, 'update_lesson', {
-      course: 'Redes na prática',
-      lesson: 'Pacotes',
-      revision: revisionIn(lesson.text),
-      markdown: 'Um pacote leva dados e um cabeçalho.\n',
-    })
-    expect(edited).toMatchObject({ error: false })
-    expect(edited.text).toContain('Lixeira')
-
-    const outline = await call(client, 'get_course', { course: 'Redes na prática' })
-    const course = await call(client, 'update_course', {
-      course: 'Redes na prática',
-      revision: revisionIn(outline.text),
-      title: 'Redes, na prática',
-      removeLessons: ['Portas'],
-    })
-    expect(course).toMatchObject({ error: false })
 
     const roadmap = await call(client, 'get_roadmap', { roadmap: 'Redes' })
     const updated = await call(client, 'update_roadmap', {
@@ -217,6 +218,7 @@ describe('Iztu MCP server', () => {
       title: 'Redes de computadores',
     })
     expect(updated).toMatchObject({ error: false })
+    expect(updated.text).toContain('Lixeira')
 
     // The same revision again is a read that is no longer current: refused, nothing written.
     const again = await call(client, 'update_roadmap', {
@@ -228,11 +230,12 @@ describe('Iztu MCP server', () => {
     expect(again.text).toContain('get_roadmap')
   })
 
-  it('on a real folder, never writes over a lesson another program saves between the read and the write (rule 2)', async () => {
+  it('on a real folder, never writes over a roadmap another program saves between the read and the write (rule 2)', async () => {
     const root = await mkdtemp(join(tmpdir(), 'study-dom-mcp-race-'))
     temps.push(root)
     await createVault(await openNodeFolderVault(root), new Date(Date.UTC(2026, 11, 1)))
-    const lessonFile = join(root, 'courses', 'Redes na prática', '01-pacotes.md')
+    const roadmapFile = join(root, 'tracks', 'Redes.md')
+    const saved = '---\ntype: roadmap\n---\nSalvo pelo app, mais longo.\n'
     let raced = false
     const source: VaultSource = async () => {
       const real = await openNodeFolderVault(root)
@@ -245,10 +248,10 @@ describe('Iztu MCP server', () => {
         remove: (path) => real.remove(path),
         watch: (on) => real.watch(on),
         write: async (path, data, opts) => {
-          if (!raced && path.endsWith('01-pacotes.md') && opts?.ifUnchanged) {
+          if (!raced && path === 'tracks/Redes.md' && opts?.ifUnchanged) {
             raced = true
-            // The app (another program) saves the lesson right now.
-            await writeFile(lessonFile, '---\ntype: lesson\n---\nSalvo pelo app, mais longo.\n')
+            // The app (another program) saves the roadmap right now.
+            await writeFile(roadmapFile, saved)
           }
           return real.write(path, data, opts)
         },
@@ -256,23 +259,17 @@ describe('Iztu MCP server', () => {
       return { fs, name: 'tmp', close: () => undefined }
     }
     const client = await connect(source)
-    await call(client, 'create_course', COURSE)
-    const lesson = await call(client, 'get_course', {
-      course: 'Redes na prática',
-      lesson: 'Pacotes',
-    })
-    const result = await call(client, 'update_lesson', {
-      course: 'Redes na prática',
-      lesson: 'Pacotes',
-      revision: revisionIn(lesson.text),
-      markdown: 'Do modelo.\n',
+    await call(client, 'create_roadmap', ROADMAP)
+    const roadmap = await call(client, 'get_roadmap', { roadmap: 'Redes' })
+    const result = await call(client, 'update_roadmap', {
+      roadmap: 'Redes',
+      revision: revisionIn(roadmap.text),
+      title: 'Do modelo',
     })
     expect(raced).toBe(true)
     expect(result.error).toBe(true)
     expect(result.text).toContain('nada foi gravado')
-    expect(await readFile(lessonFile, 'utf8')).toBe(
-      '---\ntype: lesson\n---\nSalvo pelo app, mais longo.\n',
-    )
+    expect(await readFile(roadmapFile, 'utf8')).toBe(saved)
   })
 
   it('is, to the app open on the same folder, an outside change it sees, and no reader ever gets half a file (rule 7)', async () => {
@@ -285,35 +282,44 @@ describe('Iztu MCP server', () => {
       return { fs, name: 'tmp', close: () => undefined }
     }
     const client = await connect(source)
-    await call(client, 'create_course', COURSE)
-    const path = 'courses/Redes na prática/01-pacotes.md'
+    // A long roadmap, so that writing it takes long enough for a reader to look in the middle.
+    const text = 'Um tópico com muito texto. '.repeat(140)
+    const topics = Array.from({ length: 30 }, (_, n) => ({ title: `Tópico ${String(n)}`, text }))
+    const long = {
+      title: 'Redes',
+      blocks: [
+        { title: 'Camadas', topics },
+        {
+          title: 'Transporte',
+          topics: topics.map((topic) => ({ ...topic, title: `T ${topic.title}` })),
+        },
+      ],
+    }
+    expect(await call(client, 'create_roadmap', long)).toMatchObject({ error: false })
+    const path = 'tracks/Redes.md'
     const before = await readFile(join(root, path), 'utf8')
     const seen: string[] = []
     const stop = app.watch((paths) => seen.push(...paths))
     await new Promise((resolve) => setTimeout(resolve, 150))
 
-    const lesson = await call(client, 'get_course', {
-      course: 'Redes na prática',
-      lesson: 'Pacotes',
-    })
-    const long = `${'Um pacote leva dados. '.repeat(20_000)}\n`
+    const roadmap = await call(client, 'get_roadmap', { roadmap: 'Redes' })
     const state = { reading: true }
     const reads: string[] = []
     const reader = (async () => {
       while (state.reading) reads.push(await readFile(join(root, path), 'utf8'))
     })()
-    const result = await call(client, 'update_lesson', {
-      course: 'Redes na prática',
-      lesson: 'Pacotes',
-      revision: revisionIn(lesson.text),
-      markdown: long,
+    const result = await call(client, 'update_roadmap', {
+      roadmap: 'Redes',
+      revision: revisionIn(roadmap.text),
+      title: 'Redes de computadores',
     })
     state.reading = false
     await reader
-    expect(result.error).toBe(false)
+    expect(result).toMatchObject({ error: false })
     const after = await readFile(join(root, path), 'utf8')
+    expect(after).not.toBe(before)
     expect(reads.length).toBeGreaterThan(0)
-    expect(reads.every((text) => text === before || text === after)).toBe(true)
+    expect(reads.every((read) => read === before || read === after)).toBe(true)
     await expect.poll(() => seen, { timeout: 3000 }).toContain(path)
     stop()
     app.retire()
@@ -337,7 +343,7 @@ describe('Iztu MCP server', () => {
     expect(await vaultFiles(fs)).toEqual(before)
   })
 
-  it('never edits a lesson that is a link to a file outside the vault (rule 6)', async () => {
+  it('never shows nor edits a roadmap or a lesson that is a link to a file outside the vault (rule 6)', async () => {
     const root = await mkdtemp(join(tmpdir(), 'study-dom-mcp-link-'))
     const outside = await mkdtemp(join(tmpdir(), 'study-dom-mcp-outside-'))
     temps.push(root, outside)
@@ -347,21 +353,30 @@ describe('Iztu MCP server', () => {
       return { fs, name: 'tmp', close: () => undefined }
     }
     const client = await connect(source)
-    await call(client, 'create_course', COURSE)
+    await call(client, 'create_roadmap', ROADMAP)
+    await mkdir(join(root, COURSE_DIR), { recursive: true })
+    await writeCourse((path, text) => writeFile(join(root, path), text))
     const secret = join(outside, 'segredo.md')
-    await writeFile(secret, '---\ntype: lesson\n---\nFora do cofre.\n')
-    const lessonPath = join(root, 'courses', 'Redes na prática', '02-portas.md')
-    await symlink(secret, lessonPath)
-    const shown = await call(client, 'get_course', { course: 'Redes na prática', lesson: 'Portas' })
-    expect(shown.text).not.toContain('Fora do cofre')
-    const result = await call(client, 'update_lesson', {
+    const secretText = '---\ntype: lesson\n---\nFora do cofre.\n'
+    await writeFile(secret, secretText)
+    await symlink(secret, join(root, COURSE_DIR, '02-portas.md'))
+    await rm(join(root, 'tracks', 'Redes.md'))
+    await symlink(secret, join(root, 'tracks', 'Redes.md'))
+
+    const lesson = await call(client, 'get_course', {
       course: 'Redes na prática',
       lesson: 'Portas',
+    })
+    expect(lesson.text).not.toContain('Fora do cofre')
+    const roadmap = await call(client, 'get_roadmap', { roadmap: 'Redes' })
+    expect(roadmap.text).not.toContain('Fora do cofre')
+    const result = await call(client, 'update_roadmap', {
+      roadmap: 'Redes',
       revision: '0'.repeat(32),
-      markdown: 'Escrito pelo modelo.\n',
+      title: 'Escrito pelo modelo',
     })
     expect(result.error).toBe(true)
-    expect(await readFile(secret, 'utf8')).toBe('---\ntype: lesson\n---\nFora do cofre.\n')
+    expect(await readFile(secret, 'utf8')).toBe(secretText)
   })
 })
 

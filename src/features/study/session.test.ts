@@ -29,16 +29,14 @@ const problem: StudyStep = {
   id: 'p-ilhas',
   reason: 'due',
 }
-const lesson: StudyStep = {
-  kind: 'lesson',
-  dir: 'courses/py',
-  course: 'Python',
-  target: 'funcoes',
-  path: 'courses/py/funcoes.md',
-  title: 'Funções',
-  id: 'l-funcoes',
+const otherProblem: StudyStep = {
+  kind: 'problem',
+  dir: 'problems/pilha',
+  path: 'problems/pilha/problem.md',
+  title: 'Pilha',
+  reason: 'untried',
 }
-const noCourse: StudyStep = { kind: 'empty', of: 'lesson', reason: 'no-course' }
+const noProblem: StudyStep = { kind: 'empty', of: 'problem', reason: 'no-problem' }
 const nothingDue: StudyStep = { kind: 'empty', of: 'review', reason: 'nothing-due' }
 
 const FOCUS_ID = '01JE3333333333333333333333'
@@ -47,8 +45,8 @@ const start = (steps: StudyStep[]) =>
 
 describe('a study session', () => {
   it('starts at the first step with something to do, passing the empty ones by', () => {
-    const state = start([nothingDue, problem, noCourse])
-    expect(state.steps.map((step) => step.status)).toEqual(['empty', 'active', 'empty'])
+    const state = start([nothingDue, problem])
+    expect(state.steps.map((step) => step.status)).toEqual(['empty', 'active'])
     expect(activeStep(state)?.step).toEqual(problem)
     expect(state.steps[1]?.startedAt).toBe(NOW)
     expect(progressOf(state)).toEqual({ position: 1, total: 1 })
@@ -56,7 +54,7 @@ describe('a study session', () => {
   })
 
   it('goes from step to step, done or skipped, and ends after the last', () => {
-    let state = start([review, problem, lesson])
+    let state = start([review, problem, otherProblem])
     expect(progressOf(state)).toEqual({ position: 1, total: 3 })
     state = advance(state, NOW + 8 * MIN, 'done', { reviews: 6 })
     expect(state.steps[0]).toMatchObject({ status: 'done', endedAt: NOW + 8 * MIN, reviews: 6 })
@@ -72,7 +70,7 @@ describe('a study session', () => {
   })
 
   it('ends early: the current step is left, the later ones not begun', () => {
-    let state = start([review, problem, lesson])
+    let state = start([review, problem, otherProblem])
     state = endStudy(state, NOW + 2 * MIN, { reviews: 1 })
     expect(state.steps.map((step) => step.status)).toEqual(['left', 'pending', 'pending'])
     expect(state.steps[0]?.reviews).toBe(1)
@@ -81,17 +79,13 @@ describe('a study session', () => {
   })
 
   it('is over from the start when every step is empty', () => {
-    const state = start([
-      nothingDue,
-      { kind: 'empty', of: 'problem', reason: 'no-problem' },
-      noCourse,
-    ])
+    const state = start([nothingDue, noProblem])
     expect(activeStep(state)).toBeNull()
     expect(state.endedAt).toBe(NOW)
   })
 
   it('sums up what was done', () => {
-    let state = start([review, problem, noCourse])
+    let state = start([nothingDue, review, problem])
     state = advance(state, NOW + 10 * MIN, 'done', { reviews: 9 })
     state = advance(state, NOW + 35 * MIN, 'done')
     expect(studySummary(state)).toEqual({
@@ -100,9 +94,9 @@ describe('a study session', () => {
       skipped: 0,
       reviews: 9,
       steps: [
+        { step: nothingDue, status: 'empty' },
         { step: review, status: 'done', reviews: 9 },
         { step: problem, status: 'done' },
-        { step: noCourse, status: 'empty' },
       ],
     })
   })
@@ -131,7 +125,7 @@ describe('ownsFocus', () => {
 })
 
 describe('stepComplete', () => {
-  const facts = { reviewReady: true, attemptAt: null, lessonDoneAt: null }
+  const facts = { reviewReady: true, attemptAt: null }
 
   it('ends the reviews at the time budget or when the queue has nothing ready', () => {
     const state = start([review, problem])
@@ -140,21 +134,18 @@ describe('stepComplete', () => {
     expect(stepComplete(state, { ...facts, reviewReady: false }, NOW + MIN)).toBe(true)
   })
 
-  it('takes an attempt or a lesson done since the session began', () => {
+  it('takes an attempt concluded since the session began', () => {
     const atProblem = start([problem])
     const before = new Date(NOW - MIN).toISOString()
     const after = new Date(NOW + MIN).toISOString()
     expect(stepComplete(atProblem, { ...facts, attemptAt: before }, NOW + 2 * MIN)).toBe(false)
     expect(stepComplete(atProblem, { ...facts, attemptAt: after }, NOW + 2 * MIN)).toBe(true)
-    const atLesson = start([lesson])
-    expect(stepComplete(atLesson, { ...facts, lessonDoneAt: after }, NOW + 2 * MIN)).toBe(true)
-    expect(stepComplete(atLesson, facts, NOW + 2 * MIN)).toBe(false)
   })
 })
 
 describe('parseStudyState', () => {
   it('reads back what was stored', () => {
-    const state = advance(start([review, problem, lesson]), NOW + MIN, 'done', { reviews: 2 })
+    const state = advance(start([review, problem]), NOW + MIN, 'done', { reviews: 2 })
     const stored: unknown = JSON.parse(JSON.stringify(state))
     expect(parseStudyState(stored)).toEqual(state)
   })
@@ -183,5 +174,40 @@ describe('parseStudyState', () => {
     }
     expect(parseStudyState({ ...old, focus: 'sim' })).toBeNull()
     expect(parseStudyState(old)).toBeNull()
+  })
+
+  // Until 2026-12-19 a session had a third step, the next lesson of a course (Cursos left the app):
+  // a session stored before then is read without it, where it was, and is over if it was there.
+  const LESSON = {
+    kind: 'lesson',
+    dir: 'courses/py',
+    course: 'Python',
+    target: 'funcoes',
+    path: 'courses/py/funcoes.md',
+    title: 'Funções',
+    id: 'l-funcoes',
+  }
+  const NO_COURSE = { kind: 'empty', of: 'lesson', reason: 'no-course' }
+  const stored = (state: StudyState, third: Record<string, unknown>) => {
+    const old = JSON.parse(JSON.stringify(state)) as { steps: unknown[] }
+    return { ...old, steps: [...old.steps, third] }
+  }
+
+  it('reads a session stored with a lesson step without that step, at the step it was on', () => {
+    const state = advance(start([review, problem]), NOW + MIN, 'done', { reviews: 2 })
+    expect(parseStudyState(stored(state, { step: LESSON, status: 'pending' }))).toEqual(state)
+    expect(parseStudyState(stored(state, { step: NO_COURSE, status: 'empty' }))).toEqual(state)
+  })
+
+  it('reads a session stored while at its lesson as over, when that step began', () => {
+    let state = start([review, problem])
+    state = advance(state, NOW + MIN, 'done', { reviews: 2 })
+    state = advance(state, NOW + 5 * MIN, 'done')
+    const atLesson = { ...state, endedAt: null }
+    const parsed = parseStudyState(
+      stored(atLesson, { step: LESSON, status: 'active', startedAt: NOW + 5 * MIN }),
+    )
+    expect(parsed).toEqual(state)
+    expect(parsed === null ? 'none' : activeStep(parsed)).toBeNull()
   })
 })

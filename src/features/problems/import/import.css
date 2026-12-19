@@ -1,0 +1,130 @@
+/* "Importar problemas…": the dialog, what was pasted, and the report of what would be made. */
+
+.ui-dialog.prob-import-dialog[data-variant='center'] {
+  width: min(680px, calc(100vw - 32px));
+}
+
+.prob-import {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.prob-import-quiet {
+  color: var(--muted);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+
+.prob-import-code {
+  font-family: var(--font-code);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  font-variant-ligatures: none;
+  user-select: text;
+}
+
+.prob-import-file {
+  font: inherit;
+  font-size: var(--fs-body);
+}
+
+.prob-import-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.prob-import-result {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  user-select: text;
+}
+
+.prob-import-ready {
+  font-weight: 500;
+}
+
+.prob-import-problems {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 18px;
+}
+
+.prob-import-where {
+  font-weight: 500;
+}
+
+.prob-import-detail {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  overflow-wrap: anywhere;
+}
+
+.prob-import-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+}
+
+.prob-import-group {
+  padding-left: 12px;
+  border-left: 2px solid var(--border);
+}
+
+.prob-import-group[data-outcome='created'] {
+  border-left-color: var(--positive);
+}
+
+.prob-import-group[data-outcome='beside'] {
+  border-left-color: var(--warning);
+}
+
+.prob-import-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.prob-import-group-kind {
+  font-weight: 600;
+}
+
+.prob-import-path,
+.prob-import-files code,
+.prob-import-more code {
+  font-family: var(--font-code);
+  font-size: var(--fs-small);
+  overflow-wrap: anywhere;
+}
+
+.prob-import-files {
+  margin-top: 4px;
+  padding-left: 16px;
+  font-size: var(--fs-small);
+}
+
+.prob-import-more summary {
+  color: var(--muted);
+  font-size: var(--fs-small);
+  cursor: default;
+}
+
+.prob-import-more ul {
+  margin-top: 6px;
+  padding-left: 16px;
+  font-size: var(--fs-small);
+}
+
+.prob-import-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}

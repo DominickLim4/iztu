@@ -3,13 +3,17 @@ import { typedNotesSlot } from '@/kernel'
 import { createMemoryVaultFS } from '@/platform/memory/memory'
 import { createIndex, createMemoryIndexCache, whenIdle, type DomainContribution } from '@/vault'
 import { DOMAIN_CONTRIBUTIONS } from '@/vault/contrib/list'
-// The app with Cursos' area as it was (its code stays until it is removed for good).
-import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
-import { APP_MODULES as RUNNING_MODULES } from './modules'
+import { APP_MODULES } from './modules'
 
 // Each kind of thing a module's domain part lists in the catalog (src/vault/contrib) is shown by
 // that module's definition (ModuleDefinition.catalog), which declares no kind its domain part never
 // lists; and the note types the definitions give those kinds are the ones the app's catalog types.
+// One exception: the courses and lessons of courses/ (since 2026-12-19 Cursos has no area) are
+// listed for the MCP server, which names them in a roadmap's references; the app shows those files
+// as notes, so no module of the app declares their kinds.
+
+/** Kinds a domain part lists that no module of the app shows: their files are plain notes. */
+const SHOWN_AS_NOTES: Record<string, string[]> = { courses: ['course', 'lesson'] }
 
 const VAULT_ID = '01JE5Z1AXRQ2N4V6B8D0F2H4K6'
 const fast = { settleMs: 0, maxSettleMs: 0, saveDelayMs: 0, retryDelayMs: 5, progressIntervalMs: 0 }
@@ -48,18 +52,16 @@ async function kindsOf(contribution: DomainContribution): Promise<string[]> {
 
 describe('the kinds of the catalog', () => {
   it('are shown by the module whose domain part lists them, which declares only those', async () => {
-    // With the modules the app runs with that the list with Cursos leaves out (Fontes).
-    const modules = [
-      ...APP_MODULES,
-      ...RUNNING_MODULES.filter((module) => !APP_MODULES.some((each) => each.id === module.id)),
-    ]
     const declared = new Map(
-      modules.map((module) => [module.id, Object.keys(module.catalog ?? {}).sort()]),
+      APP_MODULES.map((module) => [module.id, Object.keys(module.catalog ?? {}).sort()]),
     )
     const listed = await Promise.all(
       DOMAIN_CONTRIBUTIONS.map(async (each) => [each.id, await kindsOf(each)] as const),
     )
-    for (const [id, kinds] of listed) expect({ id, kinds }).toEqual({ id, kinds: declared.get(id) })
+    for (const [id, kinds] of listed) {
+      const shown = kinds.filter((kind) => !(SHOWN_AS_NOTES[id] ?? []).includes(kind))
+      expect({ id, kinds: shown }).toEqual({ id, kinds: declared.get(id) })
+    }
     const listing = new Set(listed.map(([id]) => id))
     for (const [id, kinds] of declared) {
       if (!listing.has(id)) expect({ id, kinds }).toEqual({ id, kinds: [] })
@@ -78,7 +80,7 @@ describe('the kinds of the catalog', () => {
     const types = APP_MODULES.flatMap((module) =>
       Object.values(module.catalog ?? {}).flatMap((spec) => spec.note ?? []),
     )
-    expect([...types].sort()).toEqual(['course', 'lesson', 'problem', 'track'])
+    expect([...types].sort()).toEqual(['problem', 'track'])
     const typed = APP_MODULES.flatMap((module) =>
       (module.slots ?? [])
         .filter(({ slot }) => slot.id === typedNotesSlot.id)

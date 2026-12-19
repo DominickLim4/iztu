@@ -239,7 +239,7 @@ export const notesStrings = {
 
   note: {
     writtenElsewhere:
-      'Este texto está aberto para escrever em outro painel (na tela do curso). Escreva por lá, ou feche aquele painel.',
+      'Este texto está aberto para escrever em outro painel (na tela de outra área). Escreva por lá, ou feche aquele painel.',
     folderRoot: 'Pasta principal',
     /** The vault's own folders, by the names the sidebar gives them. */
     areas: {

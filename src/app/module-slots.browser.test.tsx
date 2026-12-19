@@ -8,9 +8,7 @@ import { createSession, type Session } from '@/session'
 import { createIndex, createMemoryIndexCache } from '@/vault'
 import { App } from './App'
 import { GUIDES_KEY } from './guides/guides'
-import { startModules } from './modules'
-// The app with Cursos' area as it was (its code stays until it is removed for good).
-import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
+import { APP_MODULES, startModules } from './modules'
 import { routeHref } from './router'
 import { createSidebarState } from './shell/sidebar-state'
 import { applyThemeToDocument } from './theme/ThemeContext'
@@ -19,42 +17,21 @@ import { createProbeModule } from './testing/probe-module'
 import { createProbeNotes } from './testing/probe-notes'
 
 // The notes' slots a module fills, in the real app. The probe ("sonda") draws the blocks whose
-// language is 'sonda': a lesson shows the drawing when read, and the code when written with the
-// block opened; a note shows the drawing in its editor; without the probe the block is code. And
-// the notes the probe types show its bar and the title it gives; the frontmatter alone types none.
+// language is 'sonda': a note read through the notes' reader a module lends shows the drawing, and
+// written with the block opened, the code; a note shows the drawing in its editor; without the
+// probe the block is code. And the notes the probe types show its bar and the title it gives; the
+// frontmatter alone types none.
 
 const SOURCE = ['primeira linha', 'segunda linha'].join('\n')
 const BLOCK = ['```sonda', SOURCE, '```']
 
-const COURSE: VaultPath = 'courses/grafos/course.md'
-const LESSON: VaultPath = 'courses/grafos/01-sonda.md'
+/** The note the probe's screen reads with the notes' reader (probe-screen). */
+const READ: VaultPath = 'sonda/Nota.md'
 const NOTE: VaultPath = 'notas/Sonda.md'
 const TYPED: VaultPath = 'notas/Tipada.md'
 
 const FILES: Record<VaultPath, string> = {
-  [COURSE]: [
-    '---',
-    'type: course',
-    'id: c-grafos',
-    'title: "Grafos"',
-    '---',
-    'Um curso curto.',
-    '',
-    '- [[01-sonda|Aula da sonda]]',
-    '',
-  ].join('\n'),
-  [LESSON]: [
-    '---',
-    'type: lesson',
-    'id: aula-sonda',
-    'course: c-grafos',
-    'title: Aula da sonda',
-    '---',
-    'Um bloco da sonda.',
-    '',
-    ...BLOCK,
-    '',
-  ].join('\n'),
+  [READ]: ['# Nota lida', '', 'Um bloco da sonda.', '', ...BLOCK, ''].join('\n'),
   [NOTE]: ['# Sonda', '', 'Um bloco da sonda.', '', ...BLOCK, ''].join('\n'),
   [TYPED]: ['---', 'type: sonda', 'title: Pelo frontmatter', '---', 'Uma nota da sonda.', ''].join(
     '\n',
@@ -124,32 +101,31 @@ const shownCode = () =>
     .map((code) => code.textContent)
     .join('\n')
 
-async function openLesson(write: boolean) {
-  location.hash = `#/courses/grafos/01-sonda${write ? '?escrever' : ''}`
-  // Read, the lesson is a document under its title; written, it is the note's editor.
-  await expect
-    .element(
-      write
-        ? page.getByRole('textbox', { name: 'Texto da nota Aula da sonda' })
-        : page.getByRole('heading', { level: 1, name: 'Aula da sonda' }),
-    )
-    .toBeVisible()
+/** A note read on the probe's screen (the reader a module is lent), or written in the notes. */
+async function openNote(write: boolean) {
+  if (write) {
+    location.hash = routeHref({ name: 'note', path: NOTE })
+    await expect.element(page.getByRole('textbox', { name: /^Texto da nota/ })).toBeVisible()
+  } else {
+    location.hash = '#/sonda'
+    await userEvent.click(page.getByRole('button', { name: 'Mostrar a nota lida' }))
+  }
   await expect.element(page.getByText('Um bloco da sonda.')).toBeVisible()
 }
 
 describe('a fenced block a module draws', () => {
-  it('shows the drawing when the lesson is read', async () => {
+  it('shows the drawing when the note is read', async () => {
     await mount([...APP_MODULES, createProbeModule()])
-    await openLesson(false)
+    await openNote(false)
 
     await expect.element(drawing()).toBeVisible()
     await expect.element(drawing()).toMatchTextContent('2 linhas')
     expect(shownCode()).toBe('')
   })
 
-  it('shows the code when the lesson is written with the block opened', async () => {
+  it('shows the code when the note is written with the block opened', async () => {
     await mount([...APP_MODULES, createProbeModule()])
-    await openLesson(true)
+    await openNote(true)
 
     await expect.element(drawing()).toBeVisible()
     await expect.poll(sourceToggle).not.toBeNull()
@@ -174,14 +150,6 @@ describe('a fenced block a module draws', () => {
 })
 
 describe('the same blocks without the module', () => {
-  it('shows the lesson’s block as code', async () => {
-    await mount(APP_MODULES)
-    await openLesson(false)
-
-    await expect.poll(shownCode).toBe(SOURCE)
-    await expect.element(drawing()).not.toBeInTheDocument()
-  })
-
   it('shows the note’s block as code', async () => {
     await mount(APP_MODULES)
     location.hash = routeHref({ name: 'note', path: NOTE })

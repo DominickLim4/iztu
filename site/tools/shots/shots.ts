@@ -495,7 +495,7 @@ const full: Shot[] = [
     theme: 'light',
     hash: '/estudar',
     wait: 2500,
-    description: 'Estudar agora: a sessão montada em etapas, revisões, um problema e a próxima aula.',
+    description: 'Estudar agora: a sessão montada em etapas, as revisões e um problema.',
   },
   {
     file: 'saude--light.png',
@@ -899,7 +899,7 @@ const tiles: Shot[] = [
     theme: 'light',
     hash: '/estudar',
     wait: 2500,
-    description: 'Estudar agora: revisões, um problema e a próxima aula, em etapas, com o botão Começar.',
+    description: 'Estudar agora: as revisões e um problema, em etapas, com o botão Começar.',
     run: async (page) => framed(page, await contentOf(page, '.study'), { x: 0, y: 40 }),
   },
   {
@@ -1092,27 +1092,22 @@ async function writeVaultTexts(
 }
 
 /** What a person might ask Claude: one more example in the lesson, before its activities. */
-const EDIT_COURSE = 'courses/estruturas-de-dados-essenciais'
-const EDIT_LESSON = '03-tabelas-hash'
-const EDIT_EXAMPLE = [
-  '## Um exemplo no Python',
-  '',
-  'Contar palavras é o caso clássico: `contagem[palavra] = contagem.get(palavra, 0) + 1` faz uma conta de hash por palavra e nenhuma procura pela lista inteira.',
-  '',
-  '',
-].join('\n')
+const EDIT_ROADMAP = 'tracks/Backend com Python.md'
+const EDIT_DESCRIPTION =
+  'Do HTTP à produção: o caminho que estou seguindo para trabalhar com backend. Um bloco por mês, com um projeto pequeno no fim de cada um.'
 let editVault = ''
 let editBefore: TextFiles = {}
 let editAfter: TextFiles = {}
 let editClock = new Date(0)
 
 /**
- * The safety net of the MCP server's edits: the built server rewrites the lesson "Tabelas hash" of
- * a copy of the demo vault (read with get_course, edited with update_lesson from that revision);
- * the edited lesson and the previous version it put in the trash are written to the app's vault,
+ * The safety net of the MCP server's edits: the built server rewrites the description of the
+ * roadmap "Backend com Python" of a copy of the demo vault (read with get_roadmap, edited with
+ * update_roadmap from that revision); the edited roadmap and the previous version it put in the
+ * trash are written to the app's vault,
  * and the app's Lixeira lists that previous version ("Versão anterior", "Restaurar ao lado"). The
  * page's clock is moved to just after the edit, so the age shown is the real one; `undo` puts the
- * lesson back, removes the trash item and the clock.
+ * roadmap back, removes the trash item and the clock.
  */
 const mcpTrash = (theme: string, file: string, suffix = ''): Shot => ({
   file,
@@ -1120,22 +1115,17 @@ const mcpTrash = (theme: string, file: string, suffix = ''): Shot => ({
   theme,
   hash: '/notes?lixeira',
   viewport: { width: 1440, height: 900 },
-  description: `A Lixeira do app com a versão anterior da aula “Tabelas hash”, que o servidor local guardou antes de editar a aula, e o botão “Restaurar ao lado”${suffix}.`,
+  description: `A Lixeira do app com a versão anterior do roadmap “Backend com Python”, que o servidor local guardou antes de editá-lo, e o botão “Restaurar ao lado”${suffix}.`,
   run: async (page, demo) => {
     editVault = ''
     editClock = demo.now
     const before = await readVaultTexts(page, demo.vaultId)
     const changed = await editWithServer(before, async (call) => {
-      const read = await call('get_course', { course: EDIT_COURSE, lesson: EDIT_LESSON })
-      // The text the server showed is the lesson's body, after the head lines and a blank line.
-      const body = read.split('\n').slice(4).join('\n')
-      const at = body.indexOf('```quiz')
-      if (at < 0) throw new Error('no activity in the lesson')
-      await call('update_lesson', {
-        course: EDIT_COURSE,
-        lesson: EDIT_LESSON,
+      const read = await call('get_roadmap', { roadmap: EDIT_ROADMAP })
+      await call('update_roadmap', {
+        roadmap: EDIT_ROADMAP,
         revision: revisionIn(read),
-        markdown: `${body.slice(0, at)}${EDIT_EXAMPLE}${body.slice(at)}`,
+        description: EDIT_DESCRIPTION,
       })
     })
     const trashed = Object.keys(changed).filter((path) => path.startsWith('.studydom/trash/'))

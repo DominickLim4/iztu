@@ -2,14 +2,13 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import type { CatalogEntry } from '@/vault'
-import { startModules } from '@/app/modules'
-// The app with Cursos' area as it was (its code stays until it is removed for good).
-import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
+import { APP_MODULES, startModules } from '@/app/modules'
 import { CommandPalette, type PaletteVault } from './CommandPalette'
 import { recentKeyOf, type Findable } from './findables'
 
 // Each kind of thing the palette finds, as it shows it: its icon, its name, where it is and what
 // it is, in the recent ones (nothing typed) and among the names found (something typed), in order.
+// A course and a lesson of courses/ are notes since the Cursos area went (2026-12-19).
 
 let root: Root | undefined
 let stop: () => void = () => undefined
@@ -90,8 +89,8 @@ function rows(heading: string) {
 }
 
 const SHOWN = [
-  ['Grafos, Curso', 'lucide-graduation-cap'],
-  ['Grafos: introdução, Aula, Grafos › Base', 'lucide-book-open-text'],
+  ['Grafos, Nota', 'lucide-file-text'],
+  ['Grafos: introdução, Nota, Grafos › Base', 'lucide-file-text'],
   ['Grafos em cartões, Flashcards, Programação', 'lucide-gallery-vertical-end'],
   ['Grafos de ilhas, Problema', 'lucide-braces'],
   ['Grafos, um artigo, Leitura', 'lucide-book-bookmark'],
@@ -112,13 +111,13 @@ describe('the kinds of thing found', () => {
     await userEvent.keyboard('grafos')
     await expect.element(palette.getByRole('option', { name: /^Grafos densos/ })).toBeVisible()
     expect(rows('Pelo nome')).toEqual([
-      ['Grafos, Curso', 'lucide-graduation-cap'],
+      ['Grafos, Nota', 'lucide-file-text'],
       ['Grafos densos, Nota, notes/estudo', 'lucide-file-text'],
       ['Grafos do zero, Roadmap, Base', 'lucide-route'],
       ['Grafos de ilhas, Problema', 'lucide-braces'],
       ['Grafos em cartões, Flashcards, Programação', 'lucide-gallery-vertical-end'],
       ['Grafos, um artigo, Leitura', 'lucide-book-bookmark'],
-      ['Grafos: introdução, Aula, Grafos › Base', 'lucide-book-open-text'],
+      ['Grafos: introdução, Nota, Grafos › Base', 'lucide-file-text'],
     ])
   })
 })

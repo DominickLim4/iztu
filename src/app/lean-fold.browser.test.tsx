@@ -7,9 +7,7 @@ import { createSession } from '@/session'
 import { createIndex, createMemoryIndexCache } from '@/vault'
 import { App } from './App'
 import { GUIDES_KEY } from './guides/guides'
-import { startModules } from './modules'
-// The app with Cursos' area as it was (its code stays until it is removed for good).
-import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
+import { APP_MODULES, startModules } from './modules'
 import { createSidebarState } from './shell/sidebar-state'
 import { resetProbeFold } from './testing/probe-fold'
 import { createProbeModule } from './testing/probe-module'
@@ -86,7 +84,7 @@ async function mount(folded: boolean | null = false) {
 
 // Tela enxuta in the real app, over a module's side list (the probe's, in the leanFoldSlot):
 // turning the mode on folds it and remembers how it was; turning it off gives it back, unless the
-// person changed it meanwhile. The device keeps it beside the course's topics, by the same rule.
+// person changed it meanwhile. The device keeps it with the other folds, by the same rule.
 
 const said = (text: string) => page.getByText(text, { exact: true })
 
@@ -108,8 +106,8 @@ describe('Tela enxuta over a module’s side list', () => {
       .poll(() => local.get('attention-layout'))
       .toMatchObject({
         memory: {
-          before: { sondaCollapsed: false, topicsCollapsed: false },
-          applied: { sondaCollapsed: true, topicsCollapsed: true },
+          before: { sondaCollapsed: false },
+          applied: { sondaCollapsed: true },
         },
       })
 

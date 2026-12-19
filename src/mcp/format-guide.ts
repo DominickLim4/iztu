@@ -1,15 +1,13 @@
 import { CATEGORY_LIMITS } from '@/vault/course-category'
-import { COURSE_LIMITS } from '@/vault/course-format'
-import { activitiesSection, rulesSection } from '@/vault/prompts'
 import { MAX_ROADMAP_NODES, type RoadmapNode } from '@/vault/roadmap-format'
 import { OUTLINE_EXAMPLE, OUTLINE_LIMITS, parseRoadmapOutline } from '@/vault/roadmap-outline'
 import { TOOL_LIMITS, type CreateRoadmapInput } from './inputs'
 import type { ToolOutput } from './output'
 
-// The formats the writing tools take, told to the model from the same constants their validators
-// use: the app's own limits (roadmap-outline, roadmap-format, course-format, course-category), the
-// tools' bounds (TOOL_LIMITS) and the very text the app gives a chat when it asks for a lesson
-// (prompts.ts: its rules and its activity blocks, each with an example the app's reader accepts).
+// The format the writing tools take (roadmaps: the server no longer writes courses), told to the
+// model from the same constants their validators use: the app's own limits (roadmap-outline,
+// roadmap-format, course-category) and the tools' bounds (TOOL_LIMITS), with the app's example
+// roadmap.
 
 /** The app's example roadmap (the one its own request to a chat shows), as create_roadmap input. */
 export function exampleRoadmap(): CreateRoadmapInput {
@@ -77,49 +75,6 @@ function roadmapGuide(): string {
   ].join('\n')
 }
 
-function courseGuide(): string {
-  return [
-    '# Curso (create_course, write_lesson, add_lesson)',
-    '',
-    'Um curso é uma pasta em courses/ com o course.md (apresentação e sumário) e uma aula em Markdown por arquivo. O app atribui os ids; não escreva ids nem frontmatter.',
-    '',
-    `- modules: até ${String(COURSE_LIMITS.maxModules)}, cada um com title e lessons, na ordem.`,
-    `- lessons: no total até ${String(TOOL_LIMITS.maxLessonFiles)}; cada uma com title (até ${String(COURSE_LIMITS.maxTitleLength)} caracteres) e markdown opcional.`,
-    '- Aula sem markdown fica "pendente": aparece no sumário e pode ser escrita depois com write_lesson. Para cursos longos, escreva as primeiras aulas e deixe as outras pendentes.',
-    `- markdown: só o corpo da aula, sem frontmatter (---), até ${String(TOOL_LIMITS.maxLessonBytes)} bytes por aula e ${String(TOOL_LIMITS.maxCourseBytes)} bytes no curso inteiro.`,
-    `- level: opcional, até ${String(COURSE_LIMITS.maxLevelLength)} caracteres ("iniciante", "intermediário"…).`,
-    `- category: opcional, de 1 a ${String(CATEGORY_LIMITS.maxDepth)} nomes separados por "/" ("Backend/Python"), cada um com até ${String(CATEGORY_LIMITS.maxNameLength)} caracteres.`,
-    '- language: opcional, "pt", "en", "pt-BR"…',
-    '- description: opcional, uma apresentação curta em um parágrafo.',
-    '- O curso fica marcado no app como conteúdo gerado, que pode conter erros.',
-    '- add_lesson põe uma aula nova num curso existente (no fim de um módulo, ou numa posição); write_lesson escreve uma aula pendente; update_lesson troca o texto de uma aula escrita; update_course muda dados e estrutura do curso.',
-    '- Uma atividade inválida (fora do formato, dentro de lista ou citação, sem fechar) faz a aula ser recusada com o motivo, para ela não ficar sem contar no app.',
-    '',
-    '## Editar um curso (update_course) e uma aula (update_lesson)',
-    '',
-    ...EDIT_RULES,
-    '- update_course: a revisão vem de get_course (sem lesson). Mude title, level (null tira), category (null tira), description ("" tira) e/ou a estrutura. A pasta e os arquivos das aulas mantêm o nome.',
-    '- Estrutura: modules é o sumário inteiro como deve ficar, módulos na ordem, cada um com title, from (o título atual do módulo, para manter, renomear ou mover; sem from é um módulo novo) e lessons ({ lesson, title? }: o nome no sumário ou o título, e o título novo se mudar). Cada aula do curso aparece uma vez, ou vai em removeLessons. Um módulo atual que nenhum from cita perde só o título; as aulas dele vão para onde você as puser. A primeira entrada pode vir sem title: são as aulas antes do primeiro módulo.',
-    '- removeLessons tira a aula do sumário e manda o arquivo dela para a lixeira do cofre, como o app faz (restaurável). Uma nota de fora do curso ligada no sumário só sai do sumário. Aulas novas entram por add_lesson.',
-    '- Se a mudança parar no meio, a resposta diz o que já mudou e o que falta; o sumário nunca fica apontando para um arquivo que sumiu.',
-    '- update_lesson: leia a aula com get_course (course e lesson) e mande o corpo inteiro novo com a revisão. O frontmatter (id, curso, título) não muda.',
-    '- Atividades: mantenha a linha "id:" de cada bloco que continua (o progresso, a revisão espaçada e as marcas seguem o id); escreva blocos novos sem id (o servidor dá um); ponha em dropActivities os ids que você tira de propósito. Id repetido, id que a aula não tem ou atividade sumida sem estar em dropActivities: a edição é recusada.',
-    '- Marcas de marca-texto cujo trecho sumir ficam em "Sem lugar" na aula; nada se perde.',
-    '',
-    '## Como escrever as aulas',
-    '',
-    rulesSection('pt'),
-    '',
-    activitiesSection(),
-  ].join('\n')
-}
-
-export function formatGuide(input: {
-  topic?: 'roadmap' | 'course' | 'all' | undefined
-}): ToolOutput {
-  const topic = input.topic ?? 'all'
-  const parts: string[] = []
-  if (topic !== 'course') parts.push(roadmapGuide())
-  if (topic !== 'roadmap') parts.push(courseGuide())
-  return { text: parts.join('\n\n') }
+export function formatGuide(): ToolOutput {
+  return { text: roadmapGuide() }
 }

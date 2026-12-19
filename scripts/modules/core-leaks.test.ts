@@ -1,8 +1,6 @@
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { APP_MODULES } from '@/app/modules'
-// The app with Cursos' area as it was (its code stays until it is removed for good).
-import { APP_MODULES_WITH_COURSES } from '@/app/testing/modules-with-courses'
 import { INDEX_METHODS } from '@/app/workers/index-protocol'
 import { moduleSlug, noteAccessorySlot, typedNotesSlot, type AnyModule } from '@/kernel'
 import {
@@ -73,44 +71,14 @@ async function kindsOf(definition: AnyModule): Promise<string[]> {
   return [...names]
 }
 
-/**
- * The kernel's places of a course, for good: `lesson` and `course` (src/kernel/places.ts) are the
- * words modules send the person to a course by (Estudar agora, Questões, Roadmaps, Perfil) without
- * naming Cursos, and the module keeping the course's folder says where they are and which of its
- * screens show one (its location's `ofPlace` and `placeOf`). The shell reads them the same way: a
- * lesson's note opens in its course, a link to a lesson's note goes there. They are also Cursos'
- * kinds in the catalog and note types, so the guard counts them; these are the places that name
- * them as places, each with its count.
- */
-const COURSE_PLACES: readonly LeakException[] = [
-  ['src/kernel/places.ts', 'lesson', 2, 'the place of a lesson, and the type of the two'],
-  ['src/kernel/places.ts', 'course', 2, 'the place of a course, and the type of the two'],
-  ['src/app/router.ts', 'lesson', 2, 'a lesson’s route: its module’s, else its note'],
-  ['src/app/router.ts', 'course', 1, 'a course’s route: its module’s, else its course.md'],
-  ['src/app/module-host.tsx', 'lesson', 1, 'a link to a lesson’s note leads to its course'],
-  ['src/app/routes.tsx', 'lesson', 1, 'a lesson’s note asked for in the notes opens in its course'],
-  ['src/app/typed-notes.ts', 'lesson', 2, 'the lesson a note is, by the place its module gives it'],
-].map(([file, token, count, why]) => ({
-  file: String(file),
-  token: String(token),
-  count: Number(count),
-  until: 'core',
-  why: String(why),
-}))
-
-/**
- * Every module the app has code for: the ones it runs with, and Cursos' area as it was (its code
- * stays until it is removed for good, and the core names it no more than the others).
- */
-const GUARDED_MODULES: readonly AnyModule[] = [
-  ...APP_MODULES_WITH_COURSES,
-  ...APP_MODULES.filter(
-    (module) => !APP_MODULES_WITH_COURSES.some((other) => other.id === module.id),
-  ),
-]
+// The kernel's places of a course (`lesson`, `course`, src/kernel/places.ts) are the words modules
+// send the person to a course by (Questões, Roadmaps, Perfil) without naming who shows it. They
+// were Cursos' kinds in the catalog and its note types, so the guard counted them with exceptions;
+// since Cursos' area went (2026-12-19) no module of the app has those kinds, and the core may say
+// them as any other word.
 
 const guarded: GuardedModule[] = await Promise.all(
-  GUARDED_MODULES.map(async (definition) => ({
+  APP_MODULES.map(async (definition) => ({
     id: definition.id,
     slug: moduleSlug(definition),
     names: await kindsOf(definition),
@@ -149,7 +117,7 @@ describe('the core of the app and the modules of the registry', () => {
     expect(guarded.map((module) => module.id)).toContain('attention')
     expect(guarded.map((module) => module.id)).toContain('references')
     const leaks = findCoreLeaks(ts.sys.getCurrentDirectory(), guarded)
-    expect(checkLeaks(leaks, [...CORE_OWN, ...COURSE_PLACES])).toEqual({
+    expect(checkLeaks(leaks, CORE_OWN)).toEqual({
       unlisted: [],
       leftover: [],
     })
@@ -158,7 +126,8 @@ describe('the core of the app and the modules of the registry', () => {
   it('knows the kinds of each module: of the catalog, of its notes, of its findings', () => {
     const kinds = new Map(guarded.map((module) => [module.id, [...(module.names ?? [])].sort()]))
     expect(kinds.get('problems')).toEqual(['problem'])
-    expect(kinds.get('courses')).toEqual(['course', 'lesson'])
+    // What stays of Cursos draws activities in notes, of any type: no kind of its own.
+    expect(kinds.get('courses')).toEqual([])
     expect(kinds.get('tracks')).toEqual(['roadmap', 'track', 'track-item'])
     expect(kinds.get('readings')).toEqual(['reading'])
     expect(kinds.get('decks')).toEqual(['deck'])
@@ -196,7 +165,7 @@ describe('the core of the app and the modules of the registry', () => {
   })
 
   it('lists each of the core’s own names once, and none waits for a task (no B2 left)', () => {
-    const own = [...CORE_OWN, ...COURSE_PLACES]
+    const own = CORE_OWN
     const keys = own.map((entry) => `${entry.file} ${entry.token}`)
     expect(new Set(keys).size).toBe(keys.length)
     expect(own.filter((entry) => entry.until !== 'core')).toEqual([])

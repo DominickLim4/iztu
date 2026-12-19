@@ -13,7 +13,7 @@ import {
   type ProblemsLocation,
 } from './places'
 import { ProblemsProvider } from './provider'
-import { newProblem } from './requests'
+import { importProblems, newProblem } from './requests'
 import { StatementBar } from './statement-bar'
 import { problemsSubjects } from './subjects'
 
@@ -94,6 +94,13 @@ export const problemsModule: AnyModule = defineModule<ProblemsLocation>({
       area: true,
       keywords: ['problema', 'algoritmo', 'leetcode', 'novo', 'criar', 'problem'],
       run: newProblem,
+    },
+    {
+      id: 'problems.import',
+      title: text.importProblems,
+      area: true,
+      keywords: ['importar', 'pacote', 'zip', 'colar', 'problemas', 'import', 'package'],
+      run: importProblems,
     },
   ],
   create: [{ command: 'problems.new', label: text.newItem, section: 1, order: 10 }],

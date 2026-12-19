@@ -15,7 +15,6 @@ export function minutesText(ms: number): string {
 const kindName: Record<StepKind, string> = {
   review: 'Revisões',
   problem: 'Problema',
-  lesson: 'Aula',
 }
 
 /** The step's kind, empty or not. */
@@ -52,18 +51,12 @@ export function stepDetail(step: StudyStep): string {
             : `${step.title}, de ${step.pattern}, o padrão mais fraco: resolvido há tempo, para não esquecer.`
       }
       break
-    case 'lesson':
-      return step.roadmap === undefined
-        ? `${step.title}, a próxima de ${step.course}.`
-        : `${step.title}, de ${step.course}, no roadmap ${step.roadmap}.`
     case 'empty':
       switch (step.reason) {
         case 'nothing-due':
           return 'Nada vence agora na revisão.'
         case 'no-problem':
           return 'Nenhum problema vence hoje, e nenhum padrão tem um problema para praticar. Crie ou importe problemas com padrões para esta etapa aparecer.'
-        case 'no-course':
-          return 'Nenhum curso em andamento: conclua uma aula de um curso, ou marque um bloco de roadmap como Estudando, e a próxima aula aparece aqui.'
       }
   }
   return ''
@@ -71,7 +64,7 @@ export function stepDetail(step: StudyStep): string {
 
 /** The short name a step has in the strip: "Revisões", "Ilhas", "Funções". */
 export function stepShortName(step: StudyStep): string {
-  if (step.kind === 'problem' || step.kind === 'lesson') return step.title
+  if (step.kind === 'problem') return step.title
   return kindName[kindOf(step)]
 }
 
@@ -98,8 +91,6 @@ export const studyStrings = {
           return [count(step.due + step.fresh, 'revisão', 'revisões')]
         case 'problem':
           return [`o problema ${step.title}`]
-        case 'lesson':
-          return [`a aula ${step.title}`]
         case 'empty':
           return []
       }
@@ -112,8 +103,7 @@ export const studyStrings = {
   howItWorks:
     'Cada etapa abre na tela de sempre. O foco começa junto e conta o tempo da sessão. Você pode pular uma etapa ou encerrar quando quiser.',
   focusRunning: 'Já há uma sessão de foco em andamento: ela continua como está.',
-  nothing:
-    'Escreva cartões, crie problemas ou comece um curso, e esta sessão passa a ter o que montar.',
+  nothing: 'Escreva cartões ou crie problemas, e esta sessão passa a ter o que montar.',
   steps: 'Etapas',
   start: 'Começar',
   goToStep: 'Ir para a etapa atual',
@@ -142,9 +132,7 @@ export const studyStrings = {
     reviewTimeUp: 'Os 10 minutos de revisão acabaram.',
     reviewQueueDone: 'A fila de revisão acabou.',
     problemDone: 'Tentativa concluída.',
-    lessonDone: 'Aula concluída.',
     problemHint: 'Conclua uma tentativa para fechar a etapa.',
-    lessonHint: 'Conclua a aula para fechar a etapa.',
     next: 'Próxima etapa',
     finish: 'Terminar',
     skip: 'Pular etapa',

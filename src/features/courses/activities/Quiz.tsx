@@ -1,12 +1,12 @@
 import { useId, useState } from 'react'
 import { Button } from '@/ui'
 import type { QuizActivity } from '@/vault'
-import { coursesStrings } from '@/features/courses/strings'
+import { activityStrings } from '@/features/courses/strings'
 import type { RecordAnswer } from './ActivityBlock'
 import { InlineText } from './InlineText'
 import { isRightAnswer, quizEvent, toggleOption } from './logic'
 
-const text = coursesStrings.activity
+const text = activityStrings
 
 /**
  * A quiz: its options (radio buttons, or checkboxes when more than one is right), "Verificar",

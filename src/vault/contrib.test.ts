@@ -163,7 +163,6 @@ describe('the registry of domain contributions', () => {
     expect(registry.answer('problems', 'patterns')).toBeDefined()
     expect(registry.answer('questions', 'bank')).toBeDefined()
     expect(registry.answer('courses', 'list')).toBeDefined()
-    expect(registry.answer('courses', 'marks')).toBeDefined()
     expect(registry.answer('tracks', 'list')).toBeDefined()
   })
 })

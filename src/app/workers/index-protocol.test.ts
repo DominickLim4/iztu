@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-// The app with Cursos' area as it was (its code stays until it is removed for good).
-import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
+import { APP_MODULES } from '@/app/modules'
 import { isVaultFsError, VaultFsError } from '@/platform/types'
 import {
   fromWireError,
@@ -29,8 +28,9 @@ describe('the request to open the index', () => {
 describe('the catalog answer', () => {
   it('takes every kind the app’s modules list, and a kind of a module the page does not know', () => {
     const kinds = APP_MODULES.flatMap((module) => Object.keys(module.catalog ?? {}))
-    expect(kinds).toHaveLength(6)
-    for (const kind of [...kinds, 'sonda-item']) {
+    expect(kinds).toHaveLength(4)
+    // The courses and lessons of courses/, listed for the MCP server and shown as notes by the app.
+    for (const kind of [...kinds, 'course', 'lesson', 'sonda-item']) {
       const answer = [{ kind, path: 'x/y.md', title: 'Y', dir: 'x', anything: [1] }]
       expect(resultSchemas.catalog.safeParse(answer).success, kind).toBe(true)
     }

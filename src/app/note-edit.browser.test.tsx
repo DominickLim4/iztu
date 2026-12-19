@@ -4,22 +4,20 @@ import { page, userEvent } from 'vitest/browser'
 import { getCommands, go, isAvailable } from '@/kernel'
 import { createMemoryPlatform } from '@/platform/memory/memory'
 import { createSession } from '@/session'
-import { createIndex, createMemoryIndexCache } from '@/vault'
+import { createIndex, createMemoryIndexCache, readEvents } from '@/vault'
+import type { VaultFS } from '@/platform/types'
 import { App } from './App'
 import { GUIDES_KEY } from './guides/guides'
-import { startModules } from './modules'
-// The app with Cursos' area as it was (its code stays until it is removed for good).
-import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
+import { APP_MODULES, startModules } from './modules'
 import { createSidebarState } from './shell/sidebar-state'
 import { createProbeModule } from './testing/probe-module'
 import { applyThemeToDocument } from './theme/ThemeContext'
 import { DEFAULT_THEME_SETTING, createThemeController } from './theme/theme'
 
-// A module asks for a note in the notes' editor (`edit`) in the real app: a lesson's note, which
-// asked for as any note is read on its course's screen, stays in the editor.
+// A lesson's note in the real app since the Cursos area went (2026-12-19): asked for by a module,
+// as any note or in the editor, it opens in the notes; "Concluir aula" is offered on it once.
 
 const LESSON_NOTE = '#/notes/courses/Python/01-a.md'
-const LESSON_READ = '#/courses/Python/01-a'
 
 let root: Root | undefined
 let stop: (() => void) | undefined
@@ -39,7 +37,7 @@ afterEach(() => {
   delete document.documentElement.dataset['motion']
 })
 
-async function mount(): Promise<void> {
+async function mount(): Promise<VaultFS> {
   stop = startModules([...APP_MODULES, createProbeModule()])
   const platform = createMemoryPlatform()
   await platform.local.set(GUIDES_KEY, 'off')
@@ -84,56 +82,62 @@ async function mount(): Promise<void> {
     'courses/Python/01-a.md',
     '---\ntype: lesson\nid: l-a\ncourse: c-py\ntitle: Variáveis\n---\nUm nome para um valor.\n',
   )
+  return fs
 }
 
-/**
- * The probe's screen, once the app knows the lesson as one: "Concluir aula" is offered on it. (A
- * note of courses/ asked for before that opens as a note and, having its tab, stays one.)
- */
+/** "Concluir aula" as the palette has it now: registered, and offered where the focus is. */
+function concludeOffered(): boolean {
+  const conclude = getCommands().find(({ id }) => id === 'courses.conclude')
+  return conclude !== undefined && isAvailable(conclude)
+}
+
+/** The probe's screen, from where its buttons ask for the lesson's note. */
 async function onTheProbe(): Promise<void> {
-  location.hash = LESSON_READ
-  await expect.element(page.getByText('Um nome para um valor.')).toBeVisible()
-  await expect
-    .poll(
-      () => {
-        const conclude = getCommands().find(({ id }) => id === 'courses.conclude')
-        return conclude !== undefined && isAvailable(conclude)
-      },
-      { timeout: 10_000 },
-    )
-    .toBe(true)
   location.hash = '#/sonda'
   await expect.element(page.getByRole('heading', { level: 1, name: 'Sonda' })).toBeVisible()
 }
 
-/** The lesson's text in the notes' editor. */
-const editor = () => page.getByRole('textbox', { name: /Variáveis/ })
+/** The lesson's text in the notes' editor, titled by its file as any note (no module types it). */
+const editor = () => page.getByRole('textbox', { name: 'Texto da nota 01-a' })
 
-describe('a lesson’s note asked for by a module', () => {
-  it('is read on its course’s screen when asked for as any note', async () => {
+describe('a lesson’s note, since the Cursos area went', () => {
+  it('opens in the notes when asked for as any note: no area keeps courses/', async () => {
     await mount()
     await onTheProbe()
     await userEvent.click(page.getByRole('button', { name: 'Abrir a aula', exact: true }))
-    await expect.poll(() => location.hash, { timeout: 10_000 }).toBe(LESSON_READ)
-    await expect.element(page.getByText('Um nome para um valor.')).toBeVisible()
+    await expect.element(editor()).toBeVisible()
+    expect(location.hash).toBe(LESSON_NOTE)
   })
 
-  it('stays in the notes’ editor when asked for there, from the module’s pane', async () => {
+  it('opens in the notes’ editor when asked for there, from the pane or the focused pane', async () => {
     await mount()
     await onTheProbe()
     await userEvent.click(page.getByRole('button', { name: 'Abrir a aula no editor' }))
     await expect.element(editor()).toBeVisible()
     expect(location.hash).toBe(LESSON_NOTE)
-    // Still there once the note has its tab and the request is over.
-    await expect.element(page.getByRole('tab', { name: /Variáveis/ })).toBeVisible()
-    expect(location.hash).toBe(LESSON_NOTE)
-  })
-
-  it('stays in the notes’ editor when asked for there, in the focused pane', async () => {
-    await mount()
-    await onTheProbe()
     go({ name: 'note', path: 'courses/Python/01-a.md', edit: true })
     await expect.element(editor()).toBeVisible()
     expect(location.hash).toBe(LESSON_NOTE)
+  })
+
+  it('offers "Concluir aula" on it, records it once, and no more once it is done', async () => {
+    const fs = await mount()
+    location.hash = LESSON_NOTE
+    await expect.element(editor()).toBeVisible()
+    await expect.poll(concludeOffered, { timeout: 10_000 }).toBe(true)
+    const conclude = getCommands().find(({ id }) => id === 'courses.conclude')
+    await conclude?.run()
+    await expect.element(page.getByText('Aula “Variáveis” concluída.')).toBeVisible()
+    const done = async () =>
+      (await readEvents(fs)).events.filter((event) => event.type === 'lesson-done')
+    await expect.poll(async () => (await done()).length).toBe(1)
+    expect(await done()).toEqual([expect.objectContaining({ lesson: 'l-a', course: 'c-py' })])
+    await expect.poll(concludeOffered, { timeout: 10_000 }).toBe(false)
+  })
+
+  it('does not offer "Concluir aula" on a note outside courses/', async () => {
+    await mount()
+    await onTheProbe()
+    expect(concludeOffered()).toBe(false)
   })
 })

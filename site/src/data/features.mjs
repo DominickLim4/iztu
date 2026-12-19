@@ -102,7 +102,7 @@ export const features = [
     name: 'Estudar agora',
     title: 'Estudar agora, o Início e as tarefas',
     summary:
-      'O Início diz o que vence hoje; “Estudar agora” monta a sessão: revisões, um problema, a próxima aula.',
+      'O Início diz o que vence hoje; “Estudar agora” monta a sessão: as revisões e um problema.',
     status: 'complete',
     outline: [],
   },
@@ -150,9 +150,9 @@ export const features = [
     slug: 'claude',
     tint: 'lilas',
     name: 'Claude',
-    title: 'Peça ao Claude um roadmap ou um curso',
+    title: 'Peça ao Claude um roadmap',
     summary:
-      'Um servidor MCP local deixa o Claude ler o seu cofre, criar roadmaps e cursos nele e editar os que já existem, a seu pedido.',
+      'Um servidor MCP local deixa o Claude ler o seu cofre, criar roadmaps nele e editar os que já existem, a seu pedido.',
     status: 'complete',
     outline: [],
   },

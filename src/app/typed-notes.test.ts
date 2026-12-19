@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createMemoryVaultFS } from '@/platform/memory/memory'
 import { createIndex, createMemoryIndexCache, whenIdle, type VaultIndexHandle } from '@/vault'
-import { startModules } from './modules'
-// The app with Cursos' area as it was (its code stays until it is removed for good).
-import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
+import { APP_MODULES, startModules } from './modules'
 import { catalogEntry, defineModule, installModules } from '@/kernel'
 import { createAppCatalog } from './typed-notes'
 
-// What the app knows of typed notes, read from the index: which notes are lessons, courses,
-// problems and roadmaps, by the titles the notes show, and the course a lesson's note is read in.
+// What the app knows of typed notes, read from the index: which notes are problems and roadmaps,
+// by the titles the notes show. The courses and lessons of courses/ are plain notes since Cursos'
+// area went (2026-12-19): the index still lists them (for the MCP server), no module of the app
+// declares their kinds.
 
 const VAULT_ID = '01JE5Z1AXRQ2N4V6B8D0F2H4K6'
 const fast = { settleMs: 0, maxSettleMs: 0, saveDelayMs: 0, retryDelayMs: 5, progressIntervalMs: 0 }
@@ -70,7 +70,7 @@ async function started(files: Record<string, string> = FILES) {
 }
 
 describe('the typed notes', () => {
-  it('type the files of problems, courses, their lessons and roadmaps, by their titles', async () => {
+  it('type the files of problems and roadmaps by their titles; courses and lessons are notes', async () => {
     const { catalog, end } = await started()
     expect(catalog.version()).toBe(1)
     expect(Object.fromEntries(Object.keys(FILES).map((path) => [path, catalog.get(path)]))).toEqual(
@@ -79,12 +79,12 @@ describe('the typed notes', () => {
         'problems/sem-titulo/problem.md': { type: 'problem', title: 'sem-titulo' },
         'problems/lido/problem.md': { type: 'problem', title: 'Problema lido' },
         'courses/a/aa-leitura.md': null,
-        'courses/a/course.md': { type: 'course', title: 'Curso A' },
-        'courses/a/zz-aula.md': { type: 'lesson', title: 'Aula Z' },
-        'courses/a/ab-lida.md': { type: 'lesson', title: 'Lida no curso' },
+        'courses/a/course.md': null,
+        'courses/a/zz-aula.md': null,
+        'courses/a/ab-lida.md': null,
         'courses/a/solta.md': null,
-        'courses/b/course.md': { type: 'course', title: 'b' },
-        'courses/b/aula.md': { type: 'lesson', title: 'aula' },
+        'courses/b/course.md': null,
+        'courses/b/aula.md': null,
         'flashcards/x/deck.md': null,
         'tracks/backend.md': { type: 'track', title: 'Backend' },
         'tracks/sem-titulo.md': { type: 'track', title: 'sem-titulo' },
@@ -93,43 +93,15 @@ describe('the typed notes', () => {
       },
     )
     // Asked in another case and Unicode form, the same note.
-    expect(catalog.get('Courses/A/ZZ-Aula.md')).toEqual({ type: 'lesson', title: 'Aula Z' })
+    expect(catalog.get('Problems/Two-Sum/PROBLEM.md')).toEqual({
+      type: 'problem',
+      title: 'Soma de dois',
+    })
+    // No module gives a lesson a place: it is read as its note, where it is.
+    expect(catalog.lessonAt('courses/a/zz-aula.md')).toBeNull()
     end()
   })
 
-  it('give a lesson’s note the course it is read in, and the target its outline links it by', async () => {
-    const { catalog, end } = await started()
-    const at = (path: string) => {
-      const found = catalog.lessonAt(path)
-      return found === null ? null : [found.course.dir, found.lesson.target]
-    }
-    expect(at('courses/a/zz-aula.md')).toEqual(['courses/a', 'zz-aula'])
-    expect(at('courses/a/ab-lida.md')).toEqual(['courses/a', 'ab-lida'])
-    expect(at('courses/b/aula.md')).toEqual(['courses/b', 'aula'])
-    expect(at('COURSES/B/AULA.md')).toEqual(['courses/b', 'aula'])
-    for (const path of [
-      'courses/a/course.md',
-      'courses/a/solta.md',
-      'problems/two-sum/problem.md',
-    ]) {
-      expect(at(path)).toBeNull()
-    }
-    end()
-  })
-  it('give a lesson two outlines link the first course by path, as the palette lists it', async () => {
-    // Before T-B2-5 the course read last won; now the one the catalog lists the lesson under.
-    const { catalog, end } = await started({
-      'courses/b/course.md': '---\ntype: course\nid: CB\ntitle: Curso B\n---\n- [[comum|Na B]]\n',
-      'courses/a/course.md': '---\ntype: course\nid: CA\ntitle: Curso A\n---\n- [[comum|Na A]]\n',
-      'courses/b/comum.md': '---\ntype: lesson\nid: L1\n---\nTexto.\n',
-    })
-    expect(catalog.lessonAt('courses/b/comum.md')).toEqual({
-      course: { dir: 'courses/a' },
-      lesson: { target: 'comum' },
-    })
-    expect(catalog.get('courses/b/comum.md')).toEqual({ type: 'lesson', title: 'Na A' })
-    end()
-  })
   it('keep a problem’s and a roadmap’s file an outline links typed as what its folder makes it', async () => {
     const { catalog, end } = await started({
       'courses/a/course.md':
@@ -139,11 +111,6 @@ describe('the typed notes', () => {
     })
     expect(catalog.get('problems/x/problem.md')).toEqual({ type: 'problem', title: 'Soma' })
     expect(catalog.get('tracks/backend.md')).toEqual({ type: 'track', title: 'Backend' })
-    // Still a lesson of the course that links it, for the lesson bar.
-    expect(catalog.lessonAt('problems/x/problem.md')).toEqual({
-      course: { dir: 'courses/a' },
-      lesson: { target: 'problem' },
-    })
     end()
   })
 })

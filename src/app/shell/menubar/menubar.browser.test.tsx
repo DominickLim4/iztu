@@ -1,5 +1,5 @@
 import { createRoot, type Root } from 'react-dom/client'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { createMemoryPlatform } from '@/platform/memory/memory'
 import { createSession } from '@/session'
@@ -11,20 +11,8 @@ import { createNavModeState } from '@/app/shell/nav-mode'
 import { createSidebarState } from '@/app/shell/sidebar-state'
 import { applyThemeToDocument } from '@/app/theme/ThemeContext'
 import { DEFAULT_THEME_SETTING, createThemeController } from '@/app/theme/theme'
-import { startModules } from '@/app/modules'
-import { APP_MODULES_WITH_COURSES } from '@/app/testing/modules-with-courses'
 
-// The app with Cursos' area as it was (its code stays until it is removed for good), installed
-// over the app's own (the setup file's) for these tests.
-let stopCourses: () => void = () => undefined
-beforeAll(() => {
-  stopCourses = startModules(APP_MODULES_WITH_COURSES)
-})
-afterAll(() => {
-  stopCourses()
-})
-
-// The menu bar over a large vault (2,000 notes, 120 courses in categories): opening a menu reads
+// The menu bar over a large vault (2,000 notes, 120 problems in topics): opening a menu reads
 // nothing (its data was read in the background), so it appears as fast as with an empty vault.
 
 let root: Root | undefined
@@ -41,7 +29,7 @@ afterEach(() => {
 })
 
 const NOTES = 2000
-const COURSES = 120
+const PROBLEMS = 120
 
 async function mountLarge() {
   const platform = createMemoryPlatform()
@@ -52,11 +40,11 @@ async function mountLarge() {
   if (fs === null) throw new Error('no vault storage')
   await createVault(fs)
   for (const [path, text] of Object.entries(syntheticVault(NOTES).files)) await fs.write(path, text)
-  for (let index = 0; index < COURSES; index++) {
-    const id = `c${String(index)}`
+  for (let index = 0; index < PROBLEMS; index++) {
+    const id = `p${String(index)}`
     await fs.write(
-      `courses/${id}/course.md`,
-      `---\ntype: course\nid: ${id}\ntitle: Curso ${String(index)}\ncategory: Área ${String(index % 6)}/Tema ${String(index % 4)}\n---\n## M\n\n- [[01-a|Aula]]\n`,
+      `problems/${id}/problem.md`,
+      `---\ntype: problem\nid: ${id}\ntitle: Problema ${String(index)}\ntopics: [Área ${String(index % 6)}]\n---\nEnunciado.\n`,
     )
   }
   const session = createSession(platform, {
@@ -105,16 +93,16 @@ async function timeToOpen(name: string, first: RegExp): Promise<number> {
 }
 
 describe('the menu bar over a large vault', () => {
-  it('opens Notas and Cursos without waiting for the index', { timeout: 120_000 }, async () => {
+  it('opens Notas and Problemas without waiting for the index', { timeout: 120_000 }, async () => {
     await mountLarge()
     const bar = page.getByRole('menubar', { name: 'Áreas' })
     await expect.element(bar, { timeout: 30_000 }).toBeVisible()
-    // The background reading has reached the menus: the first category is listed.
+    // The background reading has reached the menus: the problems' topics are listed.
     await expect
       .poll(
         async () => {
-          await userEvent.hover(bar.getByRole('menuitem', { name: 'Cursos' }))
-          const ready = page.getByRole('menu').getByRole('menuitem', { name: /^Área 0/ })
+          await userEvent.hover(bar.getByRole('menuitem', { name: 'Problemas' }))
+          const ready = page.getByRole('menu').getByRole('menuitem', { name: /^Por tópico/ })
           return ready.query() !== null
         },
         { timeout: 60_000, interval: 500 },
@@ -123,12 +111,12 @@ describe('the menu bar over a large vault', () => {
     await userEvent.keyboard('{Escape}')
 
     const times = {
-      cursos: await timeToOpen('Cursos', /^Área 0/),
+      problemas: await timeToOpen('Problemas', /^Por tópico/),
       notas: await timeToOpen('Notas', /^notas/),
     }
     console.info(`menu bar, ${String(NOTES)} notes: opening ms`, JSON.stringify(times))
     // An open is a render, not a read: well under a frame budget's worth of waiting per menu.
-    expect(times.cursos).toBeLessThan(400)
+    expect(times.problemas).toBeLessThan(400)
     expect(times.notas).toBeLessThan(400)
   })
 })

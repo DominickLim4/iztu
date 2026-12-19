@@ -1,9 +1,6 @@
 import { z } from 'zod'
 import { COURSE_LIMITS } from '@/vault/course-format'
 import { CATEGORY_LIMITS } from '@/vault/course-category'
-import { PACKAGE_LIMITS } from '@/vault/package-format'
-import { ACTIVITY_LIMITS, isActivityId } from '@/vault/activity-format'
-import { COURSE_DESCRIPTION_MAX } from '@/vault/course-outline-edit'
 import { MAX_KEY_LENGTH, MAX_ROADMAP_NODES } from '@/vault/roadmap-format'
 import { OUTLINE_LIMITS } from '@/vault/roadmap-outline'
 import { REVISION_PATTERN } from './revision'
@@ -16,7 +13,7 @@ import { REVISION_PATTERN } from './revision'
 
 /** Bounds of the MCP tools that the app has no constant for; format_guide prints them. */
 export const TOOL_LIMITS = {
-  /** A title of a roadmap, block, topic, resource or course. */
+  /** A title of a roadmap, block, topic or resource. */
   maxTitle: COURSE_LIMITS.maxTitleLength,
   /** A short text: a roadmap's description, a block's or topic's text. */
   maxText: 4000,
@@ -29,11 +26,6 @@ export const TOOL_LIMITS = {
   subtopicsPerTopic: 20,
   resourcesPerBlock: 10,
   referencesPerBlock: 10,
-  /** Lesson files in one course: the package's file limit, course.md aside. */
-  maxLessonFiles: PACKAGE_LIMITS.maxFiles - 1,
-  /** The Markdown of one lesson, in UTF-8 bytes (room left for its frontmatter). */
-  maxLessonBytes: PACKAGE_LIMITS.maxTextBytes - 4096,
-  maxCourseBytes: PACKAGE_LIMITS.maxTotalBytes,
 } as const
 
 // C0 and C1 controls (tab, line feed and carriage return aside), and the bidirectional overrides
@@ -155,17 +147,7 @@ export const listRoadmapsInput = z.strictObject({})
 export const listCoursesInput = z.strictObject({})
 export const overviewInput = z.strictObject({})
 
-export const formatGuideInput = z.strictObject({
-  topic: z
-    .enum(['roadmap', 'course', 'all'])
-    .optional()
-    .describe('Which format to explain; "all" when absent.'),
-})
-
-const lessonMarkdown = text(
-  TOOL_LIMITS.maxLessonBytes,
-  'The lesson body in Markdown, without frontmatter. May contain activity blocks (quiz, exercise, card) as format_guide describes; do not write ids.',
-)
+export const formatGuideInput = z.strictObject({})
 
 export const getCourseInput = z.strictObject({
   course: lookup(
@@ -176,76 +158,6 @@ export const getCourseInput = z.strictObject({
   ).optional(),
 })
 
-export const createCourseInput = z.strictObject({
-  title: line(COURSE_LIMITS.maxTitleLength, 'The course title; also its folder name in courses/.'),
-  level: line(COURSE_LIMITS.maxLevelLength, 'Optional level, e.g. "iniciante".').optional(),
-  category: line(
-    CATEGORY_LIMITS.maxNameLength * CATEGORY_LIMITS.maxDepth + CATEGORY_LIMITS.maxDepth,
-    'Optional category path of 1 to 4 names separated by "/", e.g. "Backend/Python".',
-  ).optional(),
-  language: line(16, 'Optional language tag of the content: "pt", "en", "pt-BR".').optional(),
-  description: text(
-    TOOL_LIMITS.maxText,
-    'Optional short presentation: what the course teaches and for whom (one paragraph).',
-  ).optional(),
-  modules: z
-    .array(
-      z.strictObject({
-        title: line(COURSE_LIMITS.maxTitleLength, 'Module title.'),
-        lessons: z
-          .array(
-            z.strictObject({
-              title: line(COURSE_LIMITS.maxTitleLength, 'Lesson title.'),
-              markdown: lessonMarkdown
-                .optional()
-                .describe(
-                  'The lesson body (Markdown, no frontmatter). Leave it out to keep the lesson pending: it shows in the outline and can be written later with write_lesson.',
-                ),
-            }),
-          )
-          .min(1)
-          .max(TOOL_LIMITS.maxLessonFiles),
-      }),
-    )
-    .min(1)
-    .max(COURSE_LIMITS.maxModules)
-    .describe('Modules in order, each with its lessons in order.'),
-})
-export type CreateCourseInput = z.infer<typeof createCourseInput>
-
-export const writeLessonInput = z.strictObject({
-  course: lookup(
-    'The course: its folder ("courses/Python"), its course.md path, or its exact title.',
-  ),
-  lesson: lookup('The pending lesson: its outline name ("03-heaps") or its exact title.'),
-  markdown: lessonMarkdown,
-})
-
-export const addLessonInput = z.strictObject({
-  course: lookup(
-    'The course: its folder ("courses/Python"), its course.md path, or its exact title.',
-  ),
-  title: line(COURSE_LIMITS.maxTitleLength, 'The new lesson title.'),
-  module: line(
-    COURSE_LIMITS.maxTitleLength,
-    'Optional module title (as get_course lists it). Absent: the last module.',
-  ).optional(),
-  position: z
-    .number()
-    .int()
-    .min(1)
-    .max(COURSE_LIMITS.maxLessons)
-    .optional()
-    .describe('Optional 1-based position among the lessons of that module. Absent: at the end.'),
-  markdown: lessonMarkdown
-    .optional()
-    .describe(
-      'The lesson body. Leave it out to add the lesson as pending (write it later with write_lesson).',
-    ),
-})
-
-// ---- editing (since 2026-12-08) ----------------------------------------------------------------
-
 const revision = (description: string) =>
   z
     .string()
@@ -253,95 +165,8 @@ const revision = (description: string) =>
     .regex(REVISION_PATTERN, 'must be the revision a read tool gave (32 hexadecimal digits)')
     .describe(description)
 
-const activityId = line(
-  ACTIVITY_LIMITS.maxIdLength,
-  'An activity id as the lesson text shows it.',
-).refine(isActivityId, 'must be an activity id as the lesson shows it (e.g. "q-01JF…")')
-
-export const updateLessonInput = z.strictObject({
-  course: lookup(
-    'The course: its folder ("courses/Python"), its course.md path, or its exact title.',
-  ),
-  lesson: lookup('The written lesson: its outline name ("03-heaps") or its exact title.'),
-  revision: revision(
-    "The revision get_course gave with this lesson's text. The edit is refused if the lesson changed since.",
-  ),
-  markdown: lessonMarkdown.describe(
-    'The whole new body of the lesson (Markdown, no frontmatter), replacing the current one. Keep the "id:" line of every activity block you keep; write new activity blocks without an id.',
-  ),
-  dropActivities: z
-    .array(activityId)
-    .max(ACTIVITY_LIMITS.maxBlocks)
-    .optional()
-    .describe(
-      'Ids of activity blocks of the current text you are removing on purpose. Every id of the current text must be kept in markdown or listed here.',
-    ),
-})
-export type UpdateLessonInput = z.infer<typeof updateLessonInput>
-
 const nullableLine = (max: number, description: string) =>
   line(max, description).nullable().optional()
-
-export const updateCourseInput = z.strictObject({
-  course: lookup(
-    'The course: its folder ("courses/Python"), its course.md path, or its exact title.',
-  ),
-  revision: revision(
-    'The revision get_course gave with the outline. The edit is refused if course.md changed since.',
-  ),
-  title: line(
-    COURSE_LIMITS.maxTitleLength,
-    'Optional new title (the folder keeps its name).',
-  ).optional(),
-  level: nullableLine(COURSE_LIMITS.maxLevelLength, 'Optional new level; null removes it.'),
-  category: nullableLine(
-    CATEGORY_LIMITS.maxNameLength * CATEGORY_LIMITS.maxDepth + CATEGORY_LIMITS.maxDepth,
-    'Optional new category path ("Backend/Python"); null removes it.',
-  ),
-  description: text(
-    COURSE_DESCRIPTION_MAX,
-    'Optional new presentation: one plain paragraph; "" removes it.',
-  ).optional(),
-  modules: z
-    .array(
-      z.strictObject({
-        title: line(
-          COURSE_LIMITS.maxTitleLength,
-          'The module title as it should be. Leave it out only in the first entry, for lessons before the first module.',
-        ).optional(),
-        from: line(
-          COURSE_LIMITS.maxTitleLength,
-          'The current title of this module, as get_course lists it. Leave it out for a new module.',
-        ).optional(),
-        lessons: z
-          .array(
-            z.strictObject({
-              lesson: lookup(
-                'A lesson of the course now: its outline name ("03-heaps") or its exact title.',
-              ),
-              title: line(
-                COURSE_LIMITS.maxTitleLength,
-                'Optional new title of the lesson.',
-              ).optional(),
-            }),
-          )
-          .max(COURSE_LIMITS.maxLessons),
-      }),
-    )
-    .max(COURSE_LIMITS.maxModules + 1)
-    .optional()
-    .describe(
-      'Optional: the whole outline as it should be, modules in order, each with its lessons in order. Every lesson of the course must appear exactly once, or be listed in removeLessons. A current module no entry names in "from" loses only its heading.',
-    ),
-  removeLessons: z
-    .array(lookup('A lesson to take out of the outline (outline name or exact title).'))
-    .max(COURSE_LIMITS.maxLessons)
-    .optional()
-    .describe(
-      'Optional: lessons to take out of the outline; their files go to the vault trash, as the app does.',
-    ),
-})
-export type UpdateCourseInput = z.infer<typeof updateCourseInput>
 
 const editedNode = {
   key: line(

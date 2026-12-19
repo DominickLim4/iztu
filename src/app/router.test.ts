@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { installModules, type Place } from '@/kernel'
 import { APP_MODULES, RESERVED_NAMES, startModules } from './modules'
-// The app with Cursos' area as it was (its code stays until it is removed for good).
-import { APP_MODULES_WITH_COURSES } from '@/app/testing/modules-with-courses'
 import {
   appNavigation,
   parseHash,
@@ -61,20 +59,11 @@ const drawing = (path: string): Route => ({
   query: '',
 })
 
-/** Cursos' route (a module): the list, of a category by the query, or a course by its folder. */
-const courses = (path: readonly string[] = [], query = ''): Route => ({
-  name: 'module',
-  module: 'courses',
-  path,
-  query,
-})
-
 describe('hash routes', () => {
-  // The app's modules installed (Leituras is one), with Cursos' area as it was: its addresses are
-  // read as they always were while its code stays (the app runs without it: see Fontes' below).
+  // The app's modules installed (Leituras is one).
   let stop: () => void = () => undefined
   beforeEach(() => {
-    stop = startModules(APP_MODULES_WITH_COURSES)
+    stop = startModules(APP_MODULES)
   })
   afterEach(() => {
     stop()
@@ -180,15 +169,6 @@ describe('hash routes', () => {
       questions(),
       questions(['tema', 'questions', 'Informática', 'Redes & IP (2).md']),
       questions(['tema', 'courses', 'Go', 'm1', 'aula.md']),
-      courses(),
-      courses([], 'categoria=Backend%2FPython'),
-      courses([], 'categoria=Ci%C3%AAncia+de+dados'),
-      courses([], 'sem-categoria'),
-      courses(['Grafos em Python']),
-      courses(['Grafos em Python', '01-introdução']),
-      courses(['py', 'aulas/02 laços']),
-      courses(['py', '01-intro'], 'escrever'),
-      courses(['Py 3'], 'modulo=Fun%C3%A7%C3%B5es+%26+mais'),
       parseHash('#/review'),
       tracks(),
       tracks(['Grafos do zero.md']),
@@ -288,27 +268,9 @@ describe('hash routes', () => {
     expect(parseHash('#/questions/tema/questions/../x.md')).toEqual(questions())
   })
 
-  it('hands the addresses below #/courses to Cursos, which reads them as it always did', () => {
-    // Every detail of the reading is Cursos' own (src/features/courses/places.test.ts).
-    expect(parseHash('#/courses')).toEqual(courses())
-    expect(parseHash('#/courses/')).toEqual(courses())
-    expect(parseHash('#/courses/grafos')).toEqual(courses(['grafos']))
-    expect(parseHash('#/courses/py/01-intro/')).toEqual(courses(['py', '01-intro']))
-    expect(parseHash('#/courses/py/01-intro?escrever')).toEqual(
-      courses(['py', '01-intro'], 'escrever'),
-    )
-    expect(parseHash('#/courses?categoria=%20Backend%20/%20Python%20')).toEqual(
-      courses([], 'categoria=Backend%2FPython'),
-    )
-    expect(routeHref(courses(['Heaps 2']))).toBe('#/courses/Heaps%202')
-    expect(routeHref(courses(['py', 'aulas/02 laços']))).toBe(
-      '#/courses/py/aulas%2F02%20la%C3%A7os',
-    )
-    // A path that cannot be decoded is no path: the list.
-    expect(parseHash('#/courses/py/%E0%A4%A')).toEqual(courses())
-    expect(parseHash('#/courses?sem-categoria')).toEqual(courses([], 'sem-categoria'))
-    for (const wrong of ['?categoria=', '?categoria=a//b', '?outra=1', '?categoria=%E0%A4']) {
-      expect(parseHash(`#/courses${wrong}`), wrong).toEqual(courses())
+  it('reads the addresses of Cursos, whose area went (2026-12-19), as Início', () => {
+    for (const hash of ['#/courses', '#/courses/grafos', '#/courses/py/01-intro?escrever']) {
+      expect(parseHash(hash), hash).toEqual({ name: 'home' })
     }
   })
 
@@ -641,9 +603,9 @@ describe('places', () => {
     ).toEqual({ name: 'note', path: 'courses/Grafos em Python/course.md' })
   })
 
-  it('shows a lesson in its course and a course at a section, on Cursos’ screen', () => {
+  it('shows a lesson and a course of courses/ as their notes: no module shows them', () => {
     undo()
-    const stop = startModules(APP_MODULES_WITH_COURSES)
+    const stop = startModules(APP_MODULES)
     try {
       const lesson: Place = {
         name: 'lesson',
@@ -655,23 +617,22 @@ describe('places', () => {
         course: 'courses/Grafos em Python',
         module: 'Funções & laços',
       }
-      expect(routeOfPlace(lesson)).toEqual(courses(['Grafos em Python', '01 introdução']))
+      expect(routeOfPlace(lesson)).toEqual({
+        name: 'note',
+        path: 'courses/Grafos em Python/01 introdução.md',
+      })
       expect(appNavigation.href(lesson)).toBe(
-        '#/courses/Grafos%20em%20Python/01%20introdu%C3%A7%C3%A3o',
+        '#/notes/courses/Grafos%20em%20Python/01%20introdu%C3%A7%C3%A3o.md',
       )
-      expect(appNavigation.href({ name: 'course', course: 'courses/Grafos em Python' })).toBe(
-        '#/courses/Grafos%20em%20Python',
-      )
-      expect(appNavigation.href(section)).toBe(
-        '#/courses/Grafos%20em%20Python?modulo=Fun%C3%A7%C3%B5es+%26+la%C3%A7os',
-      )
-      // The address reads back as the same screen; the focused pane shows Cursos' own place.
-      expect(parseHash(appNavigation.href(section))).toEqual(routeOfPlace(section))
+      for (const course of [{ name: 'course', course: 'courses/Grafos em Python' }, section]) {
+        expect(routeOfPlace(course as Place)).toEqual({
+          name: 'note',
+          path: 'courses/Grafos em Python/course.md',
+        })
+      }
       expect(placeOfRoute(routeOfPlace(lesson))).toEqual({
-        name: 'module',
-        module: 'courses',
-        path: ['Grafos em Python', '01 introdução'],
-        query: '',
+        name: 'note',
+        path: 'courses/Grafos em Python/01 introdução.md',
       })
     } finally {
       stop()

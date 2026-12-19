@@ -1,7 +1,7 @@
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import { getCommands, go, isAvailable, runCommand, type Command } from '@/kernel'
+import { go } from '@/kernel'
 import { createMemoryPlatform } from '@/platform/memory/memory'
 import { createSession } from '@/session'
 import { createIndex, createMemoryIndexCache } from '@/vault'
@@ -15,8 +15,8 @@ import { DEFAULT_THEME_SETTING, createThemeController } from './theme/theme'
 
 // A module that shows the places of a course, in the real app: a lesson of a folder it keeps opens
 // on its screen, and the panes treat that screen as a course's (the notes beside it are its
-// companion, which the commands of "Notas ao lado" swap and close), and lend its pane "Notas ao
-// lado" (open, swap, fold the screen's list beside them, close), kept with the device's prefs.
+// companion), and lend its pane "Notas ao lado" (open, swap, fold the screen's list beside them,
+// close), kept with the device's prefs.
 
 let root: Root | undefined
 let stop: (() => void) | undefined
@@ -79,11 +79,8 @@ async function mount(): Promise<ReturnType<typeof createMemoryPlatform>> {
 
 const panes = () => [...document.querySelectorAll<HTMLElement>('[data-pane-id]')]
 
-function command(id: string): Command {
-  const found = getCommands().find((candidate) => candidate.id === id)
-  if (found === undefined) throw new Error(`no command ${id}`)
-  return found
-}
+/** What the probe's screen says of the notes beside its pane. */
+const said = (text: string) => page.getByText(text, { exact: true })
 
 describe('a module that shows the places of a course', () => {
   it('opens a lesson of a folder it keeps on its own screen', async () => {
@@ -100,22 +97,16 @@ describe('a module that shows the places of a course', () => {
     await mount()
     location.hash = '#/sonda/item/Grafos'
     await expect.element(page.getByText('Item Grafos, aba resumo')).toBeVisible()
-    expect(isAvailable(command('courses.swapBeside'))).toBe(false)
+    await expect
+      .element(said('Notas ao lado fora do par, não juntas, à direita, lista aberta'))
+      .toBeVisible()
 
     await userEvent.click(page.getByRole('button', { name: 'Abrir a nota ao lado e ficar' }))
     await expect.poll(() => panes().length).toBe(2)
-    await expect.poll(() => isAvailable(command('courses.swapBeside'))).toBe(true)
     await expect
-      .poll(() => command('courses.notesBeside').title)
-      .toBe('Fechar notas ao lado do curso')
+      .element(said('Notas ao lado em par, juntas, à direita, lista aberta'))
+      .toBeVisible()
     expect(panes()[0]?.textContent).toContain('Item Grafos, aba resumo')
-
-    expect(runCommand('courses.swapBeside')).toBe(true)
-    await expect.poll(() => panes()[1]?.textContent ?? '').toContain('Item Grafos, aba resumo')
-
-    expect(runCommand('courses.notesBeside')).toBe(true)
-    await expect.poll(() => panes().length).toBe(1)
-    await expect.element(page.getByText('Item Grafos, aba resumo')).toBeVisible()
     expect(location.hash).toBe('#/sonda/item/Grafos')
   })
 
@@ -126,15 +117,11 @@ describe('a module that shows the places of a course', () => {
     await userEvent.click(page.getByRole('button', { name: 'Abrir a nota ao lado e ficar' }))
     await expect.poll(() => panes().length).toBe(2)
     await expect.element(page.getByText('Uma nota da sonda.')).toBeVisible()
-    expect(isAvailable(command('courses.swapBeside'))).toBe(false)
-    expect(command('courses.notesBeside').title).toBe('Abrir notas ao lado do curso')
+    await expect.element(said('Sem notas ao lado')).toBeVisible()
   })
 })
 
 describe('"Notas ao lado" lent to the pane of a screen that shows a course', () => {
-  /** What the probe's screen says of the notes beside its pane. */
-  const said = (text: string) => page.getByText(text, { exact: true })
-
   it('opens, swaps, folds the list and closes them, and the device keeps the side and the list', async () => {
     const platform = await mount()
     location.hash = '#/sonda/item/Grafos'

@@ -1,12 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { StudyStep } from '@/features/study'
 import type { IndexedCourse, IndexedLesson, VaultIndex } from '@/vault'
 import { pathKey } from '@/vault'
 import { recentKeyOfRoute } from './commands/findables'
 import { topicOfRoute, type FocusCatalog } from './focus-subject'
-import { startModules } from './modules'
-// The app with Cursos' area as it was (its code stays until it is removed for good).
-import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
+import { APP_MODULES, startModules } from './modules'
 import { companionOf, initialLayout, openBeside, openCompanion } from './panes/layout'
 import { afterRemoval, fallbackAfterRemoval } from './panes/removal'
 import {
@@ -18,14 +15,13 @@ import {
   routeOfPlace,
   type Route,
 } from './router'
-import { showsStep } from '@/features/study/steps'
 import { createProbeModule } from './testing/probe-module'
 import { COURSES_LIST } from '@/vault/contrib/courses-queries'
 
 // The places of a course (`lesson`, `course`) shown by a module: the module that keeps the folder
 // says where they are and which of its screens show one, and the app's own rules about a course's
 // screen (the notes beside it, where its pane goes when the folder is deleted, the focus subject,
-// the step of Estudar agora, the recent entries) follow the place, whoever shows it. The probe
+// the recent entries) follow the place, whoever shows it. The probe
 // keeps sonda/: the course in sonda/<nome> is its item <nome>, and the lesson 'detalhe' of that
 // course is the item's tab of that name.
 
@@ -52,9 +48,9 @@ describe('a module that shows the places of a course', () => {
     )
   })
 
-  it('leaves to Cursos its own folder, and a place no module shows to its file', () => {
+  it('leaves a place no module shows to its file: courses/ is a folder of notes', () => {
     expect(appNavigation.href({ name: 'course', course: 'courses/Python' })).toBe(
-      '#/courses/Python',
+      '#/notes/courses/Python/course.md',
     )
     // A lesson the probe does not have: its `ofPlace` answers null, and the lesson is its note.
     expect(appNavigation.href({ name: 'lesson', course: 'sonda/Grafos', lesson: 'outra' })).toBe(
@@ -132,21 +128,6 @@ describe('a module that shows the places of a course', () => {
     expect(afterRemoval(layout, 'sonda/Grafos').panes.map((pane) => routeHref(pane.route))).toEqual(
       ['#/sonda', '#/sonda/item/Outro'],
     )
-  })
-
-  it('shows the lesson of a step of Estudar agora', () => {
-    const step: StudyStep = {
-      kind: 'lesson',
-      dir: 'sonda/Grafos',
-      course: 'Grafos',
-      target: 'detalhe',
-      path: 'sonda/Grafos/detalhe.md',
-      title: 'Detalhe',
-    }
-    expect(showsStep(placeOfRoute(parseHash('#/sonda/item/Grafos?aba=detalhe')), step)).toBe(true)
-    expect(showsStep(placeOfRoute(parseHash('#/sonda/item/grafos?aba=detalhe')), step)).toBe(true)
-    expect(showsStep(placeOfRoute(parseHash('#/sonda/item/Grafos')), step)).toBe(false)
-    expect(showsStep(placeOfRoute(parseHash('#/sonda/item/Outro?aba=detalhe')), step)).toBe(false)
   })
 
   it('keeps the recent key it gives its screens', () => {

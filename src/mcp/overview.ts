@@ -57,7 +57,7 @@ export async function vaultOverview(vault: OpenedVault): Promise<ToolOutput> {
       `Categorias de curso: ${list(courseCategories)}`,
       `Categorias de roadmap: ${list(roadmapCategories)}`,
       '',
-      'Antes de criar um roadmap ou um curso, leia format_guide.',
+      'Antes de criar ou editar um roadmap, leia format_guide.',
     ].join('\n'),
   }
 }

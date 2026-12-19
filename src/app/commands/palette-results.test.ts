@@ -11,9 +11,7 @@ import {
   type PaletteInput,
 } from './palette-results'
 import type { Command } from '@/kernel'
-import { startModules } from '@/app/modules'
-// The app with Cursos' area as it was (its code stays until it is removed for good).
-import { APP_MODULES_WITH_COURSES as APP_MODULES } from '@/app/testing/modules-with-courses'
+import { APP_MODULES, startModules } from '@/app/modules'
 
 // The app's modules, as it runs: a problem is remembered by Problemas' own key.
 let stopModules: () => void = () => undefined
@@ -276,7 +274,8 @@ describe('staleRecent', () => {
         notes,
         catalog,
       ),
-    ).toEqual(['note:notes/apagada.md', 'deck:flashcards/sumiu'])
+      // A lesson kept by Cursos' key (its area went on 2026-12-19): its note is the one found now.
+    ).toEqual(['note:notes/apagada.md', 'deck:flashcards/sumiu', 'lesson:courses/grafos#01-intro'])
   })
 })
 
