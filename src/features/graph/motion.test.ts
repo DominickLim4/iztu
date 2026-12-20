@@ -5,22 +5,16 @@ import {
   MAX_ZOOM,
   MIN_ZOOM,
   PointerVelocity,
-  SWAY_LIMIT,
+  SPIN_SPEED,
   chaseCamera,
-  createSway,
   follow,
-  grabSway,
-  holdSway,
   lightUp,
-  mixRgb,
-  pushSway,
   settleLights,
   startGlide,
   stepGlide,
   stepLights,
+  stepSpin,
   stepSpring,
-  stepSway,
-  stillSway,
   zoomCamera,
   type Camera,
   type Light,
@@ -43,137 +37,7 @@ function worldAt(camera: Camera, sx: number, sy: number) {
   return { x: (sx - camera.x) / camera.k, y: (sy - camera.y) / camera.k }
 }
 
-describe('the sway of the notes when the drawing is dragged', () => {
-  // Node 0 is a hub with 40 links, node 1 a leaf with one, node 2 has none.
-  const degree = new Uint32Array([40, 1, 0, 1, 1, 1])
-  const xy = new Float32Array([0, 0, 600, 0, 0, 600, 300, 300, 610, 0, 620, 0])
-  const camera: Camera = { x: 0, y: 0, k: 1 }
-
-  function swung() {
-    const sway = createSway(degree)
-    // Grabbed far from everything: every note trails as loosely as it is.
-    grabSway(sway, xy, camera, -5000, -5000)
-    return sway
-  }
-
-  it('gives a leaf a looser, slower swing than a hub, the same every time', () => {
-    const sway = createSway(degree)
-    expect(sway.looseness[1]).toBeGreaterThan(sway.looseness[0] ?? 1)
-    expect(sway.omega[1]).toBeLessThan(sway.omega[0] ?? 0)
-    const again = createSway(degree)
-    expect([...again.looseness]).toEqual([...sway.looseness])
-    expect([...again.omega]).toEqual([...sway.omega])
-    // Notes of the same degree are not twins: the cloud ripples instead of sliding as one.
-    expect(sway.omega[3]).not.toBe(sway.omega[4])
-    expect(sway.omega[4]).not.toBe(sway.omega[5])
-  })
-
-  it('leaves the notes behind the movement, then swings them back past their place and settles', () => {
-    const sway = swung()
-    // The drawing moves 40 px to the right over a few frames.
-    for (let frame = 0; frame < 4; frame++) {
-      pushSway(sway, 10, 0)
-      stepSway(sway, FRAME)
-    }
-    const leaf = () => sway.shown[2] ?? 0
-    expect(leaf()).toBeLessThan(-2)
-    expect(sway.shown[3]).toBeCloseTo(0, 5)
-    // The hub trails less than the leaf.
-    expect(Math.abs(sway.shown[0] ?? 0)).toBeLessThan(Math.abs(leaf()))
-    // Let go: the leaf comes back, overshoots to the other side, and comes to rest at its place.
-    let overshoot = 0
-    const time = runUntilStill((dt) => {
-      const moving = stepSway(sway, dt)
-      overshoot = Math.max(overshoot, leaf())
-      return moving
-    })
-    expect(overshoot).toBeGreaterThan(0.5)
-    expect(time).toBeLessThan(2.5)
-    expect(sway.moving).toBe(false)
-    expect([...sway.shown].every((value) => value === 0)).toBe(true)
-    expect([...sway.offset].every((value) => value === 0)).toBe(true)
-  })
-
-  it('keeps the note under the hand with the hand, and lets the far ones trail', () => {
-    const sway = createSway(degree)
-    // Grabbed right on node 1.
-    grabSway(sway, xy, camera, 600, 0)
-    pushSway(sway, 30, 0)
-    stepSway(sway, FRAME)
-    expect(Math.abs(sway.shown[2] ?? 0)).toBeLessThan(0.5)
-    expect(Math.abs(sway.shown[6] ?? 0)).toBeGreaterThan(5)
-  })
-
-  it('trails less when the drawing is zoomed far out, where the notes are close together', () => {
-    const near = createSway(degree)
-    const far = createSway(degree)
-    grabSway(near, xy, { x: 0, y: 0, k: 1 }, -5000, -5000)
-    grabSway(far, xy, { x: 0, y: 0, k: 0.1 }, -5000, -5000)
-    for (const sway of [near, far]) {
-      pushSway(sway, 10, 0)
-      stepSway(sway, FRAME)
-    }
-    const trail = (sway: ReturnType<typeof createSway>) => Math.abs(sway.offset[2] ?? 0)
-    expect(trail(far)).toBeLessThan(trail(near) * 0.5)
-    expect(trail(far)).toBeGreaterThan(trail(near) * 0.2)
-  })
-
-  it('never draws a note further than the limit from its place, however fast the drag', () => {
-    const sway = swung()
-    for (let frame = 0; frame < 30; frame++) {
-      pushSway(sway, 400, -300)
-      stepSway(sway, FRAME)
-      for (let i = 0; i < sway.n; i++) {
-        const length = Math.hypot(sway.shown[2 * i] ?? 0, sway.shown[2 * i + 1] ?? 0)
-        expect(length).toBeLessThanOrEqual(SWAY_LIMIT + 1e-3)
-      }
-    }
-  })
-
-  it('draws a small offset as it is', () => {
-    const sway = swung()
-    pushSway(sway, 2, 0)
-    stepSway(sway, FRAME)
-    const offset = sway.offset[2] ?? 0
-    expect(offset).toBeLessThan(0)
-    expect(sway.shown[2]).toBeCloseTo(offset, 1)
-  })
-
-  it('stays calm with a long frame (a tab that was hidden, a slow machine)', () => {
-    const sway = swung()
-    pushSway(sway, 200, 200)
-    stepSway(sway, 2)
-    for (const value of sway.offset) expect(Number.isFinite(value)).toBe(true)
-    for (let frame = 0; frame < 5; frame++) stepSway(sway, 0.5)
-    for (const value of sway.offset) expect(Math.abs(value)).toBeLessThan(200)
-  })
-
-  it('lets go of a note held by the pointer, and stops everything at once', () => {
-    const sway = swung()
-    pushSway(sway, 40, 0)
-    stepSway(sway, FRAME)
-    holdSway(sway, 1)
-    expect(sway.offset[2]).toBe(0)
-    expect(sway.shown[2]).toBe(0)
-    pushSway(sway, 40, 0)
-    stepSway(sway, FRAME)
-    expect(sway.shown[2]).toBe(0)
-    stillSway(sway)
-    expect(sway.moving).toBe(false)
-    expect([...sway.shown].every((value) => value === 0)).toBe(true)
-    // A push held over from before stopping is gone too.
-    pushSway(sway, 0, 0)
-    expect(stepSway(sway, FRAME)).toBe(false)
-  })
-
-  it('does nothing when nothing pushed it', () => {
-    const sway = swung()
-    expect(stepSway(sway, FRAME)).toBe(false)
-    expect(sway.moving).toBe(false)
-  })
-})
-
-describe('the glide after a drag is let go', () => {
+describe('the turn going on after a drag is let go', () => {
   it('measures the pointer’s speed over its last moves', () => {
     const tracker = new PointerVelocity()
     for (let t = 0; t <= 100; t += 10) tracker.add(t, t * 2, -t)
@@ -207,6 +71,20 @@ describe('the glide after a drag is let go', () => {
     expect(travelled).toBeGreaterThan(250)
     expect(travelled).toBeLessThan(360)
     expect(time).toBeLessThan(2)
+  })
+
+  it('slides further with a longer time constant (the sphere’s turn)', () => {
+    const glide = startGlide(1000, 0)
+    if (glide === null) throw new Error('no glide')
+    let travelled = 0
+    const out = { x: 0, y: 0 }
+    runUntilStill((dt) => {
+      const moving = stepGlide(glide, dt, out, 0.6)
+      travelled += out.x
+      return moving
+    })
+    expect(travelled).toBeGreaterThan(520)
+    expect(travelled).toBeLessThan(640)
   })
 
   it('does not slide after a slow release, and caps a fling', () => {
@@ -376,10 +254,22 @@ describe('the transitions', () => {
   })
 })
 
-describe('colours in between', () => {
-  it('mixes two colours as an opaque one', () => {
-    expect(mixRgb([0, 0, 0], [255, 255, 255], 0)).toBe('rgb(0, 0, 0)')
-    expect(mixRgb([0, 0, 0], [255, 255, 255], 1)).toBe('rgb(255, 255, 255)')
-    expect(mixRgb([10, 100, 200], [30, 0, 0], 0.5)).toBe('rgb(20, 50, 100)')
+describe('the slow turn of the sphere at rest', () => {
+  it('turns once every 90 s, starting and stopping softly, and rests at exactly zero', () => {
+    expect(SPIN_SPEED * 90).toBeCloseTo(2 * Math.PI)
+    let speed = 0
+    speed = stepSpin(speed, true, FRAME)
+    expect(speed).toBeGreaterThan(0)
+    expect(speed).toBeLessThan(SPIN_SPEED / 10)
+    for (let t = 0; t < 4; t += FRAME) speed = stepSpin(speed, true, FRAME)
+    expect(speed).toBe(SPIN_SPEED)
+    speed = stepSpin(speed, false, FRAME)
+    expect(speed).toBeGreaterThan(SPIN_SPEED / 2)
+    const stop = runUntilStill((dt) => {
+      speed = stepSpin(speed, false, dt)
+      return speed !== 0
+    })
+    expect(stop).toBeLessThan(4)
+    expect(speed).toBe(0)
   })
 })

@@ -68,14 +68,12 @@ export interface GraphLayout {
   phase: LayoutPhase
   /** Whether every note started where it was kept (nothing was laid out again). */
   kept: boolean
-  pin(node: number, x: number, y: number): void
-  release(node: number): void
 }
 
 const SAVE_DELAY_MS = 400
 
 /**
- * Lays out `model` for `scope`, calling `draw` with each frame's positions (x, y pairs). `live`:
+ * Lays out `model` for `scope`, calling `draw` with each frame's positions (x, y, z triples). `live`:
  * the physics is on (frames as it moves); off, only the settled picture is drawn.
  */
 export function useGraphLayout(options: {
@@ -84,7 +82,7 @@ export function useGraphLayout(options: {
   live: boolean
   local: LocalStore
   vaultId: string
-  draw: (xy: Float32Array) => void
+  draw: (xyz: Float32Array) => void
 }): GraphLayout {
   const { model, scope, live, local, vaultId } = options
   const draw = useRef(options.draw)
@@ -115,7 +113,7 @@ export function useGraphLayout(options: {
     (data: LayoutFrame) => {
       const shown = current.current
       if (data.run !== run.current || shown === null) return
-      draw.current(data.xy)
+      draw.current(data.xyz)
       const phase: LayoutPhase = data.done ? 'settled' : 'moving'
       setProgress((now) => ({
         model: shown.model,
@@ -124,11 +122,11 @@ export function useGraphLayout(options: {
         kept: now !== null && now.model === shown.model && now.kept,
       }))
       if (!data.done) return
-      const xy = Float32Array.from(data.xy)
+      const xyz = Float32Array.from(data.xyz)
       if (saveTimer.current !== null) clearTimeout(saveTimer.current)
       saveTimer.current = setTimeout(() => {
         saveTimer.current = null
-        keepLayout(local, vaultId, shown.scope, { paths: shown.model.paths, xy }).catch(
+        keepLayout(local, vaultId, shown.scope, { paths: shown.model.paths, xyz }).catch(
           () => undefined,
         )
       }, SAVE_DELAY_MS)
@@ -156,8 +154,8 @@ export function useGraphLayout(options: {
     current.current = { model, scope, scopeKey }
     const start = (stored: KeptLayout | null) => {
       if (cancelled || run.current !== id) return
-      const { initial, known } = startingPlaces(stored, model.paths)
-      const alpha = startingHeat(known, model.n)
+      const { initial, known, flat } = startingPlaces(stored, model.paths)
+      const alpha = startingHeat(known, model.n, flat)
       setProgress({ model, scopeKey, phase: 'laying', kept: alpha === 0 && model.n > 0 })
       channel.current?.send({
         type: 'start',
@@ -185,13 +183,6 @@ export function useGraphLayout(options: {
     channel.current?.send({ type: 'live', live })
   }, [live])
 
-  const pin = useCallback((node: number, x: number, y: number) => {
-    channel.current?.send({ type: 'pin', index: node, x, y })
-  }, [])
-  const release = useCallback((node: number) => {
-    channel.current?.send({ type: 'unpin', index: node })
-  }, [])
-
   const mine =
     model !== null &&
     progress !== null &&
@@ -199,5 +190,5 @@ export function useGraphLayout(options: {
     progress.scopeKey === scopeKey
   const phase: LayoutPhase =
     model === null || scope === null ? 'idle' : mine ? progress.phase : 'laying'
-  return { phase, kept: mine && progress.kept, pin, release }
+  return { phase, kept: mine && progress.kept }
 }

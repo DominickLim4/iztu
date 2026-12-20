@@ -1,4 +1,4 @@
-// What the page and the layout worker say to each other. Positions travel as x, y pairs in a
+// What the page and the layout worker say to each other. Positions travel as x, y, z triples in a
 // Float32Array, transferred (never copied) from the worker.
 
 export type LayoutRequest =
@@ -17,18 +17,15 @@ export type LayoutRequest =
       live: boolean
       seed: number
     }
-  /** The physics on (moves, answers drags with its neighbours) or off (only the end is sent). */
+  /** The physics on (the picture moves as it settles) or off (only the end is sent). */
   | { type: 'live'; live: boolean }
-  /** A note dragged to x, y: held there; with the physics on, the others follow. */
-  | { type: 'pin'; index: number; x: number; y: number }
-  /** The drag ended: the note is let go (with the physics off, it stays where it was put). */
-  | { type: 'unpin'; index: number }
   | { type: 'stop' }
 
 export interface LayoutFrame {
   type: 'frame'
   run: number
-  xy: Float32Array
+  /** x, y, z of each note. */
+  xyz: Float32Array
   /** The layout settled (or was stopped): nothing moves until the next request. */
   done: boolean
 }

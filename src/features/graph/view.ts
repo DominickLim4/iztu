@@ -1,109 +1,139 @@
 import { reducedMotion } from '@/ui/motion'
-import { GRAPH_KIND } from '@/vault/contrib/graph-queries'
-import { neighbours, type GraphModel } from './model'
+import type { GraphModel } from './model'
 import {
   CAMERA_EASE,
   DIM_TAU,
   MAX_ZOOM,
   MIN_ZOOM,
   PointerVelocity,
+  SPIN_IDLE_MS,
   chaseCamera,
-  createSway,
   follow,
-  grabSway,
-  holdSway,
   lightUp,
-  mixRgb,
-  pushSway,
   settleLights,
   startGlide,
   stepGlide,
   stepLights,
-  stepSway,
-  stillSway,
+  stepSpin,
   zoomCamera,
   type Camera,
   type Glide,
   type Light,
-  type Rgb,
-  type Sway,
 } from './motion'
+import {
+  LINK_COLORS,
+  TONE_COLORS,
+  linkColor,
+  linkLights,
+  linkPhase,
+  pathHash,
+  toneOf,
+} from './palette'
+import {
+  PITCH_LIMIT,
+  SILHOUETTE,
+  createProjection,
+  followAngle,
+  frontOrbit,
+  projectAll,
+  projectPoint,
+  sphereOf,
+  turnOrbit,
+  wrapAngle,
+  type Orbit,
+  type Projection,
+  type Sphere,
+} from './projection'
 
-// The graph drawn on a 2D canvas, and the pointer on it. One stroke for the quiet links and one
-// fill per colour of node each frame; what is off the screen is skipped; names only where they
-// can be read (a large node, enough zoom, the node under the pointer or the keyboard, its
-// neighbours); sharp on any devicePixelRatio. Colours are the theme's tokens, read from the
-// canvas's styles.
+// The graph as a sphere of glowing points on a dark ground, drawn on a 2D canvas: the layout's
+// x, y, z turned by the orbit and seen in perspective (projection.ts), then placed by the 2D camera
+// (zoom and pan). Each point is a small glow stamped from a sprite drawn once per colour, added to
+// what is under it ('lighter'), so where points gather the cloud grows brighter, and the order of
+// drawing does not matter (nothing is sorted). The far side is smaller and dimmer. No link shows
+// at rest; the note under the pointer, or the one chosen, opens a fan of thin curved links in four
+// colours with small lights running along them, its neighbours lit and the rest dimmed. A few
+// names show in a faint grey beside the points, never on top of each other.
 //
-// It moves (motion.ts holds the numbers): the notes sway behind a drag of the background and
-// swing back when it stops or is let go, the drag glides on after it, zooms and fits ease, and
-// the note under the pointer (or the keyboard) grows with a pop and a halo while its neighbours
-// light up and the rest dims, both ways in ~170 ms. Frames run only while something moves and
-// stop by themselves when it all rests; a hidden tab lands everything at once. Under reduced
-// motion nothing travels: zoom and fit jump, nothing sways or glides, the light changes at once.
-
-/** The theme's colours, resolved: every in-between tone the drawing uses is made once here. */
-export interface ViewColors {
-  sheet: string
-  text: string
-  muted: string
-  accent: string
-  focus: string
-  /** A quiet link at each level of light: set back (0) to as usual (LEVELS - 1). */
-  link: string[]
-  /** A lit link, [quiet link's level][light's level]: from the quiet link to the accent. */
-  litLink: string[][]
-  /** A note of each tone (TONE) at each level of light: set back (0) to its own colour. */
-  node: string[][]
-  /** The search's rings, from the ground (0) to the accent. */
-  ring: string[]
-  /** The names' font: the theme's face, at the small size scaled by the device's text size. */
-  font: string
-}
+// It moves (motion.ts holds the numbers): the sphere turns slowly by itself when left alone, a
+// drag turns it and it goes on turning a little after it is let go, the wheel and the pinch zoom
+// along a short curve, and choosing a note turns the sphere to bring it to the front. Frames run
+// only while something moves (the slow turn counts) and stop when it all rests; a hidden tab or a
+// canvas out of sight draws nothing. The slow turn waits while the pointer is on the drawing or
+// the drawing has the focus; the lights on the links stop 10 s after the last touch. Under reduced
+// motion nothing turns by itself, no light runs, the camera never travels, and the light changes
+// at once; a drag still turns the sphere. A graph too big for the device (frames too far apart)
+// stops turning by itself and runs no lights; while the sphere stands still its points are drawn
+// once on a layer of their own, and a frame only lays the light over it.
 
 export interface ViewEvents {
-  /** A click on a node (no drag): open its note. */
-  open(node: number, event: { beside: boolean }): void
+  /** A click on a node: choose it; with Shift, Ctrl or ⌘, open it beside instead. */
+  pick(node: number, event: { beside: boolean }): void
+  /** A double click on a node: open its note. */
+  open(node: number): void
   /** The node under the pointer changed (-1: none). */
   hover(node: number): void
-  /** A node is dragged to x, y (the layout's units); `end` when it is let go. */
-  drag(node: number, x: number, y: number, end: boolean): void
-  /** A click on the background: the keyboard's node is let go. */
+  /** A click on the background: the note chosen is let go. */
   background(): void
+  /** A frame was drawn: what follows a node on the page moves with it. */
+  frame(): void
 }
 
-/** Names show on nodes at least this large on screen (CSS px)... */
-const LABEL_RADIUS = 7
-/** ...or on every node from this zoom on; they fade in over a little below each. */
-const LABEL_ZOOM = 1.6
-/** At most this many names a frame: past it the screen is a crowd anyway. */
-const LABEL_LIMIT = 350
-/** How much of the secondary text's colour a link takes; and a link and a note while another note is lit. */
-const LINK = 0.5
-const LINK_DIM = 0.18
-const NODE_DIM = 0.22
-/** Just under one device pixel: the width the canvas draws as a hairline. */
-const HAIRLINE = 0.98
+/** The glow sprite: drawn once per colour, this many device px across. */
+const SPRITE = 64
+/** Where the bright core ends, as a share of the sprite's radius: the rest is the glow. */
+const CORE = 0.27
 /**
- * The steps between set back and lit. A colour in between is one of these, made once per theme:
- * a fill or a stroke takes an opaque colour, never a faded one (see `readColors`), and a whole
- * group of notes at the same step still goes in one fill.
+ * On a very large graph the points are many and close: a short glow each (its core a larger share
+ * of the sprite), so the device paints a quarter of the pixels.
  */
-const LEVELS = 16
-/** The tones of a note: a note, a course or lesson, a roadmap, the note of a local graph. */
-const TONE = { note: 0, course: 1, roadmap: 2, center: 3 } as const
-const TONES = 4
-/** The halo around the lit note: two soft discs of the accent, this far out (CSS px) and this strong. */
-const HALO = [
-  { gap: 10, alpha: 0.1 },
-  { gap: 5, alpha: 0.2 },
-] as const
-/** A node no bucket holds this frame (off the screen, or lit and drawn on top). */
-const UNDRAWN = 255
-
-function level(value: number): number {
-  return Math.round(Math.max(0, Math.min(1, value)) * (LEVELS - 1))
-}
+const CORE_TIGHT = 0.55
+const TIGHT_FROM = 5000
+/** The light running along a link: its core radius (CSS px), and one loop's length (s). */
+const RUNNER_RADIUS = 1
+const RUNNER_LOOP = 1.6
+/** How lit the rest stays while a note is lit, and while the search has found others. */
+const DIM_FLOOR = 0.18
+const SEARCH_FLOOR = 0.2
+/** A lit link's opacity, and how much it bends: its control point off the middle, by its length. */
+const LINK_ALPHA = 0.72
+const LINK_BEND = 0.06
+/** A lit note's neighbours are drawn as discs at least this large (core radius, CSS px). */
+const LIT_RADIUS = 4.5
+/** After a drag is let go the sphere goes on turning, slowing with this time constant (s). */
+const COAST_TAU = 0.5
+/** The camera's trip to a chosen note: time constant of the turn (s); ~3× to look done. */
+const TRIP_TAU = 0.14
+/** A point under the pointer at least this near (CSS px) is hit; a finger reaches further. */
+const REACH_MOUSE = 8
+const REACH_TOUCH = 14
+/**
+ * A second press this soon after a click that chose a note (ms), and this near it (CSS px), is the
+ * rest of a double click: it neither lets the note go nor chooses another, and the double click
+ * opens the note the first click chose, wherever the trip has taken it since.
+ */
+const DOUBLE_MS = 500
+const DOUBLE_REACH = 10
+/** The lights along the links run this long after the last touch (ms), then stop (WCAG 2.2.2). */
+const LIGHTS_FOR_MS = 10_000
+/**
+ * Frames slower than this (ms between two frames), this many in a row, mean the graph is too big
+ * for this device to turn smoothly: the slow turn and the lights on the links stop for it.
+ */
+const SLOW_FRAME_MS = 40
+const SLOW_FRAMES = 4
+/** The faint names: their colour, how faint at most, and the grid that keeps them apart (px). */
+const NAME_COLOR = '#93a0b8'
+const NAME_LIT_COLOR = '#d5deef'
+const NAME_ALPHA = 0.34
+/** On a small graph the names are fewer and read as text: at least 4.5:1 on the ground. */
+const NAME_FEW_COLOR = '#a3aec4'
+const NAME_FEW_ALPHA = 0.8
+const NAME_CELL = 6
+const NAME_LENGTH = 30
+/** Under this many notes the points are drawn larger, and every name may show. */
+const FEW = 60
+/** The DOM label of the chosen note, as the canvas keeps room for it (CSS px, from the point). */
+const TAG_BOX = { dx: -14, dy: 10, width: 170, height: 48 }
 
 /** Leitura e visão's text size (90 to 150%): the root's font size over the browser's 16 px. */
 function rootScale(): number {
@@ -111,65 +141,41 @@ function rootScale(): number {
   return Number.isFinite(size) && size > 0 ? size / 16 : 1
 }
 
-function lerpRgb(a: Rgb, b: Rgb, t: number): Rgb {
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+function rgbOf(hex: string): [number, number, number] {
+  const value = Number.parseInt(hex.slice(1), 16)
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255]
 }
 
 /**
- * The theme's colours, each tone in between made opaque. A faded path drawn with globalAlpha
- * makes the canvas rasterize the whole path into a mask first (overlaps must not add up): ~100 ms
- * a frame with 10,000 links zoomed in. An opaque colour is drawn straight; so a link or a note
- * coming up or going steps through opaque colours, not through alpha.
+ * A soft glowing disc of `color`, drawn once: a near-white core that turns into the colour, then a
+ * glow fading to nothing. Stamped at any size; never a shadowBlur per point.
  */
-function readColors(element: Element): ViewColors {
-  const style = getComputedStyle(element)
-  const token = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback
-  const probe = document.createElement('canvas')
-  probe.width = 1
-  probe.height = 1
-  const g = probe.getContext('2d', { willReadFrequently: true })
-  /** `top` at `alpha` over `under`, as the canvas paints it. */
-  const paint = (top: string, under: string, alpha: number): Rgb => {
-    if (g === null) return [128, 128, 128]
-    g.globalAlpha = 1
-    g.fillStyle = under
-    g.fillRect(0, 0, 1, 1)
-    g.globalAlpha = alpha
-    g.fillStyle = top
-    g.fillRect(0, 0, 1, 1)
-    const [r = 0, green = 0, b = 0] = g.getImageData(0, 0, 1, 1).data
-    return [r, green, b]
+function glowSprite(color: string, tight = false): HTMLCanvasElement {
+  const canvas = document.createElement('canvas')
+  canvas.width = SPRITE
+  canvas.height = SPRITE
+  const g = canvas.getContext('2d')
+  if (g === null) return canvas
+  const [r, green, b] = rgbOf(color)
+  const tint = (white: number, alpha: number) =>
+    `rgba(${String(Math.round(r + (255 - r) * white))}, ${String(Math.round(green + (255 - green) * white))}, ${String(Math.round(b + (255 - b) * white))}, ${String(alpha)})`
+  const half = SPRITE / 2
+  const gradient = g.createRadialGradient(half, half, 0, half, half, half)
+  gradient.addColorStop(0, tint(0.75, 1))
+  if (tight) {
+    gradient.addColorStop(CORE_TIGHT * 0.45, tint(0.35, 1))
+    gradient.addColorStop(CORE_TIGHT, tint(0, 0.9))
+    gradient.addColorStop(0.78, tint(0, 0.25))
+  } else {
+    gradient.addColorStop(CORE * 0.45, tint(0.35, 1))
+    gradient.addColorStop(CORE, tint(0, 0.9))
+    gradient.addColorStop(CORE * 1.5, tint(0, 0.3))
+    gradient.addColorStop(0.55, tint(0, 0.07))
   }
-  const surfaceToken = token('--surface', '#f4f4f2')
-  const mutedToken = token('--muted', '#636361')
-  const accentToken = token('--accent', '#1b6e66')
-  const surface = paint(surfaceToken, surfaceToken, 1)
-  const accent = paint(accentToken, surfaceToken, 1)
-  // The links: the secondary text half over the drawing's ground, so a one-pixel line still reads.
-  const link = paint(mutedToken, surfaceToken, LINK)
-  const linkDim = paint(mutedToken, surfaceToken, LINK_DIM)
-  const mutedDim = paint(mutedToken, surfaceToken, NODE_DIM)
-  const tones: Rgb[] = [
-    paint(mutedToken, surfaceToken, 1),
-    paint(token('--blue', '#1b5e8a'), surfaceToken, 1),
-    paint(token('--purple', '#7a3e9d'), surfaceToken, 1),
-    accent,
-  ]
-  const steps = Array.from({ length: LEVELS }, (_, step) => step / (LEVELS - 1))
-  return {
-    sheet: token('--sheet', '#ffffff'),
-    text: token('--text', '#1f201d'),
-    muted: mutedToken,
-    accent: accentToken,
-    focus: token('--focus', '#1b6e66'),
-    link: steps.map((t) => mixRgb(linkDim, link, t)),
-    litLink: steps.map((quiet) =>
-      steps.map((t) => mixRgb(lerpRgb(linkDim, link, quiet), accent, t)),
-    ),
-    node: tones.map((tone) => steps.map((t) => mixRgb(mutedDim, tone, t))),
-    ring: steps.map((t) => mixRgb(surface, accent, t)),
-    font: `500 ${String(13 * rootScale())}px ${token('--font-sans', 'system-ui, sans-serif')}`,
-  }
+  gradient.addColorStop(1, tint(0, 0))
+  g.fillStyle = gradient
+  g.fillRect(0, 0, SPRITE, SPRITE)
+  return canvas
 }
 
 interface Press {
@@ -177,11 +183,13 @@ interface Press {
   node: number
   startX: number
   startY: number
-  /** Where the pointer was at the last move applied to the camera. */
   lastX: number
   lastY: number
   moved: boolean
-  pinch: { distance: number; k: number } | null
+  /** Shift or a button other than the main one: the drag moves the picture instead of turning it. */
+  pan: boolean
+  touch: boolean
+  pinch: { distance: number; k: number; midX: number; midY: number } | null
 }
 
 export class GraphView {
@@ -189,49 +197,113 @@ export class GraphView {
   private readonly context: CanvasRenderingContext2D
   private readonly events: ViewEvents
   private model: GraphModel | null = null
-  private xy: Float32Array = new Float32Array()
-  /** The camera drawn, and the one it eases to. */
+  private xyz: Float32Array = new Float32Array()
+  private sphere: Sphere = { cx: 0, cy: 0, cz: 0, radius: 1 }
+  private seen: Projection = createProjection(0)
+  /** How the sphere is turned now, and where a trip to a chosen note is turning it. */
+  private readonly orbit: Orbit = { yaw: 0, pitch: 0 }
+  private trip: Orbit | null = null
+  /** The turn going on after a drag, in px/s of the hand. */
+  private coast: Glide | null = null
+  private readonly coastStep = { x: 0, y: 0 }
+  private spin = 0
+  private spinOn = true
+  /** When the person last touched the drawing (ms): the slow turn waits a while after it. */
+  private touched = Number.NEGATIVE_INFINITY
+  private idleTimer: ReturnType<typeof setTimeout> | null = null
+  /** The camera drawn, and the one it eases to; the zoom that fits the sphere. */
   private readonly camera: Camera = { x: 0, y: 0, k: 1 }
   private target: Camera = { x: 0, y: 0, k: 1 }
   private ease: number = CAMERA_EASE.fit
-  private glide: Glide | null = null
-  private readonly glideStep = { x: 0, y: 0 }
+  private fitK = 1
   private readonly velocity = new PointerVelocity()
-  private sway: Sway = createSway(new Uint32Array())
   private readonly lights: Light[] = []
   /** How far the rest of the drawing is set back by a lit note, and by the search (0..1). */
   private hoverDim = 0
   private searchDim = 0
+  /** The seconds the lights on the links have run. */
+  private time = 0
   private width = 0
   private height = 0
   private ratio = 1
-  private colors: ViewColors
   private reduced: boolean
+  /** The canvas is on the screen, and the tab is shown: frames only then. */
+  private onScreen = true
+  private shown = true
   private frame = 0
   /** When the last step ran (ms), for the next step's dt. */
   private clock = 0
   private animating = false
   private hovered = -1
-  private focused = -1
+  private selected = -1
   private matches: Uint8Array | null = null
-  /** The last search's matches, while its rings and dimming fade out. */
+  /** The last search's matches, while its glow and dimming fade out. */
   private fading: Uint8Array | null = null
   private fitted = false
+  /** A small graph's points are drawn larger: a few notes alone on the sphere would look lost. */
+  private few = 1
   private readonly pointers = new Map<number, { x: number; y: number }>()
   private press: Press | null = null
-  // Per-node buffers of a frame, made once per model: nothing is allocated while drawing.
-  private drawn = new Float32Array()
-  private visible = new Uint8Array()
-  private bucket = new Uint8Array()
-  private order = new Int32Array()
+  private readonly sprites: HTMLCanvasElement[]
+  private readonly tightSprites: HTMLCanvasElement[]
+  /** The sprites the points are drawn with, and where their core ends: tight on a large graph. */
+  private pointSprites: HTMLCanvasElement[] = []
+  private pointCore = CORE
+  private readonly linkSprites: HTMLCanvasElement[]
+  private font = ''
+  private fontSize = 11
+  // Per-node buffers, made once per model: nothing is allocated while drawing.
   private boost = new Float32Array()
   private grow = new Float32Array()
   private named = new Uint8Array()
-  /** 1 for the lit notes (and those still fading) this frame: drawn on top, with their links. */
-  private spot = new Uint8Array()
-  private readonly counts = new Int32Array(LEVELS * TONES + 1)
-  /** The nodes grown at the last frame, to put back. */
+  /** Each name's width at the current font (NaN until measured), and the name as shown. */
+  private nameWidth = new Float32Array()
+  private names: string[] = []
+  /** The nodes by how many links they have, the most first: whose names show first. */
+  private priority = new Int32Array()
+  private grid = new Uint8Array()
+  private gridColumns = 0
+  private gridRows = 0
   private readonly grown: number[] = []
+  /** The notes lifted by the light in this frame. */
+  private readonly boosted: number[] = []
+  /** This frame's search matches (or the fading ones), the points' size, the names written. */
+  private frameMatches: Uint8Array | null = null
+  private frameSize = 1
+  private nameCount = 0
+  /** Each note's path hashed: a link keeps its colour whichever filter shows it. */
+  private pathHash = new Uint32Array()
+  /** The click that last chose a note, for the double click that follows it. */
+  private lastPick: { node: number; at: number; x: number; y: number; beside: boolean } | null =
+    null
+  /** The pointer is over the canvas; the keyboard is on it: the slow turn waits for neither. */
+  private pointerInside = false
+  private focused = false
+  /** The lights along the links are running in this frame. */
+  private running = false
+  /** Too many notes for this device to turn smoothly: no slow turn, no lights on the links. */
+  private heavy = false
+  private slowFrames = 0
+  /** Where a trip is bringing the chosen note on the screen (CSS px), until it is there. */
+  private landing: { x: number; y: number } | null = null
+  /**
+   * The projection is redone only when what it depends on changed: the places, the turn, the
+   * camera, the size. Its version counts the times it was redone.
+   */
+  private positionsVersion = 0
+  private readonly projectedFor = {
+    positions: -1,
+    yaw: Number.NaN,
+    pitch: Number.NaN,
+    x: Number.NaN,
+    y: Number.NaN,
+    k: Number.NaN,
+  }
+  private projection = 0
+  /** The points drawn once, fully lit, for the frames in which the sphere does not move. */
+  private readonly layer: HTMLCanvasElement
+  private layerFor = -1
+  private lastDrawnProjection = -1
   private readonly cleanup: (() => void)[] = []
   /** The last frame's time, in ms, for the measures. */
   lastFrameMs = 0
@@ -242,7 +314,12 @@ export class GraphView {
     if (context === null) throw new Error('2D canvas not available')
     this.context = context
     this.events = events
-    this.colors = readColors(canvas)
+    this.sprites = TONE_COLORS.map((color) => glowSprite(color))
+    this.tightSprites = TONE_COLORS.map((color) => glowSprite(color, true))
+    this.pointSprites = this.sprites
+    this.linkSprites = LINK_COLORS.map((color) => glowSprite(color))
+    this.layer = document.createElement('canvas')
+    this.readFont()
     this.reduced = reducedMotion()
     const listen = <K extends keyof HTMLElementEventMap>(
       type: K,
@@ -266,13 +343,41 @@ export class GraphView {
     listen('pointercancel', (event) => {
       this.up(event, true)
     })
+    listen('pointerenter', () => {
+      this.pointerInside = true
+      this.touch()
+    })
     listen('pointerleave', () => {
+      this.pointerInside = false
       if (this.press === null) this.setHover(-1)
+      this.scheduleIdle()
+    })
+    listen('focus', () => {
+      // The keyboard's focus (not a click's): someone is reading the drawing note by note.
+      this.focused = canvas.matches(':focus-visible')
+      this.request()
+    })
+    listen('blur', () => {
+      this.focused = false
+      this.scheduleIdle()
+    })
+    listen('dblclick', (event) => {
+      // The note the first click chose: the trip may have taken it from under the pointer since.
+      const pick = this.lastPick
+      this.lastPick = null
+      if (pick !== null && performance.now() - pick.at < DOUBLE_MS * 2) {
+        if (!pick.beside) this.events.open(pick.node)
+        return
+      }
+      const rect = canvas.getBoundingClientRect()
+      const node = this.nodeAt(event.clientX - rect.left, event.clientY - rect.top)
+      if (node !== -1) this.events.open(node)
     })
     listen(
       'wheel',
       (event) => {
         event.preventDefault()
+        this.touch()
         const rect = canvas.getBoundingClientRect()
         // A pinch on a trackpad comes as a wheel with Ctrl: it moves faster.
         const speed = event.ctrlKey ? 0.01 : 0.0015
@@ -291,15 +396,28 @@ export class GraphView {
     this.cleanup.push(() => {
       resize.disconnect()
     })
-    // The theme lives on <html>, and so does the device's motion choice: a new theme (or
-    // Contraste reforçado) changes the colours; reduced motion lands what is moving.
-    const theme = new MutationObserver(() => {
-      this.colors = readColors(canvas)
+    // The canvas out of sight (a pane scrolled away, a screen behind): no frames for it.
+    if (typeof IntersectionObserver === 'function') {
+      const sight = new IntersectionObserver((entries) => {
+        const entry = entries.at(-1)
+        if (entry === undefined) return
+        this.onScreen = entry.isIntersecting
+        this.setShown()
+      })
+      sight.observe(canvas)
+      this.cleanup.push(() => {
+        sight.disconnect()
+      })
+    }
+    // The text size lives on <html>, and so does the device's motion choice: a new size changes
+    // the names' font; reduced motion lands what is moving.
+    const root = new MutationObserver(() => {
+      this.readFont()
       this.motionChanged()
     })
-    theme.observe(document.documentElement, { attributes: true })
+    root.observe(document.documentElement, { attributes: true })
     this.cleanup.push(() => {
-      theme.disconnect()
+      root.disconnect()
     })
     if (typeof matchMedia === 'function') {
       const system = matchMedia('(prefers-reduced-motion: reduce)')
@@ -313,13 +431,7 @@ export class GraphView {
     }
     // A hidden tab draws nothing: what was moving lands at once, and the next frame shows it.
     const visibility = () => {
-      if (document.visibilityState !== 'hidden') {
-        this.request()
-        return
-      }
-      cancelAnimationFrame(this.frame)
-      this.frame = 0
-      this.land()
+      this.setShown()
     }
     document.addEventListener('visibilitychange', visibility)
     this.cleanup.push(() => {
@@ -331,40 +443,56 @@ export class GraphView {
   destroy(): void {
     cancelAnimationFrame(this.frame)
     this.frame = 0
+    this.clearIdle()
     for (const undo of this.cleanup.splice(0)) undo()
   }
 
-  setModel(model: GraphModel, xy: Float32Array): void {
+  setModel(model: GraphModel, xyz: Float32Array): void {
     this.model = model
-    this.xy = xy
     this.hovered = -1
-    this.focused = -1
+    this.selected = -1
     this.fitted = false
+    this.trip = null
+    this.coast = null
+    this.landing = null
+    this.lastPick = null
+    this.heavy = false
+    this.slowFrames = 0
     const n = model.n
-    this.sway = createSway(model.degree)
-    this.drawn = new Float32Array(2 * n)
-    this.visible = new Uint8Array(n)
-    this.bucket = new Uint8Array(n)
-    this.order = new Int32Array(n)
+    this.few = n >= FEW ? 1 : 1 + (0.8 * (FEW - n)) / FEW
+    this.pointSprites = n > TIGHT_FROM ? this.tightSprites : this.sprites
+    this.pointCore = n > TIGHT_FROM ? CORE_TIGHT : CORE
+    this.pathHash = Uint32Array.from({ length: n }, (_, i) => pathHash(model.paths[i] ?? ''))
+    this.seen = createProjection(n)
     this.boost = new Float32Array(n)
     this.grow = new Float32Array(n)
     this.named = new Uint8Array(n)
-    this.spot = new Uint8Array(n)
+    this.nameWidth = new Float32Array(n).fill(Number.NaN)
+    this.names = Array.from({ length: n }, (_, i) => {
+      const text = model.labels[i] ?? ''
+      return text.length > NAME_LENGTH ? `${text.slice(0, NAME_LENGTH - 1).trimEnd()}…` : text
+    })
+    this.priority = Int32Array.from({ length: n }, (_, i) => i).sort(
+      (a, b) => (model.degree[b] ?? 0) - (model.degree[a] ?? 0) || a - b,
+    )
     this.grown.length = 0
     this.lights.length = 0
     this.hoverDim = 0
-    this.fitIfReady()
-    this.request()
+    this.setPositions(xyz)
   }
 
-  setPositions(xy: Float32Array): void {
-    this.xy = xy
+  /** The layout's places (x, y, z triples): a frame of the layout, or the settled picture. */
+  setPositions(xyz: Float32Array): void {
+    this.xyz = xyz
+    this.positionsVersion++
+    const n = this.model?.n ?? 0
+    if (xyz.length >= 3 * n && n > 0) this.sphere = sphereOf(xyz, n)
     this.fitIfReady()
     this.request()
   }
 
   positions(): Float32Array {
-    return this.xy
+    return this.xyz
   }
 
   setMatches(matches: Uint8Array | null): void {
@@ -373,59 +501,73 @@ export class GraphView {
     this.kick()
   }
 
-  setFocus(node: number): void {
-    this.focused = node
-    if (node !== -1) this.reveal(node)
+  /**
+   * Chooses `node` (-1: none): it lights up, and the sphere turns to bring it to the front, where
+   * the card beside it has room (unless motion is reduced: then only a note off the screen is
+   * brought onto it, at once).
+   */
+  setSelected(node: number): void {
+    const before = this.selected
+    this.selected = node
+    if (node !== -1) this.touched = performance.now()
+    if (node !== -1 && node !== before) this.travelTo(node)
+    if (node === -1 && before !== -1) {
+      // Let go: the camera comes back to the middle, at the zoom it has.
+      this.trip = null
+      this.landing = null
+      this.zoomTo({ k: this.target.k, x: this.width / 2, y: this.height / 2 }, CAMERA_EASE.fit)
+    }
+    if (node === -1) {
+      this.lastPick = null
+      this.scheduleIdle()
+    }
     lightUp(this.lights, this.lit())
     this.kick()
   }
 
-  /** Eases the camera to show every node, with a margin (at once the first time, or with `now`). */
+  /**
+   * Where the chosen note will rest on the screen (CSS px): where a trip is bringing it, or where
+   * it is drawn now. The card waits for it there; the label follows the point.
+   */
+  destination(node: number): { x: number; y: number } | null {
+    if (node === this.selected && this.landing !== null) return this.landing
+    return this.screenOf(node)
+  }
+
+  /** Whether the sphere turns by itself when left alone (the tests and the measures turn it off). */
+  setSpin(on: boolean): void {
+    this.spinOn = on
+    if (!on) this.spin = 0
+    this.request()
+  }
+
+  /** The person did something with the drawing (a key, a button): the slow turn waits. */
+  touch(): void {
+    this.touched = performance.now()
+    this.scheduleIdle()
+    // The lights on the links, stopped after a while, run again.
+    if (this.lights.length > 0 && !this.running && !this.reduced && !this.heavy) this.kick()
+  }
+
+  /** Eases the camera to show the whole sphere, with a margin (at once the first time, or with `now`). */
   fit(now = false): void {
     const model = this.model
     if (model === null || model.n === 0 || this.width === 0) return
-    let minX = Infinity
-    let minY = Infinity
-    let maxX = -Infinity
-    let maxY = -Infinity
-    for (let i = 0; i < model.n; i++) {
-      const x = this.xy[2 * i] ?? 0
-      const y = this.xy[2 * i + 1] ?? 0
-      const r = model.radius[i] ?? 4
-      minX = Math.min(minX, x - r)
-      maxX = Math.max(maxX, x + r)
-      minY = Math.min(minY, y - r)
-      maxY = Math.max(maxY, y + r)
-    }
-    const margin = 32
-    const k = Math.min(
-      (this.width - 2 * margin) / Math.max(maxX - minX, 1),
-      (this.height - 2 * margin) / Math.max(maxY - minY, 1),
-      2,
+    const margin = Math.min(48, Math.min(this.width, this.height) * 0.08)
+    const reach = this.sphere.radius * SILHOUETTE
+    const k = Math.max(
+      MIN_ZOOM,
+      Math.min(MAX_ZOOM, (Math.min(this.width, this.height) / 2 - margin) / Math.max(reach, 1)),
     )
-    const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, k))
-    this.glide = null
     this.fitted = true
-    this.zoomTo(
-      {
-        k: zoom,
-        x: this.width / 2 - ((minX + maxX) / 2) * zoom,
-        y: this.height / 2 - ((minY + maxY) / 2) * zoom,
-      },
-      CAMERA_EASE.fit,
-      now,
-    )
+    this.fitK = k
+    this.zoomTo({ k, x: this.width / 2, y: this.height / 2 }, CAMERA_EASE.fit, now)
   }
 
   /** Zooms by `factor` around the middle of the canvas (the buttons and the keys). */
   zoomBy(factor: number): void {
+    this.touch()
     this.zoomTo(zoomCamera(this.target, factor, this.width / 2, this.height / 2), CAMERA_EASE.step)
-  }
-
-  /** Moves the camera by dx, dy CSS pixels. */
-  panBy(dx: number, dy: number): void {
-    this.shift(dx, dy)
-    this.request()
   }
 
   /** The zoom the camera is at, or easing to. */
@@ -433,7 +575,12 @@ export class GraphView {
     return this.target.k
   }
 
-  /** Whether frames are running: something sways, glides, eases or fades. */
+  /** How the sphere is turned now (yaw, pitch). */
+  turn(): Orbit {
+    return { yaw: this.orbit.yaw, pitch: this.orbit.pitch }
+  }
+
+  /** Whether frames are running: something turns, eases or fades. */
   moving(): boolean {
     return this.animating
   }
@@ -445,8 +592,16 @@ export class GraphView {
     this.tick()
   }
 
+  /** Where a chosen note is brought to: left of the middle on a wide canvas, high on a narrow one. */
+  anchor(): { x: number; y: number } {
+    return this.width >= 640
+      ? { x: this.width * 0.36, y: this.height * 0.42 }
+      : { x: this.width / 2, y: this.height * 0.3 }
+  }
+
   private fitIfReady(): void {
-    if (!this.fitted && this.width > 0 && this.xy.length > 0) this.fit(true)
+    const n = this.model?.n ?? 0
+    if (!this.fitted && this.width > 0 && n > 0 && this.xyz.length >= 3 * n) this.fit(true)
   }
 
   /** Sends the camera to `target`, easing with time constant `ease` unless motion is reduced. */
@@ -461,27 +616,42 @@ export class GraphView {
     }
   }
 
-  /** Moves the camera and where it is going by the same dx, dy (a drag, a glide, a resize). */
-  private shift(dx: number, dy: number): void {
-    this.camera.x += dx
-    this.camera.y += dy
-    this.target = { ...this.target, x: this.target.x + dx, y: this.target.y + dy }
-  }
-
   private lit(): number {
-    return this.hovered !== -1 ? this.hovered : this.focused
+    return this.hovered !== -1 ? this.hovered : this.selected
   }
 
-  /** Brings a node into view when it is (or is going to be) off the screen or at its edge. */
-  private reveal(node: number): void {
-    const { x, y, k } = this.target
-    const sx = (this.xy[2 * node] ?? 0) * k + x
-    const sy = (this.xy[2 * node + 1] ?? 0) * k + y
-    const margin = 48
-    if (sx >= margin && sx <= this.width - margin && sy >= margin && sy <= this.height - margin) {
+  /** Turns the sphere to bring `node` to the front at the anchor; under reduced motion, only onto the screen. */
+  private travelTo(node: number): void {
+    const n = this.model?.n ?? 0
+    if (node < 0 || node >= n || this.xyz.length < 3 * n) return
+    const x = this.xyz[3 * node] ?? 0
+    const y = this.xyz[3 * node + 1] ?? 0
+    const z = this.xyz[3 * node + 2] ?? 0
+    const k = this.target.k
+    if (this.reduced) {
+      const at = projectPoint(x, y, z, this.sphere, this.orbit)
+      const sx = at.px * k + this.target.x
+      const sy = at.py * k + this.target.y
+      const margin = 48
+      if (sx >= margin && sx <= this.width - margin && sy >= margin && sy <= this.height - margin) {
+        return
+      }
+      const anchor = this.anchor()
+      this.zoomTo({ k, x: anchor.x - at.px * k, y: anchor.y - at.py * k }, 0, true)
       return
     }
-    this.zoomTo({ k, x: this.width / 2 - (sx - x), y: this.height / 2 - (sy - y) }, CAMERA_EASE.fit)
+    const front = frontOrbit(x - this.sphere.cx, y - this.sphere.cy, z - this.sphere.cz)
+    const trip = {
+      yaw: front.yaw,
+      pitch: Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, front.pitch)),
+    }
+    // Where the note lands on the plane with that turn (off the middle when the pitch is held).
+    const at = projectPoint(x, y, z, this.sphere, trip)
+    const anchor = this.anchor()
+    this.trip = trip
+    this.coast = null
+    this.landing = anchor
+    this.zoomTo({ k, x: anchor.x - at.px * k, y: anchor.y - at.py * k }, CAMERA_EASE.fit)
   }
 
   private motionChanged(): void {
@@ -493,16 +663,45 @@ export class GraphView {
     this.request()
   }
 
-  /** Everything at once where it was going: the camera, the glide, the sway, the light. */
+  private setShown(): void {
+    const shown = this.onScreen && document.visibilityState !== 'hidden'
+    if (shown === this.shown) return
+    this.shown = shown
+    if (shown) {
+      this.request()
+      return
+    }
+    cancelAnimationFrame(this.frame)
+    this.frame = 0
+    this.clearIdle()
+    this.land()
+  }
+
+  /** Everything at once where it was going: the camera, the turn, the light. */
   private land(): void {
     Object.assign(this.camera, this.target)
-    this.glide = null
-    stillSway(this.sway)
+    if (this.trip !== null) Object.assign(this.orbit, this.trip)
+    this.trip = null
+    this.landing = null
+    this.coast = null
+    this.spin = 0
     settleLights(this.lights, !this.reduced)
     this.hoverDim = this.lit() === -1 ? 0 : 1
     this.searchDim = this.matches === null ? 0 : 1
     if (this.matches === null) this.fading = null
     this.setAnimating(false)
+  }
+
+  private readFont(): void {
+    const scale = rootScale()
+    const family =
+      getComputedStyle(this.canvas).getPropertyValue('--font-sans').trim() ||
+      'system-ui, sans-serif'
+    const font = `500 ${String(11 * scale)}px ${family}`
+    if (font === this.font) return
+    this.font = font
+    this.fontSize = 11 * scale
+    this.nameWidth.fill(Number.NaN)
   }
 
   private resize(): void {
@@ -512,18 +711,27 @@ export class GraphView {
     const height = Math.round(rect.height)
     if (width === this.width && height === this.height && ratio === this.ratio) return
     // Keep what was in the middle in the middle.
-    if (this.width > 0) this.shift((width - this.width) / 2, (height - this.height) / 2)
+    if (this.width > 0) {
+      const dx = (width - this.width) / 2
+      const dy = (height - this.height) / 2
+      this.camera.x += dx
+      this.camera.y += dy
+      this.target = { ...this.target, x: this.target.x + dx, y: this.target.y + dy }
+    }
     this.width = width
     this.height = height
     this.ratio = ratio
     this.canvas.width = Math.max(1, Math.round(width * ratio))
     this.canvas.height = Math.max(1, Math.round(height * ratio))
+    this.gridColumns = Math.ceil(width / NAME_CELL) + 1
+    this.gridRows = Math.ceil(height / NAME_CELL) + 1
+    this.grid = new Uint8Array(this.gridColumns * this.gridRows)
     this.fitIfReady()
     this.request()
   }
 
   private request(): void {
-    if (this.frame !== 0) return
+    if (this.frame !== 0 || !this.shown) return
     // From rest, the first step counts from now, not from the last frame drawn long ago.
     if (!this.animating) this.clock = performance.now()
     this.frame = requestAnimationFrame(() => {
@@ -538,7 +746,7 @@ export class GraphView {
    */
   private kick(): void {
     this.request()
-    if (!this.reduced) this.setAnimating(true)
+    if (!this.reduced && this.shown) this.setAnimating(true)
   }
 
   private setAnimating(on: boolean): void {
@@ -547,25 +755,88 @@ export class GraphView {
     this.canvas.toggleAttribute('data-moving', on)
   }
 
+  /** The slow turn would play, but for the wait after a touch. */
+  private couldSpin(): boolean {
+    return (
+      this.spinOn &&
+      !this.reduced &&
+      !this.heavy &&
+      this.shown &&
+      !this.pointerInside &&
+      !this.focused &&
+      (this.model?.n ?? 0) > 1 &&
+      this.hovered === -1 &&
+      this.selected === -1 &&
+      this.press === null &&
+      this.trip === null &&
+      this.coast === null
+    )
+  }
+
+  private clearIdle(): void {
+    if (this.idleTimer !== null) clearTimeout(this.idleTimer)
+    this.idleTimer = null
+  }
+
+  /** Asks for a frame when the wait after the last touch ends, if the slow turn may play then. */
+  private scheduleIdle(): void {
+    this.clearIdle()
+    if (!this.couldSpin()) return
+    const wait = this.touched + SPIN_IDLE_MS - performance.now()
+    if (wait <= 0) {
+      this.request()
+      return
+    }
+    this.idleTimer = setTimeout(() => {
+      this.idleTimer = null
+      this.request()
+    }, wait + 16)
+  }
+
   /** Steps every motion by the time since the last step, draws, and asks for another frame while one moves. */
   private tick(): void {
     const started = performance.now()
-    const dt = Math.min(Math.max((started - this.clock) / 1000, 0), 0.05)
+    const interval = started - this.clock
+    const dt = Math.min(Math.max(interval / 1000, 0), 0.05)
     this.clock = started
+    // Frames one after another that come too far apart: this device cannot keep up with this
+    // graph turning, so it stops turning by itself and the lights stop running.
+    if (this.animating && !this.heavy) {
+      this.slowFrames = interval > SLOW_FRAME_MS ? this.slowFrames + 1 : 0
+      if (this.slowFrames >= SLOW_FRAMES) {
+        this.heavy = true
+        this.spin = 0
+      }
+    }
     const animate = !this.reduced
     let moving = false
-    if (this.glide !== null) {
-      const going = stepGlide(this.glide, dt, this.glideStep)
-      this.shift(this.glideStep.x, this.glideStep.y)
+    // The turn: after a drag, a trip to a chosen note, or the slow turn at rest.
+    if (this.coast !== null) {
+      const going = stepGlide(this.coast, dt, this.coastStep, COAST_TAU)
+      turnOrbit(this.orbit, this.coastStep.x, this.coastStep.y, this.sphere.radius, this.camera.k)
       if (going) moving = true
-      else this.glide = null
+      else this.coast = null
+    }
+    if (this.trip !== null) {
+      this.orbit.yaw = followAngle(this.orbit.yaw, this.trip.yaw, dt, TRIP_TAU)
+      this.orbit.pitch = followAngle(this.orbit.pitch, this.trip.pitch, dt, TRIP_TAU)
+      const yawLeft = Math.abs(wrapAngle(this.orbit.yaw - this.trip.yaw))
+      if (yawLeft < 1e-4 && Math.abs(this.orbit.pitch - this.trip.pitch) < 1e-4) this.trip = null
+      else moving = true
+    }
+    const spinning = this.couldSpin() && started - this.touched >= SPIN_IDLE_MS
+    this.spin = animate ? stepSpin(this.spin, spinning, dt) : 0
+    if (this.spin !== 0) {
+      this.orbit.yaw -= this.spin * dt
+      moving = true
     }
     const { camera, target } = this
     if (camera.x !== target.x || camera.y !== target.y || camera.k !== target.k) {
       if (!animate) Object.assign(camera, target)
       else if (!chaseCamera(camera, target, dt, this.ease)) moving = true
     }
-    if (stepSway(this.sway, dt)) moving = true
+    const arrived = camera.x === target.x && camera.y === target.y && camera.k === target.k
+    if (this.landing !== null && this.trip === null && arrived) this.landing = null
     if (stepLights(this.lights, dt, animate)) moving = true
     const hoverTo = this.lit() === -1 ? 0 : 1
     this.hoverDim = animate ? follow(this.hoverDim, hoverTo, dt, DIM_TAU) : hoverTo
@@ -573,29 +844,72 @@ export class GraphView {
     this.searchDim = animate ? follow(this.searchDim, searchTo, dt, DIM_TAU) : searchTo
     if (this.searchDim === 0) this.fading = null
     if (this.hoverDim !== hoverTo || this.searchDim !== searchTo) moving = true
+    // The lights along a lit note's links keep running, for a while after the last touch.
+    this.running =
+      animate && !this.heavy && this.lights.length > 0 && started - this.touched < LIGHTS_FOR_MS
+    if (this.running) {
+      this.time += dt
+      moving = true
+    }
     this.draw()
     this.lastFrameMs = performance.now() - started
     this.setAnimating(moving)
+    this.events.frame()
     if (moving) this.request()
+    else this.scheduleIdle()
   }
 
-  /** The node under the point (CSS px of the canvas), or -1: the topmost, with a minimum target. */
-  nodeAt(sx: number, sy: number): number {
+  /** Projects every node through the orbit and the camera, as they are now. */
+  private project(): boolean {
     const model = this.model
-    if (model === null) return -1
-    const { x, y, k } = this.camera
-    const shown = this.sway.shown
+    if (model === null || model.n === 0 || this.xyz.length < 3 * model.n) return false
+    const { orbit, camera, projectedFor: last } = this
+    if (
+      last.positions === this.positionsVersion &&
+      last.yaw === orbit.yaw &&
+      last.pitch === orbit.pitch &&
+      last.x === camera.x &&
+      last.y === camera.y &&
+      last.k === camera.k
+    ) {
+      return true
+    }
+    projectAll(this.xyz, model.n, this.sphere, orbit, camera, this.seen)
+    last.positions = this.positionsVersion
+    last.yaw = orbit.yaw
+    last.pitch = orbit.pitch
+    last.x = camera.x
+    last.y = camera.y
+    last.k = camera.k
+    this.projection++
+    return true
+  }
+
+  /** How large the points are drawn for the zoom: they grow a little as it nears, never as much. */
+  private pointScale(): number {
+    return this.few * Math.max(0.75, Math.min(2.4, Math.sqrt(this.camera.k / this.fitK)))
+  }
+
+  /** The node under the point (CSS px of the canvas), or -1: the nearest, the front one on a tie. */
+  nodeAt(sx: number, sy: number, reach = REACH_MOUSE): number {
+    const model = this.model
+    if (model === null || !this.project()) return -1
+    const { sx: xs, sy: ys, scale, front } = this.seen
+    const size = this.pointScale()
     let best = -1
-    let bestDistance = Infinity
+    let bestScore = Infinity
     for (let i = 0; i < model.n; i++) {
-      // Where the node is drawn: its place, and its sway.
-      const dx = (this.xy[2 * i] ?? 0) * k + x + (shown[2 * i] ?? 0) - sx
-      const dy = (this.xy[2 * i + 1] ?? 0) * k + y + (shown[2 * i + 1] ?? 0) - sy
-      const reach = Math.max((model.radius[i] ?? 4) * k * (1 + (this.grow[i] ?? 0)), 8)
-      const distance = dx * dx + dy * dy
-      if (distance <= reach * reach && distance < bestDistance) {
+      const dx = (xs[i] ?? 0) - sx
+      const dy = (ys[i] ?? 0) - sy
+      const r = (model.radius[i] ?? 1) * (scale[i] ?? 1) * size * (1 + (this.grow[i] ?? 0))
+      const hit = Math.max(r * 2, reach)
+      const d2 = dx * dx + dy * dy
+      if (d2 > hit * hit) continue
+      // Nearer the pointer first; between two about as near, the one in front.
+      const score = Math.sqrt(d2) + (1 - (front[i] ?? 0)) * 2
+      if (score < bestScore) {
         best = i
-        bestDistance = distance
+        bestScore = score
       }
     }
     return best
@@ -603,19 +917,20 @@ export class GraphView {
 
   /** Where node i is drawn on the canvas, in CSS px; null when there is none. */
   screenOf(node: number): { x: number; y: number } | null {
-    if (this.model === null || node < 0 || node >= this.model.n) return null
-    const { x, y, k } = this.camera
-    return {
-      x: (this.xy[2 * node] ?? 0) * k + x + (this.sway.shown[2 * node] ?? 0),
-      y: (this.xy[2 * node + 1] ?? 0) * k + y + (this.sway.shown[2 * node + 1] ?? 0),
-    }
+    if (this.model === null || node < 0 || node >= this.model.n || !this.project()) return null
+    return { x: this.seen.sx[node] ?? 0, y: this.seen.sy[node] ?? 0 }
   }
 
-  /** Where node i's place in the layout is on the canvas, without its sway; null when there is none. */
-  placeOf(node: number): { x: number; y: number } | null {
-    if (this.model === null || node < 0 || node >= this.model.n) return null
-    const { x, y, k } = this.camera
-    return { x: (this.xy[2 * node] ?? 0) * k + x, y: (this.xy[2 * node + 1] ?? 0) * k + y }
+  /** Where every node is drawn (x, y pairs, CSS px): which way the arrows go from a note. */
+  screenPositions(): Float32Array {
+    const n = this.model?.n ?? 0
+    const xy = new Float32Array(2 * n)
+    if (!this.project()) return xy
+    for (let i = 0; i < n; i++) {
+      xy[2 * i] = this.seen.sx[i] ?? 0
+      xy[2 * i + 1] = this.seen.sy[i] ?? 0
+    }
+    return xy
   }
 
   private local(event: PointerEvent): { x: number; y: number } {
@@ -630,17 +945,21 @@ export class GraphView {
     this.events.hover(node)
     lightUp(this.lights, this.lit())
     this.kick()
+    if (node === -1) this.scheduleIdle()
   }
 
   private down(event: PointerEvent): void {
-    if (event.button !== 0 && event.pointerType === 'mouse') return
+    if (event.button !== 0 && event.pointerType === 'mouse' && event.button !== 1) return
+    this.touch()
     const point = this.local(event)
     this.pointers.set(event.pointerId, point)
     this.canvas.setPointerCapture(event.pointerId)
-    // A touch stops a glide where it is.
-    this.glide = null
+    // A touch stops the turn where it is.
+    this.coast = null
+    this.trip = null
+    const touch = event.pointerType === 'touch'
     if (this.pointers.size === 2) {
-      // A second finger: a pinch from here on, no drag, no click.
+      // A second finger: a pinch (and a move of both) from here on, no turn, no click.
       const [a, b] = [...this.pointers.values()]
       this.press = {
         id: event.pointerId,
@@ -650,30 +969,32 @@ export class GraphView {
         lastX: point.x,
         lastY: point.y,
         moved: true,
+        pan: true,
+        touch,
         pinch: {
           distance: Math.hypot((a?.x ?? 0) - (b?.x ?? 0), (a?.y ?? 0) - (b?.y ?? 0)),
           k: this.camera.k,
+          midX: ((a?.x ?? 0) + (b?.x ?? 0)) / 2,
+          midY: ((a?.y ?? 0) + (b?.y ?? 0)) / 2,
         },
       }
       return
     }
-    const node = this.nodeAt(point.x, point.y)
     this.press = {
       id: event.pointerId,
-      node,
+      node: this.nodeAt(point.x, point.y, touch ? REACH_TOUCH : REACH_MOUSE),
       startX: point.x,
       startY: point.y,
       lastX: point.x,
       lastY: point.y,
       moved: false,
+      pan: event.shiftKey || event.button === 1,
+      touch,
       pinch: null,
     }
     this.velocity.clear()
     this.velocity.add(performance.now(), point.x, point.y)
-    if (node !== -1) holdSway(this.sway, node)
-    else if (!this.reduced && this.model !== null) {
-      grabSway(this.sway, this.xy, this.camera, point.x, point.y)
-    }
+    this.request()
   }
 
   private move(event: PointerEvent): void {
@@ -681,42 +1002,44 @@ export class GraphView {
     if (this.pointers.has(event.pointerId)) this.pointers.set(event.pointerId, point)
     const press = this.press
     if (press === null) {
+      // The pointer over the drawing: the slow turn waits, so a note stays where it is aimed at.
+      this.touch()
       this.setHover(this.nodeAt(point.x, point.y))
       return
     }
+    this.touch()
     if (press.pinch !== null) {
       const [a, b] = [...this.pointers.values()]
       if (a === undefined || b === undefined) return
       const distance = Math.hypot(a.x - b.x, a.y - b.y)
+      const midX = (a.x + b.x) / 2
+      const midY = (a.y + b.y) / 2
       const factor = (press.pinch.k * distance) / Math.max(press.pinch.distance, 1) / this.camera.k
-      // The fingers are the motion: the zoom follows them at once.
-      this.zoomTo(zoomCamera(this.camera, factor, (a.x + b.x) / 2, (a.y + b.y) / 2), 0, true)
+      // The fingers are the motion: the zoom and the move follow them at once.
+      const zoomed = zoomCamera(this.camera, factor, midX, midY)
+      zoomed.x += midX - press.pinch.midX
+      zoomed.y += midY - press.pinch.midY
+      press.pinch.midX = midX
+      press.pinch.midY = midY
+      this.zoomTo(zoomed, 0, true)
       return
     }
     if (event.pointerId !== press.id) return
     if (!press.moved && Math.hypot(point.x - press.startX, point.y - press.startY) < 4) return
+    if (!press.moved) this.setHover(-1)
     press.moved = true
-    if (press.node === -1) {
-      const dx = point.x - press.lastX
-      const dy = point.y - press.lastY
-      press.lastX = point.x
-      press.lastY = point.y
-      this.shift(dx, dy)
-      this.velocity.add(performance.now(), point.x, point.y)
-      // The notes trail behind the hand, each by its share.
-      if (this.reduced) this.request()
-      else {
-        pushSway(this.sway, dx, dy)
-        this.kick()
-      }
-      return
+    const dx = point.x - press.lastX
+    const dy = point.y - press.lastY
+    press.lastX = point.x
+    press.lastY = point.y
+    this.velocity.add(performance.now(), point.x, point.y)
+    if (press.pan) {
+      this.camera.x += dx
+      this.camera.y += dy
+      this.target = { ...this.target, x: this.target.x + dx, y: this.target.y + dy }
+    } else {
+      turnOrbit(this.orbit, dx, dy, this.sphere.radius, this.camera.k)
     }
-    const { x, y, k } = this.camera
-    const wx = (point.x - x) / k
-    const wy = (point.y - y) / k
-    this.xy[2 * press.node] = wx
-    this.xy[2 * press.node + 1] = wy
-    this.events.drag(press.node, wx, wy, false)
     this.request()
   }
 
@@ -730,301 +1053,444 @@ export class GraphView {
     }
     if (event.pointerId !== press.id) return
     this.press = null
-    if (press.node !== -1 && press.moved) {
-      this.events.drag(
-        press.node,
-        this.xy[2 * press.node] ?? 0,
-        this.xy[2 * press.node + 1] ?? 0,
-        true,
-      )
-      return
-    }
-    if (press.node === -1 && press.moved) {
-      // Let go while moving: the drawing glides on and slows down. Nothing pulls the notes any
-      // more, so they swing back past their places as it goes.
-      if (!cancelled && !this.reduced) {
+    this.touch()
+    if (press.moved) {
+      // Let go while turning: the sphere goes on turning and slows down.
+      if (!cancelled && !this.reduced && !press.pan) {
         const speed = this.velocity.velocity(performance.now())
-        this.glide = startGlide(speed.x, speed.y)
+        this.coast = startGlide(speed.x, speed.y)
         this.kick()
       }
       return
     }
     if (cancelled) return
-    if (press.node === -1) this.events.background()
-    else this.events.open(press.node, { beside: event.metaKey || event.ctrlKey || event.shiftKey })
+    const now = performance.now()
+    const pick = this.lastPick
+    if (
+      pick !== null &&
+      now - pick.at < DOUBLE_MS &&
+      Math.hypot(press.startX - pick.x, press.startY - pick.y) <= DOUBLE_REACH
+    ) {
+      // The second press of a double click: the dblclick event opens the note first chosen.
+      return
+    }
+    if (press.node === -1) {
+      this.lastPick = null
+      this.events.background()
+      return
+    }
+    const beside = event.metaKey || event.ctrlKey || event.shiftKey
+    this.lastPick = { node: press.node, at: now, x: press.startX, y: press.startY, beside }
+    this.events.pick(press.node, { beside })
+  }
+
+  /** Whether note i is among what the search found (this frame). */
+  private found(i: number): boolean {
+    const matches = this.frameMatches
+    return matches !== null && matches[i] === 1
+  }
+
+  /** How lit note i is this frame, 0 (set back) to 1. */
+  private lightOf(i: number): number {
+    const dimAll = this.hoverDim
+    const matches = this.frameMatches
+    const searched =
+      matches !== null && matches[i] !== 1 ? 1 - this.searchDim * (1 - SEARCH_FLOOR) : 1
+    return (1 - dimAll) * searched + dimAll * Math.min(1, this.boost[i] ?? 0)
+  }
+
+  /** How bright the points behind are drawn (the far side dimmer), 0.3 to 1. */
+  private depthOf(i: number): number {
+    return 0.3 + 0.7 * Math.pow(((this.seen.front[i] ?? 0) + 1) / 2, 1.3)
+  }
+
+  /** The core radius of point i as drawn (CSS px), before a light grows it. */
+  private radiusOf(i: number): number {
+    const model = this.model
+    if (model === null) return 1
+    return (model.radius[i] ?? 1) * (this.seen.scale[i] ?? 1) * this.frameSize
+  }
+
+  private stamp(
+    g: CanvasRenderingContext2D,
+    sprite: CanvasImageSource,
+    x: number,
+    y: number,
+    half: number,
+    alpha: number,
+  ): void {
+    g.globalAlpha = Math.min(1, alpha)
+    g.drawImage(sprite, x - half, y - half, 2 * half, 2 * half)
   }
 
   private draw(): void {
-    const { context: g, model, ratio, width, height, colors } = this
+    const { context: g, model, ratio, boost, grow, lights, boosted } = this
     g.setTransform(1, 0, 0, 1, 0, 0)
+    g.globalCompositeOperation = 'source-over'
+    g.globalAlpha = 1
     g.clearRect(0, 0, this.canvas.width, this.canvas.height)
-    if (model === null || model.n === 0 || this.xy.length < model.n * 2) return
-    const n = model.n
-    const { x: cx, y: cy, k } = this.camera
-    const { visible, bucket, order, boost, grow, named, spot, counts, lights } = this
-    // Where each node is drawn: its place in the layout, plus its sway (screen px over the zoom).
-    let at = this.xy
-    if (this.sway.moving) {
-      at = this.drawn
-      const { shown } = this.sway
-      for (let i = 0; i < 2 * n; i++) at[i] = (this.xy[i] ?? 0) + (shown[i] ?? 0) / k
-    }
-    // The world's rectangle on screen, with room for the largest node.
-    const pad = 24 / k
-    const left = -cx / k - pad
-    const top = -cy / k - pad
-    const right = (width - cx) / k + pad
-    const bottom = (height - cy) / k + pad
-    for (let i = 0; i < n; i++) {
-      const x = at[2 * i] ?? 0
-      const y = at[2 * i + 1] ?? 0
-      visible[i] = x >= left && x <= right && y >= top && y <= bottom ? 1 : 0
-    }
+    if (model === null || !this.project()) return
+    this.frameSize = this.pointScale()
+    this.frameMatches = this.matches ?? this.fading
 
     // The light, as a crossfade of scenes. With nothing lit every note shows (or, while searching,
     // what was found); with a note lit, only it and its neighbours. hoverDim is how far the lit
-    // scenes have come in; among them each lit note (or one still fading) has its share of the
-    // light. A note in two scenes keeps both shares: from a note to its neighbour, what both
-    // light stays lit all the way through, and nothing that stays lit ever dips.
+    // scenes have come in; among them each lit note (or one still fading) has its share.
     for (const i of this.grown) grow[i] = 0
     this.grown.length = 0
+    boosted.length = 0
     let total = 0
     for (const light of lights) total += light.amount
     for (const light of lights) {
       grow[light.node] = light.grow.value
       this.grown.push(light.node)
-      spot[light.node] = 1
       const share = total > 1e-6 ? light.amount / total : light.on ? 1 : 0
-      boost[light.node] = (boost[light.node] ?? 0) + share
-      for (const other of neighbours(model, light.node)) boost[other] = (boost[other] ?? 0) + share
-    }
-    const matches = this.matches ?? this.fading
-    const dimAll = this.hoverDim
-    const toneOf = (i: number) =>
-      i === model.center
-        ? TONE.center
-        : model.kinds[i] === GRAPH_KIND.course
-          ? TONE.course
-          : model.kinds[i] === GRAPH_KIND.roadmap
-            ? TONE.roadmap
-            : TONE.note
-    /** How lit note i is, 0 (set back) to 1: the scene with nothing lit crossfaded with the lit ones. */
-    const lightOf = (i: number) =>
-      (1 - dimAll) * (matches !== null && matches[i] !== 1 ? 1 - this.searchDim : 1) +
-      dimAll * Math.min(1, boost[i] ?? 0)
-
-    g.setTransform(ratio * k, 0, 0, ratio * k, ratio * cx, ratio * cy)
-    g.lineCap = 'round'
-    // Links: one path for the quiet ones, one for each lit note's. The quiet ones are one device
-    // pixel wide: under that width the canvas draws each segment as a hairline; any wider and it
-    // fills the whole path as one polygon, whose long crossing lines cost ~100 ms a frame zoomed in
-    // (2,500 links on screen, measured in Chromium's software canvas; 3 ms as hairlines).
-    const edges = model.edges
-    const quiet = level((1 - dimAll) * (matches === null ? 1 : 1 - this.searchDim))
-    g.lineWidth = HAIRLINE / (k * ratio)
-    g.strokeStyle = colors.link[quiet] ?? colors.muted
-    g.globalAlpha = 1
-    g.beginPath()
-    for (let e = 0; e + 1 < edges.length; e += 2) {
-      const a = edges[e] ?? 0
-      const b = edges[e + 1] ?? 0
-      if (visible[a] !== 1 && visible[b] !== 1) {
-        // Both ends off the screen: drawn only when the link crosses it (rare; checked by box).
-        const ax = at[2 * a] ?? 0
-        const ay = at[2 * a + 1] ?? 0
-        const bx = at[2 * b] ?? 0
-        const by = at[2 * b + 1] ?? 0
-        if (
-          Math.max(ax, bx) < left ||
-          Math.min(ax, bx) > right ||
-          Math.max(ay, by) < top ||
-          Math.min(ay, by) > bottom
-        ) {
-          continue
-        }
-      }
-      // A lit note's links are drawn with it.
-      if (spot[a] === 1 || spot[b] === 1) continue
-      g.moveTo(at[2 * a] ?? 0, at[2 * a + 1] ?? 0)
-      g.lineTo(at[2 * b] ?? 0, at[2 * b + 1] ?? 0)
-    }
-    g.stroke()
-    const hairline = HAIRLINE / ratio
-    const litWidth = Math.max(1, Math.min(2.2, 1.8 * Math.sqrt(k)))
-    // The ones going first, the one lit now on top.
-    for (let pass = 0; pass < 2; pass++) {
-      for (const light of lights) {
-        if (light.on !== (pass === 1)) continue
-        const node = light.node
-        g.strokeStyle = colors.litLink[quiet]?.[level(light.amount)] ?? colors.accent
-        g.lineWidth = (hairline + (litWidth - hairline) * light.amount) / k
-        g.beginPath()
-        for (const other of neighbours(model, node)) {
-          g.moveTo(at[2 * node] ?? 0, at[2 * node + 1] ?? 0)
-          g.lineTo(at[2 * other] ?? 0, at[2 * other + 1] ?? 0)
-        }
-        g.stroke()
-      }
+      this.lift(light.node, share)
+      const last = model.offsets[light.node + 1] ?? 0
+      for (let e = model.offsets[light.node] ?? 0; e < last; e++)
+        this.lift(model.adj[e] ?? 0, share)
     }
 
-    // Nodes: one fill per colour, sorted by bucket (light level, then tone) with a counting sort,
-    // the dimmest first. Lit notes are drawn after, on top.
-    const minRadius = 1.6 / k
-    counts.fill(0)
-    for (let i = 0; i < n; i++) {
-      if (visible[i] !== 1 || spot[i] === 1) {
-        bucket[i] = UNDRAWN
-        continue
-      }
-      const b = level(lightOf(i)) * TONES + toneOf(i)
-      bucket[i] = b
-      counts[b + 1] = (counts[b + 1] ?? 0) + 1
-    }
-    for (let b = 1; b < counts.length; b++) counts[b] = (counts[b] ?? 0) + (counts[b - 1] ?? 0)
-    for (let i = 0; i < n; i++) {
-      const b = bucket[i] ?? UNDRAWN
-      if (b === UNDRAWN) continue
-      const slot = counts[b] ?? 0
-      order[slot] = i
-      counts[b] = slot + 1
-    }
-    // counts[b] is now where bucket b ends; it starts where bucket b - 1 ends.
-    let start = 0
-    for (let b = 0; b < LEVELS * TONES; b++) {
-      const end = counts[b] ?? 0
-      if (end > start) {
-        g.fillStyle = colors.node[b % TONES]?.[Math.floor(b / TONES)] ?? colors.muted
-        g.beginPath()
-        for (let slot = start; slot < end; slot++) {
-          const i = order[slot] ?? 0
-          const x = at[2 * i] ?? 0
-          const y = at[2 * i + 1] ?? 0
-          const r = Math.max(model.radius[i] ?? 4, minRadius)
-          g.moveTo(x + r, y)
-          g.arc(x, y, r, 0, Math.PI * 2)
-        }
-        g.fill()
-      }
-      start = end
-    }
-    // The search's rings, coming and going with it, and set back while a note is lit.
-    if (matches !== null) {
-      const strength = level(this.searchDim * (1 - dimAll))
-      if (strength > 0) {
-        g.strokeStyle = colors.ring[strength] ?? colors.accent
-        g.lineWidth = 2 / k
-        g.beginPath()
-        for (let i = 0; i < n; i++) {
-          if (matches[i] !== 1 || visible[i] !== 1 || spot[i] === 1) continue
-          const x = at[2 * i] ?? 0
-          const y = at[2 * i + 1] ?? 0
-          const r = Math.max(model.radius[i] ?? 4, minRadius) + 3 / k
-          g.moveTo(x + r, y)
-          g.arc(x, y, r, 0, Math.PI * 2)
-        }
-        g.stroke()
-      }
-    }
-    // The lit notes, on top: a soft halo of the accent, then the note, grown.
-    for (let pass = 0; pass < 2; pass++) {
-      for (const light of lights) {
-        if (light.on !== (pass === 1)) continue
-        const i = light.node
-        if (visible[i] !== 1) continue
-        const x = at[2 * i] ?? 0
-        const y = at[2 * i + 1] ?? 0
-        const r = Math.max(model.radius[i] ?? 4, minRadius) * (1 + light.grow.value)
-        g.fillStyle = colors.accent
-        for (const halo of HALO) {
-          g.globalAlpha = halo.alpha * light.amount
-          g.beginPath()
-          g.arc(x, y, r + halo.gap / k, 0, Math.PI * 2)
-          g.fill()
-        }
-        g.globalAlpha = 1
-        g.fillStyle = colors.node[toneOf(i)]?.[level(lightOf(i))] ?? colors.muted
-        g.beginPath()
-        g.arc(x, y, r, 0, Math.PI * 2)
-        g.fill()
-      }
-    }
-    // The keyboard's node: the focus ring, around it as it is drawn.
-    const focused = this.focused
-    if (focused !== -1 && focused < n) {
-      const r = Math.max(model.radius[focused] ?? 4, minRadius) * (1 + (grow[focused] ?? 0))
-      g.strokeStyle = colors.focus
-      g.lineWidth = 2 / k
-      g.beginPath()
-      g.arc(at[2 * focused] ?? 0, at[2 * focused + 1] ?? 0, r + 4 / k, 0, Math.PI * 2)
-      g.stroke()
-    }
+    // Nothing moved since the last frame and nothing is searched: the points come from the layer
+    // drawn once, set back as one, and only the lit ones are drawn again.
+    const still = this.projection === this.lastDrawnProjection
+    this.lastDrawnProjection = this.projection
+    const fromLayer = still && this.frameMatches === null
 
-    // Names, in screen pixels so they stay sharp and the same size at any zoom; each fades in
-    // and out with what brings it.
     g.setTransform(ratio, 0, 0, ratio, 0, 0)
-    g.font = colors.font
-    g.textAlign = 'center'
-    g.textBaseline = 'top'
-    g.lineJoin = 'round'
-    named.fill(0)
-    let labels = 0
-    // A name where it can be read (a large note, or enough zoom; it fades in as either nears),
-    // set back with the rest while a note is lit, and with what the search did not find.
-    const zoomed = Math.max(0, Math.min(1, (k - LABEL_ZOOM * 0.8) / (LABEL_ZOOM * 0.2)))
-    const quietAlpha = (i: number) => {
-      const big = Math.max(0, Math.min(1, ((model.radius[i] ?? 4) * k - LABEL_RADIUS + 1.5) / 1.5))
-      const found = matches === null || matches[i] === 1 ? 1 : 1 - this.searchDim
-      return Math.max(big, zoomed) * (1 - dimAll) * found
-    }
-    const label = (i: number, strong: boolean, alpha: number) => {
-      if (named[i] === 1 || visible[i] !== 1 || alpha < 0.02) return
-      named[i] = 1
-      const sx = (at[2 * i] ?? 0) * k + cx
-      const sy = (at[2 * i + 1] ?? 0) * k + cy
-      const r = Math.max((model.radius[i] ?? 4) * k * (1 + (grow[i] ?? 0)), 1.6)
-      const text = model.labels[i] ?? ''
-      const shown = text.length > 40 ? `${text.slice(0, 38)}…` : text
-      g.globalAlpha = Math.min(1, alpha)
-      g.lineWidth = 3
-      g.strokeStyle = colors.sheet
-      g.strokeText(shown, sx, sy + r + 3)
-      g.fillStyle = strong ? colors.text : colors.muted
-      g.fillText(shown, sx, sy + r + 3)
-      labels++
-    }
-    // The lit notes' names and their neighbours', as lit as they are (so a name that would show
-    // anyway does not blink when its light goes).
-    for (let pass = 1; pass >= 0; pass--) {
-      for (const light of lights) {
-        if (light.on !== (pass === 1)) continue
-        for (const i of [light.node, ...neighbours(model, light.node)]) {
-          label(i, true, Math.max(dimAll * Math.min(1, boost[i] ?? 0), quietAlpha(i)))
-        }
-      }
-    }
-    if (focused !== -1 && focused < n) label(focused, true, 1)
-    if (model.center !== -1) label(model.center, true, 1)
-    if (matches !== null) {
-      const alpha = this.searchDim * (1 - dimAll)
-      let found = 0
-      for (let i = 0; i < n && found < 60; i++) {
-        if (matches[i] !== 1 || visible[i] !== 1) continue
-        found++
-        label(i, true, Math.max(alpha, quietAlpha(i)))
-      }
-    }
-    // Every other name where it can be read.
-    for (let i = 0; i < n && labels < LABEL_LIMIT; i++) {
-      if (named[i] === 1 || visible[i] !== 1) continue
-      label(i, false, quietAlpha(i))
-    }
+    g.globalCompositeOperation = 'lighter'
+    this.drawFans(g)
+    if (fromLayer) this.drawFromLayer(g)
+    else this.drawPoints(g)
+    this.drawLit(g)
+    g.globalCompositeOperation = 'source-over'
+    this.drawNames()
     g.globalAlpha = 1
 
     // Put back what the light lifted for this frame.
+    for (const i of boosted) boost[i] = 0
+  }
+
+  /** Adds `share` of light to note i for this frame. */
+  private lift(i: number, share: number): void {
+    if ((this.boost[i] ?? 0) === 0) this.boosted.push(i)
+    this.boost[i] = (this.boost[i] ?? 0) + share
+  }
+
+  /** The fans of the lit notes: thin curves, one colour per link, and the lights along them. */
+  private drawFans(g: CanvasRenderingContext2D): void {
+    const { model, lights, ratio, pathHash: hash } = this
+    if (model === null) return
+    const { sx, sy } = this.seen
+    const half = RUNNER_RADIUS / CORE
     for (const light of lights) {
-      boost[light.node] = 0
-      spot[light.node] = 0
-      for (const other of neighbours(model, light.node)) boost[other] = 0
+      if (light.amount < 0.01) continue
+      const a = light.node
+      const ha = hash[a] ?? 0
+      const ax = sx[a] ?? 0
+      const ay = sy[a] ?? 0
+      const first = model.offsets[a] ?? 0
+      const last = model.offsets[a + 1] ?? 0
+      g.lineWidth = 1 / ratio
+      g.globalAlpha = LINK_ALPHA * light.amount
+      for (let color = 0; color < LINK_COLORS.length; color++) {
+        let any = false
+        g.beginPath()
+        for (let e = first; e < last; e++) {
+          const b = model.adj[e] ?? 0
+          const hb = hash[b] ?? 0
+          if (linkColor(ha, hb) !== color) continue
+          const bx = sx[b] ?? 0
+          const by = sy[b] ?? 0
+          const bend = (linkPhase(ha, hb) > 0.5 ? 1 : -1) * LINK_BEND
+          g.moveTo(ax, ay)
+          g.quadraticCurveTo(
+            (ax + bx) / 2 - (by - ay) * bend,
+            (ay + by) / 2 + (bx - ax) * bend,
+            bx,
+            by,
+          )
+          any = true
+        }
+        if (!any) continue
+        g.strokeStyle = LINK_COLORS[color] ?? '#3b8bff'
+        g.stroke()
+      }
+      if (!this.running) continue
+      for (let e = first; e < last; e++) {
+        const b = model.adj[e] ?? 0
+        const hb = hash[b] ?? 0
+        const bx = sx[b] ?? 0
+        const by = sy[b] ?? 0
+        const phase = linkPhase(ha, hb)
+        const bend = (phase > 0.5 ? 1 : -1) * LINK_BEND
+        const cx = (ax + bx) / 2 - (by - ay) * bend
+        const cy = (ay + by) / 2 + (bx - ax) * bend
+        const sprite = this.linkSprites[linkColor(ha, hb)]
+        if (sprite === undefined) continue
+        const runs = linkLights(ha, hb)
+        for (let run = 0; run < runs; run++) {
+          const t = (this.time / RUNNER_LOOP + phase + run / runs) % 1
+          const u = 1 - t
+          // Each light comes out of the chosen note and fades into the neighbour.
+          this.stamp(
+            g,
+            sprite,
+            u * u * ax + 2 * u * t * cx + t * t * bx,
+            u * u * ay + 2 * u * t * cy + t * t * by,
+            half,
+            light.amount * Math.sqrt(Math.sin(Math.PI * t)),
+          )
+        }
+      }
+    }
+  }
+
+  /** Whether point i, at (x, y), is near enough the canvas to be drawn. */
+  private onCanvas(x: number, y: number): boolean {
+    const pad = 16
+    return x >= -pad && x <= this.width + pad && y >= -pad && y <= this.height + pad
+  }
+
+  /** Every point: a glow each, smaller and dimmer behind, as lit as the light says. */
+  private drawPoints(g: CanvasRenderingContext2D): void {
+    const model = this.model
+    if (model === null) return
+    const { sx, sy } = this.seen
+    const { grow } = this
+    const dimAll = this.hoverDim
+    const searchDim = this.searchDim
+    for (let i = 0; i < model.n; i++) {
+      const x = sx[i] ?? 0
+      const y = sy[i] ?? 0
+      if (!this.onCanvas(x, y)) continue
+      const sprite = this.pointSprites[toneOf(model.kinds, model.center, i)]
+      if (sprite === undefined) continue
+      const depth = this.depthOf(i)
+      const lit = DIM_FLOOR + (1 - DIM_FLOOR) * this.lightOf(i)
+      let r = this.radiusOf(i) * (1 + (grow[i] ?? 0))
+      const glow = this.found(i) ? searchDim * (1 - dimAll) : 0
+      if (glow > 0) r *= 1 + 0.5 * glow
+      const half = r / this.pointCore
+      this.stamp(g, sprite, x, y, half, depth * lit)
+      // What the search found: a wider glow around the point.
+      if (glow > 0.02) this.stamp(g, sprite, x, y, half * 2.4, 0.45 * glow * depth)
+    }
+  }
+
+  /** The points from the layer drawn once, set back as one; the lit ones raised to their light. */
+  private drawFromLayer(g: CanvasRenderingContext2D): void {
+    const model = this.model
+    if (model === null) return
+    if (
+      this.layerFor !== this.projection ||
+      this.layer.width !== this.canvas.width ||
+      this.layer.height !== this.canvas.height
+    ) {
+      this.paintLayer()
+    }
+    const base = DIM_FLOOR + (1 - DIM_FLOOR) * (1 - this.hoverDim)
+    g.setTransform(1, 0, 0, 1, 0, 0)
+    g.globalAlpha = base
+    g.drawImage(this.layer, 0, 0)
+    g.setTransform(this.ratio, 0, 0, this.ratio, 0, 0)
+    const { sx, sy } = this.seen
+    const { boosted, grow } = this
+    for (const i of boosted) {
+      const extra = DIM_FLOOR + (1 - DIM_FLOOR) * this.lightOf(i) - base
+      const x = sx[i] ?? 0
+      const y = sy[i] ?? 0
+      const sprite = this.pointSprites[toneOf(model.kinds, model.center, i)]
+      if (extra < 0.005 || sprite === undefined || !this.onCanvas(x, y)) continue
+      const half = (this.radiusOf(i) * (1 + (grow[i] ?? 0))) / this.pointCore
+      this.stamp(g, sprite, x, y, half, this.depthOf(i) * extra)
+    }
+  }
+
+  /** Draws every point, fully lit, on the layer the still frames start from. */
+  private paintLayer(): void {
+    const model = this.model
+    const layer = this.layer
+    const lg = layer.getContext('2d')
+    if (model === null || lg === null) return
+    if (layer.width !== this.canvas.width) layer.width = this.canvas.width
+    if (layer.height !== this.canvas.height) layer.height = this.canvas.height
+    lg.setTransform(1, 0, 0, 1, 0, 0)
+    lg.globalCompositeOperation = 'source-over'
+    lg.globalAlpha = 1
+    lg.clearRect(0, 0, layer.width, layer.height)
+    lg.setTransform(this.ratio, 0, 0, this.ratio, 0, 0)
+    lg.globalCompositeOperation = 'lighter'
+    const { sx, sy } = this.seen
+    for (let i = 0; i < model.n; i++) {
+      const x = sx[i] ?? 0
+      const y = sy[i] ?? 0
+      if (!this.onCanvas(x, y)) continue
+      const sprite = this.pointSprites[toneOf(model.kinds, model.center, i)]
+      if (sprite === undefined) continue
+      this.stamp(lg, sprite, x, y, this.radiusOf(i) / this.pointCore, this.depthOf(i))
+    }
+    this.layerFor = this.projection
+  }
+
+  /**
+   * A lit note's neighbours come up as larger, fuller discs with a halo, as in a fan of bright
+   * points; the lit notes themselves get a wider glow, as lit as they are.
+   */
+  private drawLit(g: CanvasRenderingContext2D): void {
+    const model = this.model
+    if (model === null) return
+    const { sx, sy } = this.seen
+    const { boosted, boost, grow, lights } = this
+    const dimAll = this.hoverDim
+    for (const i of boosted) {
+      const halo = dimAll * Math.min(1, boost[i] ?? 0)
+      const x = sx[i] ?? 0
+      const y = sy[i] ?? 0
+      const sprite = this.sprites[toneOf(model.kinds, model.center, i)]
+      if (halo < 0.02 || sprite === undefined || !this.onCanvas(x, y)) continue
+      const depth = this.depthOf(i)
+      const r = this.radiusOf(i) * (1 + (grow[i] ?? 0))
+      const disc = r + (Math.max(r, LIT_RADIUS) - r) * halo
+      this.stamp(g, sprite, x, y, disc / CORE, halo * depth)
+      this.stamp(g, sprite, x, y, (disc / CORE) * 2.2, 0.35 * halo * depth)
+    }
+    for (const light of lights) {
+      if (light.amount < 0.01) continue
+      const i = light.node
+      const sprite = this.sprites[toneOf(model.kinds, model.center, i)]
+      if (sprite === undefined) continue
+      const r = this.radiusOf(i) * (1 + (grow[i] ?? 0))
+      this.stamp(g, sprite, sx[i] ?? 0, sy[i] ?? 0, (r / CORE) * 2.6, 0.6 * light.amount)
+    }
+  }
+
+  private cell(value: number): number {
+    return Math.floor(value / NAME_CELL)
+  }
+
+  /** Whether the box (CSS px) is free of names on the grid. */
+  private nameFree(x0: number, y0: number, x1: number, y1: number): boolean {
+    const { grid, gridColumns: columns, gridRows: rows } = this
+    const lastRow = Math.min(rows - 1, this.cell(y1))
+    const lastColumn = Math.min(columns - 1, this.cell(x1))
+    for (let row = Math.max(0, this.cell(y0)); row <= lastRow; row++) {
+      for (let column = Math.max(0, this.cell(x0)); column <= lastColumn; column++) {
+        if (grid[row * columns + column] === 1) return false
+      }
+    }
+    return true
+  }
+
+  /** Takes the box (CSS px) on the grid. */
+  private nameTake(x0: number, y0: number, x1: number, y1: number): void {
+    const { grid, gridColumns: columns, gridRows: rows } = this
+    const lastRow = Math.min(rows - 1, this.cell(y1))
+    const lastColumn = Math.min(columns - 1, this.cell(x1))
+    for (let row = Math.max(0, this.cell(y0)); row <= lastRow; row++) {
+      for (let column = Math.max(0, this.cell(x0)); column <= lastColumn; column++) {
+        grid[row * columns + column] = 1
+      }
+    }
+  }
+
+  /** Writes the name of note i beside its point, if it has room; whether it did. */
+  private placeName(i: number, alpha: number, color: string): boolean {
+    const { named, nameWidth, names, context: g } = this
+    if (named[i] === 1 || alpha < 0.03) return false
+    const x = this.seen.sx[i] ?? 0
+    const y = this.seen.sy[i] ?? 0
+    let width = nameWidth[i] ?? Number.NaN
+    if (Number.isNaN(width)) {
+      width = g.measureText(names[i] ?? '').width
+      nameWidth[i] = width
+    }
+    // Beside the point and its light, never on it: a lit point is larger, and glows wider.
+    const r = this.radiusOf(i) * (1 + (this.grow[i] ?? 0))
+    const lit = (this.boost[i] ?? 0) > 0 ? Math.max(r, LIT_RADIUS) * 1.8 : r
+    const lineHalf = this.fontSize * 0.7
+    const x0 = x + lit + 5
+    const x1 = x0 + width
+    if (x0 < 2 || x1 > this.width - 2 || y - lineHalf < 2 || y + lineHalf > this.height - 2) {
+      return false
+    }
+    if (!this.nameFree(x0 - 2, y - lineHalf, x1 + 2, y + lineHalf)) return false
+    this.nameTake(x0 - 2, y - lineHalf, x1 + 2, y + lineHalf)
+    named[i] = 1
+    g.globalAlpha = Math.min(1, alpha)
+    g.fillStyle = color
+    g.fillText(names[i] ?? '', x0, y)
+    this.nameCount++
+    return true
+  }
+
+  /**
+   * A few names, faint, beside their points: first the lit notes' neighbours, then what the search
+   * found, then the busiest notes on the near side. Each takes its room on a coarse grid, and a
+   * name with no room is left out; the chosen note's own name is the label on the page.
+   */
+  private drawNames(): void {
+    const model = this.model
+    if (model === null) return
+    const g = this.context
+    const { sx, sy, front } = this.seen
+    this.grid.fill(0)
+    this.named.fill(0)
+    this.nameCount = 0
+    g.font = this.font
+    g.textAlign = 'left'
+    g.textBaseline = 'middle'
+    // The chosen note's label (on the page) keeps its room.
+    if (this.selected !== -1) {
+      const x = sx[this.selected] ?? 0
+      const y = sy[this.selected] ?? 0
+      this.nameTake(
+        x + TAG_BOX.dx,
+        y + TAG_BOX.dy,
+        x + TAG_BOX.dx + TAG_BOX.width,
+        y + TAG_BOX.dy + TAG_BOX.height,
+      )
+    }
+    const { lights } = this
+    // The note under the pointer, then the lit notes' neighbours.
+    for (const light of lights) {
+      if (light.node !== this.selected) {
+        this.placeName(light.node, light.amount, NAME_LIT_COLOR)
+      }
+    }
+    for (const light of lights) {
+      let shown = 0
+      const last = model.offsets[light.node + 1] ?? 0
+      for (let e = model.offsets[light.node] ?? 0; e < last && shown < 24; e++) {
+        const other = model.adj[e] ?? 0
+        if (other === this.selected) continue
+        const alpha = 0.8 * light.amount * this.lightOf(other)
+        if (this.placeName(other, alpha, NAME_LIT_COLOR)) shown++
+      }
+    }
+    if (this.frameMatches !== null) {
+      const alpha = 0.85 * this.searchDim * (1 - this.hoverDim)
+      let shown = 0
+      for (let i = 0; i < model.n && shown < 30; i++) {
+        if (this.found(i) && i !== this.selected && this.placeName(i, alpha, NAME_LIT_COLOR)) {
+          shown++
+        }
+      }
+    }
+    // The busiest notes on the near side, as many as the canvas has room for. On a small graph
+    // the far side's names show too, and every name reads as text (4.5:1 on the ground).
+    const few = model.n < FEW
+    const limit = Math.min(48, Math.round((this.width * this.height) / 26_000))
+    const quiet = (few ? NAME_FEW_ALPHA : NAME_ALPHA) * (1 - 0.8 * this.hoverDim)
+    if (quiet < 0.03) return
+    const nearest = few ? -0.6 : 0.15
+    const color = few ? NAME_FEW_COLOR : NAME_COLOR
+    for (let slot = 0; slot < this.priority.length && this.nameCount < limit; slot++) {
+      const i = this.priority[slot] ?? 0
+      const near = front[i] ?? 0
+      if (near < nearest || i === this.selected) continue
+      const fade = few ? 1 : Math.min(1, (near - nearest) * 2.5)
+      this.placeName(i, quiet * fade * this.lightOf(i), color)
     }
   }
 }

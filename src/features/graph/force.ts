@@ -1,16 +1,17 @@
-// The force layout of the graph: notes repel each other, links pull their two notes together, and
-// a weak pull to the middle keeps loose notes from drifting away. The repulsion of every note on
-// every other is approximated with a quadtree (Barnes–Hut, O(n log n) a step): a far group of notes
-// pushes as one body at its centre of mass. The steps and constants follow d3-force (ISC), written
-// here on typed arrays: no dependency, nothing evaluated, the same code in a worker and in tests.
-// Pure: no DOM, no clock. Deterministic: the same graph, start and seed give the same picture.
+// The force layout of the graph, in three dimensions: notes repel each other, links pull their two
+// notes together, and every note is held to the shell of a sphere around the middle, so the graph
+// is a hollow cloud the view turns around. The repulsion of every note on every other is
+// approximated with an octree (Barnes–Hut, O(n log n) a step): a far group of notes pushes as one
+// body at its centre of mass. The steps and constants follow d3-force (ISC) and d3-force-3d (MIT),
+// written here on typed arrays: no dependency, nothing evaluated, the same code in a worker and in
+// tests. Pure: no DOM, no clock. Deterministic: the same graph, start and seed give the same picture.
 
 export interface ForceOptions {
   /** Seeds the small jitter that separates notes on the same spot. */
   seed?: number
   /**
-   * Where each note starts, as x, y pairs; NaN for a note with no position kept (placed beside the
-   * notes it links to, or on a spiral). Without it, every note starts on the spiral.
+   * Where each note starts, as x, y, z triples; NaN for a note with no position kept (placed beside
+   * the notes it links to, or on the shell). Without it, every note starts on the shell.
    */
   initial?: Float32Array
   /** The heat to start with: 1 for a new layout, less to settle what was kept. */
@@ -19,8 +20,8 @@ export interface ForceOptions {
   linkDistance?: number
   /** How hard notes push each other away (negative). */
   repel?: number
-  /** The pull of every note to the middle. */
-  gravity?: number
+  /** How hard a note is held to the shell, once the layout has cooled. */
+  shell?: number
   /** Barnes–Hut's threshold: a group of size w at distance d acts as one when w / d < theta. */
   theta?: number
 }
@@ -29,6 +30,15 @@ const ALPHA_MIN = 0.001
 const ALPHA_DECAY = 1 - ALPHA_MIN ** (1 / 300)
 const VELOCITY_KEEP = 0.6
 const DISTANCE_MIN2 = 1
+/** The room each note has on the shell (layout units): the shell's area is about n × this². */
+const SHELL_SPACING = 30
+const SHELL_FLOOR = 60
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5))
+
+/** The radius of the shell `n` notes are laid out on: their room on it, never under a floor. */
+export function shellRadius(n: number): number {
+  return Math.max(SHELL_FLOOR, SHELL_SPACING * Math.sqrt(n / (4 * Math.PI)))
+}
 
 /** A small deterministic random source (a linear congruential generator, as d3-force's). */
 export function lcg(seed: number): () => number {
@@ -40,20 +50,22 @@ export function lcg(seed: number): () => number {
 }
 
 /**
- * The quadtree of one step: nodes in flat arrays (children four by four), each leaf holding a list
+ * The octree of one step: nodes in flat arrays (children eight by eight), each leaf holding a list
  * of points on one spot. Grown by doubling; kept between steps to avoid allocating.
  */
-class QuadTree {
+class OcTree {
   capacity = 0
   count = 0
   child = new Int32Array(0)
   point = new Int32Array(0)
   x0 = new Float64Array(0)
   y0 = new Float64Array(0)
+  z0 = new Float64Array(0)
   size = new Float64Array(0)
   mass = new Float64Array(0)
   cx = new Float64Array(0)
   cy = new Float64Array(0)
+  cz = new Float64Array(0)
   next = new Int32Array(0)
 
   private grow(need: number): void {
@@ -73,72 +85,85 @@ class QuadTree {
     this.point = int(this.point)
     this.x0 = float(this.x0)
     this.y0 = float(this.y0)
+    this.z0 = float(this.z0)
     this.size = float(this.size)
     this.mass = float(this.mass)
     this.cx = float(this.cx)
     this.cy = float(this.cy)
+    this.cz = float(this.cz)
     this.capacity = capacity
   }
 
-  private add(x0: number, y0: number, size: number): number {
+  private add(x0: number, y0: number, z0: number, size: number): number {
     this.grow(this.count + 1)
     const node = this.count++
     this.child[node] = -1
     this.point[node] = -1
     this.x0[node] = x0
     this.y0[node] = y0
+    this.z0[node] = z0
     this.size[node] = size
     return node
   }
 
-  build(x: Float64Array, y: Float64Array, n: number, strength: number): void {
+  build(x: Float64Array, y: Float64Array, z: Float64Array, n: number, strength: number): void {
     this.count = 0
     if (this.next.length < n) this.next = new Int32Array(n)
     let minX = Infinity
     let minY = Infinity
+    let minZ = Infinity
     let maxX = -Infinity
     let maxY = -Infinity
+    let maxZ = -Infinity
     for (let i = 0; i < n; i++) {
       const px = x[i] ?? 0
       const py = y[i] ?? 0
+      const pz = z[i] ?? 0
       if (px < minX) minX = px
       if (px > maxX) maxX = px
       if (py < minY) minY = py
       if (py > maxY) maxY = py
+      if (pz < minZ) minZ = pz
+      if (pz > maxZ) maxZ = pz
     }
-    const size = Math.max(maxX - minX, maxY - minY, 1) * 1.0001
-    this.grow(Math.max(4 * n, 64))
-    this.add(minX, minY, size)
-    for (let i = 0; i < n; i++) this.insert(x, y, i)
+    const size = Math.max(maxX - minX, maxY - minY, maxZ - minZ, 1) * 1.0001
+    this.grow(Math.max(8 * n, 64))
+    this.add(minX, minY, minZ, size)
+    for (let i = 0; i < n; i++) this.insert(x, y, z, i)
     // Masses and centres from the leaves up: a node's children always come after it.
     for (let node = this.count - 1; node >= 0; node--) {
       const first = this.child[node] ?? -1
       let mass = 0
       let sx = 0
       let sy = 0
+      let sz = 0
       if (first === -1) {
         for (let p = this.point[node] ?? -1; p !== -1; p = this.next[p] ?? -1) {
           mass += strength
           sx += (x[p] ?? 0) * strength
           sy += (y[p] ?? 0) * strength
+          sz += (z[p] ?? 0) * strength
         }
       } else {
-        for (let c = first; c < first + 4; c++) {
+        for (let c = first; c < first + 8; c++) {
           const m = this.mass[c] ?? 0
           mass += m
           sx += (this.cx[c] ?? 0) * m
           sy += (this.cy[c] ?? 0) * m
+          sz += (this.cz[c] ?? 0) * m
         }
       }
       this.mass[node] = mass
       this.cx[node] = mass === 0 ? 0 : sx / mass
       this.cy[node] = mass === 0 ? 0 : sy / mass
+      this.cz[node] = mass === 0 ? 0 : sz / mass
     }
   }
 
-  private insert(x: Float64Array, y: Float64Array, i: number): void {
+  private insert(x: Float64Array, y: Float64Array, z: Float64Array, i: number): void {
     const px = x[i] ?? 0
     const py = y[i] ?? 0
+    const pz = z[i] ?? 0
     let node = 0
     for (;;) {
       const half = (this.size[node] ?? 0) / 2
@@ -146,7 +171,8 @@ class QuadTree {
       if (first !== -1) {
         const right = px >= (this.x0[node] ?? 0) + half ? 1 : 0
         const below = py >= (this.y0[node] ?? 0) + half ? 2 : 0
-        node = first + right + below
+        const behind = pz >= (this.z0[node] ?? 0) + half ? 4 : 0
+        node = first + right + below + behind
         continue
       }
       const head = this.point[node] ?? -1
@@ -156,56 +182,67 @@ class QuadTree {
         return
       }
       // The same spot, or a cell too small to split: one more point in the leaf's list.
-      if ((x[head] === px && y[head] === py) || half < 1e-6) {
+      if ((x[head] === px && y[head] === py && z[head] === pz) || half < 1e-6) {
         this.next[i] = head
         this.point[node] = i
         return
       }
-      // Split the leaf: its points (all on one spot) go down to the quadrant of that spot.
+      // Split the leaf: its points (all on one spot) go down to the octant of that spot.
       const x0 = this.x0[node] ?? 0
       const y0 = this.y0[node] ?? 0
-      const start = this.add(x0, y0, half)
-      this.add(x0 + half, y0, half)
-      this.add(x0, y0 + half, half)
-      this.add(x0 + half, y0 + half, half)
+      const z0 = this.z0[node] ?? 0
+      const start = this.count
+      for (let octant = 0; octant < 8; octant++) {
+        this.add(
+          x0 + (octant & 1 ? half : 0),
+          y0 + (octant & 2 ? half : 0),
+          z0 + (octant & 4 ? half : 0),
+          half,
+        )
+      }
       this.child[node] = start
       this.point[node] = -1
-      const hx = x[head] ?? 0
-      const hy = y[head] ?? 0
-      const quadrant = start + (hx >= x0 + half ? 1 : 0) + (hy >= y0 + half ? 2 : 0)
-      this.point[quadrant] = head
+      const octant =
+        ((x[head] ?? 0) >= x0 + half ? 1 : 0) +
+        ((y[head] ?? 0) >= y0 + half ? 2 : 0) +
+        ((z[head] ?? 0) >= z0 + half ? 4 : 0)
+      this.point[start + octant] = head
     }
   }
 }
 
-const sharedTree = new QuadTree()
-let sharedStack = new Int32Array(256)
+const sharedTree = new OcTree()
+let sharedStack = new Int32Array(512)
 
 /**
- * Adds to `vx`, `vy` the push of every note on every other (`strength` < 0 repels), scaled by
+ * Adds to `vx`, `vy`, `vz` the push of every note on every other (`strength` < 0 repels), scaled by
  * `alpha`: exact with `theta` 0, Barnes–Hut otherwise. Notes on one spot are pushed apart by
  * `jiggle` (deterministic when it is).
  */
 export function manyBody(
   x: Float64Array,
   y: Float64Array,
+  z: Float64Array,
   n: number,
   strength: number,
   theta: number,
   alpha: number,
   vx: Float64Array,
   vy: Float64Array,
+  vz: Float64Array,
   jiggle: () => number = () => 1e-6,
 ): void {
   if (n < 2) return
   const tree = sharedTree
-  tree.build(x, y, n, strength)
+  tree.build(x, y, z, n, strength)
   const theta2 = theta * theta
   for (let i = 0; i < n; i++) {
     const px = x[i] ?? 0
     const py = y[i] ?? 0
+    const pz = z[i] ?? 0
     let fx = 0
     let fy = 0
+    let fz = 0
     let top = 0
     sharedStack[top++] = 0
     while (top > 0) {
@@ -216,7 +253,8 @@ export function manyBody(
       if (first !== -1) {
         let dx = (tree.cx[node] ?? 0) - px
         let dy = (tree.cy[node] ?? 0) - py
-        let d2 = dx * dx + dy * dy
+        let dz = (tree.cz[node] ?? 0) - pz
+        let d2 = dx * dx + dy * dy + dz * dz
         const w = tree.size[node] ?? 0
         if (w * w < theta2 * d2) {
           if (dx === 0) {
@@ -227,27 +265,30 @@ export function manyBody(
             dy = jiggle()
             d2 += dy * dy
           }
+          if (dz === 0) {
+            dz = jiggle()
+            d2 += dz * dz
+          }
           if (d2 < DISTANCE_MIN2) d2 = Math.sqrt(DISTANCE_MIN2 * d2)
           fx += (dx * mass) / d2
           fy += (dy * mass) / d2
+          fz += (dz * mass) / d2
           continue
         }
-        if (top + 4 > sharedStack.length) {
+        if (top + 8 > sharedStack.length) {
           const bigger = new Int32Array(sharedStack.length * 2)
           bigger.set(sharedStack)
           sharedStack = bigger
         }
-        sharedStack[top++] = first
-        sharedStack[top++] = first + 1
-        sharedStack[top++] = first + 2
-        sharedStack[top++] = first + 3
+        for (let c = first; c < first + 8; c++) sharedStack[top++] = c
         continue
       }
       for (let p = tree.point[node] ?? -1; p !== -1; p = tree.next[p] ?? -1) {
         if (p === i) continue
         let dx = (x[p] ?? 0) - px
         let dy = (y[p] ?? 0) - py
-        let d2 = dx * dx + dy * dy
+        let dz = (z[p] ?? 0) - pz
+        let d2 = dx * dx + dy * dy + dz * dz
         if (dx === 0) {
           dx = jiggle()
           d2 += dx * dx
@@ -256,13 +297,19 @@ export function manyBody(
           dy = jiggle()
           d2 += dy * dy
         }
+        if (dz === 0) {
+          dz = jiggle()
+          d2 += dz * dz
+        }
         if (d2 < DISTANCE_MIN2) d2 = Math.sqrt(DISTANCE_MIN2 * d2)
         fx += (dx * strength) / d2
         fy += (dy * strength) / d2
+        fz += (dz * strength) / d2
       }
     }
     vx[i] = (vx[i] ?? 0) + fx * alpha
     vy[i] = (vy[i] ?? 0) + fy * alpha
+    vz[i] = (vz[i] ?? 0) + fz * alpha
   }
 }
 
@@ -271,19 +318,21 @@ export class ForceLayout {
   readonly n: number
   readonly x: Float64Array
   readonly y: Float64Array
+  readonly z: Float64Array
+  /** The radius of the shell the notes are held to. */
+  readonly radius: number
   private readonly vx: Float64Array
   private readonly vy: Float64Array
-  private readonly fixed: Uint8Array
-  private readonly fx: Float64Array
-  private readonly fy: Float64Array
+  private readonly vz: Float64Array
   private readonly source: Uint32Array
   private readonly target: Uint32Array
   private readonly bias: Float64Array
   private readonly strength: Float64Array
+  private readonly links: number
   private readonly random: () => number
   private readonly linkDistance: number
   private readonly repel: number
-  private readonly gravity: number
+  private readonly shell: number
   private readonly theta: number
   alpha: number
 
@@ -291,15 +340,15 @@ export class ForceLayout {
     this.n = n
     this.x = new Float64Array(n)
     this.y = new Float64Array(n)
+    this.z = new Float64Array(n)
     this.vx = new Float64Array(n)
     this.vy = new Float64Array(n)
-    this.fixed = new Uint8Array(n)
-    this.fx = new Float64Array(n)
-    this.fy = new Float64Array(n)
+    this.vz = new Float64Array(n)
+    this.radius = shellRadius(n)
     this.random = lcg(options.seed ?? 1)
     this.linkDistance = options.linkDistance ?? 34
     this.repel = options.repel ?? -60
-    this.gravity = options.gravity ?? 0.04
+    this.shell = options.shell ?? 0.3
     this.theta = options.theta ?? 0.9
     this.alpha = options.alpha ?? 1
     const m = Math.floor(edges.length / 2)
@@ -329,53 +378,71 @@ export class ForceLayout {
     this.place(options.initial)
   }
 
-  private readonly links: number
-
-  /** Kept positions first, then each new note beside its placed neighbours, else on the spiral. */
+  /** Kept positions first, then each new note beside its placed neighbours, else on the shell. */
   private place(initial: Float32Array | undefined): void {
     const placed = new Uint8Array(this.n)
     if (initial !== undefined) {
       for (let i = 0; i < this.n; i++) {
-        const px = initial[2 * i]
-        const py = initial[2 * i + 1]
-        if (px === undefined || py === undefined || !Number.isFinite(px) || !Number.isFinite(py)) {
+        const px = initial[3 * i]
+        const py = initial[3 * i + 1]
+        const pz = initial[3 * i + 2]
+        if (
+          px === undefined ||
+          py === undefined ||
+          pz === undefined ||
+          !Number.isFinite(px) ||
+          !Number.isFinite(py) ||
+          !Number.isFinite(pz)
+        ) {
           continue
         }
         this.x[i] = px
         this.y[i] = py
+        this.z[i] = pz
         placed[i] = 1
       }
     }
     const sumX = new Float64Array(this.n)
     const sumY = new Float64Array(this.n)
+    const sumZ = new Float64Array(this.n)
     const known = new Uint32Array(this.n)
     for (let k = 0; k < this.links; k++) {
       const a = this.source[k] ?? 0
       const b = this.target[k] ?? 0
-      if (placed[a] === 1 && placed[b] !== 1) {
-        sumX[b] = (sumX[b] ?? 0) + (this.x[a] ?? 0)
-        sumY[b] = (sumY[b] ?? 0) + (this.y[a] ?? 0)
-        known[b] = (known[b] ?? 0) + 1
-      } else if (placed[b] === 1 && placed[a] !== 1) {
-        sumX[a] = (sumX[a] ?? 0) + (this.x[b] ?? 0)
-        sumY[a] = (sumY[a] ?? 0) + (this.y[b] ?? 0)
-        known[a] = (known[a] ?? 0) + 1
-      }
+      const from =
+        placed[a] === 1 && placed[b] !== 1 ? a : placed[b] === 1 && placed[a] !== 1 ? b : -1
+      if (from === -1) continue
+      const to = from === a ? b : a
+      sumX[to] = (sumX[to] ?? 0) + (this.x[from] ?? 0)
+      sumY[to] = (sumY[to] ?? 0) + (this.y[from] ?? 0)
+      sumZ[to] = (sumZ[to] ?? 0) + (this.z[from] ?? 0)
+      known[to] = (known[to] ?? 0) + 1
     }
+    let unplaced = 0
+    for (let i = 0; i < this.n; i++) if (placed[i] !== 1 && (known[i] ?? 0) === 0) unplaced++
     let spiral = 0
     for (let i = 0; i < this.n; i++) {
       if (placed[i] === 1) continue
       const around = known[i] ?? 0
       if (around > 0) {
-        this.x[i] = (sumX[i] ?? 0) / around + (this.random() - 0.5) * 4
-        this.y[i] = (sumY[i] ?? 0) / around + (this.random() - 0.5) * 4
+        // Beside its neighbours: their middle, a little shaken, out on the shell.
+        const mx = (sumX[i] ?? 0) / around + (this.random() - 0.5) * 4
+        const my = (sumY[i] ?? 0) / around + (this.random() - 0.5) * 4
+        const mz = (sumZ[i] ?? 0) / around + (this.random() - 0.5) * 4
+        const length = Math.hypot(mx, my, mz)
+        const scale = length > 1e-6 ? this.radius / length : 1
+        this.x[i] = mx * scale
+        this.y[i] = my * scale
+        this.z[i] = mz * scale
         continue
       }
-      // The spiral d3-force starts from (phyllotaxis), a little shaken by the seed.
-      const radius = 10 * Math.sqrt(0.5 + spiral)
-      const angle = spiral * Math.PI * (3 - Math.sqrt(5))
-      this.x[i] = radius * Math.cos(angle) + (this.random() - 0.5)
-      this.y[i] = radius * Math.sin(angle) + (this.random() - 0.5)
+      // The Fibonacci sphere: points spread evenly over the shell, a little shaken by the seed.
+      const height = 1 - (2 * (spiral + 0.5)) / Math.max(unplaced, 1)
+      const ring = Math.sqrt(Math.max(0, 1 - height * height))
+      const angle = spiral * GOLDEN_ANGLE
+      this.x[i] = this.radius * ring * Math.cos(angle) + (this.random() - 0.5)
+      this.y[i] = this.radius * height + (this.random() - 0.5)
+      this.z[i] = this.radius * ring * Math.sin(angle) + (this.random() - 0.5)
       spiral++
     }
   }
@@ -386,7 +453,7 @@ export class ForceLayout {
 
   /** One step of the simulation. */
   tick(): void {
-    const { n, x, y, vx, vy } = this
+    const { n, x, y, z, vx, vy, vz } = this
     this.alpha += (0 - this.alpha) * ALPHA_DECAY
     const alpha = this.alpha
     // Links: each pulls its two notes to rest at linkDistance, the lighter note moving more.
@@ -395,34 +462,54 @@ export class ForceLayout {
       const t = this.target[k] ?? 0
       let dx = (x[t] ?? 0) + (vx[t] ?? 0) - (x[s] ?? 0) - (vx[s] ?? 0)
       let dy = (y[t] ?? 0) + (vy[t] ?? 0) - (y[s] ?? 0) - (vy[s] ?? 0)
+      let dz = (z[t] ?? 0) + (vz[t] ?? 0) - (z[s] ?? 0) - (vz[s] ?? 0)
       if (dx === 0) dx = (this.random() - 0.5) * 1e-6
       if (dy === 0) dy = (this.random() - 0.5) * 1e-6
-      let l = Math.sqrt(dx * dx + dy * dy)
+      if (dz === 0) dz = (this.random() - 0.5) * 1e-6
+      let l = Math.sqrt(dx * dx + dy * dy + dz * dz)
       l = ((l - this.linkDistance) / l) * alpha * (this.strength[k] ?? 0)
       dx *= l
       dy *= l
+      dz *= l
       const b = this.bias[k] ?? 0.5
       vx[t] = (vx[t] ?? 0) - dx * b
       vy[t] = (vy[t] ?? 0) - dy * b
+      vz[t] = (vz[t] ?? 0) - dz * b
       vx[s] = (vx[s] ?? 0) + dx * (1 - b)
       vy[s] = (vy[s] ?? 0) + dy * (1 - b)
+      vz[s] = (vz[s] ?? 0) + dz * (1 - b)
     }
-    manyBody(x, y, n, this.repel, this.theta, alpha, vx, vy, () => (this.random() - 0.5) * 1e-6)
-    const pull = this.gravity * alpha
+    manyBody(
+      x,
+      y,
+      z,
+      n,
+      this.repel,
+      this.theta,
+      alpha,
+      vx,
+      vy,
+      vz,
+      () => (this.random() - 0.5) * 1e-6,
+    )
+    // The shell: each note pulled toward the sphere's surface along its radius. Loose while the
+    // layout is hot, so linked notes can cross the middle to find each other; firm as it cools.
+    const hold = this.shell * (0.15 + 0.85 * (1 - Math.min(1, alpha * 2)))
     for (let i = 0; i < n; i++) {
-      if (this.fixed[i] === 1) {
-        x[i] = this.fx[i] ?? 0
-        y[i] = this.fy[i] ?? 0
-        vx[i] = 0
-        vy[i] = 0
-        continue
-      }
-      const nvx = ((vx[i] ?? 0) - (x[i] ?? 0) * pull) * VELOCITY_KEEP
-      const nvy = ((vy[i] ?? 0) - (y[i] ?? 0) * pull) * VELOCITY_KEEP
+      const px = x[i] ?? 0
+      const py = y[i] ?? 0
+      const pz = z[i] ?? 0
+      const r = Math.sqrt(px * px + py * py + pz * pz)
+      const pull = r > 1e-9 ? ((this.radius - r) / r) * hold : 0
+      const nvx = ((vx[i] ?? 0) + px * pull) * VELOCITY_KEEP
+      const nvy = ((vy[i] ?? 0) + py * pull) * VELOCITY_KEEP
+      const nvz = ((vz[i] ?? 0) + pz * pull) * VELOCITY_KEEP
       vx[i] = nvx
       vy[i] = nvy
-      x[i] = (x[i] ?? 0) + nvx
-      y[i] = (y[i] ?? 0) + nvy
+      vz[i] = nvz
+      x[i] = px + nvx
+      y[i] = py + nvy
+      z[i] = pz + nvz
     }
   }
 
@@ -440,36 +527,20 @@ export class ForceLayout {
     return ticks
   }
 
-  /** Holds a note at x, y (dragged) until `unpin`. */
-  pin(i: number, px: number, py: number): void {
-    if (i < 0 || i >= this.n) return
-    this.fixed[i] = 1
-    this.fx[i] = px
-    this.fy[i] = py
-    this.x[i] = px
-    this.y[i] = py
-    this.vx[i] = 0
-    this.vy[i] = 0
-  }
-
-  unpin(i: number): void {
-    if (i < 0 || i >= this.n) return
-    this.fixed[i] = 0
-  }
-
   /** Heats the layout up to `alpha` (never cools it). */
   reheat(alpha: number): void {
     this.alpha = Math.max(this.alpha, alpha)
   }
 
-  /** The positions as x, y pairs. */
+  /** The positions as x, y, z triples. */
   positions(): Float32Array {
-    const xy = new Float32Array(2 * this.n)
+    const xyz = new Float32Array(3 * this.n)
     for (let i = 0; i < this.n; i++) {
-      xy[2 * i] = this.x[i] ?? 0
-      xy[2 * i + 1] = this.y[i] ?? 0
+      xyz[3 * i] = this.x[i] ?? 0
+      xyz[3 * i + 1] = this.y[i] ?? 0
+      xyz[3 * i + 2] = this.z[i] ?? 0
     }
-    return xy
+    return xyz
   }
 }
 

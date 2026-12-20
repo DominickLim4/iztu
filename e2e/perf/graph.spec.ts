@@ -14,7 +14,9 @@ import { createVault, longTasksSince } from './steps'
 // Grafo with 3,000 notes and 10,000 links: the time until the whole graph settles the first time
 // (laid out from nothing, the physics on, every frame drawn) and when it opens again (from the
 // places kept on the device), and how long the page's frames take meanwhile and while the person
-// zooms, pans and passes the mouse over it. A frame over 50 ms, or a long task, is a stutter.
+// zooms, turns the sphere, passes the mouse over it, chooses a note (its fan of links, with the
+// lights running along them) and leaves it to turn slowly by itself. A frame over 50 ms, or a long
+// task, is a stutter.
 
 const NOTES = 3000
 const LINKS = 10_000
@@ -123,35 +125,35 @@ async function openGraph(page: Page): Promise<number> {
   return Math.round((await page.evaluate(() => performance.now())) - started)
 }
 
-/** A point of the canvas over no note (the pointer there is not a hand), near `from`. */
-async function emptyPoint(
+/** A point of the canvas over a note (the pointer there is a hand), near `from`; null if none. */
+async function notePoint(
   page: Page,
   box: { x: number; y: number; width: number; height: number },
   from: { x: number; y: number },
-): Promise<{ x: number; y: number }> {
+): Promise<{ x: number; y: number } | null> {
   const canvas = page.getByRole('application', { name: 'Grafo das notas' })
-  for (let ring = 0; ring < 12; ring++) {
+  for (let ring = 0; ring < 32; ring++) {
     for (let turn = 0; turn < 8; turn++) {
       const angle = (turn / 8) * Math.PI * 2
       const point = {
         x: Math.min(
           box.x + box.width - 40,
-          Math.max(box.x + 40, from.x + ring * 9 * Math.cos(angle)),
+          Math.max(box.x + 40, from.x + ring * 7 * Math.cos(angle)),
         ),
         y: Math.min(
           box.y + box.height - 40,
-          Math.max(box.y + 40, from.y + ring * 9 * Math.sin(angle)),
+          Math.max(box.y + 40, from.y + ring * 7 * Math.sin(angle)),
         ),
       }
       await page.mouse.move(point.x, point.y)
       const cursor = await canvas.evaluate((element) => (element as HTMLElement).style.cursor)
-      if (cursor !== 'pointer') return point
+      if (cursor === 'pointer') return point
     }
   }
-  return from
+  return null
 }
 
-/** Grabs the background at `at` and drags it with speed, letting go while still moving. */
+/** Grabs the drawing at `at` and drags it with speed, letting go while still moving: it turns. */
 async function swing(page: Page, at: { x: number; y: number }, dx: number, dy: number) {
   await page.mouse.move(at.x, at.y)
   await page.mouse.down()
@@ -160,7 +162,7 @@ async function swing(page: Page, at: { x: number; y: number }, dx: number, dy: n
     await page.waitForTimeout(12)
   }
   await page.mouse.up()
-  // The glide and the sway play out.
+  // The turn goes on after the hand lets go, and slows down.
   await page.waitForTimeout(1600)
 }
 
@@ -221,7 +223,7 @@ test('grafo: 3,000 notes and 10,000 links', async ({ app, browserName }) => {
       await page.waitForTimeout(30)
     }
   })
-  const pan = await phase(async () => {
+  const turn = await phase(async () => {
     await page.mouse.down()
     for (let step = 0; step < 30; step++) {
       await page.mouse.move(middle.x + step * 8, middle.y + step * 4)
@@ -238,10 +240,19 @@ test('grafo: 3,000 notes and 10,000 links', async ({ app, browserName }) => {
       }
     }
   })
-  const swayNear = await phase(async () => {
-    const at = await emptyPoint(page, box, middle)
-    await swing(page, at, 220, 90)
-    await swing(page, { x: at.x + 220, y: at.y + 90 }, -260, -60)
+  const swingNear = await phase(async () => {
+    await swing(page, middle, 220, 90)
+    await swing(page, { x: middle.x + 220, y: middle.y + 90 }, -260, -60)
+  })
+  // A note chosen: the trip that brings it to the front, then its fan with the lights running.
+  const chosen = await phase(async () => {
+    const at = await notePoint(page, box, middle)
+    if (at === null) throw new Error('no note under the pointer near the middle')
+    await page.mouse.click(at.x, at.y)
+    await expect(page.locator('.gr-card')).toBeVisible()
+    await page.mouse.move(box.x + 8, box.y + box.height - 8)
+    await page.waitForTimeout(3000)
+    await page.keyboard.press('Escape')
   })
   const hoverNearSlow = await phase(async () => {
     await hoverSlowly(page, box)
@@ -266,24 +277,32 @@ test('grafo: 3,000 notes and 10,000 links', async ({ app, browserName }) => {
   const hoverFarSlow = await phase(async () => {
     await hoverSlowly(page, box)
   })
-  const swayFar = await phase(async () => {
-    const at = await emptyPoint(page, box, { x: box.x + 120, y: box.y + 120 })
+  const swingFar = await phase(async () => {
+    const at = { x: box.x + 120, y: box.y + 120 }
     await swing(page, at, 260, 120)
     await swing(page, { x: at.x + 260, y: at.y + 120 }, -300, -80)
   })
+  // Left alone: after a while the sphere turns slowly by itself, every frame drawn.
+  const spinIdle = await phase(async () => {
+    await page.mouse.move(box.x + box.width / 2, box.y - 20)
+    await page.waitForTimeout(8000)
+  })
   const interaction = {
     zoomIn,
-    pan,
+    turn,
     hoverNear,
-    swayNear,
+    swingNear,
+    chosen,
     hoverNearSlow,
     zoomOut,
     hoverFar,
     hoverFarSlow,
-    swayFar,
+    swingFar,
+    spinIdle,
   }
   const moveFrames = {
     over50: Object.values(interaction).reduce((sum, one) => sum + one.frames.over50, 0),
+    longTasks: Object.values(interaction).reduce((sum, one) => sum + one.longTasks.count, 0),
   }
 
   // ---- opening again: the places kept on the device --------------------------------------------
@@ -313,6 +332,7 @@ test('grafo: 3,000 notes and 10,000 links', async ({ app, browserName }) => {
   console.log(JSON.stringify(result, null, 2))
 
   expect(firstFrames.over50, 'frames over 50 ms while laying out').toBe(0)
-  expect(moveFrames.over50, 'frames over 50 ms while zooming, panning, hovering').toBe(0)
+  expect(moveFrames.over50, 'frames over 50 ms while zooming, turning, hovering, choosing').toBe(0)
+  expect(moveFrames.longTasks, 'long tasks while zooming, turning, hovering, choosing').toBe(0)
   expect(againFrames.over50, 'frames over 50 ms opening again').toBe(0)
 })

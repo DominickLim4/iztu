@@ -1,7 +1,8 @@
-// The motion of the graph's drawing, as plain numbers: the sway of the notes behind a drag of the
-// background, the glide after it is let go, the camera easing to a zoom or a fit, the light coming
-// up on the note under the pointer and its growing pop. Nothing here draws or reads the page; the
-// view (view.ts) steps these once a frame and stops asking for frames when they all rest.
+// The motion of the graph's drawing, as plain numbers: the turn that goes on after a drag of the
+// sphere is let go, the sphere's own slow turn at rest, the camera easing to a zoom or a fit, the
+// light coming up on the note under the pointer and its growing pop. Nothing here draws or reads
+// the page; the view (view.ts) steps these once a frame and stops asking for frames when they all
+// rest.
 //
 // Time is in seconds, distances in CSS pixels of the screen. Every step takes the frame's dt, so
 // the motion runs at the same speed at 60 or 120 frames a second; the springs integrate in small
@@ -149,12 +150,20 @@ export function startGlide(vx: number, vy: number): Glide | null {
   return { vx: vx * scale, vy: vy * scale }
 }
 
-/** Writes how far the glide goes in `dt` into `out` and slows it down; false once it stopped. */
-export function stepGlide(glide: Glide, dt: number, out: { x: number; y: number }): boolean {
-  const decay = Math.exp(-Math.max(dt, 0) / GLIDE_TAU)
+/**
+ * Writes how far the glide goes in `dt` into `out` and slows it down, with time constant `tau`
+ * (it travels about its speed × tau); false once it stopped.
+ */
+export function stepGlide(
+  glide: Glide,
+  dt: number,
+  out: { x: number; y: number },
+  tau = GLIDE_TAU,
+): boolean {
+  const decay = Math.exp(-Math.max(dt, 0) / tau)
   // The distance an exponentially slowing speed covers in dt, exactly.
-  out.x = glide.vx * GLIDE_TAU * (1 - decay)
-  out.y = glide.vy * GLIDE_TAU * (1 - decay)
+  out.x = glide.vx * tau * (1 - decay)
+  out.y = glide.vy * tau * (1 - decay)
   glide.vx *= decay
   glide.vy *= decay
   if (Math.hypot(glide.vx, glide.vy) >= GLIDE_STOP) return true
@@ -212,178 +221,20 @@ export function follow(value: number, target: number, dt: number, tau: number): 
   return Math.abs(next - target) < 0.02 ? target : next
 }
 
-// ---- the sway --------------------------------------------------------------------------------------
+// ---- the slow turn ------------------------------------------------------------------------------
 
-/** The furthest a note is drawn from its place (CSS px): a soft limit, approached, never passed. */
-export const SWAY_LIMIT = 32
-/** How much the swing loses each way: low enough to swing back past its place once or twice. */
-const SWAY_DAMPING = 0.38
-/** Past this distance from the hand (CSS px) a note trails as loosely as it is. */
-const GRAB_REACH = 220
-/** At rest: nearer than this (px, under a device pixel) and slower than this (px/s). */
-const REST_OFFSET = 0.15
-const REST_SPEED = 3
+/** The sphere's own slow turn at rest: once every 90 s (rad/s). */
+export const SPIN_SPEED = (2 * Math.PI) / 90
+/** How long the sphere waits, untouched, before it turns again (ms). */
+export const SPIN_IDLE_MS = 3500
+/** The turn starts and stops softly (time constant, s): ~2 s to reach full speed. */
+const SPIN_TAU = 0.6
 
-/** Each note's elastic offset from its place while the drawing is dragged, as flat arrays. */
-export interface Sway {
-  readonly n: number
-  /** The offset of each note (x, y pairs, CSS px) and its speed (px/s). */
-  readonly offset: Float32Array
-  readonly velocity: Float32Array
-  /** The offset to draw: `offset` under the soft limit. */
-  readonly shown: Float32Array
-  /** Each note's swing (rad/s) and how loosely it follows (0..1): fixed by its links. */
-  readonly omega: Float32Array
-  readonly looseness: Float32Array
-  /** How much each note trails in this drag: its looseness, less near the hand. */
-  readonly drag: Float32Array
-  /** The camera's movement since the last step, waiting to be applied. */
-  pendingX: number
-  pendingY: number
-  moving: boolean
-}
-
-/** A stable number in [0, 1) for node i (a hash, so neighbours in the list differ). */
-function unit(i: number, salt: number): number {
-  let h = Math.imul(i ^ salt, 0x9e3779b1)
-  h ^= h >>> 15
-  h = Math.imul(h, 0x85ebca77)
-  h ^= h >>> 13
-  h = Math.imul(h, 0xc2b2ae3d)
-  h ^= h >>> 16
-  return (h >>> 0) / 2 ** 32
-}
-
-/**
- * The sway of a graph whose node i has `degree[i]` links. A leaf hangs loose and swings slowly
- * (~1.4 Hz); each link holds a note more, so a hub barely trails and swings quicker (~2.5 Hz):
- * the leaves wave around the hubs. Each note's numbers vary a little by a hash of its index, so
- * the cloud ripples instead of sliding as one piece.
- */
-export function createSway(degree: Uint32Array): Sway {
-  const n = degree.length
-  const looseness = new Float32Array(n)
-  const omega = new Float32Array(n)
-  for (let i = 0; i < n; i++) {
-    const held = Math.max(0.1, Math.exp(-0.22 * Math.max((degree[i] ?? 0) - 1, 0)))
-    const loose = Math.min(1, held * (0.85 + 0.3 * unit(i, 0x51)))
-    looseness[i] = loose
-    const hertz = (1.35 + 1.3 * (1 - loose)) * (0.94 + 0.12 * unit(i, 0xa7))
-    omega[i] = 2 * Math.PI * hertz
-  }
-  return {
-    n,
-    offset: new Float32Array(2 * n),
-    velocity: new Float32Array(2 * n),
-    shown: new Float32Array(2 * n),
-    omega,
-    looseness,
-    drag: looseness.slice(),
-    pendingX: 0,
-    pendingY: 0,
-    moving: false,
-  }
-}
-
-/**
- * A drag starts at screen point (gx, gy): the notes near the hand follow it closely, the far ones
- * trail as loosely as they are, as a jelly held at one point. Zoomed far out, where neighbours
- * are a few pixels apart, every note trails less (down to 0.3×, by the zoom's square root), so
- * the cloud ripples without smearing.
- */
-export function grabSway(sway: Sway, xy: Float32Array, camera: Camera, gx: number, gy: number) {
-  const zoomed = Math.min(1, Math.max(0.3, Math.sqrt(camera.k)))
-  for (let i = 0; i < sway.n; i++) {
-    const dx = (xy[2 * i] ?? 0) * camera.k + camera.x - gx
-    const dy = (xy[2 * i + 1] ?? 0) * camera.k + camera.y - gy
-    const distance = Math.sqrt(dx * dx + dy * dy)
-    sway.drag[i] = (sway.looseness[i] ?? 0) * zoomed * (1 - Math.exp(-distance / GRAB_REACH))
-  }
-}
-
-/** The drawing moved by (dx, dy) CSS px: each note is left behind by its share of it. */
-export function pushSway(sway: Sway, dx: number, dy: number): void {
-  sway.pendingX += dx
-  sway.pendingY += dy
-}
-
-/** Node i is held by the pointer: drawn at its place, and out of this drag's sway. */
-export function holdSway(sway: Sway, node: number): void {
-  if (node < 0 || node >= sway.n) return
-  sway.offset[2 * node] = 0
-  sway.offset[2 * node + 1] = 0
-  sway.velocity[2 * node] = 0
-  sway.velocity[2 * node + 1] = 0
-  sway.shown[2 * node] = 0
-  sway.shown[2 * node + 1] = 0
-  sway.drag[node] = 0
-}
-
-/** Every note at its place, at once (motion reduced, the tab hidden). */
-export function stillSway(sway: Sway): void {
-  sway.offset.fill(0)
-  sway.velocity.fill(0)
-  sway.shown.fill(0)
-  sway.pendingX = 0
-  sway.pendingY = 0
-  sway.moving = false
-}
-
-/**
- * Applies what the drawing moved and swings every note `dt` further on its spring: O(n), nothing
- * allocated. False when every note rests at its place (and then nothing moves until a push).
- */
-export function stepSway(sway: Sway, dt: number): boolean {
-  const px = sway.pendingX
-  const py = sway.pendingY
-  sway.pendingX = 0
-  sway.pendingY = 0
-  if (!sway.moving && px === 0 && py === 0) return false
-  const time = Math.min(Math.max(dt, 0), MAX_DT)
-  const steps = Math.max(1, Math.ceil(time / SUBSTEP))
-  const h = time / steps
-  const { offset, velocity, shown, omega, drag } = sway
-  let moving = false
-  for (let i = 0; i < sway.n; i++) {
-    const pull = drag[i] ?? 0
-    let ox = (offset[2 * i] ?? 0) - px * pull
-    let oy = (offset[2 * i + 1] ?? 0) - py * pull
-    let vx = velocity[2 * i] ?? 0
-    let vy = velocity[2 * i + 1] ?? 0
-    const w = omega[i] ?? 0
-    const stiffness = w * w
-    const friction = 2 * SWAY_DAMPING * w
-    for (let s = 0; s < steps; s++) {
-      vx += (-stiffness * ox - friction * vx) * h
-      vy += (-stiffness * oy - friction * vy) * h
-      ox += vx * h
-      oy += vy * h
-    }
-    if (
-      Math.abs(ox) < REST_OFFSET &&
-      Math.abs(oy) < REST_OFFSET &&
-      Math.abs(vx) < REST_SPEED &&
-      Math.abs(vy) < REST_SPEED
-    ) {
-      ox = 0
-      oy = 0
-      vx = 0
-      vy = 0
-    } else {
-      moving = true
-    }
-    offset[2 * i] = ox
-    offset[2 * i + 1] = oy
-    velocity[2 * i] = vx
-    velocity[2 * i + 1] = vy
-    // The soft limit: a small offset as it is, a large one bent toward SWAY_LIMIT.
-    const length = Math.sqrt(ox * ox + oy * oy)
-    const scale = length > 0 ? (SWAY_LIMIT * Math.tanh(length / SWAY_LIMIT)) / length : 0
-    shown[2 * i] = ox * scale
-    shown[2 * i + 1] = oy * scale
-  }
-  sway.moving = moving
-  return moving
+/** The turn's speed `dt` later, easing toward SPIN_SPEED (`on`) or zero; exactly there at the end. */
+export function stepSpin(speed: number, on: boolean, dt: number): number {
+  const target = on ? SPIN_SPEED : 0
+  const next = target + (speed - target) * Math.exp(-Math.max(dt, 0) / SPIN_TAU)
+  return Math.abs(next - target) < SPIN_SPEED * 2e-3 ? target : next
 }
 
 // ---- the light on a note ---------------------------------------------------------------------------
@@ -478,13 +329,3 @@ export function settleLights(lights: Light[], animate: boolean): void {
 
 /** How the rest of the drawing dims and comes back (time constant, s), as the light does. */
 export const DIM_TAU = FADE_TAU
-
-// ---- colours ---------------------------------------------------------------------------------------
-
-export type Rgb = readonly [number, number, number]
-
-/** The opaque colour `t` of the way from `a` to `b`. */
-export function mixRgb(a: Rgb, b: Rgb, t: number): string {
-  const channel = (index: 0 | 1 | 2) => String(Math.round(a[index] + (b[index] - a[index]) * t))
-  return `rgb(${channel(0)}, ${channel(1)}, ${channel(2)})`
-}

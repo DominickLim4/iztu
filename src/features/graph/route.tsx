@@ -2,7 +2,7 @@ import { Maximize, SlidersHorizontal, ZoomIn, ZoomOut } from 'lucide-react'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { placeHref, useModuleHost, usePane, type ScreenProps } from '@/kernel'
 import type { VaultPath } from '@/platform/types'
-import { useIndexData, useIndexStatus, useOpenVault } from '@/session'
+import { useIndexData, useIndexStatus, useOpenVault, useVaultIndex } from '@/session'
 import {
   Button,
   EmptyState,
@@ -24,7 +24,8 @@ import {
   type GraphFilters,
   type GraphPicture,
 } from '@/vault/contrib/graph-queries'
-import { GraphCanvas, type GraphCanvasHandle } from './GraphCanvas'
+import { noteExcerpt } from './card-text'
+import { GraphCanvas, type GraphCanvasHandle, type NodeDetails } from './GraphCanvas'
 import { GraphList } from './GraphList'
 import { buildModel, loose, searchMatches, type GraphModel } from './model'
 import type { GraphLocation } from './module'
@@ -36,7 +37,8 @@ import './graph.css'
 
 // Grafo's screen: the whole graph with its filters, or a note's graph, `depth` links around it.
 // The index makes the picture (its worker, see src/vault/contrib/graph.ts), the layout worker
-// places it, the canvas draws it; the list shows the same notes and links as text.
+// places it on a sphere, the canvas draws it; the list shows the same notes and links as text.
+// The drawing has its own dark ground in every theme (graph.css), as the memory map it follows.
 
 type ViewMode = 'graph' | 'list'
 
@@ -47,6 +49,8 @@ let remembered: { filters: GraphFilters; mode: ViewMode } = {
 }
 
 const PHYSICS_KEY = 'graph-physics'
+/** A note larger than this is not read for its card's first words: its name is enough. */
+const EXCERPT_MAX_BYTES = 256 * 1024
 
 /** The same picture: the same notes, names, kinds and links (a re-read that changed nothing). */
 function samePicture(a: GraphPicture, b: GraphPicture): boolean {
@@ -94,6 +98,7 @@ export function GraphRoute({ location, headingRef }: ScreenProps<GraphLocation>)
   const host = useModuleHost()
   const pane = usePane()
   const vault = useOpenVault()
+  const index = useVaultIndex()
   const status = useIndexStatus()
   const [filters, setFiltersState] = useState(remembered.filters)
   const [mode, setModeState] = useState<ViewMode>(remembered.mode)
@@ -185,6 +190,26 @@ export function GraphRoute({ location, headingRef }: ScreenProps<GraphLocation>)
     }
   }, [found])
 
+  // The card of a chosen note: what the index knows of it, and its first words (one read, no write).
+  const describe = useCallback(
+    async (node: number): Promise<NodeDetails | null> => {
+      const path = model?.paths[node]
+      if (path === undefined || index === null) return null
+      const meta = await index.note(path)
+      if (meta === null) return null
+      let excerpt = ''
+      if (meta.size <= EXCERPT_MAX_BYTES && meta.issue === undefined) {
+        try {
+          excerpt = noteExcerpt((await vault.fs.readText(path)).text, model?.labels[node] ?? '')
+        } catch {
+          excerpt = ''
+        }
+      }
+      return { tags: meta.tags, updated: meta.mtime > 0 ? meta.mtime : null, excerpt }
+    },
+    [model, index, vault],
+  )
+
   const pathOf = (node: number) => model?.paths[node] ?? ''
   const hrefOf = (node: number) => placeHref(host.linkPlace(pathOf(node)))
   const open = (node: number, beside: boolean) => {
@@ -263,10 +288,7 @@ export function GraphRoute({ location, headingRef }: ScreenProps<GraphLocation>)
           label={centerLabel === null ? text.canvas : text.canvasLocal(centerLabel)}
           describedBy={`${summaryId} ${keysId}`}
           open={open}
-          drag={(node, x, y, end) => {
-            if (end) layout.release(node)
-            else layout.pin(node, x, y)
-          }}
+          describe={describe}
           announce={setSpoken}
         />
         {layout.phase === 'laying' ? (

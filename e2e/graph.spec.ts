@@ -9,9 +9,10 @@ import {
 } from './app/fixtures'
 
 // Grafo in the built app: the whole graph from the sidebar, its filters (folder, tag, how far
-// around, loose notes), the list beside the drawing, a click on a note that opens it, the keyboard
-// on the drawing, a note's own graph from the button in its header, and the places kept on the
-// device so that opening the graph again draws it where it was, without laying it out again.
+// around, loose notes), the list beside the drawing, a click on a note that chooses it and its card
+// that opens it, a double click that opens it, the keyboard on the drawing, a note's own graph
+// from the button in its header, and the places kept on the device so that opening the graph again
+// draws it where it was, without laying it out again.
 
 const greeting = /^Bo(m dia|a tarde|a noite)\./
 
@@ -52,7 +53,7 @@ async function openFilters(page: Page): Promise<Locator> {
 }
 
 test.describe('grafo', () => {
-  test('the whole graph: filters, the list, a click and the keyboard open a note', async ({
+  test('the whole graph: filters, the list, the card of a note clicked and the keyboard open a note', async ({
     app,
     browserName,
   }) => {
@@ -105,7 +106,7 @@ test.describe('grafo', () => {
     await page.keyboard.press('Enter')
     await expect(page.getByRole('heading', { level: 1, name: 'Arvore' })).toBeVisible()
 
-    // ---- a click on a note: one note alone is drawn in the middle of the canvas -----------------
+    // ---- a click on a note chooses it, and its card opens it: one note alone is in the middle -----
     await page.getByRole('link', { name: 'Grafo', exact: true }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Grafo' })).toBeVisible()
     filters = await openFilters(page)
@@ -117,6 +118,29 @@ test.describe('grafo', () => {
     const box = await canvas.boundingBox()
     if (box === null) throw new Error('no canvas')
     await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } })
+    const card = page.getByRole('region', { name: 'Isolada' })
+    await expect(card).toBeVisible()
+    await expect(card).toContainText('#sozinha')
+    await expect(card).toContainText('Só ela.')
+    await card.getByRole('button', { name: 'Abrir nota' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Isolada' })).toBeVisible()
+
+    // ---- a double click at a person's pace opens the note, though the first click moved it ------
+    await page.getByRole('link', { name: 'Grafo', exact: true }).click()
+    filters = await openFilters(page)
+    await filters.getByRole('combobox', { name: 'Etiqueta' }).selectOption('sozinha')
+    await filters.getByRole('combobox', { name: 'Vizinhas até' }).selectOption('0')
+    await page.keyboard.press('Escape')
+    await expect(page.getByText(/^1 nota e 0 ligações/u)).toBeVisible()
+    await settled(page)
+    const again = await canvas.boundingBox()
+    if (again === null) throw new Error('no canvas')
+    const middle = { x: again.x + again.width / 2, y: again.y + again.height / 2 }
+    await page.mouse.click(middle.x, middle.y)
+    await expect(page.getByRole('region', { name: 'Isolada' })).toBeVisible()
+    await page.waitForTimeout(150)
+    await page.mouse.down({ clickCount: 2 })
+    await page.mouse.up({ clickCount: 2 })
     await expect(page.getByRole('heading', { level: 1, name: 'Isolada' })).toBeVisible()
   })
 
@@ -147,6 +171,8 @@ test.describe('grafo', () => {
     const key = `graph-layout:${await openVaultId(page)}`
     await expect.poll(() => readDeviceValue(page, key), { timeout: 10_000 }).toBeTruthy()
     const kept = await readDeviceValue(page, key)
+    // The places are kept on the sphere: x, y and z of each note.
+    expect(Object.keys(kept as object).sort()).toEqual(['paths', 'xyz'])
 
     await page.reload()
     await expect(page.getByRole('heading', { level: 1, name: 'Grafo' })).toBeVisible()

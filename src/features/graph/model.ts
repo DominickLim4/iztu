@@ -17,13 +17,13 @@ export interface GraphModel {
   /** The neighbours of node i are adj[offsets[i]] … adj[offsets[i + 1] - 1]. */
   offsets: Uint32Array
   adj: Uint32Array
-  /** The radius of node i on the canvas, in the layout's units: more links, a larger node. */
+  /** The radius of node i's bright core, in CSS px at the sphere's middle: more links, larger. */
   radius: Float32Array
 }
 
-/** A node's radius in the layout's units by its links. */
+/** A node's core radius (CSS px) by its links: small points, 2 to about 5 px across. */
 export function nodeRadius(links: number): number {
-  return Math.min(4 + 1.7 * Math.sqrt(links), 20)
+  return Math.min(1.4 + 0.25 * Math.sqrt(links), 3)
 }
 
 export function buildModel(picture: GraphPicture): GraphModel {

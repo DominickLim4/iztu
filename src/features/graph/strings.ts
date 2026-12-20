@@ -45,7 +45,7 @@ export const graphStrings = {
   areas: 'Cursos e roadmaps',
   areasText: 'As aulas, os cursos e os roadmaps entre as notas.',
   physics: 'Física',
-  physicsText: 'As notas se acomodam e seguem a que você arrasta.',
+  physicsText: 'As notas se acomodam na esfera enquanto você olha.',
   physicsReduced: 'Com movimento reduzido, a física só liga aqui.',
   resetFilters: 'Limpar filtros',
   whole: 'Abrir o grafo inteiro',
@@ -60,7 +60,7 @@ export const graphStrings = {
   canvas: 'Grafo das notas',
   canvasRole: 'grafo',
   canvasLocal: (note: string) => `Grafo de ${note}`,
-  keys: 'Setas andam entre vizinhas, Enter abre a nota, + e − aproximam e afastam, 0 ajusta à tela.',
+  keys: 'Setas andam entre vizinhas, Enter abre a nota, Tab chega ao cartão dela e Esc o fecha; + e − aproximam e afastam, 0 ajusta à tela.',
   focusNode: (label: string, degree: number, near: readonly string[]) => {
     const linked = degree === 0 ? 'sem ligações' : links(degree)
     const listed = near.slice(0, 5).join(', ')
@@ -68,6 +68,28 @@ export const graphStrings = {
     return near.length === 0 ? `${label}, ${linked}.` : `${label}, ${linked}: ${listed}${more}.`
   },
   noNeighbour: 'Nenhuma vizinha para esse lado.',
+  // The card of the note chosen.
+  kindNote: 'Nota',
+  kindCourse: 'Curso',
+  kindLesson: 'Aula',
+  kindRoadmap: 'Roadmap',
+  cardLinks: (n: number) => (n === 0 ? 'Sem ligações' : links(n)),
+  cardFolder: 'Pasta',
+  cardRoot: 'Fora de pastas',
+  cardUpdated: 'Atualizada',
+  cardLinked: 'Ligada a',
+  cardMore: (n: number) => `e mais ${String(n)}`,
+  cardTags: 'Etiquetas',
+  cardOpen: 'Abrir nota',
+  cardClose: 'Fechar',
+  updatedOn: (time: number) =>
+    new Date(time).toLocaleString('pt-BR', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
   loading: 'Lendo as notas…',
   building: (done: number, total: number) =>
     `Lendo as notas (${String(done)} de ${String(total)})…`,

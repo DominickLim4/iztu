@@ -10,7 +10,7 @@ export const graphLabels = {
   tour: {
     map: {
       title: 'O mapa das notas',
-      text: 'Cada ponto é uma nota; cada linha, um link. Clique para abrir, arraste para mover.',
+      text: 'Cada ponto é uma nota. Aponte para ver as ligações, clique para escolher, arraste para girar.',
     },
     filters: {
       title: 'Filtros',

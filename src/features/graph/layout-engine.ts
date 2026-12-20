@@ -7,7 +7,7 @@ import type { LayoutFrame, LayoutRequest } from './layout-protocol'
 
 /** How long a slice of steps may take before the engine lets messages in. */
 const SLICE_MS = 12
-/** The heat a drag or turning the physics on gives a settled layout. */
+/** The heat turning the physics on gives a settled layout. */
 const REHEAT = 0.3
 
 export interface EngineHost {
@@ -22,12 +22,11 @@ export function createLayoutEngine(host: EngineHost) {
   let run = -1
   let live = false
   let scheduled = false
-  let dragging = -1
 
   const send = (done: boolean) => {
     if (layout === null) return
-    const xy = layout.positions()
-    host.post({ type: 'frame', run, xy, done }, [xy.buffer])
+    const xyz = layout.positions()
+    host.post({ type: 'frame', run, xyz, done }, [xyz.buffer])
   }
 
   const step = () => {
@@ -35,8 +34,6 @@ export function createLayoutEngine(host: EngineHost) {
     if (layout === null) return
     const started = host.now()
     while (!layout.stable && host.now() - started < SLICE_MS) layout.tick()
-    // While a note is held, the others keep moving around it.
-    if (layout.stable && dragging !== -1 && live) layout.reheat(0.05)
     if (layout.stable) {
       send(true)
       return
@@ -57,7 +54,6 @@ export function createLayoutEngine(host: EngineHost) {
         case 'start':
           run = request.run
           live = request.live
-          dragging = -1
           layout = new ForceLayout(request.n, request.edges, {
             seed: request.seed,
             alpha: request.alpha,
@@ -74,23 +70,6 @@ export function createLayoutEngine(host: EngineHost) {
             layout.reheat(REHEAT)
             schedule()
           }
-          return
-        case 'pin':
-          if (layout === null) return
-          dragging = request.index
-          layout.pin(request.index, request.x, request.y)
-          if (live) {
-            layout.reheat(REHEAT)
-            schedule()
-          }
-          return
-        case 'unpin':
-          if (layout === null) return
-          if (dragging === request.index) dragging = -1
-          // With the physics on, the note goes back to the forces; off, nothing steps, so it stays
-          // where it was put, and the page gets the picture to keep.
-          layout.unpin(request.index)
-          if (!live) send(true)
           return
         case 'stop':
           layout = null

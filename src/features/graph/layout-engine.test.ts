@@ -43,8 +43,8 @@ describe('the layout engine', () => {
     drain()
     expect(frames).toHaveLength(1)
     expect(frames[0]?.done).toBe(true)
-    expect(frames[0]?.xy).toHaveLength(80)
-    expect(transfers[0]?.[0]).toBe(frames[0]?.xy.buffer)
+    expect(frames[0]?.xyz).toHaveLength(120)
+    expect(transfers[0]?.[0]).toBe(frames[0]?.xyz.buffer)
   })
 
   it('with the physics on, sends the picture as it moves, then the settled one', () => {
@@ -58,39 +58,24 @@ describe('the layout engine', () => {
 
   it('draws what was kept as it is, at once, when there is nothing to settle', () => {
     const { engine, frames, drain } = harness()
-    const kept = new Float32Array(80).map((_, i) => i * 3)
+    const kept = new Float32Array(120).map((_, i) => i * 3)
     engine.handle(start(true, { initial: kept, alpha: 0 }))
     expect(frames).toHaveLength(1)
     expect(frames[0]?.done).toBe(true)
-    expect([...(frames[0]?.xy ?? [])]).toEqual([...kept])
+    expect([...(frames[0]?.xyz ?? [])]).toEqual([...kept])
     drain()
     expect(frames).toHaveLength(1)
   })
 
-  it('keeps a note dragged with the physics off where it was put, moving no other', () => {
+  it('reheats a settled layout when the physics is turned on', () => {
     const { engine, frames, drain } = harness()
     engine.handle(start(false))
     drain()
-    const before = frames[0]?.xy ?? new Float32Array()
-    engine.handle({ type: 'pin', index: 3, x: 900, y: -900 })
-    engine.handle({ type: 'unpin', index: 3 })
-    drain()
-    const after = frames.at(-1)?.xy ?? new Float32Array()
-    expect(after[6]).toBe(900)
-    expect(after[7]).toBe(-900)
-    for (let i = 0; i < 80; i++) if (i !== 6 && i !== 7) expect(after[i]).toBe(before[i])
-  })
-
-  it('moves the others around a note dragged with the physics on', () => {
-    const { engine, frames, drain } = harness()
-    engine.handle(start(true))
-    drain()
     const settled = frames.length
-    engine.handle({ type: 'pin', index: 0, x: 400, y: 400 })
+    engine.handle({ type: 'live', live: true })
     drain(3)
     expect(frames.length).toBeGreaterThan(settled)
-    expect(frames.at(-1)?.xy[0]).toBe(400)
-    engine.handle({ type: 'unpin', index: 0 })
+    expect(frames.at(-1)?.done).toBe(false)
     drain()
     expect(frames.at(-1)?.done).toBe(true)
   })
