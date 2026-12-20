@@ -1,9 +1,13 @@
 /*
- * Fontes. A work screen in the app's column: the title and how many, one main action ("Adicionar
- * link"), then the guides as cards (an outline icon, never a coloured square; the name; one line
- * of what it is; how many links and some of their sites). A guide is a reading page: where to start,
- * then its links section by section, as ruled lines on the sheet. A link's seal is the first letter
- * of its site in one of the theme's hues: the app fetches nothing from the site, not even its icon.
+ * Fontes. A work screen in the app's column: the title and how many, "Acervos" and one main action
+ * ("Adicionar link"), then the guides grouped by theme. Each group is a title in its hue over a
+ * rule of the same hue, then its guides as cards (an outline icon in the group's hue, never a
+ * coloured square; the name; one line of what it is; how many links and some of their sites).
+ * A guide is a reading page under a mark of its group's hue: the path, where to start, a search
+ * and filters, then its links section by section, as ruled lines on the sheet. A link carries a
+ * small icon of its kind in its group's one tone: colour says where a link belongs, never which
+ * link it is. Hues are the theme's own (--teal…), drawn as text only on the sheet and the panels,
+ * the pairs src/ui/themes.test.ts holds at AA in every theme; tints are only ever rules.
  */
 
 .src {
@@ -18,6 +22,36 @@
 
 .src-guide {
   max-width: calc(860px + 48px);
+}
+
+/* The hue of a group (or of the group a guide is in); "Outras" has none and stays in ink. */
+.src-group,
+.src-guide {
+  --src-hue: var(--muted);
+  --src-rule: var(--border);
+}
+
+:is(.src-group, .src-guide)[data-hue='orange'] {
+  --src-hue: var(--orange);
+}
+:is(.src-group, .src-guide)[data-hue='yellow'] {
+  --src-hue: var(--yellow);
+}
+:is(.src-group, .src-guide)[data-hue='green'] {
+  --src-hue: var(--green);
+}
+:is(.src-group, .src-guide)[data-hue='teal'] {
+  --src-hue: var(--teal);
+}
+:is(.src-group, .src-guide)[data-hue='blue'] {
+  --src-hue: var(--blue);
+}
+:is(.src-group, .src-guide)[data-hue='purple'] {
+  --src-hue: var(--purple);
+}
+
+:is(.src-group, .src-guide):not([data-hue='none']) {
+  --src-rule: color-mix(in oklab, var(--src-hue) 50%, var(--sheet));
 }
 
 .src-head {
@@ -67,7 +101,8 @@
 .src-guide-icon {
   display: inline-flex;
   flex: none;
-  color: var(--muted);
+  align-self: center;
+  color: var(--src-hue);
 }
 
 .src-guide-icon svg {
@@ -116,38 +151,67 @@
   gap: 8px;
 }
 
-/* ---- back to every guide ------------------------------------------------------------------- */
+/* ---- a guide's top: the mark of its group, the path, the name ------------------------------- */
 
-.src-back {
-  margin-bottom: -12px;
+.src-guide[data-hue='none'] .src-guide-top {
+  border-left-color: var(--border);
 }
 
-.src-back a {
+.src-guide-top {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 18px;
+  border-left: 3px solid var(--src-hue);
+}
+
+.src-guide-body {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.src-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  font: var(--type-small);
+  user-select: none;
+}
+
+.src-path a {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  margin-left: -8px;
-  padding: 4px 10px 4px 6px;
+  min-height: 28px;
+  margin-left: -6px;
+  padding: 2px 6px;
   border-radius: var(--radius-row);
   color: var(--muted);
-  font: var(--type-small);
   text-decoration: none;
 }
 
-.src-back a:hover {
+.src-path a:hover {
   background: var(--hover-sheet);
   color: var(--text);
 }
 
-.src-back a:focus-visible {
+.src-path a:focus-visible {
   outline: var(--focus-width) solid var(--focus);
   outline-offset: var(--focus-offset);
 }
 
-.src-back svg {
-  width: 16px;
-  height: 16px;
+.src-path-sep {
+  color: var(--muted);
+}
+
+.src-path-group {
+  color: var(--src-hue);
+  font-weight: 600;
+}
+
+.src-guide-heading .src-count {
+  white-space: nowrap;
 }
 
 /* ---- search and filters -------------------------------------------------------------------- */
@@ -229,6 +293,57 @@
   outline-offset: var(--focus-offset);
 }
 
+.src-filter-count {
+  margin-left: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.src-filter[aria-pressed='false'] .src-filter-count {
+  color: var(--muted);
+}
+
+/* ---- theme groups -------------------------------------------------------------------------- */
+
+.src-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+
+.src-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.src-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--src-rule);
+  user-select: none;
+}
+
+.src-group-title {
+  color: var(--src-hue);
+  font: var(--type-heading);
+  text-wrap: balance;
+}
+
+.src-group[data-hue='none'] .src-group-title {
+  color: var(--text);
+}
+
+.src-group-count {
+  margin-left: auto;
+  color: var(--muted);
+  font: var(--type-small);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---- the guides as cards ------------------------------------------------------------------- */
 
 .src-grid {
@@ -264,7 +379,7 @@
 }
 
 .src-card:hover {
-  border-color: var(--control);
+  border-color: var(--src-rule);
   background: var(--hover-sheet);
 }
 
@@ -276,7 +391,7 @@
 .src-card-icon {
   display: inline-flex;
   margin-bottom: 6px;
-  color: var(--muted);
+  color: var(--src-hue);
 }
 
 .src-card-icon svg {
@@ -406,7 +521,7 @@
   align-self: center;
   width: 18px;
   height: 18px;
-  color: var(--muted);
+  color: var(--src-hue, var(--muted));
 }
 
 .src-section-count {
@@ -423,9 +538,9 @@
 
 .src-link {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
   align-items: start;
-  gap: 14px;
+  gap: 12px;
   padding: 14px 0;
   border-bottom: 1px solid var(--rule);
 }
@@ -440,43 +555,18 @@
   contain-intrinsic-size: auto 84px;
 }
 
-.src-seal {
-  --src-hue: var(--muted);
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  margin-top: 1px;
-  border-radius: 50%;
-  background: color-mix(in oklab, var(--src-hue) 13%, var(--sheet));
-  color: var(--src-hue);
-  font-weight: 650;
-  font-size: 15px;
-  line-height: 1;
-  text-transform: uppercase;
-  user-select: none;
+/* The kind of a link, one tone per group: the icon says what it is, the colour where it belongs. */
+.src-kind {
+  display: inline-flex;
+  justify-content: center;
+  padding-top: 2px;
+  color: var(--src-hue, var(--muted));
 }
 
-.src-seal[data-hue='red'] {
-  --src-hue: var(--red);
-}
-.src-seal[data-hue='orange'] {
-  --src-hue: var(--orange);
-}
-.src-seal[data-hue='yellow'] {
-  --src-hue: var(--yellow);
-}
-.src-seal[data-hue='green'] {
-  --src-hue: var(--green);
-}
-.src-seal[data-hue='teal'] {
-  --src-hue: var(--teal);
-}
-.src-seal[data-hue='blue'] {
-  --src-hue: var(--blue);
-}
-.src-seal[data-hue='purple'] {
-  --src-hue: var(--purple);
+.src-kind svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.7;
 }
 
 .src-link-main {
@@ -524,6 +614,14 @@
   color: var(--muted);
 }
 
+.src-link-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 2px;
+}
+
 .src-link-site {
   color: var(--muted);
   font: var(--type-small);
@@ -541,7 +639,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin-top: 2px;
   list-style: none;
 }
 
@@ -641,6 +738,91 @@
   stroke-width: 1.7;
 }
 
+/* ---- the Acervos panel: a list of collections, ruled, never cards in a card ------------------ */
+
+.src-acervos-dialog.ui-dialog {
+  width: min(600px, calc(100vw - 32px));
+}
+
+.src-acervos {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+}
+
+.src-acervo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+}
+
+.src-acervo-icon {
+  display: inline-flex;
+  padding-top: 1px;
+  color: var(--muted);
+}
+
+.src-acervo-icon svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.6;
+}
+
+.src-acervo-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.src-acervo-title {
+  font: var(--type-heading);
+  text-wrap: balance;
+}
+
+.src-acervo-suggested {
+  color: var(--accent);
+  font: var(--type-small);
+  font-weight: 500;
+}
+
+.src-acervo-about {
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+.src-acervo-size {
+  font: var(--type-small);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.src-acervo-note {
+  color: var(--muted);
+  font: var(--type-small);
+}
+
+.src-acervo-action {
+  grid-column: 2;
+  display: flex;
+}
+
+.src-acervo-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  color: var(--positive);
+  font: var(--type-label);
+}
+
+.src-acervo-done svg {
+  width: 18px;
+  height: 18px;
+}
+
 /* ---- narrow panes -------------------------------------------------------------------------- */
 
 @container pane (max-width: 520px) {
@@ -658,7 +840,27 @@
   }
 
   .src-link {
-    gap: 12px;
+    gap: 10px;
+  }
+
+  .src-guide-top {
+    padding-left: 14px;
+  }
+
+  .src-groups {
+    gap: 28px;
+  }
+}
+
+/* ---- touch targets: 44px with Alvos maiores and on a phone, as the app's other controls -------- */
+
+:root[data-targets='large'] :is(.src-filter, .src-path a) {
+  min-height: var(--touch-target);
+}
+
+@media (max-width: 640px) {
+  :is(.src-filter, .src-path a) {
+    min-height: var(--touch-target);
   }
 }
 

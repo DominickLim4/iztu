@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+import { acervoFiles } from './app/acervo'
 import { axeSource } from './app/axe'
 import { expect, test, writeVaultFile, type AppFixture } from './app/fixtures'
 import { settled } from './app/settled'
@@ -21,8 +22,9 @@ function localDate(date: Date): string {
 const today = localDate(new Date())
 
 const files: Record<string, string> = {
-  // Someone who studies software: Fontes gets its ready-made guides on the first visit.
+  // Someone who studies software, with the ready-made collection added from Acervos.
   '.studydom/settings.json': JSON.stringify({ study: { field: 'software' } }),
+  ...acervoFiles(),
   'notes/Grafos.md': [
     '---',
     'id: n-grafos',
@@ -473,7 +475,7 @@ test.describe('Leitura e visão', () => {
         name: 'Fontes, com o acervo pronto',
         hash: '#/fontes',
         ready: () =>
-          expect(page.getByRole('heading', { level: 2, name: 'Treino de algoritmos' })).toBeVisible(
+          expect(page.getByRole('heading', { level: 3, name: 'Treino de algoritmos' })).toBeVisible(
             { timeout: 15_000 },
           ),
       },

@@ -13,6 +13,8 @@ import { safeReadingUrl } from './readings'
 //   id: 01J…                      a ULID, written when the app creates the guide
 //   title: Treino de algoritmos   the guide's name (else the file's name)
 //   icon: dumbbell                optional: one of SOURCE_ICONS (else the default)
+//   group: fundamentos            optional: the theme group it is shown in (a word or a name;
+//                                 the screen knows the groups, an unknown one goes to "Outras")
 //   tags: [algoritmos, leetcode]  optional: what it is about, read to match roadmaps
 //   order: 10                     optional: its place among the guides (lowest first)
 //   ---
@@ -97,6 +99,7 @@ export const SOURCE_LIMITS = {
   maxGuideAbout: 600,
   maxStart: 1200,
   maxTags: 40,
+  maxGroup: 60,
   /** A guide file larger than this is not read (it is listed as unreadable). */
   maxFileSize: 512 * 1024,
 } as const
@@ -131,6 +134,8 @@ export interface SourceGuide {
   /** The frontmatter `title`, else `fallbackTitle`. */
   title: string
   icon?: SourceIcon
+  /** The frontmatter `group`, as written (trimmed); the screen decides what it means. */
+  group?: string
   tags: string[]
   order?: number
   /** The first paragraph of the body, joined on one line; '' when none. */
@@ -373,6 +378,8 @@ export function parseSourceGuide(text: string, fallbackTitle: string): SourceGui
   if (id !== undefined) guide.id = id
   const icon = ownField(data, 'icon')
   if (isIcon(icon)) guide.icon = icon
+  const group = shortText(ownField(data, 'group'), SOURCE_LIMITS.maxGroup)
+  if (group !== undefined) guide.group = group
   const order = ownField(data, 'order')
   if (typeof order === 'number' && Number.isFinite(order)) guide.order = order
 
@@ -485,6 +492,7 @@ export interface GuideInput {
   title: string
   about?: string
   icon?: SourceIcon
+  group?: string
   tags?: readonly string[]
   order?: number
   start?: { title?: string; text: string } | null
@@ -499,12 +507,14 @@ export function guideText(input: GuideInput, options: { id: string }): string {
   const title = oneLine(input.title).slice(0, SOURCE_LIMITS.maxTitle)
   if (title === '') throw new TypeError('a guide needs a title')
   const tags = tagsOf([...(input.tags ?? [])])
+  const group = shortText(input.group, SOURCE_LIMITS.maxGroup)
   const head = [
     DELIMITER,
     `type: ${SOURCES_TYPE}`,
     `id: ${options.id}`,
     `title: ${frontmatterYamlOf(title)}`,
     ...(input.icon === undefined ? [] : [`icon: ${input.icon}`]),
+    ...(group === undefined ? [] : [`group: ${frontmatterYamlOf(group)}`]),
     ...(tags.length === 0 ? [] : [`tags: ${frontmatterYamlOf(tags)}`]),
     ...(input.order === undefined ? [] : [`order: ${String(input.order)}`]),
     DELIMITER,
@@ -675,9 +685,14 @@ export interface GuideMeta {
   about: string
   icon: SourceIcon | null
   tags: readonly string[]
+  /** The group to write; null takes it away; absent leaves the file's own as it is. */
+  group?: string | null
 }
 
-/** `text` with the guide's title, icon, tags and first paragraph changed, nothing else. */
+/**
+ * `text` with the guide's title, icon, tags, group (when asked) and first paragraph changed,
+ * nothing else.
+ */
 export function updateGuideMeta(text: string, meta: GuideMeta): string {
   const title = oneLine(meta.title).slice(0, SOURCE_LIMITS.maxTitle)
   if (title === '') throw new TypeError('a guide needs a title')
@@ -687,6 +702,10 @@ export function updateGuideMeta(text: string, meta: GuideMeta): string {
     ['icon', meta.icon],
     ['tags', meta.tags.length === 0 ? null : frontmatterYamlOf(tagsOf([...meta.tags]))],
   ]
+  if (meta.group !== undefined) {
+    const group = meta.group === null ? undefined : shortText(meta.group, SOURCE_LIMITS.maxGroup)
+    edits.push(['group', group === undefined ? null : frontmatterYamlOf(group)])
+  }
   for (const [key, value] of edits) {
     const result = setFrontmatterYaml(next, key, value)
     if (!result.ok) throw new SourceEditError('refused')

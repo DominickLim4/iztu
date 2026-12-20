@@ -3,7 +3,6 @@ import type { Stat, VaultFS, VaultPath } from '@/platform/types'
 import { isVaultFsError } from '@/platform/types'
 import { createWithUniqueName, noteFileName, splitExtension } from './names'
 import { joinPath, pathKey } from './paths'
-import { sectionOf, updateSettingsFile, type JsonObject } from './settings'
 import {
   SOURCE_LIMITS,
   SOURCES_DIR,
@@ -18,8 +17,8 @@ import {
 // from the files themselves, created as new files, and edited over the version read. A guide the
 // app writes is always a new file (`ifUnchanged: null`) or the file as it was read
 // (`ifUnchanged: <stat>`): a change made meanwhile elsewhere is read again and the edit applied to
-// it, never written over. The vault's settings remember that the ready-made guides were offered
-// (`{ "sources": { "seeded": 1 } }`), so a guide the person deleted is not created again.
+// it, never written over. The ready-made guides are added only when the person asks (the Acervos
+// panel), each as a new file: a guide they deleted comes back only if they add the collection again.
 
 export interface GuideFile {
   path: VaultPath
@@ -160,22 +159,6 @@ export interface SeedGuide extends GuideInput {
   file: string
 }
 
-/** Whether the vault's settings say the ready-made guides were already offered. */
-export function seededOf(file: JsonObject): boolean {
-  return sectionOf(file, 'sources')['seeded'] !== undefined
-}
-
-/** Remembers, in the vault's settings, that the ready-made guides were offered. */
-export async function markSeeded(fs: VaultFS): Promise<void> {
-  await updateSettingsFile(fs, (file) => {
-    if (seededOf(file)) return { next: null, result: undefined }
-    return {
-      next: { ...file, sources: { ...sectionOf(file, 'sources'), seeded: 1 } },
-      result: undefined,
-    }
-  })
-}
-
 export interface SeedResult {
   created: VaultPath[]
   /** The ready-made guides whose name was taken in fontes/: left as they are. */
@@ -184,7 +167,7 @@ export interface SeedResult {
 
 /**
  * Writes the ready-made guides into fontes/, each as a new file; a name that is taken (any case or
- * Unicode form) is skipped, never written over. Then remembers they were offered.
+ * Unicode form) is skipped, never written over.
  */
 export async function seedGuides(
   fs: VaultFS,
@@ -217,6 +200,5 @@ export async function seedGuides(
       result.skipped.push(seed.file)
     }
   }
-  await markSeeded(fs)
   return result
 }

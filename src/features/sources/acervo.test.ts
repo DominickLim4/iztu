@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { guideLinks, guideText, parseSourceGuide, SOURCE_MARKERS } from '@/vault/sources-format'
 import { relatedGuides } from '@/vault/sources-match'
 import { ACERVO } from './acervo'
+import { ACERVO_GROUPS, groupOf } from './groups'
 
 // The ready-made guides: each one reads back as written, every link is a plain https address with
 // no tracking, the known markers only, and every roadmap the owner studies finds its guide.
@@ -45,6 +46,38 @@ describe('the ready-made guides', () => {
         ).toBe(true)
       }
     }
+  })
+
+  it('writes each category with its group, the one a vault that got it earlier deduces', () => {
+    const plan: Record<string, string[]> = {
+      fundamentos: ['Estudos gerais', 'Treino de algoritmos', 'Git e GitHub', 'Testes e qualidade'],
+      linguagens: ['JavaScript', 'TypeScript', 'Python'],
+      frontend: ['HTML e CSS', 'React', 'Next.js', 'UI e UX', 'Microfrontends'],
+      backend: ['Node.js e Express', 'APIs', 'Bancos de dados'],
+      fullstack: ['Full Stack', 'React Native', 'Low code e no code'],
+      arquitetura: ['Arquitetura de software', 'Domain-Driven Design', 'Microsserviços'],
+      infra: ['Cloud', 'DevOps', 'Docker e Kubernetes'],
+      carreira: ['Entrevistas e system design'],
+    }
+    const written: Record<string, string[]> = {}
+    for (const seed of ACERVO) {
+      const guide = parseSourceGuide(guideText(seed, { id: 'ID' }), seed.file)
+      expect(guide?.group, seed.file).toBe(seed.group)
+      ;(written[seed.group ?? ''] ??= []).push(seed.file)
+      // Read without its group (a vault that got the collection before groups existed).
+      const ungrouped = { ...seed }
+      delete ungrouped.group
+      const bare = parseSourceGuide(guideText(ungrouped, { id: 'ID' }), '')
+      expect(bare?.group).toBeUndefined()
+      if (bare === null) throw new Error('not a guide')
+      expect(
+        groupOf({ path: `fontes/${seed.file}.md`, stat: { size: 1, mtime: 1 }, guide: bare }),
+      ).toBe(seed.group)
+    }
+    for (const files of Object.values(written)) files.sort()
+    for (const files of Object.values(plan)) files.sort()
+    expect(written).toEqual(plan)
+    expect(Object.keys(ACERVO_GROUPS).sort()).toEqual(ACERVO.map((seed) => seed.file).sort())
   })
 
   it('gives every roadmap of the owner its own guide first', () => {

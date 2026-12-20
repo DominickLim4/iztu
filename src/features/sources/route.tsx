@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { placeHref, useModuleHost, usePane, type ScreenProps } from '@/kernel'
-import type { VaultFS, VaultPath } from '@/platform/types'
+import type { VaultPath } from '@/platform/types'
 import { useIndexData, useOpenVault, useSession } from '@/session'
-import { moveToTrash, pathKey, restoreFromTrash } from '@/vault'
+import { moveToTrash, noteFileName, pathKey, restoreFromTrash } from '@/vault'
 import { readSettingsFile } from '@/vault/settings'
 import {
   createGuide,
   editGuide,
   readGuides,
-  seededOf,
   type GuideFile,
   type GuideShelf,
 } from '@/vault/sources'
@@ -24,12 +23,15 @@ import {
   type SourceLink,
   type SourceSection,
 } from '@/vault/sources-format'
-import { studyFieldOf } from '@/vault/study-field'
+import { studyFieldOf, type StudyField } from '@/vault/study-field'
+import { ACERVOS, type Acervo } from './acervos'
+import { groupOf, groupToWrite, sourceGroup } from './groups'
 import type { SourceFilter } from './model'
 import { guidePath, SOURCES_FOLDER, SOURCES_ID, type SourcesLocation } from './places'
 import { takeSourcesRequest, useSourcesRequest } from './requests'
 import { startSeed, useSeeding } from './seeding'
 import {
+  AcervosDialog,
   GuideDialog,
   LinkDialog,
   MoveDialog,
@@ -44,8 +46,9 @@ import './sources.css'
 
 // Fontes' screen as the shell loads it (on demand, from ./module): it reads the guides in fontes/,
 // writes every edit over the version of the file just read (never over a change made elsewhere),
-// adds the ready-made guides when asked (or by itself, once, for whoever studies software) and
-// takes the requests of the palette and of "Novo".
+// adds a ready-made collection when the person asks for it in the Acervos panel (never by itself;
+// the opening's answer only marks the one it suggests) and takes the requests of the palette and
+// of "Novo".
 
 const text = sourcesStrings.outcome
 
@@ -62,21 +65,13 @@ function isPlainClick(event: MouseEvent<HTMLAnchorElement>): boolean {
   return !(event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
 }
 
-/** Vaults this page already looked at for the ready-made guides, this session. */
-const offeredHere = new Set<string>()
-
-/** Whether this vault should get the ready-made guides by itself: software, and never offered. */
-async function wantsSeed(fs: VaultFS): Promise<boolean> {
-  const { file, unreadable } = await readSettingsFile(fs)
-  return !unreadable && studyFieldOf(file) === 'software' && !seededOf(file)
-}
-
 type Dialog =
   | { kind: 'link'; guide: GuideFile | null; section: string | null }
   | { kind: 'edit-link'; guide: GuideFile; link: SourceLink; section: SourceSection }
   | { kind: 'move-link'; guide: GuideFile; link: SourceLink }
   | { kind: 'guide'; guide: GuideFile | null }
   | { kind: 'trash'; guide: GuideFile }
+  | { kind: 'acervos' }
 
 export function SourcesRoute({ location, headingRef }: ScreenProps<SourcesLocation>) {
   const vault = useOpenVault()
@@ -146,15 +141,21 @@ export function SourcesRoute({ location, headingRef }: ScreenProps<SourcesLocati
 
   // ---- seeding ----------------------------------------------------------------------------------
 
-  const seeding = useSeeding()
+  const running = useSeeding()
+  // A run that ended stays busy until the reading of fontes/ has the files it wrote: the panel
+  // never shows "Adicionar" again for a moment before "Adicionado".
+  const [settling, setSettling] = useState<{ id: string; paths: VaultPath[] } | null>(null)
   const seed = useCallback(
-    (quiet: boolean) => {
-      startSeed(fs).then(
+    (acervo: Acervo) => {
+      startSeed(fs, acervo, (written) => {
+        if (written.created.length > 0) setSettling({ id: acervo.id, paths: written.created })
+      }).then(
         (result) => {
           if (result === null) return
-          if (!quiet || result.created.length > 0) {
-            announce(text.seeded(result.created.length, result.skipped.length), 'positive')
-          }
+          announce(
+            text.seeded(acervo.name, result.created.length, result.skipped.length),
+            'positive',
+          )
           refresh()
         },
         () => {
@@ -164,47 +165,56 @@ export function SourcesRoute({ location, headingRef }: ScreenProps<SourcesLocati
     },
     [announce, fs, refresh],
   )
-
-  // The first visit of a vault whose person studies software, with no guides: the ready-made ones.
-  const empty = shelf !== null && shelf.guides.length === 0 && shelf.others.length === 0
-  useEffect(() => {
-    if (!empty) return
-    const vaultId = vault.info.vaultId
-    if (offeredHere.has(vaultId)) return
-    offeredHere.add(vaultId)
-    wantsSeed(fs).then(
-      (wanted) => {
-        if (wanted) seed(true)
-      },
-      () => undefined,
-    )
-  }, [empty, fs, seed, vault.info.vaultId])
+  /** Every file of fontes/, guide or not: a collection never writes over one of their names. */
+  const taken = useMemo(
+    () => (shelf === null ? [] : [...shelf.guides, ...shelf.others].map((item) => item.path)),
+    [shelf],
+  )
+  if (settling !== null) {
+    const read = new Set(taken.map(pathKey))
+    if (settling.paths.every((path) => read.has(pathKey(path)))) setSettling(null)
+  }
+  const adding = running ?? settling?.id ?? null
 
   // ---- requests from the palette and "Novo" -------------------------------------------------------
 
   // A dialog asked for from elsewhere shows once the guides are read; closing it takes the request.
   const request = useSourcesRequest()
   const asked: Dialog | null =
-    shelf === null || request === null || request.kind === 'seed'
+    shelf === null || request === null
       ? null
-      : request.kind === 'guide' || guides.length === 0
-        ? { kind: 'guide', guide: null }
-        : {
-            kind: 'link',
-            guide: request.guide === null ? null : guideAt(request.guide),
-            section: null,
-          }
+      : request.kind === 'acervos'
+        ? { kind: 'acervos' }
+        : request.kind === 'guide' || guides.length === 0
+          ? { kind: 'guide', guide: null }
+          : {
+              kind: 'link',
+              guide: request.guide === null ? null : guideAt(request.guide),
+              section: null,
+            }
   const open = dialog ?? asked
   const fromRequest = dialog === null && asked !== null
   const close = useCallback(() => {
     setDialog(null)
     if (fromRequest) takeSourcesRequest()
   }, [fromRequest])
+
+  // What the person said they study, read when the Acervos panel opens: it marks the suggested one.
+  const [field, setField] = useState<StudyField | null>(null)
+  const acervosOpen = open?.kind === 'acervos'
   useEffect(() => {
-    if (request?.kind !== 'seed' || shelf === null) return
-    takeSourcesRequest()
-    seed(false)
-  }, [request, seed, shelf])
+    if (!acervosOpen) return
+    let live = true
+    readSettingsFile(fs).then(
+      ({ file, unreadable }) => {
+        if (live) setField(unreadable ? null : studyFieldOf(file))
+      },
+      () => undefined,
+    )
+    return () => {
+      live = false
+    }
+  }, [acervosOpen, fs])
 
   // ---- links ------------------------------------------------------------------------------------
 
@@ -296,14 +306,19 @@ export function SourcesRoute({ location, headingRef }: ScreenProps<SourcesLocati
 
   const submitGuide = useCallback(
     async (choice: GuideChoice, editing: GuideFile | null) => {
+      const { group, ...rest } = choice
       if (editing === null) {
-        const path = await createGuide(fs, choice)
+        // The name it will most likely get: "Outras" on a name the collection groups says so.
+        const written = groupToWrite(group ?? null, noteFileName(rest.title) ?? '')
+        const path = await createGuide(fs, written === null ? rest : { ...rest, group: written })
         refresh()
         announce(text.guideCreated(choice.title), 'positive')
         goGuide(path)
         return
       }
-      const saved = await write(editing.path, (current) => updateGuideMeta(current, choice))
+      const meta =
+        group === undefined ? rest : { ...rest, group: groupToWrite(group, editing.path) }
+      const saved = await write(editing.path, (current) => updateGuideMeta(current, meta))
       refresh()
       if (saved) announce(text.guideSaved(choice.title), 'positive')
     },
@@ -390,8 +405,13 @@ export function SourcesRoute({ location, headingRef }: ScreenProps<SourcesLocati
   } else if (shown !== null) {
     body = (
       <GuideScreen
+        key={shown.path}
         headingRef={headingRef}
         guide={shown}
+        group={(() => {
+          const id = groupOf(shown)
+          return id === null ? null : sourceGroup(id)
+        })()}
         canMove={guides.length > 1}
         homeHref={homeHref}
         onHome={(event) => {
@@ -453,10 +473,9 @@ export function SourcesRoute({ location, headingRef }: ScreenProps<SourcesLocati
         onNewGuide={() => {
           setDialog({ kind: 'guide', guide: null })
         }}
-        onSeed={() => {
-          seed(false)
+        onAcervos={() => {
+          setDialog({ kind: 'acervos' })
         }}
-        seeding={seeding}
       />
     )
   }
@@ -493,6 +512,16 @@ export function SourcesRoute({ location, headingRef }: ScreenProps<SourcesLocati
           initial={open.guide}
           onClose={close}
           onSubmit={(choice) => submitGuide(choice, open.guide)}
+        />
+      ) : null}
+      {open?.kind === 'acervos' ? (
+        <AcervosDialog
+          acervos={ACERVOS}
+          taken={taken}
+          field={field}
+          adding={adding}
+          onAdd={seed}
+          onClose={close}
         />
       ) : null}
       {open?.kind === 'trash' ? (

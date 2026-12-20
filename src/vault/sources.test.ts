@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { createMemoryVaultFS } from '@/platform/memory/memory'
 import { withHooks } from '@/vault/testing/fs-helpers'
-import { readSettingsFile } from './settings'
 import {
   createGuide,
   editGuide,
   readGuide,
   readGuides,
-  seededOf,
   seedGuides,
   type SeedGuide,
 } from './sources'
@@ -85,14 +83,14 @@ describe('the guides of fontes/', () => {
     expect((await fs.readText(path)).text).toBe(before.text)
   })
 
-  it('adds the ready-made guides, never over a taken name, and remembers it did', async () => {
+  it('adds the ready-made guides, never over a taken name, and writes nothing else', async () => {
     const fs = createMemoryVaultFS()
     await fs.write('fontes/treino.md', 'minha versão\n')
-    expect(seededOf((await readSettingsFile(fs)).file)).toBe(false)
     const result = await seedGuides(fs, seeds, { now: new Date(0) })
     expect(result).toEqual({ created: ['fontes/Python.md'], skipped: ['Treino'] })
     expect((await fs.readText('fontes/treino.md')).text).toBe('minha versão\n')
-    expect(seededOf((await readSettingsFile(fs)).file)).toBe(true)
+    // Nothing but the guides: the settings are not touched.
+    expect(await fs.stat('.studydom/settings.json')).toBeNull()
     // Again: nothing is written over, not even the guides it made.
     const written = await fs.readText('fontes/Python.md')
     expect(await seedGuides(fs, seeds)).toEqual({ created: [], skipped: ['Treino', 'Python'] })

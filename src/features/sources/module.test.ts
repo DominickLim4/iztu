@@ -49,6 +49,17 @@ describe('Fontes as a module', () => {
     expect(location().startsTour?.({ guide: 'Python' })).toBe(false)
   })
 
+  it('guides first to Acervos, and to the cards only when there are cards', () => {
+    expect(
+      sourcesModule.tour?.steps.map((step) => [step.title, step.target, step.optional === true]),
+    ).toEqual([
+      ['Acervos', 'sources-acervos', false],
+      ['Suas categorias', 'sources-guides', true],
+      ['Adicionar link', 'sources-add', false],
+      ['Um arquivo seu', null, false],
+    ])
+  })
+
   it('offers "Link" and "Categoria de fontes" in "Novo", and its commands', () => {
     expect(sourcesModule.create?.map((entry) => [entry.command, entry.label])).toEqual([
       ['references.addLink', 'Link'],
@@ -58,7 +69,7 @@ describe('Fontes as a module', () => {
       'nav.references',
       'references.addLink',
       'references.newGuide',
-      'references.seed',
+      'references.acervos',
     ])
   })
 })

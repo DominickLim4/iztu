@@ -115,7 +115,7 @@ const COMMAND_IDS_AFTER_OPENING = [
   'nav.references',
   'references.addLink',
   'references.newGuide',
-  'references.seed',
+  'references.acervos',
   'nav.graph',
   'graph.note',
   'nav.interview',

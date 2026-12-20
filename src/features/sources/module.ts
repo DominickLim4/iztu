@@ -84,12 +84,12 @@ export const sourcesModule: AnyModule = defineModule<SourcesLocation>({
       },
     },
     {
-      id: 'references.seed',
-      title: text.seed,
+      id: 'references.acervos',
+      title: text.acervos,
       area: true,
-      keywords: text.keywords.seed,
+      keywords: text.keywords.acervos,
       run: () => {
-        askSources({ kind: 'seed' })
+        askSources({ kind: 'acervos' })
         go({ name: 'module', module: SOURCES_ID, path: formatSourcesPlace(SOURCES_HOME).path })
       },
     },
@@ -106,7 +106,9 @@ export const sourcesModule: AnyModule = defineModule<SourcesLocation>({
   ],
   tour: {
     steps: [
-      { ...text.tour.guides, target: 'sources-guides' },
+      { ...text.tour.acervos, target: 'sources-acervos' },
+      // Only when there are cards to point at: on an empty page it would point at nothing.
+      { ...text.tour.guides, target: 'sources-guides', optional: true },
       { ...text.tour.add, target: 'sources-add' },
       { ...text.tour.file, target: null },
     ],

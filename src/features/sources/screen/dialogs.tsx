@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react'
-import { Button, Dialog, DialogContent } from '@/ui'
+import { Check, Library } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { Button, Dialog, DialogContent, Spinner } from '@/ui'
 import { Field } from '@/ui/Guide'
 import type { GuideFile } from '@/vault/sources'
 import {
@@ -10,6 +11,10 @@ import {
   type SourceIcon,
   type SourceLink,
 } from '@/vault/sources-format'
+import type { SeedGuide } from '@/vault/sources'
+import type { StudyField } from '@/vault/study-field'
+import { acervoState, type Acervo } from '@/features/sources/acervos'
+import { groupOf, SOURCE_GROUPS, type SourceGroupId } from '@/features/sources/groups'
 import { sourcesStrings } from '@/features/sources/strings'
 import { GUIDE_ICON_NAMES, GUIDE_ICONS } from './icons'
 import { markerLabel } from './LinkRow'
@@ -299,9 +304,20 @@ export interface GuideChoice {
   about: string
   icon: SourceIcon
   tags: string[]
+  /**
+   * The group chosen, null for "Outras"; absent when editing and the choice is the one the dialog
+   * opened with, so the file's own `group:` line (whatever it holds) stays as it is.
+   */
+  group?: SourceGroupId | null
 }
 
-/** "Nova categoria" and "Editar categoria": its name, a line of what it is, its icon and tags. */
+const NO_GROUP = ''
+
+/**
+ * "Nova categoria" and "Editar categoria": its name, its theme group, a line of what it is, its
+ * icon and tags. The group shown first is the one the page shows it in (its own, or the one the
+ * collection gives it); saving writes the one chosen.
+ */
 export function GuideDialog({
   initial,
   onClose,
@@ -316,6 +332,10 @@ export function GuideDialog({
   const [about, setAbout] = useState(initial?.guide.about ?? '')
   const [tags, setTags] = useState((initial?.guide.tags ?? []).join(', '))
   const [icon, setIcon] = useState<SourceIcon>(initial?.guide.icon ?? 'library')
+  const shownGroup: SourceGroupId | null = initial === null ? null : groupOf(initial)
+  const [group, setGroup] = useState<string>(shownGroup ?? NO_GROUP)
+  // Editing writes the group only when another one is chosen; a new category always says its own.
+  const sendsGroup = initial === null || group !== (shownGroup ?? NO_GROUP)
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -339,6 +359,7 @@ export function GuideDialog({
         .split(',')
         .map((tag) => tag.trim())
         .filter((tag) => tag !== ''),
+      ...(sendsGroup ? { group: group === NO_GROUP ? null : (group as SourceGroupId) } : {}),
     }).then(
       () => {
         setBusy(false)
@@ -401,6 +422,25 @@ export function GuideDialog({
                   setFailure(null)
                 }}
               />
+            )}
+          </Field>
+          <Field label={text.group} hint={text.groupHint}>
+            {(control) => (
+              <select
+                {...control}
+                className="ui-input"
+                value={group}
+                onChange={(event) => {
+                  setGroup(event.target.value)
+                }}
+              >
+                {SOURCE_GROUPS.map((each) => (
+                  <option key={each.id} value={each.id}>
+                    {each.label}
+                  </option>
+                ))}
+                <option value={NO_GROUP}>{text.groupOthers}</option>
+              </select>
             )}
           </Field>
           <Field label={text.about} optional>
@@ -552,5 +592,155 @@ export function MoveDialog({
         </form>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/**
+ * The Acervos panel: the ready-made collections, each with what it is, how big, and what adding it
+ * does now: "Adicionar", "Adicionado" or "Adicionar o que falta (N)" when some of its categories
+ * are already in fontes/ (`taken`: every file there). The one the opening's answer points to says
+ * so. Each collection's categories are read when the panel opens.
+ */
+export function AcervosDialog({
+  acervos,
+  taken,
+  field,
+  adding,
+  onAdd,
+  onClose,
+}: {
+  acervos: readonly Acervo[]
+  taken: readonly string[]
+  /** What the person said they study in the opening, when read. */
+  field: StudyField | null
+  /** The id of the collection being added now. */
+  adding: string | null
+  onAdd: (acervo: Acervo) => void
+  onClose: () => void
+}) {
+  const text = sourcesStrings.acervos
+  const [loaded, setLoaded] = useState<
+    | { status: 'loading' }
+    | { status: 'error' }
+    | { status: 'ready'; seeds: Map<string, readonly SeedGuide[]> }
+  >({ status: 'loading' })
+  useEffect(() => {
+    let live = true
+    Promise.all(
+      acervos.map(async (acervo) => [acervo.id, await acervo.categories()] as const),
+    ).then(
+      (entries) => {
+        if (live) setLoaded({ status: 'ready', seeds: new Map(entries) })
+      },
+      () => {
+        if (live) setLoaded({ status: 'error' })
+      },
+    )
+    return () => {
+      live = false
+    }
+  }, [acervos])
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+    >
+      <DialogContent
+        title={text.title}
+        description={text.description}
+        className="src-dialog src-acervos-dialog"
+      >
+        {loaded.status === 'loading' ? (
+          <p className="src-state" role="status">
+            <Spinner size={14} label={null} />
+            {text.loading}
+          </p>
+        ) : loaded.status === 'error' ? (
+          <p className="ui-field-error" role="alert">
+            {text.failed}
+          </p>
+        ) : (
+          <ul className="src-acervos">
+            {acervos.map((acervo) => (
+              <AcervoItem
+                key={acervo.id}
+                acervo={acervo}
+                seeds={loaded.seeds.get(acervo.id) ?? []}
+                taken={taken}
+                suggested={field !== null && acervo.suggestedFor === field}
+                busy={adding === acervo.id}
+                blocked={adding !== null && adding !== acervo.id}
+                onAdd={() => {
+                  onAdd(acervo)
+                }}
+              />
+            ))}
+          </ul>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function AcervoItem({
+  acervo,
+  seeds,
+  taken,
+  suggested,
+  busy,
+  blocked,
+  onAdd,
+}: {
+  acervo: Acervo
+  seeds: readonly SeedGuide[]
+  taken: readonly string[]
+  suggested: boolean
+  busy: boolean
+  blocked: boolean
+  onAdd: () => void
+}) {
+  const text = sourcesStrings.acervos
+  const titleId = useId()
+  const state = acervoState(seeds, taken)
+  return (
+    <li className="src-acervo" aria-labelledby={titleId}>
+      <span className="src-acervo-icon" aria-hidden="true">
+        <Library />
+      </span>
+      <div className="src-acervo-main">
+        <h3 id={titleId} className="src-acervo-title">
+          {acervo.name}
+        </h3>
+        {suggested ? <p className="src-acervo-suggested">{text.suggested}</p> : null}
+        <p className="src-acervo-about">{acervo.description}</p>
+        <p className="src-acervo-size">{text.size(state.categories, state.links)}</p>
+        {state.status === 'partial' ? (
+          <p className="src-acervo-note">{text.partial(state.missing)}</p>
+        ) : state.status === 'added' ? (
+          <p className="src-acervo-note">{text.addedHint}</p>
+        ) : null}
+      </div>
+      <div className="src-acervo-action">
+        {state.status === 'added' ? (
+          <p className="src-acervo-done">
+            <Check aria-hidden="true" />
+            {text.added}
+          </p>
+        ) : (
+          <Button
+            variant={state.status === 'add' ? 'primary' : 'secondary'}
+            busy={busy}
+            disabled={blocked}
+            aria-describedby={titleId}
+            onClick={onAdd}
+          >
+            {state.status === 'add' ? text.add : text.addMissing(state.missing)}
+          </Button>
+        )}
+      </div>
+    </li>
   )
 }

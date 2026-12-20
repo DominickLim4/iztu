@@ -1,11 +1,13 @@
 import { useSyncExternalStore } from 'react'
 import type { VaultFS } from '@/platform/types'
 import { seedGuides, type SeedResult } from '@/vault/sources'
+import type { Acervo } from './acervos'
 
-// Adding the ready-made guides: one run at a time, whichever screen asked, and the run goes on if
-// the screen that asked is closed meanwhile. The guides' text comes on demand (./acervo).
+// Adding a ready-made collection: one run at a time, whichever screen asked, and the run goes on
+// if the screen that asked is closed meanwhile. The collection's text comes on demand (./acervos).
+// Only ever when the person asks (the Acervos panel): nothing arrives by itself.
 
-let running = false
+let running: string | null = null
 const listeners = new Set<() => void>()
 
 function emit(): void {
@@ -19,28 +21,34 @@ function subscribe(listener: () => void): () => void {
   }
 }
 
-function read(): boolean {
+function read(): string | null {
   return running
 }
 
-/** Whether the ready-made guides are being added now. */
-export function useSeeding(): boolean {
+/** The id of the collection being added now; null when none is. */
+export function useSeeding(): string | null {
   return useSyncExternalStore(subscribe, read, read)
 }
 
 /**
- * Adds the ready-made guides to `fs` (never over a taken name) unless a run is going on; resolves
- * with what it did, or null when another run was going on.
+ * Adds the collection's categories to `fs` (never over a taken name) unless a run is going on;
+ * resolves with what it did, or null when another run was going on. `onWritten` hears what it did
+ * before the run is over, so a screen can stay busy until it reads the new files.
  */
-export async function startSeed(fs: VaultFS): Promise<SeedResult | null> {
-  if (running) return null
-  running = true
+export async function startSeed(
+  fs: VaultFS,
+  acervo: Acervo,
+  onWritten?: (result: SeedResult) => void,
+): Promise<SeedResult | null> {
+  if (running !== null) return null
+  running = acervo.id
   emit()
   try {
-    const { ACERVO } = await import('./acervo')
-    return await seedGuides(fs, ACERVO)
+    const result = await seedGuides(fs, await acervo.categories())
+    onWritten?.(result)
+    return result
   } finally {
-    running = false
+    running = null
     emit()
   }
 }

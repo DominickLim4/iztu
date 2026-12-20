@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from 'react'
 
 // What the palette and "Novo" ask of Fontes' screen: add a link (to a guide, when one is shown),
-// make a guide, or add the ready-made guides. The command sets the request and goes to the area;
+// make a guide, or open the Acervos panel. The command sets the request and goes to the area;
 // the screen takes it once it is shown, and clears it. Light: the definition imports it.
 
 export type SourcesRequest =
-  { kind: 'link'; guide: string | null } | { kind: 'guide' } | { kind: 'seed' }
+  { kind: 'link'; guide: string | null } | { kind: 'guide' } | { kind: 'acervos' }
 
 let pending: SourcesRequest | null = null
 const listeners = new Set<() => void>()

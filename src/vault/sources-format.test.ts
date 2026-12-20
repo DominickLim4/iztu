@@ -121,6 +121,18 @@ describe('parseSourceGuide', () => {
     expect(guide?.sections[0]?.links[0]?.markers).toEqual(['vídeo', 'parte paga'])
   })
 
+  it('reads an optional group as written, and has none when it is absent or not a word', () => {
+    const read = (head: string) => parseSourceGuide(`---\ntype: sources\n${head}---\n`, 'x')
+    expect(read('group: frontend\n')?.group).toBe('frontend')
+    expect(read('group: "  Infra e DevOps "\n')?.group).toBe('Infra e DevOps')
+    expect(read('group: Cozinha\n')?.group).toBe('Cozinha')
+    expect(read('')?.group).toBeUndefined()
+    expect(read('group: [a, b]\n')?.group).toBeUndefined()
+    expect(read('group: 3\n')?.group).toBeUndefined()
+    expect(read(`group: ${'x'.repeat(61)}\n`)?.group).toBeUndefined()
+    expect(read(`group: ""\n`)?.group).toBeUndefined()
+  })
+
   it('reads CRLF line breaks', () => {
     const guide = parseSourceGuide(GUIDE.replace(/\n/gu, '\r\n'), 'x')
     if (guide === null) throw new Error('not a guide')
@@ -231,6 +243,14 @@ describe('guideText', () => {
     expect(text.endsWith('\n')).toBe(true)
   })
 
+  it('writes the group after the icon, and reads it back', () => {
+    const text = guideText({ title: 'React', icon: 'atom', group: 'frontend' }, { id: 'ID3' })
+    expect(text).toBe(
+      '---\ntype: sources\nid: ID3\ntitle: React\nicon: atom\ngroup: frontend\n---\n',
+    )
+    expect(parseSourceGuide(text, 'x')?.group).toBe('frontend')
+  })
+
   it('writes a guide with only a title', () => {
     const text = guideText({ title: 'Vazio' }, { id: 'ID2' })
     expect(text).toBe('---\ntype: sources\nid: ID2\ntitle: Vazio\n---\n')
@@ -325,6 +345,49 @@ describe('edits', () => {
     expect(read?.tags).toEqual([])
     expect(read?.about).toBe('')
     expect(read?.start?.title).toBe('Por onde começar')
+
+    // No group asked: the file keeps its own, whatever it says.
+    expect(next).not.toContain('group:')
+    const hand = GUIDE.replace('order: 10\n', 'order: 10\ngroup: Cozinha\n')
+    const kept = updateGuideMeta(hand, { title: 'T', about: '', icon: null, tags: [] })
+    expect(parseSourceGuide(kept, 'x')?.group).toBe('Cozinha')
+    // Not even one it cannot read as a word (a list, a number, a long text): the line is not touched.
+    for (const odd of [
+      'group: [cozinha, casa]\n',
+      'group:\n  - cozinha\n  - casa\n',
+      'group: 2024\n',
+      `group: ${'x'.repeat(80)}\n`,
+    ]) {
+      const renamed = updateGuideMeta(GUIDE.replace('order: 10\n', `order: 10\n${odd}`), {
+        title: 'Outro nome',
+        about: '',
+        icon: null,
+        tags: [],
+      })
+      expect(renamed).toContain(`order: 10\n${odd}`)
+      expect(parseSourceGuide(renamed, 'x')?.title).toBe('Outro nome')
+    }
+    // A group chosen is written; null takes the key away, the rest of the file as it was.
+    const grouped = updateGuideMeta(GUIDE, {
+      title: 'Treino de algoritmos',
+      about: 'Onde praticar problemas de entrevista. Com uma segunda linha.',
+      icon: 'dumbbell',
+      tags: ['algoritmos', 'entrevistas'],
+      group: 'fundamentos',
+    })
+    expect(parseSourceGuide(grouped, 'x')?.group).toBe('fundamentos')
+    expect(grouped.split('\n').filter((line) => line.startsWith('group:'))).toEqual([
+      'group: fundamentos',
+    ])
+    expect(grouped.slice(grouped.indexOf('> [!tip]'))).toBe(GUIDE.slice(GUIDE.indexOf('> [!tip]')))
+    const ungrouped = updateGuideMeta(grouped, {
+      title: 'T',
+      about: '',
+      icon: null,
+      tags: [],
+      group: null,
+    })
+    expect(ungrouped).not.toContain('group:')
 
     const bare = guideText({ title: 'Vazio' }, { id: 'ID' })
     expect(

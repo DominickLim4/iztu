@@ -60,13 +60,18 @@ export async function openDemo(
 }
 
 /**
- * Fontes' ready-made guides, added the way a person adds them ("Adicionar o acervo pronto" on the
- * empty page): the app writes them into fontes/ from its own collection, so the captures show
- * what anyone gets, and a roadmap's "Onde estudar" finds them.
+ * Fontes' ready-made guides, added the way a person adds them ("Acervos", then "Adicionar" in the
+ * panel): the app writes them into fontes/ from its own collection, so the captures show what
+ * anyone gets, and a roadmap's "Onde estudar" finds them.
  */
 async function addReadyGuides(page: Page, url: string): Promise<void> {
   await page.goto(`${url}#/fontes`)
-  await page.getByRole('button', { name: 'Adicionar o acervo pronto' }).click({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'Acervos' }).first().click({ timeout: 30_000 })
+  const panel = page.getByRole('dialog', { name: 'Acervos' })
+  await panel.getByRole('button', { name: 'Adicionar', exact: true }).click({ timeout: 30_000 })
+  await panel.getByText('Adicionado', { exact: true }).waitFor({ timeout: 30_000 })
+  await page.keyboard.press('Escape')
+  await panel.waitFor({ state: 'hidden', timeout: 30_000 })
   await page.locator('.src-card').first().waitFor({ timeout: 30_000 })
   await page.waitForFunction(() => document.querySelectorAll('.src-card').length >= 25, null, {
     timeout: 30_000,

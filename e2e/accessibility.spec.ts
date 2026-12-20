@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
+import { acervoFiles } from './app/acervo'
 import { axeSource } from './app/axe'
 import { expect, test, writeVaultFile, type AppFixture } from './app/fixtures'
 import { settled } from './app/settled'
@@ -238,6 +239,8 @@ async function setUp(app: AppFixture): Promise<Page> {
   await page.getByRole('button', { name: 'Começar' }).click()
   await expect(page.getByRole('heading', { level: 1, name: greeting })).toBeVisible()
   for (const [path, text] of Object.entries(files)) await writeVaultFile(page, path, text)
+  // The ready-made collection of Fontes, as "Adicionar" in Acervos writes it.
+  for (const [path, text] of Object.entries(acervoFiles())) await writeVaultFile(page, path, text)
   await writeVaultFile(
     page,
     '.studydom/settings.json',
@@ -512,15 +515,29 @@ const screens: {
     },
   },
   {
-    // Someone who studies software gets the ready-made guides on the first visit.
+    // The ready-made collection, grouped by theme, each group's title in its hue.
     name: 'Fontes, com o acervo pronto',
     open: async (page) => {
       await go(page, '#/fontes')
       await expect(page.getByRole('heading', { level: 1, name: 'Fontes' })).toBeVisible()
       await expect(
-        page.getByRole('heading', { level: 2, name: 'Treino de algoritmos' }),
+        page.getByRole('heading', { level: 3, name: 'Treino de algoritmos' }),
       ).toBeVisible({ timeout: 15_000 })
+      await expect(page.getByRole('heading', { level: 2, name: 'Carreira' })).toBeVisible()
       await expect(page.getByRole('searchbox', { name: 'Buscar nas fontes' })).toBeVisible()
+    },
+  },
+  {
+    name: 'o painel Acervos, com o acervo sugerido e já adicionado',
+    open: async (page) => {
+      await go(page, '#/fontes')
+      await expect(
+        page.getByRole('heading', { level: 3, name: 'Treino de algoritmos' }),
+      ).toBeVisible({ timeout: 15_000 })
+      await page.getByRole('button', { name: 'Acervos' }).click()
+      const dialog = page.getByRole('dialog', { name: 'Acervos' })
+      await expect(dialog.getByText('Sugerido pela sua resposta na abertura')).toBeVisible()
+      await expect(dialog.getByText('Adicionado')).toBeVisible()
     },
   },
   {
@@ -537,11 +554,16 @@ const screens: {
     },
   },
   {
-    name: 'uma categoria de Fontes, com por onde começar',
+    name: 'uma categoria de Fontes, com por onde começar e um filtro ligado',
     open: async (page) => {
       await go(page, '#/fontes/Python')
       await expect(page.getByRole('heading', { level: 1, name: 'Python' })).toBeVisible()
       await expect(page.getByRole('region', { name: 'Por onde começar' })).toBeVisible()
+      await page
+        .getByRole('group', { name: 'Mostrar só' })
+        .getByRole('button', { name: /^Gratuito/u })
+        .click()
+      await expect(page.getByRole('button', { name: 'Limpar filtros' })).toBeVisible()
     },
   },
   {

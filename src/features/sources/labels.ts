@@ -7,7 +7,7 @@ export const sourcesLabels = {
   goSources: 'Ir para Fontes',
   addLink: 'Adicionar link às fontes',
   newGuide: 'Nova categoria de fontes',
-  seed: 'Adicionar o acervo pronto de fontes',
+  acervos: 'Abrir acervos de fontes',
   /** Items of "Novo". */
   linkItem: 'Link',
   guideItem: 'Categoria de fontes',
@@ -20,12 +20,25 @@ export const sourcesLabels = {
     nav: ['fontes', 'links', 'sites', 'referências', 'cursos', 'onde estudar', 'repositório'],
     addLink: ['link', 'site', 'adicionar', 'salvar', 'fonte', 'referência', 'url'],
     newGuide: ['categoria', 'nova', 'guia', 'fontes', 'assunto'],
-    seed: ['acervo', 'pronto', 'guias', 'fontes', 'leetcode', 'cursos'],
+    acervos: [
+      'acervos',
+      'acervo',
+      'pronto',
+      'coleção',
+      'adicionar',
+      'fontes',
+      'leetcode',
+      'cursos',
+    ],
   },
   tour: {
+    acervos: {
+      title: 'Acervos',
+      text: 'Coleções prontas de links, escolhidos um a um. Adicionar uma cria as categorias dela aqui; uma categoria que você já tem com o mesmo nome fica como está. Nada entra sem você pedir.',
+    },
     guides: {
-      title: 'Seus guias',
-      text: 'Cada cartão é uma categoria: os sites que ensinam aquele assunto, com uma frase do que é cada um. Busque por nome ou filtre por gratuito, em português, prática…',
+      title: 'Suas categorias',
+      text: 'Cada cartão é uma categoria: os sites que ensinam aquele assunto, com uma frase do que é cada um. Elas ficam juntas por tema, cada tema com a sua cor. Busque por nome ou filtre por gratuito, em português, prática…',
     },
     add: {
       title: 'Adicionar link',

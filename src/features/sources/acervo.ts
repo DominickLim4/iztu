@@ -1,5 +1,6 @@
 import type { SeedGuide } from '@/vault/sources'
 import type { SourceLink } from '@/vault/sources-format'
+import { ACERVO_GROUPS } from './groups'
 
 // O acervo pronto de Fontes: guias de links para quem estuda desenvolvimento, escritos no cofre
 // como arquivos fontes/*.md quando a pessoa os pede (ou na primeira visita, para quem disse na
@@ -13,7 +14,7 @@ function l(name: string, url: string, about: string, markers: string[]): Link {
   return { name, url, about, markers }
 }
 
-export const ACERVO: readonly SeedGuide[] = [
+const SEEDS: readonly SeedGuide[] = [
   {
     file: 'Estudos gerais',
     title: 'Estudos gerais',
@@ -2296,3 +2297,9 @@ export const ACERVO: readonly SeedGuide[] = [
     ],
   },
 ]
+
+/** The collection as it is written: each category with its theme group (see ./groups). */
+export const ACERVO: readonly SeedGuide[] = SEEDS.map((seed) => {
+  const group = ACERVO_GROUPS[seed.file]
+  return group === undefined ? seed : { ...seed, group }
+})

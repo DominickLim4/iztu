@@ -3,8 +3,8 @@
  * Fontes. Complete page. Facts: docs/site/fatos.md › Fontes; labels from the app's
  * src/features/sources/strings.ts and labels.ts, the file's grammar from src/vault/sources-format.ts,
  * the match with roadmaps from src/vault/sources-match.ts. The captures show the ready-made guides
- * (src/features/sources/acervo.ts) as the app writes them: tools/shots adds them through "Adicionar o
- * acervo pronto" before the first capture. The excerpt is the start of fontes/Treino de
+ * (src/features/sources/acervo.ts) as the app writes them: tools/shots adds them through the Acervos
+ * panel ("Acervos", then "Adicionar") before the first capture. The excerpt is the start of fontes/Treino de
  * algoritmos.md as guideText writes it; the id line and the rest are left out.
  * Fontes replaced Cursos in the app (2026-12-19); the old address /funcionalidades/cursos/ is a
  * short page that says so (src/pages/funcionalidades/cursos.astro).
@@ -21,6 +21,7 @@ const guide = `---
 type: sources
 title: Treino de algoritmos
 icon: dumbbell
+group: fundamentos
 tags: ["algoritmos","estruturas-de-dados","leetcode","neetcode","treino","programacao-competitiva"]
 order: 20
 ---
@@ -43,12 +44,16 @@ const more = [
     text: 'Um assunto com nome, uma frase, um ícone e os assuntos que fazem a categoria aparecer nos roadmaps.',
   },
   {
-    name: 'Acervo pronto',
-    text: '25 categorias e 261 links, como Treino de algoritmos, Python, React, Bancos de dados e DevOps. Entra com “Adicionar o acervo pronto” e nunca grava por cima de uma categoria que já existe.',
+    name: 'Acervos',
+    text: 'Coleções prontas de links. A de Desenvolvimento de software tem 25 categorias e 261 links, como Treino de algoritmos, Python, React, Bancos de dados e DevOps. Entra pelo botão “Acervos”, com “Adicionar”, e nunca grava por cima de uma categoria que já existe: “Adicionar o que falta” traz só as que não estão lá.',
+  },
+  {
+    name: 'Grupos com cor',
+    text: 'As categorias ficam juntas por tema, como Fundamentos, Linguagens, Frontend e Carreira, cada tema numa cor do tema do app. O grupo se troca em “Editar categoria”.',
   },
   {
     name: 'Na primeira visita',
-    text: 'Quem responde “Desenvolvimento de software” na abertura do app encontra o acervo já adicionado ao abrir Fontes pela primeira vez.',
+    text: 'Fontes começa vazia: nada entra sem você pedir. Quem responde “Desenvolvimento de software” na abertura do app vê esse acervo marcado como sugerido no painel Acervos.',
   },
   {
     name: 'Arrumar',
@@ -61,7 +66,7 @@ const more = [
 ]
 
 const limits = [
-  'O app nunca abre nem consulta os sites sozinho: não há prévia nem o ícone do site, só a inicial do domínio. Um link abre numa aba nova quando você clica.',
+  'O app nunca abre nem consulta os sites sozinho: não há prévia nem o ícone do site, só o ícone do tipo de link. Um link abre numa aba nova quando você clica.',
   'Os endereços do acervo foram conferidos quando foram escritos. Um site pode mudar ou sair do ar depois, e o app não avisa.',
   'Só endereços que começam com http ou https contam como links.',
   'O acervo foi pensado para quem estuda desenvolvimento, e boa parte dos sites é em inglês, com o marcador “Inglês”.',
@@ -71,7 +76,7 @@ const limits = [
 
 <FeatureLayout
   slug="fontes"
-  description="Os sites que ensinam bem cada assunto, por categoria, com uma frase de para que serve e marcadores. Um acervo pronto para quem estuda desenvolvimento e onde estudar em cada roadmap."
+  description="Os sites que ensinam bem cada assunto, por categoria, com uma frase de para que serve e marcadores. Um acervo para quem estuda desenvolvimento, que entra quando você pede, e onde estudar em cada roadmap."
 >
   <FeatureHero
     title="Onde estudar cada assunto"
@@ -92,7 +97,10 @@ const limits = [
       um traz o site, uma frase do que tem lá e marcadores como Gratuito, Pago, Português, Curso e
       Vídeo.
     </p>
-    <p>No lugar do ícone do site, um selo com a inicial do domínio, numa cor do tema.</p>
+    <p>
+      Cada link leva um ícone do que ele é, como curso, vídeo, livro ou prática, na cor do grupo da
+      categoria.
+    </p>
   </ClaimRow>
 
   <ClaimRow
@@ -106,7 +114,10 @@ const limits = [
       A busca procura no nome, no site, na descrição e nos marcadores de todas as categorias. Os
       filtros se somam: aqui, só o que é gratuito e em português.
     </p>
-    <p>O resultado vem agrupado por categoria, com quantos links passaram em cada uma.</p>
+    <p>
+      O resultado vem agrupado por grupo e por categoria. Dentro de uma categoria, a busca e os
+      filtros mostram quantos links cada marcador tem.
+    </p>
   </ClaimRow>
 
   <ClaimRow
@@ -137,7 +148,8 @@ const limits = [
     <p>
       Cada categoria é um arquivo Markdown na pasta <code translate="no">fontes/</code>, que o
       Obsidian também abre. Cada <code translate="no">##</code> é uma seção, e cada link é um item
-      de lista com a frase e os marcadores entre colchetes.
+      de lista com a frase e os marcadores entre colchetes. A linha
+      <code translate="no">group</code> diz o grupo da categoria.
     </p>
     <p>
       Ao mudar um link, o app troca só a linha dele. O que você escreveu à mão no arquivo continua

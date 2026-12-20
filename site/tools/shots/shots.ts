@@ -214,7 +214,7 @@ const full: Shot[] = [
     hash: '/fontes',
     wait: 2500,
     description:
-      'Fontes com o acervo pronto: a busca, os filtros Gratuito, Pago, Português, Prática, Curso, Vídeo, Livro e Interativo, e um cartão por categoria, com a frase do que é e quantos links tem.',
+      'Fontes com o acervo de desenvolvimento: a busca, os filtros Gratuito, Pago, Português, Prática, Curso, Vídeo, Livro e Interativo, e as categorias por grupo, como Fundamentos e Linguagens, cada grupo na sua cor, com um cartão por categoria, a frase do que é e quantos links tem.',
   },
   {
     file: 'fontes-categoria--light.png',
@@ -233,7 +233,7 @@ const full: Shot[] = [
     wait: 2500,
     mouse: null,
     description:
-      'Fontes com os filtros Gratuito e Português ligados: os links que passam, agrupados por categoria, cada um com o site e os marcadores.',
+      'Fontes com os filtros Gratuito e Português ligados: os links que passam, agrupados por grupo e por categoria, cada um com o ícone do seu tipo, o site e os marcadores.',
     run: async (page) => {
       const filters = page.getByRole('group', { name: 'Mostrar só' })
       for (const name of ['Gratuito', 'Português']) {

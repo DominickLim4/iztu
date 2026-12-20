@@ -1,20 +1,51 @@
-import { ArrowDown, ArrowUp, ExternalLink, FolderInput, Pencil, Trash2 } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  BookOpen,
+  CirclePlay,
+  Dumbbell,
+  ExternalLink,
+  FolderInput,
+  Globe,
+  GraduationCap,
+  MousePointerClick,
+  Newspaper,
+  Pencil,
+  Signpost,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 import { MenuItem, MenuSeparator, MoreMenu } from '@/ui'
 import { isKnownMarker, type SourceLink } from '@/vault/sources-format'
-import { domainOf, sealOf } from '@/features/sources/model'
+import { domainOf, linkKind, type LinkKind } from '@/features/sources/model'
 import { sourcesStrings as text } from '@/features/sources/strings'
 
 export function markerLabel(marker: string): string {
   return isKnownMarker(marker) ? text.marker[marker] : marker
 }
 
-/** The seal a link shows instead of its site's icon: the site's first letter, in its hue. */
-export function Seal({ url }: { url: string }) {
-  const seal = sealOf(url)
+/** The icon of each kind of link; a link that names no kind gets the globe. */
+const KIND_ICONS: Readonly<Record<LinkKind, LucideIcon>> = {
+  curso: GraduationCap,
+  vídeo: CirclePlay,
+  livro: BookOpen,
+  prática: Dumbbell,
+  interativo: MousePointerClick,
+  artigo: Newspaper,
+  guia: Signpost,
+}
+
+/**
+ * The kind of a link as a small outline icon, in the one tone of its group (never a colour of its
+ * own). Decorative: the same kind is said in words by its marker.
+ */
+export function KindIcon({ link }: { link: SourceLink }) {
+  const kind = linkKind(link)
+  const Icon = kind === null ? Globe : KIND_ICONS[kind]
   return (
-    <span className="src-seal" data-hue={seal.hue} aria-hidden="true">
-      {seal.letter}
+    <span className="src-kind" data-kind={kind ?? 'site'} aria-hidden="true">
+      <Icon />
     </span>
   )
 }
@@ -41,8 +72,9 @@ export interface LinkActions {
 }
 
 /**
- * One link: its seal, its name (a link to the site, in a new tab), the site, what it is for and its
- * markers; with `actions`, its "⋯" menu. `extra` goes after the site (the guide, in the search).
+ * One link: the icon of its kind, its name (a link to the site, in a new tab), what it is for, then
+ * the site in quiet text and its markers; with `actions`, its "⋯" menu. `extra` goes after the
+ * name (the guide, in the search).
  */
 export function LinkRow({
   link,
@@ -56,7 +88,7 @@ export function LinkRow({
   const site = domainOf(link.url)
   return (
     <li className="src-link">
-      <Seal url={link.url} />
+      <KindIcon link={link} />
       <div className="src-link-main">
         <p className="src-link-line">
           <a className="src-link-name" href={link.url} target="_blank" rel="noopener noreferrer">
@@ -64,13 +96,15 @@ export function LinkRow({
             <ExternalLink className="src-link-out" aria-hidden="true" />
             <span className="ui-visually-hidden">, {text.guide.opens(site)}</span>
           </a>
-          <span className="src-link-site" translate="no">
-            {site}
-          </span>
           {extra}
         </p>
         {link.about === '' ? null : <p className="src-link-about">{link.about}</p>}
-        <Markers markers={link.markers} />
+        <div className="src-link-meta">
+          <span className="src-link-site" translate="no">
+            {site}
+          </span>
+          <Markers markers={link.markers} />
+        </div>
       </div>
       {actions === undefined ? null : (
         <MoreMenu label={text.link.more(link.name)} className="src-link-more">

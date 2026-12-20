@@ -14,14 +14,39 @@ export const sourcesStrings = {
   lead: 'Os sites que ensinam bem, organizados por assunto. Cada link diz para que serve; abrir é sempre um clique seu.',
   addLink: 'Adicionar link',
   newGuide: 'Nova categoria',
-  seed: 'Adicionar o acervo pronto',
+  acervosButton: 'Acervos',
   more: 'Mais ações de Fontes',
   loading: 'Lendo suas fontes…',
   loadError: 'Não foi possível ler as fontes.',
   retry: 'Tentar de novo',
   empty: {
     title: 'Nenhuma fonte ainda',
-    body: 'Guarde aqui os sites que ensinam bem cada assunto. Comece pelo acervo pronto (mais de 250 links de cursos, vídeos, livros e treinos, escolhidos para quem estuda desenvolvimento) ou crie a sua primeira categoria.',
+    body: 'Guarde aqui os sites que ensinam bem cada assunto. Comece por um acervo, uma coleção pronta de links escolhidos um a um, ou crie a sua primeira categoria.',
+  },
+  /** The theme groups of the page. */
+  group: {
+    others: 'Outras',
+    count: (guides: number, links: number) =>
+      `${plural(guides, 'categoria', 'categorias')}, ${links === 0 ? 'nenhum link' : plural(links, 'link', 'links')}`,
+  },
+  /** The Acervos panel. */
+  acervos: {
+    title: 'Acervos',
+    description:
+      'Coleções prontas de links, escolhidos um a um. Adicionar uma cria as categorias dela em Fontes; uma categoria que você já tem com o mesmo nome fica como está.',
+    loading: 'Lendo os acervos…',
+    failed: 'Não foi possível ler os acervos.',
+    size: (guides: number, links: number) =>
+      `${plural(guides, 'categoria', 'categorias')}, ${plural(links, 'link', 'links')}`,
+    suggested: 'Sugerido pela sua resposta na abertura',
+    add: 'Adicionar',
+    added: 'Adicionado',
+    addMissing: (missing: number) => `Adicionar o que falta (${String(missing)})`,
+    partial: (missing: number) =>
+      missing === 1
+        ? 'Falta 1 categoria: as outras já estão em Fontes.'
+        : `Faltam ${String(missing)} categorias: as outras já estão em Fontes.`,
+    addedHint: 'Todas as categorias já estão em Fontes.',
   },
   search: {
     label: 'Buscar nas fontes',
@@ -57,6 +82,7 @@ export const sourcesStrings = {
   guide: {
     back: 'Fontes',
     backLabel: 'Voltar para Fontes',
+    path: 'Caminho',
     start: 'Por onde começar',
     untitled: 'Links',
     more: (title: string) => `Mais ações de ${title}`,
@@ -73,6 +99,17 @@ export const sourcesStrings = {
         ? '1 linha parece um link mas não abre aqui: só endereços http e https contam.'
         : `${String(count)} linhas parecem links mas não abrem aqui: só endereços http e https contam.`,
     opens: (site: string) => `abre ${site} numa nova aba`,
+    filter: {
+      tools: (title: string) => `Filtrar ${title}`,
+      search: (title: string) => `Buscar em ${title}`,
+      placeholder: 'Buscar nesta categoria…',
+      label: 'Mostrar só',
+      count: (count: number) => (count === 1 ? '1 link' : `${String(count)} links`),
+      clear: 'Limpar filtros',
+      shown: (shown: number, total: number) =>
+        shown === 0 ? 'Nenhum link' : `${String(shown)} de ${plural(total, 'link', 'links')}`,
+      none: 'Nenhum link nesta categoria com essa busca e esses filtros.',
+    },
   },
   link: {
     more: (name: string) => `Mais ações de ${name}`,
@@ -122,6 +159,9 @@ export const sourcesStrings = {
     tags: 'Assuntos para os roadmaps',
     tagsHint:
       'Separados por vírgula. Um roadmap mostra esta categoria quando o nome dele fala de um destes assuntos.',
+    group: 'Grupo',
+    groupHint: 'Onde a categoria aparece na página de Fontes.',
+    groupOthers: 'Outras',
     icon: 'Ícone',
     iconNamed: (name: string) => `Ícone ${name}`,
     create: 'Criar',
@@ -147,11 +187,11 @@ export const sourcesStrings = {
       'O cabeçalho desta categoria foi escrito de um jeito que o app não edita. Edite o arquivo.',
     unsaved: 'Salve a nota desta categoria antes.',
     failed: 'Não foi possível gravar. Tente de novo.',
-    seeded: (created: number, skipped: number) =>
+    seeded: (name: string, created: number, skipped: number) =>
       skipped === 0
-        ? `${plural(created, 'categoria adicionada', 'categorias adicionadas')} do acervo pronto.`
+        ? `${plural(created, 'categoria adicionada', 'categorias adicionadas')} de ${name}.`
         : `${plural(created, 'categoria adicionada', 'categorias adicionadas')}; ${plural(skipped, 'pulada porque já existia', 'puladas porque já existiam')} com o mesmo nome.`,
-    seedFailed: 'Não foi possível adicionar o acervo pronto.',
+    seedFailed: 'Não foi possível adicionar o acervo. Tente de novo.',
   },
   confirmTrash: {
     title: (title: string) => `Mover ${title} para a lixeira?`,

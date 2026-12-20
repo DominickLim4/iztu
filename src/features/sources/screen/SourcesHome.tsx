@@ -1,9 +1,17 @@
-import { FolderPlus, Plus, Search, Sparkles, X } from 'lucide-react'
-import { useId, type MouseEvent, type Ref } from 'react'
+import { FolderPlus, Library, Plus, Search, X } from 'lucide-react'
+import { useId, useState, type MouseEvent, type ReactNode, type Ref } from 'react'
 import { Button, EmptyState, IconButton, MenuItem, MoreMenu, Spinner } from '@/ui'
+import { useEntrance } from '@/ui/motion'
 import type { GuideFile } from '@/vault/sources'
 import { guideLinks } from '@/vault/sources-format'
-import { findLinks, SOURCE_FILTERS, type SourceFilter } from '@/features/sources/model'
+import { groupGuides, type SourceGroup } from '@/features/sources/groups'
+import {
+  findLinks,
+  SOURCE_FILTERS,
+  toggleFilter,
+  type FoundLink,
+  type SourceFilter,
+} from '@/features/sources/model'
 import { sourcesStrings as text } from '@/features/sources/strings'
 import { GuideIcon } from './icons'
 import { LinkRow, markerLabel } from './LinkRow'
@@ -23,41 +31,41 @@ export interface SourcesHomeProps {
   onOpen: (guide: GuideFile, event: MouseEvent<HTMLAnchorElement>) => void
   onAddLink: () => void
   onNewGuide: () => void
-  onSeed: () => void
-  seeding: boolean
+  onAcervos: () => void
 }
 
-/** What the cards and the results do: every prop but the heading's ref. */
 const NO_GUIDES: readonly GuideFile[] = []
 
+/** What the cards and the results do: every prop but the heading's ref. */
 type HomeActions = Omit<SourcesHomeProps, 'headingRef'>
 
 function filterLabel(filter: SourceFilter): string {
   return filter === 'free' ? text.filter.free : markerLabel(filter)
 }
 
+function linkCount(guides: readonly GuideFile[]): number {
+  return guides.reduce((sum, guide) => sum + guideLinks(guide.guide).length, 0)
+}
+
 /**
- * Fontes' page: every guide as a card (its icon, its name, what it is, some of its sites and how
- * many links), a search over every link and filters by marker. With a search or a filter on, the
- * links that match, guide by guide, in place of the cards.
+ * Fontes' page: the categories grouped by theme (Fundamentos, Linguagens, Frontend…), each group
+ * with its title, its rule and its hue, then its categories as cards (an outline icon in the
+ * group's hue, the name, what it is, how many links and some of their sites). A search over every
+ * link and filters by marker; with one on, the links that match, still grouped, category by
+ * category. "Acervos" opens the ready-made collections.
  */
 export function SourcesHome({ headingRef, ...props }: SourcesHomeProps) {
   const { data, query, filters } = props
   const searchId = useId()
   const searching = query.trim() !== '' || filters.size > 0
   const guides = data.status === 'ready' ? data.guides : NO_GUIDES
-  const total = guides.reduce((sum, guide) => sum + guideLinks(guide.guide).length, 0)
+  const total = linkCount(guides)
   const found = searching ? findLinks(guides, query, filters, markerLabel) : []
-
-  const toggle = (filter: SourceFilter) => {
-    const next = new Set(filters)
-    if (next.has(filter)) next.delete(filter)
-    else next.add(filter)
-    // "Gratuito" and "Pago" exclude each other.
-    if (filter === 'free' && next.has('free')) next.delete('pago')
-    if (filter === 'pago' && next.has('pago')) next.delete('free')
-    props.onFiltersChange(next)
-  }
+  // The groups rise in one after another when the page opens with them. A search or a filter ends
+  // that at once: the groups that come back after it are simply there.
+  const [searched, setSearched] = useState(false)
+  if (searching && !searched) setSearched(true)
+  const entering = useEntrance(data.status === 'ready' && guides.length > 0) && !searched
 
   return (
     <div className="src">
@@ -74,7 +82,16 @@ export function SourcesHome({ headingRef, ...props }: SourcesHomeProps) {
         </div>
         <div className="src-actions">
           <Button
-            variant="primary"
+            icon={<Library aria-hidden="true" />}
+            collapsible
+            onClick={props.onAcervos}
+            data-tour="sources-acervos"
+          >
+            {text.acervosButton}
+          </Button>
+          <Button
+            // With no category yet the page's one main action is the empty state's "Acervos".
+            variant={data.status === 'ready' && guides.length === 0 ? 'secondary' : 'primary'}
             icon={<Plus aria-hidden="true" />}
             collapsible
             onClick={props.onAddLink}
@@ -85,9 +102,6 @@ export function SourcesHome({ headingRef, ...props }: SourcesHomeProps) {
           <MoreMenu label={text.more}>
             <MenuItem icon={<FolderPlus aria-hidden="true" />} onSelect={props.onNewGuide}>
               {text.newGuide}
-            </MenuItem>
-            <MenuItem icon={<Sparkles aria-hidden="true" />} onSelect={props.onSeed}>
-              {text.seed}
             </MenuItem>
           </MoreMenu>
         </div>
@@ -106,17 +120,16 @@ export function SourcesHome({ headingRef, ...props }: SourcesHomeProps) {
           </Button>
         </div>
       ) : guides.length === 0 ? (
-        <div className="src-body" data-tour="sources-guides">
+        <div className="src-body">
           <EmptyState
             action={
               <div className="src-empty-actions">
                 <Button
                   variant="primary"
-                  icon={<Sparkles aria-hidden="true" />}
-                  busy={props.seeding}
-                  onClick={props.onSeed}
+                  icon={<Library aria-hidden="true" />}
+                  onClick={props.onAcervos}
                 >
-                  {text.seed}
+                  {text.acervosButton}
                 </Button>
                 <Button icon={<FolderPlus aria-hidden="true" />} onClick={props.onNewGuide}>
                   {text.newGuide}
@@ -174,7 +187,7 @@ export function SourcesHome({ headingRef, ...props }: SourcesHomeProps) {
                   className="src-filter"
                   aria-pressed={filters.has(filter)}
                   onClick={() => {
-                    toggle(filter)
+                    props.onFiltersChange(toggleFilter(filters, filter))
                   }}
                 >
                   {filterLabel(filter)}
@@ -188,15 +201,53 @@ export function SourcesHome({ headingRef, ...props }: SourcesHomeProps) {
           {searching ? (
             <Results found={found} props={props} />
           ) : (
-            <ul className="src-grid" data-tour="sources-guides" data-stagger>
-              {guides.map((guide) => (
-                <GuideCard key={guide.path} guide={guide} props={props} />
+            <div
+              className="src-groups"
+              data-tour="sources-guides"
+              data-stagger={entering ? '' : undefined}
+            >
+              {groupGuides(guides).map(({ group, guides: inGroup }) => (
+                <GroupSection
+                  key={group?.id ?? ''}
+                  group={group}
+                  count={text.group.count(inGroup.length, linkCount(inGroup))}
+                >
+                  <ul className="src-grid">
+                    {inGroup.map((guide) => (
+                      <GuideCard key={guide.path} guide={guide} props={props} />
+                    ))}
+                  </ul>
+                </GroupSection>
               ))}
-            </ul>
+            </div>
           )}
         </div>
       )}
     </div>
+  )
+}
+
+/** A theme group: its title in its hue over a rule of the same hue, then what it holds. */
+function GroupSection({
+  group,
+  count,
+  children,
+}: {
+  group: SourceGroup | null
+  count: string
+  children: ReactNode
+}) {
+  const id = useId()
+  return (
+    <section className="src-group" data-hue={group?.hue ?? 'none'} aria-labelledby={id}>
+      <header className="src-group-head">
+        <h2 id={id} className="src-group-title">
+          {group?.label ?? text.group.others}
+        </h2>
+        <span className="src-group-count">{count}</span>
+      </header>
+      {children}
+    </section>
   )
 }
 
@@ -208,7 +259,7 @@ function GuideCard({ guide, props }: { guide: GuideFile; props: HomeActions }) {
       <span className="src-card-icon" aria-hidden="true">
         <GuideIcon icon={guide.guide.icon} />
       </span>
-      <h2 className="src-card-title">
+      <h3 className="src-card-title">
         <a
           className="src-card-link"
           href={props.hrefOf(guide)}
@@ -218,7 +269,7 @@ function GuideCard({ guide, props }: { guide: GuideFile; props: HomeActions }) {
         >
           {guide.guide.title}
         </a>
-      </h2>
+      </h3>
       {guide.guide.about === '' ? null : <p className="src-card-about">{guide.guide.about}</p>}
       <p className="src-card-foot">
         <span className="src-card-count">{text.links(links.length)}</span>
@@ -232,7 +283,7 @@ function GuideCard({ guide, props }: { guide: GuideFile; props: HomeActions }) {
   )
 }
 
-function Results({ found, props }: { found: ReturnType<typeof findLinks>; props: HomeActions }) {
+function Results({ found, props }: { found: FoundLink[]; props: HomeActions }) {
   if (found.length === 0) {
     return (
       <div className="src-state">
@@ -250,35 +301,53 @@ function Results({ found, props }: { found: ReturnType<typeof findLinks>; props:
       </div>
     )
   }
-  const byGuide = new Map<string, { guide: GuideFile; items: typeof found }>()
+  const byGuide = new Map<string, { guide: GuideFile; items: FoundLink[] }>()
   for (const item of found) {
     const entry = byGuide.get(item.guide.path) ?? { guide: item.guide, items: [] }
     entry.items.push(item)
     byGuide.set(item.guide.path, entry)
   }
+  const entries = [...byGuide.values()]
   return (
-    <div className="src-results">
-      {[...byGuide.values()].map(({ guide, items }) => {
+    <div className="src-groups">
+      {groupGuides(entries.map((entry) => entry.guide)).map(({ group, guides }) => {
+        const inGroup = guides
+          .map((guide) => byGuide.get(guide.path))
+          .filter((e) => e !== undefined)
+        const links = inGroup.reduce((sum, entry) => sum + entry.items.length, 0)
         return (
-          <section key={guide.path} className="src-section">
-            <h2 className="src-section-title">
-              <GuideIcon icon={guide.guide.icon} className="src-section-icon" />
-              <a
-                href={props.hrefOf(guide)}
-                onClick={(event) => {
-                  props.onOpen(guide, event)
-                }}
-              >
-                {guide.guide.title}
-              </a>
-              <span className="src-section-count">{text.links(items.length)}</span>
-            </h2>
-            <ul className="src-links">
-              {items.map((item) => (
-                <LinkRow key={`${String(item.link.line)}:${item.link.url}`} link={item.link} />
+          <GroupSection
+            key={group?.id ?? ''}
+            group={group}
+            count={text.group.count(inGroup.length, links)}
+          >
+            <div className="src-results">
+              {inGroup.map(({ guide, items }) => (
+                <section key={guide.path} className="src-section">
+                  <h3 className="src-section-title">
+                    <GuideIcon icon={guide.guide.icon} className="src-section-icon" />
+                    <a
+                      href={props.hrefOf(guide)}
+                      onClick={(event) => {
+                        props.onOpen(guide, event)
+                      }}
+                    >
+                      {guide.guide.title}
+                    </a>
+                    <span className="src-section-count">{text.links(items.length)}</span>
+                  </h3>
+                  <ul className="src-links">
+                    {items.map((item) => (
+                      <LinkRow
+                        key={`${String(item.link.line)}:${item.link.url}`}
+                        link={item.link}
+                      />
+                    ))}
+                  </ul>
+                </section>
               ))}
-            </ul>
-          </section>
+            </div>
+          </GroupSection>
         )
       })}
     </div>
