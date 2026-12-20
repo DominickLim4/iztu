@@ -17,7 +17,9 @@ export default defineConfig({
   // flaky) and cap the workers there; real races are still fixed at the cause.
   retries: process.env['CI'] ? 2 : 0,
   ...(process.env['CI'] ? { workers: 2 } : {}),
-  reporter: process.env['CI'] ? 'github' : 'list',
+  // On CI the list too: one line per test with its time, so a job that runs long (or is cut off
+  // at its time limit) shows which tests took the time and where it stopped.
+  reporter: process.env['CI'] ? [['github'], ['list']] : 'list',
   use: {
     baseURL,
     trace: 'retain-on-failure',
