@@ -479,7 +479,10 @@ describe('the drawing in motion', () => {
   it('turns slowly by itself when left alone, and stops under the pointer on a note', async () => {
     const view = viewOf(canvasHarness({ opened: [], said: [] }, true))
     const first = view.turn().yaw
-    await expect.poll(() => view.turn().yaw, { timeout: 4000 }).toBeLessThan(first - 0.01)
+    // It holds still for the wait after it opens, then starts to turn.
+    await new Promise((done) => setTimeout(done, 1500))
+    expect(view.turn().yaw).toBe(first)
+    await expect.poll(() => view.turn().yaw, { timeout: 6000 }).toBeLessThan(first - 0.01)
     const hub = at(view, 0)
     await userEvent.hover(page.getByRole('application'), {
       position: { x: Math.round(hub.x), y: Math.round(hub.y) },

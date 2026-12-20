@@ -208,8 +208,11 @@ export class GraphView {
   private readonly coastStep = { x: 0, y: 0 }
   private spin = 0
   private spinOn = true
-  /** When the person last touched the drawing (ms): the slow turn waits a while after it. */
-  private touched = Number.NEGATIVE_INFINITY
+  /**
+   * When the person last touched the drawing (ms): the slow turn waits a while after it. It starts
+   * when the drawing does, so the sphere holds still for that wait after it opens too.
+   */
+  private touched = performance.now()
   private idleTimer: ReturnType<typeof setTimeout> | null = null
   /** The camera drawn, and the one it eases to; the zoom that fits the sphere. */
   private readonly camera: Camera = { x: 0, y: 0, k: 1 }
